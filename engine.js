@@ -540,7 +540,7 @@ const gatherAct = (s, ac) => isGather(s) && !!ac && !ac.in;
 function gatherSwing(a, ac, mult) {
   const s = a.s, L = lvl(S.skills[s]), dur = rockDur(ac);
   if (a.hp == null) a.hp = dur;
-  let dmg = Math.random() < failChance(ac, L) ? 0 : toolPower(s) * SP * (.6 + Math.random() * .8) * (1 + (L - ac.lv) * .005) * mult;
+  let dmg = toolPower(s) * SP * (.6 + Math.random() * .8) * (1 + (L - ac.lv) * .005) * mult;
   dmg = Math.min(dmg, a.hp + dur * 2);
   a.hp -= dmg; if (dmg && GATHER_TOOL.xpPerSwing) gainXp(s, ac.xp * dmg / dur);
   while (a.hp <= 0) {

@@ -818,6 +818,10 @@ const GEAR_BY_TIER = TIERS.map((lv, t) => Object.keys(ITEMS).filter(id => {
   m.faction = a.includes('undead') || a.includes('spectral') ? 'death' : a.includes('draconic') || a.includes('fiery') || a.includes('icy') ? 'flame' : a.includes('beast') || a.includes('aquatic') ? 'wild' : 'war';
 });
 
+// Stamina gathering (mining, woodcutting, fishing, hunter, divination, archaeology) never misses:
+// stamina and node durability already set the pace.
+for (const k in GATHER) SKILLS[k].actions.forEach(a => { if (!a.in) for (const f of ['fail', 'failDrop', 'failMin', 'failMsg', 'failOut', 'failKeep']) delete a[f]; });
+
 /* ======================= BANK ======================= */
 // Everything goes straight to the bank. Each different item takes a slot (gold doesn't).
 // More slots cost gold, and each purchase costs more than the last.
