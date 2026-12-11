@@ -1,0 +1,38 @@
+# Runestone Idle
+
+A RuneScape-inspired idle skilling game that runs entirely in the browser. It is vanilla JavaScript with no build step.
+
+## Play
+
+Open `index.html` in a browser, or serve the folder with any static server:
+
+```
+python3 -m http.server 8000
+```
+
+Progress saves to `localStorage` every 10 seconds. You can export or import a save from the Options tab. While you're away the game keeps progressing, for up to 12 hours by default.
+
+## Files
+
+| File | What it holds |
+|---|---|
+| `index.html` | Layout and styles |
+| `art.js` | SVG icons, monsters and skill scenes |
+| `content.js` | All game data: skills, items, recipes, monsters, bosses, abilities, bank and stack limits |
+| `engine.js` | Game loop, saving, offline catch-up, combat, UI rendering and tooltips |
+
+## Highlights
+
+- **Skills:** 29, with RS3-style stamina gathering and smithing hammer strikes that weaken as the forge cools.
+- **Bank:** everything goes straight to the bank, which has limited slots (more can be bought with gold) and per-item stack limits.
+- **Combat:**
+  - groups of enemies you can run from
+  - a 7-slot action bar of active and passive abilities
+  - bosses with abilities of their own
+  - prayer and stamina
+  - damage-over-time effects
+- **Other systems:** farming, sailing with crews and islands, Dungeoneering delves, archaeology collections and Invention attunements.
+
+## Debugging
+
+`window.RSD` exposes the live state (`RSD.S`) and a few helpers in the browser console.
