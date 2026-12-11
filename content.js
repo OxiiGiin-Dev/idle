@@ -822,6 +822,27 @@ const GEAR_BY_TIER = TIERS.map((lv, t) => Object.keys(ITEMS).filter(id => {
 // stamina and node durability already set the pace.
 for (const k in GATHER) SKILLS[k].actions.forEach(a => { if (!a.in) for (const f of ['fail', 'failDrop', 'failMin', 'failMsg', 'failOut', 'failKeep']) delete a[f]; });
 
+/* ======================= SKILL UPGRADES ======================= */
+// Per-skill upgrades bought with gold and materials. Each has tiers; tier 0 means not built.
+// box: gathered items go into the skill's own storage box (no bank slots, no bank stack limit) until it is full.
+// furnace: the forge holds heat longer (slower cooling per strike) and reheats faster.
+const UPGRADES = {};
+const BOX_TIERS = [
+  ['Crate', 5, 1000, 1000, 0, 0], ['Sturdy crate', 20, 3000, 6000, 2, 1], ['Banded chest', 35, 8000, 25000, 4, 2],
+  ['Strongbox', 50, 20000, 90000, 6, 4], ['Great chest', 65, 50000, 300000, 8, 6], ['Vault', 80, 120000, 1000000, 10, 9]];
+for (const k in GATHER) UPGRADES[k] = [{
+  id: 'box_' + k, kind: 'box', name: 'Storage box',
+  desc: `Everything you gather with ${SKILLS[k].name} goes into this box first, so it doesn't use bank slots or hit bank stack limits. When it's full, items go to the bank as normal.`,
+  tiers: BOX_TIERS.map(([name, lv, cap, gold, w, b], t) => ({ name, lv, cap, mats: { coins: gold, ['plank_' + w]: 20 + 10 * t, [BARS[b][0] + '_bar']: 10 + 5 * t } })) }];
+const FURNACE_TIERS = [
+  ['Brick furnace', 10, .85, 5, 2000, 1], ['Stone forge', 25, .72, 4, 10000, 2], ['Iron forge', 40, .6, 4, 40000, 4],
+  ['Blast furnace', 55, .5, 3, 150000, 6], ['Dragonfire forge', 70, .4, 2, 500000, 9]];
+UPGRADES.smithing = [{
+  id: 'furnace', kind: 'furnace', name: 'Furnace', base: 'Clay furnace',
+  desc: 'A better furnace keeps the metal hot for more strikes before it cools, and reheats it faster.',
+  tiers: FURNACE_TIERS.map(([name, lv, drain, reheat, gold, b], t) => ({ name, lv, drain, reheat, mats: { coins: gold, [BARS[b][0] + '_bar']: 20 + 10 * t, coal: 50 * (t + 1), stone_brick: 0 } })) }];
+UPGRADES.smithing[0].tiers.forEach(t => delete t.mats.stone_brick);
+
 /* ======================= BANK ======================= */
 // Everything goes straight to the bank. Each different item takes a slot (gold doesn't).
 // More slots cost gold, and each purchase costs more than the last.

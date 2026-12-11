@@ -72,7 +72,7 @@ const CROP = Object.fromEntries(CROPS.map(c => [c.id, c])), PATCH = Object.fromE
 const startXp = k => SKILLS[k].start ? XP[SKILLS[k].start] : 0;
 
 /* ============ STATE & SAVE ============ */
-const fresh = () => ({ v: 15, bar: ['cleave', 'heavy_blow', 'brace'], cd: {}, inc: {}, heat: { v: 100, re: 0, at: 25 }, mine: { stam: 41, rest: 0 }, belt: { woodcutting: 'bronze_axe', mining: 'bronze_pick', farming: 'bronze_trowel', fishing: 'pine_rod', hunter: 'pine_trap', divination: 'glass_lens', archaeology: 'bronze_mattock' }, pray: { on: [], pp: 11, god: null, adm: {}, d: {} }, bonfire: null, coll: {}, att: {}, sea: { crew: null, offers: [], offAt: 0, isl: [], found: [] }, kit: 2, built: {}, fam: null, buffs: {}, delve: {}, starter: true, bty: null, farm: { p: {}, bin: { n: 0, r: 0 }, auto: true, useC: true }, cb: { hp: 10, style: 'accurate', spell: 'wind', regen: 0, stun: 0, tb: [] }, kills: {}, skills: Object.fromEntries(ORDER.map(k => [k, startXp(k)])), bankX: 0, bank: { coins: 25 }, equip: {}, act: null, view: 'woodcutting', tab: 'skills', opt: { autoBank: false, autoPotC: true, autoPotS: false, autoFam: true, autoInc: true }, t: Date.now() });
+const fresh = () => ({ v: 15, bar: ['cleave', 'heavy_blow', 'brace'], cd: {}, inc: {}, heat: { v: 100, re: 0, at: 25 }, mine: { stam: 41, rest: 0 }, belt: { woodcutting: 'bronze_axe', mining: 'bronze_pick', farming: 'bronze_trowel', fishing: 'pine_rod', hunter: 'pine_trap', divination: 'glass_lens', archaeology: 'bronze_mattock' }, pray: { on: [], pp: 11, god: null, adm: {}, d: {} }, bonfire: null, coll: {}, att: {}, sea: { crew: null, offers: [], offAt: 0, isl: [], found: [] }, kit: 2, built: {}, fam: null, buffs: {}, delve: {}, starter: true, bty: null, farm: { p: {}, bin: { n: 0, r: 0 }, auto: true, useC: true }, cb: { hp: 10, style: 'accurate', spell: 'wind', regen: 0, stun: 0, tb: [] }, kills: {}, skills: Object.fromEntries(ORDER.map(k => [k, startXp(k)])), bankX: 0, up: {}, box: {}, bank: { coins: 25 }, equip: {}, act: null, view: 'woodcutting', tab: 'skills', opt: { autoBank: false, autoPotC: true, autoPotS: false, autoFam: true, autoInc: true }, t: Date.now() });
 function merge(o) {
   const s = fresh();
   if (!o || typeof o !== 'object') return s;
@@ -82,6 +82,8 @@ function merge(o) {
   // the old 28-slot pack is gone: its contents move into the bank
   if (Array.isArray(o.inv)) for (const x of o.inv) if (x && ITEMS[mig(x.id)]) s.bank[mig(x.id)] = (s.bank[mig(x.id)] || 0) + Math.max(1, Math.floor(x.q) || 1);
   s.bankX = Math.max(0, Math.floor(+o.bankX || 0));
+  if (o.up && typeof o.up === 'object') for (const sk in UPGRADES) for (const u of UPGRADES[sk]) { const t = Math.floor(+o.up[u.id] || 0); if (t > 0) s.up[u.id] = Math.min(u.tiers.length, t); }
+  if (o.box && typeof o.box === 'object') for (const sk in o.box) if (GATHER[sk] && o.box[sk]) { s.box[sk] = {}; for (const k in o.box[sk]) if (ITEMS[mig(k)] && o.box[sk][k] > 0) s.box[sk][mig(k)] = Math.floor(o.box[sk][k]); }
   if (!o.starter) for (const id in STARTER_KIT) s.bank[id] = (s.bank[id] || 0) + STARTER_KIT[id];
   if ((o.kit || 0) < 2) for (const id in STARTER_KIT_2) s.bank[id] = (s.bank[id] || 0) + STARTER_KIT_2[id];
   if (o.pray && typeof o.pray === 'object') {
@@ -146,7 +148,8 @@ let S = load(); const isNew = !S; if (!S) S = fresh();
 function save() { S.t = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 
 /* ============ INVENTORY & BANK ============ */
-const have = id => S.bank[id] || 0;
+// owned = bank + every storage box
+const have = id => { let n = S.bank[id] || 0; for (const sk in S.box) n += S.box[sk][id] || 0; return n; };
 const bankSlots = () => BANK.base + BANK.step * S.bankX;
 const usedSlots = () => Object.keys(S.bank).filter(id => id !== 'coins').length;
 const bankFull = () => usedSlots() >= bankSlots();
@@ -159,8 +162,10 @@ function noRoom(id, q = 1) {
 }
 let lostLog = {}; const lostAt = {};
 // put items in the bank; anything that doesn't fit is lost. Returns how many were kept.
+let routeBox = null; // set while a gathering skill hands out its items
 function give(id, q) {
   if (!(q > 0)) return 0;
+  if (routeBox && id !== 'coins') { const f = boxFree(routeBox), n = Math.min(q, f); if (n > 0) { const b = S.box[routeBox] || (S.box[routeBox] = {}); b[id] = (b[id] || 0) + n; q -= n; if (!q) return n; } }
   const cur = S.bank[id] || 0;
   const n = !cur && id !== 'coins' && bankFull() ? 0 : Math.min(q, stackCap(id) - cur);
   if (n > 0) S.bank[id] = cur + n;
@@ -174,11 +179,45 @@ function give(id, q) {
 // returning your own things (unequipping etc.) always fits
 const bankAdd = (id, q) => { S.bank[id] = (S.bank[id] || 0) + q; };
 function bankRemove(id, q) { const t = Math.min(q, S.bank[id] || 0); S.bank[id] -= t; if (S.bank[id] <= 0) delete S.bank[id]; return t; }
-const take = (id, q) => bankRemove(id, q);
+function take(id, q) {
+  q -= bankRemove(id, q);
+  for (const sk in S.box) { if (q <= 0) break; const b = S.box[sk], t = Math.min(q, b[id] || 0); if (t) { b[id] -= t; q -= t; if (!b[id]) delete b[id]; } }
+}
 function buySlots() {
   const c = BANK.cost(S.bankX);
   if (have('coins') < c) return msg(`You need ${fmt(c)} gold for ${BANK.step} more bank slots.`, 'warn');
   take('coins', c); S.bankX++; msg(`You buy ${BANK.step} more bank slots for ${fmt(c)} gold. Your bank now holds ${bankSlots()} items.`, 'sys');
+}
+/* ---------- skill upgrades ---------- */
+const UPG = Object.fromEntries(Object.values(UPGRADES).flat().map(u => [u.id, u]));
+const upTier = id => S.up[id] || 0;
+const upCur = id => upTier(id) ? UPG[id].tiers[upTier(id) - 1] : null;
+const boxCap = sk => { const t = upCur('box_' + sk); return t ? t.cap : 0; };
+const boxUsed = sk => Object.values(S.box[sk] || {}).reduce((n, q) => n + q, 0);
+const boxFree = sk => Math.max(0, boxCap(sk) - boxUsed(sk));
+const furnaceDrain = () => { const t = upCur('furnace'); return t ? t.drain : 1; };
+const furnaceReheat = () => { const t = upCur('furnace'); return t ? t.reheat : SMITH.reheat; };
+function upSkillOf(id) { for (const sk in UPGRADES) if (UPGRADES[sk].some(u => u.id === id)) return sk; }
+function buyUpgrade(id) {
+  const u = UPG[id], t = upTier(id), nx = u.tiers[t], sk = upSkillOf(id);
+  if (!nx) return msg(`Your ${u.name.toLowerCase()} is fully upgraded.`, 'warn');
+  if (lvl(S.skills[sk]) < nx.lv) return msg(`You need ${SKILLS[sk].name} level ${nx.lv} for the ${nx.name.toLowerCase()}.`, 'warn');
+  const miss = Object.entries(nx.mats).filter(([m, q]) => have(m) < q);
+  if (miss.length) return msg(`You need ${miss.map(([m, q]) => `${fmt(q - have(m))} more ${ITEMS[m].name.toLowerCase()}`).join(' and ')}.`, 'warn');
+  for (const [m, q] of Object.entries(nx.mats)) take(m, q);
+  S.up[id] = t + 1; refreshSpeed(); dirty = true;
+  msg(t ? `You upgrade to the ${nx.name.toLowerCase()}!` : `You build the ${nx.name.toLowerCase()}!`, 'lvl');
+}
+function boxToBank(sk) {
+  const b = S.box[sk] || {}; let moved = 0, left = 0;
+  for (const id of Object.keys(b)) { const q = b[id]; delete b[id]; const n = give(id, q); moved += n; if (n < q) { b[id] = q - n; left += q - n; } }
+  msg(moved ? `You move ${fmt(moved)} items to your bank.${left ? ` ${fmt(left)} didn't fit and stay in the box.` : ''}` : 'Nothing fits in your bank.', 'sys');
+}
+function boxSell(sk) {
+  const b = S.box[sk] || {}; let g = 0;
+  for (const id of Object.keys(b)) { g += (ITEMS[id].value || 0) * b[id]; if (ITEMS[id].value) delete b[id]; }
+  if (!g) return msg('Nothing in the box can be sold.', 'warn');
+  give('coins', g); msg(`You sell the box's contents for ${fmt(g)} gold.`, 'sys');
 }
 // would an action's output fit? Inputs it uses up completely free their slot first.
 function outRoom(out, mult, inp) {
@@ -197,7 +236,7 @@ function sell(id, q) {
 }
 const maxQ = v => Array.isArray(v) ? v[1] : v;
 const rollQ = v => Array.isArray(v) ? v[0] + Math.floor(Math.random() * (v[1] - v[0] + 1)) : v;
-const counts = () => ({ ...S.bank });
+const counts = () => { const m = { ...S.bank }; for (const sk in S.box) for (const id in S.box[sk]) m[id] = (m[id] || 0) + S.box[sk][id]; return m; };
 
 /* ============ MODIFIERS ============ */
 const agiBonus = () => (S.skills.agility != null ? lvl(S.skills.agility) - 1 : 0) * AGI_PER_LV;
@@ -412,8 +451,8 @@ function step() {
   if (ac.needBuilt && !builtOk(ac.needBuilt)) return stop(`You need to ${findA(a.s, ac.needBuilt).name.toLowerCase()} first.`);
   a.p += SP * (a.s === 'smithing' ? strikeVal() : 1);
   if (a.s === 'smithing') {
-    S.heat.v -= SMITH.drain * (1 - .03 * ((S.bonfire && S.bonfire.t) || 0)); dirty = true;
-    if (S.heat.v <= (S.heat.at || 0)) { S.heat.v = Math.max(0, S.heat.v); S.heat.re = SMITH.reheat; msg(S.heat.v <= 0 ? 'The metal has gone cold. You put it back in the forge to reheat.' : 'You put the metal back in the forge to reheat.', 'sys'); }
+    S.heat.v -= SMITH.drain * furnaceDrain() * (1 - .03 * ((S.bonfire && S.bonfire.t) || 0)); dirty = true;
+    if (S.heat.v <= (S.heat.at || 0)) { S.heat.v = Math.max(0, S.heat.v); S.heat.re = furnaceReheat(); msg(S.heat.v <= 0 ? 'The metal has gone cold. You put it back in the forge to reheat.' : 'You put the metal back in the forge to reheat.', 'sys'); }
   }
   if (a.p >= ac.ticks) {
     a.p -= ac.ticks; complete(ac, a.s);
@@ -545,11 +584,14 @@ function gatherSwing(a, ac, mult) {
   a.hp -= dmg; if (dmg && GATHER_TOOL.xpPerSwing) gainXp(s, ac.xp * dmg / dur);
   while (a.hp <= 0) {
     a.hp += dur;
-    { const full = outRoom(ac.out, 1); if (full) return stop(full); }
-    for (const [id, q] of Object.entries(ac.out)) give(id, rollQ(q));
-    if (ac.loot) { const g = rollLoot(ac.loot); give(g[0], 1); msg(`You chip out a ${ITEMS[g[0]].name.toLowerCase()}.`, 'gain'); }
-    if (ac.rare) for (const [id, ch, q = 1, note] of ac.rare) if (Math.random() < ch * (1 + buff('rare') + perk('rare') + ((fam() && fam().rare) || 0))) { give(id, q); msg(note || `You also find ${ITEMS[id].name.toLowerCase()}!`, 'rare'); }
-    rollArtefact(ac);
+    { const need = Object.values(ac.out).reduce((n, q) => n + maxQ(q), 0) + (ac.loot ? 1 : 0), full = boxFree(s) >= need ? '' : outRoom(ac.out, 1); if (full) return stop(full); }
+    routeBox = s;
+    try {
+      for (const [id, q] of Object.entries(ac.out)) give(id, rollQ(q));
+      if (ac.loot) { const g = rollLoot(ac.loot); give(g[0], 1); msg(`You chip out a ${ITEMS[g[0]].name.toLowerCase()}.`, 'gain'); }
+      if (ac.rare) for (const [id, ch, q = 1, note] of ac.rare) if (Math.random() < ch * (1 + buff('rare') + perk('rare') + ((fam() && fam().rare) || 0))) { give(id, q); msg(note || `You also find ${ITEMS[id].name.toLowerCase()}!`, 'rare'); }
+      rollArtefact(ac);
+    } finally { routeBox = null; }
     if (!GATHER_TOOL.xpPerSwing) gainXp(s, ac.xp);
     if (!ac.loot) msg(ac.msg, 'gain');
   }
@@ -1251,6 +1293,30 @@ function skillHead(k) {
     <div class="xpbar"><i style="width:${pct.toFixed(2)}%"></i></div>
     <small>${L >= MAXLV ? 'Maximum level reached' : fmt(Math.ceil(nx - x)) + ' xp to level ' + (L + 1)}${perk ? `<span class="perk">${esc(perk)}</span>` : ''}</small></div>`;
 }
+let uiUp = false;
+function upgradesHtml(k) {
+  const list = UPGRADES[k]; if (!list) return '';
+  const L = lvl(S.skills[k]);
+  const body = list.map(u => {
+    const t = upTier(u.id), cur = upCur(u.id), nx = u.tiers[t];
+    const eff = x => u.kind === 'box' ? `holds ${fmt(x.cap)} items` : `cools ${Math.round((1 - x.drain) * 100)}% slower · reheats in ${secs(x.reheat)}`;
+    let h = `<div class="crew"><b class="cn">${esc(u.name)}: ${cur ? esc(cur.name) : esc(u.base || 'not built')}</b> <span class="dim">tier ${t}/${u.tiers.length}${cur ? ' · ' + eff(cur) : ''}</span><p class="dim" style="margin:2px 0">${esc(u.desc)}</p>`;
+    if (u.kind === 'box' && cur) {
+      const b = S.box[k] || {}, used = boxUsed(k), ids = Object.keys(b);
+      h += `<div class="hp"><span>Stored</span><span class="bar st"><i style="width:${Math.min(100, used / cur.cap * 100)}%"></i></span><b>${fmt(used)}/${fmt(cur.cap)}</b></div>
+        ${ids.length ? `<div class="req">${ids.map(id => `<span class="chip" data-item="${id}">${itemSvg(id)}${fmt(b[id])}</span>`).join('')}</div>
+        <div class="btns"><button class="btn" data-boxbank="${k}">Move all to bank</button><button class="btn" data-boxsell="${k}">Sell all (${fmt(ids.reduce((n, id) => n + (ITEMS[id].value || 0) * b[id], 0))} gp)</button></div>` : '<p class="dim">Empty. Items you gather land here first.</p>'}`;
+    }
+    if (nx) {
+      const okLv = L >= nx.lv, okMat = Object.entries(nx.mats).every(([m, q]) => have(m) >= q);
+      h += `<div class="req" style="margin-top:4px"><span class="chip ${okLv ? '' : 'no'}">${SKILLS[k].name} ${nx.lv}</span>${Object.entries(nx.mats).map(([m, q]) => `<span class="chip ${have(m) < q ? 'no' : ''}" data-item="${m}">${itemSvg(m)}${fmt(q)}</span>`).join('')}</div>
+        <button class="btn" data-upg="${u.id}" ${okLv && okMat ? '' : 'aria-disabled="true"'}>${t ? 'Upgrade to' : 'Build'} ${esc(nx.name.toLowerCase())}: ${eff(nx)}</button>`;
+    } else h += '<p class="good">Fully upgraded.</p>';
+    return h + '</div>';
+  }).join('');
+  const sum = list.map(u => upCur(u.id) ? upCur(u.id).name : (u.base || 'no ' + u.name.toLowerCase())).join(', ');
+  return `<div class="fight upg"><button class="btn" data-do="upgui" aria-expanded="${uiUp}">${uiUp ? 'Hide' : 'Show'} upgrades <small class="dim">(${esc(sum)}${list.some(u => u.kind === 'box') && boxCap(k) ? ` · ${fmt(boxUsed(k))}/${fmt(boxCap(k))} stored` : ''})</small></button>${uiUp ? `<div class="crews">${body}</div>` : ''}</div>`;
+}
 function renderStage() {
   if (S.view === 'combat') return renderCombat();
   if (S.view === 'farming') return renderFarm();
@@ -1285,7 +1351,7 @@ function renderStage() {
       <p class="info">${!bonfireLit() ? `<span class="fail">Forge is cold: light a bonfire in ${SKILLS.firemaking.name}.</span>` : H.re ? 'Reheating the metal…' : `<span class="${v >= .8 ? 'good' : v < .55 ? 'fail' : ''}">${f >= .67 ? 'White-hot' : f >= .34 ? 'Hot' : 'Cooling'}: each strike counts ×${v.toFixed(2)}</span>${ac ? ` · about ${Math.max(0, Math.ceil((ac.strikes - a.p) / v))} more strike${Math.ceil((ac.strikes - a.p) / v) === 1 ? '' : 's'} at this heat` : ''}`}${bonfireLit() ? ` · Bonfire: ${dur(S.bonfire.left * TICK)}` : ''}</p>
       <div class="styles" role="group" aria-label="Reheat point"><span class="dim" style="align-self:center">Reheat at</span>${SMITH.reheatAt.map(p => `<button data-reheat="${p}" aria-pressed="${(H.at || 0) === p}">${p ? p + '%' : 'Cold'}<small>${p === 0 ? 'fewest trips' : p === 25 ? 'balanced' : 'hottest strikes'}</small></button>`).join('')}${a && !H.re && f < 1 ? '<button data-do="reheat">Reheat now</button>' : ''}</div>`;
   } else if (mu) mu.remove();
-  document.getElementById('acts').innerHTML = actionsHtml(k);
+  document.getElementById('acts').innerHTML = upgradesHtml(k) + actionsHtml(k);
 }
 const total = () => ORDER.reduce((n, k) => n + lvl(S.skills[k]), 0);
 function renderHeader() {
@@ -1572,6 +1638,9 @@ document.addEventListener('click', e => {
   const br = t.closest('[data-brm]'); if (br) { S.bar = S.bar.filter(x => x !== br.dataset.brm); refreshSpeed(); save(); render(); return; }
   const mon = t.closest('[data-mon]');
   if (mon) { const on = S.act && S.act.s === 'combat' && S.act.a === mon.dataset.mon; if (on) { stop(); msg('You retreat from the fight.', 'sys'); render(); } else startFight(mon.dataset.mon); save(); return; }
+  const ug = t.closest('[data-upg]'); if (ug) { buyUpgrade(ug.dataset.upg); save(); render(); return; }
+  const bb = t.closest('[data-boxbank]'); if (bb) { boxToBank(bb.dataset.boxbank); save(); render(); return; }
+  const bs = t.closest('[data-boxsell]'); if (bs) { boxSell(bs.dataset.boxsell); save(); render(); return; }
   const rh = t.closest('[data-reheat]'); if (rh) { S.heat.at = +rh.dataset.reheat; save(); render(); return; }
   const sty = t.closest('[data-style]'); if (sty) { S.cb.style = sty.dataset.style; render(); save(); return; }
   const spl = t.closest('[data-spell]'); if (spl) { S.cb.spell = spl.dataset.spell; render(); save(); return; }
@@ -1607,7 +1676,8 @@ document.addEventListener('click', e => {
     case 'buyslots': buySlots(); save(); renderSide(true); break;
     case 'autoinc': S.opt.autoInc = !S.opt.autoInc; d.setAttribute('aria-checked', S.opt.autoInc); save(); break;
     case 'autofam': S.opt.autoFam = !S.opt.autoFam; d.setAttribute('aria-checked', S.opt.autoFam); save(); break;
-    case 'reheat': if (S.act && S.act.s === 'smithing' && !S.heat.re) { S.heat.re = SMITH.reheat; msg('You put the metal back in the forge to reheat.', 'sys'); } render(); break;
+    case 'reheat': if (S.act && S.act.s === 'smithing' && !S.heat.re) { S.heat.re = furnaceReheat(); msg('You put the metal back in the forge to reheat.', 'sys'); } render(); break;
+    case 'upgui': uiUp = !uiUp; render(); break;
     case 'potc': S.opt.autoPotC = !S.opt.autoPotC; d.setAttribute('aria-checked', S.opt.autoPotC); save(); render(); break;
     case 'pots': S.opt.autoPotS = !S.opt.autoPotS; d.setAttribute('aria-checked', S.opt.autoPotS); save(); render(); break;
     case 'save': save(); info.textContent = 'Saved at ' + new Date().toLocaleTimeString(); break;
