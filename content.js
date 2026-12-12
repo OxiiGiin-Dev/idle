@@ -73,7 +73,7 @@ skill('herblore', 'Herblore', 'Brewing', 'apothecary');
 skill('runecrafting', 'Runecrafting', 'Binding', 'altar');
 skill('construction', 'Construction', 'Building', 'homestead');
 skill('summoning', 'Summoning', 'Summoning', 'grove');
-skill('invention', 'Invention', 'Inventing', 'tinker');
+skill('invention', 'Invention', 'Inventing', 'tinker', { needs: { divination: 51, crafting: 51, smithing: 51 } });
 
 /* ======================= RAW MATERIAL FAMILIES ======================= */
 const WOODS = [['pine', 'Pine', '#9a6a3a'], ['birch', 'Birch', '#d8c8a0'], ['alder', 'Alder', '#a0603a'], ['elm', 'Elm', '#7a5228'],
@@ -626,7 +626,9 @@ ROOMS.forEach(([id, n, spots, perk, what, extra], i) => {
    slot; two-handed weapons, body and legs have 2. Attunements stay with that kind of item. */
 const COMPONENTS = [['metal_frag', 'Metal fragments', '#b8bcc4'], ['timber_splinter', 'Timber splinters', '#b07b3a'], ['hide_scrap', 'Hide scraps', '#a07850'],
   ['arcane_thread', 'Arcane threads', '#9a7af0'], ['gem_dust', 'Gem dust', '#e0d0ff'], ['alch_residue', 'Alchemical residue', '#7ac87a'], ['rare_essence', 'Rare essence', '#ffd84a']];
-COMPONENTS.forEach(([id, n, c]) => add(id, n, 'parts', c, 3, 'A Invention component, salvaged from destroyed items.', { stack: true }));
+COMPONENTS.forEach(([id, n, c]) => add(id, n, 'parts', c, 3, 'An Invention component, salvaged from destroyed items. Kept in your component pouch (Gear tab), which has no limit.', { stack: true, comp: true }));
+// Destroying items gives Invention xp by the item's value, capped by your Invention level so valuable items can't rocket you up.
+const SALVAGE_XP = { perValue: .02, base: 4, perLv: .2 };
 // attunement families: [key, name, components, stats per rank i (0..11), description]
 const ATTUNE = [
   ['keen', 'Keen', { metal_frag: 1, gem_dust: 1 }, i => ({ acc: 2 + 2 * i, racc: 2 + 2 * i, macc: 2 + 2 * i }), 'accuracy'],
@@ -641,7 +643,7 @@ const RANKS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'
 ATTUNE.forEach(([key, n, comp, stat, what]) => TIERS.forEach((lv, i) => {
   const id = `att_${key}_${i}`, st = stat(i), q = 10 + 15 * i;
   add(id, `${n} attunement ${RANKS[i]}`, 'gizmo', STAR_COL[i], val(i, 4), `Attune it to worn gear: ${Object.entries(st).map(([k, v]) => `+${v} ${k}`).join(', ')}.`, { attune: { key, stats: st, lv } });
-  act('invention', { id, group: `${n} (${what})`, name: `${n} attunement ${RANKS[i]}`, lv, ticks: 8, xp: xpOf(i, 30, 2.2),
+  act('invention', { id, group: `${n} (${what})`, name: `${n} attunement ${RANKS[i]}`, lv, ticks: 8, xp: xpOf(i, 8, 1.6),
     in: Object.fromEntries(Object.entries(comp).map(([c, m]) => [c, Math.max(1, Math.round(q * m))])), out: { [id]: 1 }, msg: `You build a ${low(n)} attunement.` });
 }));
 // what each kind of item breaks down into (set after all items exist, see end of file)
@@ -1023,8 +1025,25 @@ act('mining', { id: 'clay', name: 'Clay pit', lv: 5, ticks: gt(0), xp: xpOf(0, g
 [[20, 2], [50, 5], [80, 8]].forEach(([lv, i]) => act('woodcutting', { id: 'resin' + i, name: `Tap ${low(WOODS[i][1])} resin`, lv, ticks: gt(i), xp: xpOf(i, gt(i), .8), out: { resin: 1 + Math.floor(i / 3) }, msg: 'You collect some sticky resin.' }));
 act('fishing', { id: 'seaweed', group: 'Shallows (net)', spot: 'Shallows', needItem: 'fishing_net', name: 'Net seaweed', lv: 10, ticks: gt(1), xp: xpOf(1, gt(1), .7), out: { seaweed: 2 }, msg: 'You haul in some seaweed.' });
 act('hunter', { id: 'beehive', name: 'Smoke a wild beehive', lv: 15, ticks: gt(2), xp: xpOf(2, gt(2), .9), out: { honeycomb: 1 }, msg: 'You smoke out the bees and take some honeycomb.' });
-[['mushroom', 'Forage mushrooms', 9, 1], ['berries', 'Forage berries', 27, 3], ['truffle', 'Hunt for truffles', 63, 7]].forEach(([id, n, lv, i]) =>
-  act('farming', { id: 'forage_' + id, group: 'Foraging', name: n, lv, ticks: 4 + i, xp: xpOf(i, 4 + i, .9), out: { [id]: id === 'truffle' ? 1 : [1, 3] }, msg: `You forage: ${low(ITEMS[id].name)}.` }));
+// Farming: foraging expeditions. Like a delve: you search an area, mostly finding wild produce, seeds and flowers,
+// sometimes rare items from other skills, and now and then a thief or wild animal you have to fight (combat xp by your style).
+[['daisy', 'Wild daisies', '#f0f0c0'], ['bluebell', 'Bluebells', '#6a7ad8'], ['moonpetal', 'Moonpetals', '#c8d0ff']].forEach(([k, n, col], i) =>
+  add('flower_' + k, n, 'herb', col, 6 + 14 * i, 'Wild flowers. Florists and herbalists pay well.', { stack: true }));
+const FORAGE_AREAS = [['meadow', 'Sunlit meadow', 1, ['rat', 'beetle', 'goblin']], ['woods', 'Old woods', 15, ['hound', 'goblin', 'bandit']], ['fen', 'Misty fen', 30, ['lurker', 'bandit', 'boar']],
+  ['highland', 'Windy highlands', 45, ['boar', 'brute', 'stalker']], ['deepwood', 'Deepwood', 60, ['stalker', 'troll', 'brute']], ['feywild', 'Feywild glade', 80, ['stalker', 'shadow_knight', 'troll']]];
+const FORAGE = { encounter: .12, extra: .03, better: 33 };   // encounter chance per search; extra-find chance (x(1+lvl/50)); 'better' finds get x(1+lvl/33) weight
+FORAGE_AREAS.forEach(([k, n, lv, foes], a) => {
+  const t = Math.min(10, a * 2), t1 = t + 1;
+  // [item, weight, qty, better?]
+  const finds = [[VEG[t][0], 20, [1, 3]], [VEG[t1][0], 8, [1, 2], 1], ['grimy_' + HERBS[t][0], 12, 1], ['grimy_' + HERBS[t1][0], 5, 1, 1],
+    [VEG[t][0] + '_seed', 10, [1, 2]], [VEG[t1][0] + '_seed', 4, 1, 1], [HERBS[t][0] + '_seed', 6, 1], [HERBS[t1][0] + '_seed', 3, 1, 1],
+    ['flower_' + ['daisy', 'bluebell', 'moonpetal'][Math.min(2, Math.floor(a / 2))], 14, [1, 3]], ['flax', 8, [2, 5]], ['honeycomb', 6, 1],
+    ...(a <= 2 ? [['mushroom', 12, [1, 3]]] : []), ...(a >= 1 ? [['berries', 10, [1, 3]]] : []), ...(a >= 3 ? [['truffle', 3, 1, 1]] : [])];
+  // rare finds from other skills
+  const extras = [['rough_' + GEMS[Math.min(3, Math.floor(a / 2))][0], 3, 1], ['bird_nest', 4, 1], [logId(t), 4, [2, 6]], [oreId(ORES[Math.min(ORES.length - 1, t)][0]), 3, [2, 5]], ['chest_key', 1, 1]];
+  act('farming', { id: 'forage_' + k, group: 'Foraging', name: `Forage the ${low(n)}`, lv, ticks: 6 + a, xp: xpOf(t, 6 + a, 1.25), out: {}, forage: { finds, extras, foes }, icon: VEG[t][0],
+    desc: `Search for wild produce, seeds and flowers. Watch out for ${foes.map(f => MONSTERS.find(m => m.id === f).name.toLowerCase() + 's').join(', ')}.`, msg: 'You find something.' });
+});
 // Thieving: market stalls
 add('sweet_bun', 'Sweet bun', 'rations', '#e8c080', 6, 'Fresh from the baker. Heals 4.', { stack: true, heal: 4 });
 add('spices', 'Spices', 'dust', '#c0502a', 25, 'Exotic spices for fine cooking.', { stack: true });
