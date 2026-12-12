@@ -1665,3 +1665,39 @@ for (const a of SKILLS.divination.actions) {
   else if (a.id === 'greater_portent') a.desc = 'Kept in your bank. Heals half your health when you drop below 25% in a fight.';
 }
 for (let i = 0; i < 12; i++) ITEMS['starlight_' + i].ex = `${ITEMS['starlight_' + i].ex} ${STARLIGHT_USES}`;
+
+/* ======================= WORLD MAP =======================
+   The world is split into regions. Each has its own monsters (by level), dungeons, quests to start, and a regional
+   loot table that every kill there rolls on. Travelling takes time: the higher your Athletics level and stamina, the
+   faster you travel. Starting a fight, dungeon or quest somewhere else walks you there first. Skilling works anywhere. */
+const MAP_REGIONS = [
+  { id: 'farms', name: 'Millbrook Farms', x: 14, y: 68, tiers: [0], color: '#7ac83a', quests: ['spark', 'cellar'],
+    desc: 'Quiet fields and barns. Chickens, cows and sheep, with the odd rat in the grain store.',
+    loot: [['flax_seed', .04, 1], ['turnip_seed', .04, 1], ['bait_worms', .06, 3]] },
+  { id: 'greywood', name: 'Greywood', x: 30, y: 58, tiers: [1], color: '#3a8a3a', quests: ['woodsman', 'goblins'],
+    desc: 'An old forest of goblin camps and hunting hounds.', loot: [['birch_tree_seed', .015, 1], ['alder_tree_seed', .008, 1], ['rough_garnet', .01, 1]] },
+  { id: 'saltmarsh', name: 'Saltmarsh Coast', x: 18, y: 32, tiers: [2], color: '#3ab0c8', quests: ['folly', 'gambit'],
+    desc: 'Smugglers, bandits and the restless dead of the marsh.', loot: [['raw_reedperch', .1, 2], ['bait_worms', .1, 5], ['rough_garnet', .015, 1]] },
+  { id: 'ironpeak', name: 'Ironpeak', x: 46, y: 36, tiers: [3, 4], color: '#8a8f98', quests: ['stars'],
+    desc: 'Mountain passes full of skeletons, boars and brutes guarding old mines.', loot: [['iron_ore', .12, 3], ['cobalt_ore', .06, 2], ['rough_peridot', .012, 1]] },
+  { id: 'trollmarch', name: 'Trollmarch Hills', x: 60, y: 60, tiers: [5, 6], color: '#9a7a4a', quests: [],
+    desc: 'Rolling hills of ogre camps and troll bridges, with grave knights guarding old barrows.', loot: [['gold_ore', .06, 2], ['rough_peridot', .015, 1], ['beast_bones', .1, 1]] },
+  { id: 'ashen', name: 'Ashen Wastes', x: 72, y: 36, tiers: [7, 8], color: '#c8603a', quests: ['pale_gate'],
+    desc: 'Scorched badlands of fire giants and ash drakes, where wraiths drift over the barrows.', loot: [['ashes', .2, 3], ['azurite_ore', .05, 2], ['rough_amethyst', .012, 1]] },
+  { id: 'frostmere', name: 'Frostmere', x: 84, y: 64, tiers: [9, 10], color: '#a0d8f0', quests: [],
+    desc: 'Frozen lakes under a pale sky: rime colossi, shadow knights, liches and elder wyrms.', loot: [['lunarite_ore', .04, 2], ['rough_amethyst', .015, 1], ['starlight_9', .05, 5]] },
+  { id: 'starfall', name: 'Starfall Crater', x: 92, y: 14, tiers: [11], color: '#ffd23f', quests: ['hollow_crown'],
+    desc: 'Where the star came down. Ancient dragons and the Hollow King.', loot: [['celestium_ore', .04, 2], ['rough_starstone', .01, 1], ['star_shard_10', .004, 1]] },
+];
+const MAPR = Object.fromEntries(MAP_REGIONS.map(r => [r.id, r]));
+const regionOfTier = t => (MAP_REGIONS.find(r => r.tiers.includes(t)) || MAP_REGIONS[MAP_REGIONS.length - 1]).id;
+for (const m of MONSTERS) m.region = regionOfTier(m.tier);
+// dungeons sit where they fit the land, not strictly by level
+const RUIN_REGION = ['farms', 'saltmarsh', 'saltmarsh', 'ironpeak', 'greywood', 'greywood', 'trollmarch', 'frostmere', 'frostmere', 'ashen', 'starfall', 'starfall'];
+SKILLS.dungeoneering.actions.forEach((a, i) => { a.region = RUIN_REGION[i]; });
+BOSSES.forEach((b, i) => { b.region = RUIN_REGION[i]; });
+const QUEST_REGION = Object.fromEntries(MAP_REGIONS.flatMap(r => r.quests.map(q => [q, r.id])));
+// travel: ticks per map unit; Athletics and max stamina both speed you up
+const TRAVEL = { perUnit: 1.2, speed: (ath, stam) => (1 + ath / 33) * Math.sqrt(stam / 41) };
+for (const r of MAP_REGIONS) for (const [id] of r.loot) if (!ITEMS[id]) throw new Error('region loot missing ' + id);
+ach('explorer', 'Exploration', 'Wanderer', 'Visit every region of the map.', 5, () => MAP_REGIONS.every(r => S.seen && S.seen[r.id]));

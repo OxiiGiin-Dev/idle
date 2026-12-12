@@ -122,3 +122,4 @@ api_name,display_name,description,group,points
 "prest1","Born again","Prestige for the first time.","Prestige","5"
 "prest5","Old soul","Prestige 5 times.","Prestige","10"
 "prest10","Eternal","Prestige 10 times.","Prestige","20"
+"explorer","Wanderer","Visit every region of the map.","Exploration","5"

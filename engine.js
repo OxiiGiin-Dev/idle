@@ -76,7 +76,7 @@ const questDone = id => !!(S && S.qdone[id]);
 // a skill can need levels in other skills before it can be trained
 const Rq = k => lvl(S.skills[k]);
 const skillLock = k => { const sk = SKILLS[k]; if (sk.quest && !questDone(sk.quest)) return `complete the quest ${QUEST[sk.quest].name}`; const miss = Object.entries(sk.needs || {}).filter(([s, l]) => Rq(s) < l); return miss.length ? `reach level ${miss.map(([s, l]) => `${l} ${SKILLS[s].name}`).join(', ')}` : ''; };
-const fresh = () => ({ v: 15, bar: ['cleave', 'heavy_blow', 'brace'], cd: {}, inc: {}, heat: { v: 100, re: 0, at: 25, fuel: 0 }, mine: { stam: 41, rest: 0 }, belt: { woodcutting: 'bronze_axe', mining: 'bronze_pick', farming: 'bronze_trowel', fishing: 'pine_rod', hunter: 'pine_trap', divination: 'glass_lens', archaeology: 'bronze_mattock' }, pray: { on: [], bar: [], pp: 10, god: null, adm: {}, d: {} }, bonfire: null, coll: {}, att: {}, sea: { crews: [], offers: [], offAt: 0, isl: [], found: [], dest: 'voyage0', auto: 1 }, kit: 2, built: {}, fam: null, buffs: {}, delve: {}, starter: true, bty: null, farm: { p: {}, bin: { n: 0, r: 0 }, auto: true, useC: true }, cb: { hp: 10, style: 'accurate', spell: 'wind', regen: 0, stun: 0, tb: [] }, kills: {}, skills: Object.fromEntries(ORDER.map(k => [k, startXp(k)])), bankX: 0, comp: {}, slay: { tokens: 0, streak: 0, tasks: 0, perks: {}, blocks: [], drops: {} }, dbox: { items: {}, streak: 0, auto: 'loot' }, prestN: 0, prestBest: 0, renown: 0, renownAll: 0, rshop: {}, streak: 1, up: {}, box: {}, boxSell: {}, pets: {}, clog: {}, ach: {}, st: {}, quests: {}, qdone: {}, queue: [], qHold: 0, hire: [], bank: { coins: 25 }, equip: {}, act: null, view: 'woodcutting', tab: 'skills', opt: { autoBank: false, autoPotC: true, autoPotS: false, autoFam: true, autoInc: true }, t: Date.now() });
+const fresh = () => ({ v: 15, bar: ['cleave', 'heavy_blow', 'brace'], cd: {}, inc: {}, heat: { v: 100, re: 0, at: 25, fuel: 0 }, mine: { stam: 41, rest: 0 }, belt: { woodcutting: 'bronze_axe', mining: 'bronze_pick', farming: 'bronze_trowel', fishing: 'pine_rod', hunter: 'pine_trap', divination: 'glass_lens', archaeology: 'bronze_mattock' }, pray: { on: [], bar: [], pp: 10, god: null, adm: {}, d: {} }, bonfire: null, coll: {}, att: {}, sea: { crews: [], offers: [], offAt: 0, isl: [], found: [], dest: 'voyage0', auto: 1 }, kit: 2, built: {}, fam: null, buffs: {}, delve: {}, starter: true, bty: null, farm: { p: {}, bin: { n: 0, r: 0 }, auto: true, useC: true }, cb: { hp: 10, style: 'accurate', spell: 'wind', regen: 0, stun: 0, tb: [] }, kills: {}, skills: Object.fromEntries(ORDER.map(k => [k, startXp(k)])), bankX: 0, comp: {}, slay: { tokens: 0, streak: 0, tasks: 0, perks: {}, blocks: [], drops: {} }, dbox: { items: {}, streak: 0, auto: 'loot' }, loc: 'farms', trav: null, seen: { farms: 1 }, prestN: 0, prestBest: 0, renown: 0, renownAll: 0, rshop: {}, streak: 1, up: {}, box: {}, boxSell: {}, pets: {}, clog: {}, ach: {}, st: {}, quests: {}, qdone: {}, queue: [], qHold: 0, hire: [], bank: { coins: 25 }, equip: {}, act: null, view: 'woodcutting', tab: 'skills', opt: { autoBank: false, autoPotC: true, autoPotS: false, autoFam: true, autoInc: true }, t: Date.now() });
 function merge(o) {
   const s = fresh();
   if (!o || typeof o !== 'object') return s;
@@ -161,7 +161,10 @@ function merge(o) {
     if ('auto' in o.farm) s.farm.auto = !!o.farm.auto;
     if ('useC' in o.farm) s.farm.useC = !!o.farm.useC;
   }
-  if (SKILLS[o.view] || ['combat', 'market', 'journal', 'workers', 'prestige'].includes(o.view)) s.view = o.view;
+  if (SKILLS[o.view] || ['combat', 'market', 'journal', 'workers', 'prestige', 'map'].includes(o.view)) s.view = o.view;
+  if (MAPR[o.loc]) s.loc = o.loc;
+  if (o.seen && typeof o.seen === 'object') for (const k in o.seen) if (MAPR[k]) s.seen[k] = 1;
+  if (o.trav && MAPR[o.trav.to] && o.trav.left > 0) s.trav = { to: o.trav.to, from: MAPR[o.trav.from] ? o.trav.from : s.loc, left: o.trav.left | 0, total: Math.max(1, o.trav.total | 0), then: o.trav.then && typeof o.trav.then === 'object' ? o.trav.then : null };
   if (ITEMS[o.alch]) s.alch = o.alch;
   if (['skills', 'bank', 'gear', 'options'].includes(o.tab)) s.tab = o.tab;
   if (o.opt && typeof o.opt === 'object') Object.assign(s.opt, o.opt);
@@ -353,6 +356,8 @@ function gainXp(sk, amt) {
 }
 function start(s, a) {
   const sk = SKILLS[s], ac = findA(s, a);
+  if (S.trav) return msg(`You're on the road to ${MAPR[S.trav.to].name}.`, 'warn');
+  if (ac && ac.region && S.loc !== ac.region) return travel(ac.region, { act: [s, a] });
   if (atSea() && !(s === 'sailing' && S.act.a === a)) return msg('Your ship is at sea. Tap Return home on the Seafaring screen first, or wait for it to dock.', 'warn');
   if (skillLock(s)) return msg(`To train ${sk.name} you first need to ${skillLock(s)}.`, 'warn');
   if (lvl(S.skills[s]) < ac.lv) return msg(`You need a ${sk.name} level of ${ac.lv} to do that.`, 'warn');
@@ -563,6 +568,7 @@ function step() {
   if (!quiet && ++achT >= 20) { achT = 0; checkAch(); }
   if (++qT >= 20) { qT = 0; questTick(); }
   hireTick();
+  if (S.trav) { travelTick(); tickBuffs(); regen(); return; }
   if (!S.act && S.queue.length && !S.qHold) nextQueue();
   tickBuffs();
   const a = S.act;
@@ -623,6 +629,7 @@ function stepProg(st, b) {
 }
 function questStart(id) {
   const q = QUEST[id]; if (qStatus(q) !== 'ready') return;
+  if (QUEST_REGION[id] && S.loc !== QUEST_REGION[id]) return travel(QUEST_REGION[id], { quest: id });
   S.quests[id] = { s: 0, b: stepBase(q.steps[0]) }; jver++;
   msg(`Quest started: ${q.name}. ${q.story}`, 'lvl');
 }
@@ -739,6 +746,32 @@ function buyRenown(id) {
   S.renown -= cost; S.rshop[id] = have + 1; refreshSpeed(); jver++;
   msg(`${x.name} is now rank ${have + 1}: ${x.desc(have + 1)}.`, 'lvl');
 }
+/* ---------- world map and travel ---------- */
+const travelTicks = (from, to) => { const a = MAPR[from], b = MAPR[to]; return Math.max(5, Math.round(Math.hypot(a.x - b.x, a.y - b.y) * TRAVEL.perUnit / TRAVEL.speed(lvl(S.skills.agility), maxStam()))); };
+const here = r => S.loc === r && !S.trav;
+// Head to a region. `then` runs on arrival: { fight: monsterId } | { act: [skill, action] } | { quest: id }
+function travel(to, then) {
+  if (!MAPR[to]) return;
+  if (atSea()) return msg('Your ship is at sea. Bring it home before you travel.', 'warn');
+  if (S.trav && S.trav.to === to) { if (then) S.trav.then = then; return; }
+  if (S.loc === to && !S.trav) { arrive(then); return; }
+  if (S.act) stop();
+  const from = S.trav ? S.trav.to : S.loc, t = travelTicks(from, to);
+  S.trav = { to, from, left: t, total: t, then: then || null };
+  msg(`You set off for ${MAPR[to].name} (${dur(t * TICK)}).`, 'sys'); dirty = true; jver++;
+}
+function arrive(then) {
+  if (then && then.fight) startFight(then.fight);
+  else if (then && then.act) start(then.act[0], then.act[1]);
+  else if (then && then.quest) questStart(then.quest);
+}
+function travelTick() {
+  const T = S.trav; if (--T.left > 0) return;
+  S.trav = null; S.loc = T.to; S.seen[T.to] = 1; dirty = true; jver++;
+  msg(`You arrive in ${MAPR[T.to].name}.`, 'gain');
+  arrive(T.then);
+}
+function regionLoot(add) { const R = MAPR[S.loc]; if (R) for (const [id, ch, q] of R.loot) if (Math.random() < ch * (1 + buff('rare') + perk('rare'))) add(id, rollQ(q)); }
 /* ---------- market ---------- */
 const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return ((h >>> 0) % 100000) / 100000; };
 const mSlot = (t = Date.now()) => Math.floor(t / MARKET.period);
@@ -1215,8 +1248,10 @@ function spawnPack(a) {
 function startFight(id) {
   const o = offence(); if (!o.ok) return msg(o.why, 'warn');
   const m = MON[id];
+  if (S.trav) return msg(`You're on the road to ${MAPR[S.trav.to].name}.`, 'warn');
   if (m.bounty && Lv('slayer') < m.bounty) return msg(`You need ${SKILLS.slayer.name} level ${m.bounty} to hunt the ${m.name.toLowerCase()}.`, 'warn');
   if (m.bounty && !onTask(id)) return msg(`The ${m.name.toLowerCase()} is a slayer creature: you can only hunt it while a slayer master has assigned it to you.`, 'warn');
+  if (m.region && S.loc !== m.region) return travel(m.region, { fight: id });
   S.act = { s: 'combat', a: id, pt: 1, r: 0 }; spawnPack(S.act); dirty = true; refreshSpeed();
   msg(`You attack the ${m.name.toLowerCase()}.`, 'sys'); render();
 }
@@ -1313,6 +1348,7 @@ function enemyAbility(a, f, def) {
 function bookDrop(m, id, n) { const d = S.slay.drops[m.id] || (S.slay.drops[m.id] = {}); d[id] = (d[id] || 0) + n; }
 function kill(m) {
   S.kills[m.id] = (S.kills[m.id] || 0) + 1;
+  regionLoot((id, q) => { give(id, q); });
   give('coins', rollQ(m.coins));
   const buried = godKill(m, false);
   for (const [id, q] of m.always) if (!(buried && BONE_IDS.has(id))) { give(id, q); bookDrop(m, id, q); }
@@ -1428,7 +1464,7 @@ const boxValue = () => Object.entries(S.dbox.items).reduce((t, [id, q]) => t + (
 function boxRolls(list, mult = 1) { for (const [id, ch, q = 1, note] of list || []) if (Math.random() < Math.min(.95, ch * mult * (1 + buff('rare') + perk('rare')))) { const n = rollQ(q); boxAdd(id, n); if (note) msg(note, 'rare'); } }
 function boxDrops(m) {   // a dungeon monster's drops go to the box instead of the bank
   S.kills[m.id] = (S.kills[m.id] || 0) + 1;
-  boxAdd('coins', rollQ(m.coins)); for (const [id, q] of m.always) boxAdd(id, q); boxRolls(m.drops);
+  boxAdd('coins', rollQ(m.coins)); for (const [id, q] of m.always) boxAdd(id, q); boxRolls(m.drops); regionLoot(boxAdd);
 }
 function lootBox(auto) {
   const ids = Object.keys(S.dbox.items); if (!ids.length) return auto || msg('The loot box is empty.', 'warn');
@@ -1693,13 +1729,13 @@ function renderCombat() {
   const cl = combatLv(), monCard = mm => {
     const on = m && m.id === mm.id, hit = Math.round(hitChance(pA * (1 + devBonus()), monDef(mm)) * 100), danger = mm.lv > cl + 12, locked = mm.bounty && (Lv('slayer') < mm.bounty || !onTask(mm.id)), wanted = S.bty && S.bty.m === mm.id;
     return `<button class="act ${on ? 'on' : ''}" data-mon="${mm.id}" aria-pressed="${!!on}" ${locked ? 'disabled' : ''}><span class="pi">${monSvg(mm)}</span><h3 class="sh">${esc(mm.name)}</h3>
-      <span class="meta">${locked ? `<span class="lock">${Lv('slayer') < mm.bounty ? `Requires ${SKILLS.slayer.name} ${mm.bounty}` : 'Slayer task only'}</span>` : ''}<span>Level ${mm.lv}</span><span>${mm.hp} hp</span><span>${mm.max ? `Max hit ${mm.max}` : '<span class="good">Doesn\'t fight back</span>'}</span><span class="${danger ? 'fail' : ''}">${hit}% to hit</span>${wanted ? '<span class="good">Bounty target</span>' : ''}</span>
+      <span class="meta">${mm.region && !here(mm.region) ? `<span class="dim">📍 ${esc(MAPR[mm.region].name)}</span>` : ''}${locked ? `<span class="lock">${Lv('slayer') < mm.bounty ? `Requires ${SKILLS.slayer.name} ${mm.bounty}` : 'Slayer task only'}</span>` : ''}<span>Level ${mm.lv}</span><span>${mm.hp} hp</span><span>${mm.max ? `Max hit ${mm.max}` : '<span class="good">Doesn\'t fight back</span>'}</span><span class="${danger ? 'fail' : ''}">${hit}% to hit</span>${wanted ? '<span class="good">Bounty target</span>' : ''}</span>
       ${monTraits(mm, dmgType(o))}<div class="req">${mm.always.map(([id, q]) => `<span class="chip sure" data-item="${id}">${itemSvg(id)}${q > 1 ? '×' + q : ''}</span>`).join('')}${mm.coins[1] ? `<span class="chip">${itemSvg('coins')}${mm.coins[0]}–${mm.coins[1]}</span>` : ''}${mm.drops.map(([id]) => `<span class="chip" data-item="${id}">${itemSvg(id)}</span>`).join('')}</div></button>`;
   };
   const regular = MONSTERS.filter(x => !x.bounty), shown = regular.filter(x => x.lv <= cl + 20 || (m && m.id === x.id)), hidden = regular.length - shown.length;
-  const bands = [[0, 2], [3, 5], [6, 8], [9, 11]].map(([a, b]) => [`Levels ${TIERS[a]}–${TIERS[b]}`, shown.filter(x => x.tier >= a && x.tier <= b)]).filter(([, l]) => l.length);
-  const curBand = m ? (m.bounty ? 'Slayer creatures' : (bands.find(([, l]) => l.includes(m)) || [])[0]) : (bands.filter(([, l]) => l.some(x => x.lv <= cl)).pop() || bands[0])[0];
-  document.getElementById('acts').innerHTML = tabbed('combat:sec', bands.map(([t, l]) => `<h4 class="grp" style="grid-column:1/-1;margin:0">${t}</h4>` + l.map(monCard).join('')).join('') + (hidden ? `<p class="more" style="grid-column:1/-1">${hidden} tougher monsters appear as your combat level rises.</p>` : '') +
+  const bands = MAP_REGIONS.map(r => [r.name, shown.filter(x => x.region === r.id), r]).filter(([, l]) => l.length);
+  const curBand = m && m.bounty ? 'Slayer creatures' : MAPR[S.trav ? S.trav.to : S.loc].name;
+  document.getElementById('acts').innerHTML = tabbed('combat:sec', bands.map(([t, l, r]) => `<h4 class="grp" style="grid-column:1/-1;margin:0">${t}<small class="dim">${here(r.id) ? 'You are here.' : `Tap a monster to travel there and fight (${dur(travelTicks(S.loc, r.id) * TICK)}).`} Kills here can also drop ${r.loot.map(([id]) => ITEMS[id].name.toLowerCase()).join(', ')}.</small></h4>` + l.map(monCard).join('')).join('') + (hidden ? `<p class="more" style="grid-column:1/-1">${hidden} tougher monsters appear as your combat level rises.</p>` : '') +
     `<h4 class="grp" style="grid-column:1/-1;margin:8px 0 0">Slayer creatures <small class="dim">Only while a slayer master has assigned them. Each drops a unique trophy.</small></h4>` + MONSTERS.filter(x => x.bounty).map(monCard).join(''), curBand);
 }
 function renderFarm() {
@@ -1890,6 +1926,44 @@ function renderSlayer() {
     <h4 class="grp" style="margin:4px 0 0">Slayer book <small class="dim">collect every drop from a creature to complete its page</small></h4><div class="crews">${book}</div>`);
 }
 
+let shownMap = '', uiMapSel = null;
+const MAP_EDGES = [['farms', 'greywood'], ['farms', 'saltmarsh'], ['greywood', 'saltmarsh'], ['greywood', 'ironpeak'], ['saltmarsh', 'ironpeak'], ['greywood', 'trollmarch'],
+  ['ironpeak', 'trollmarch'], ['ironpeak', 'ashen'], ['trollmarch', 'ashen'], ['trollmarch', 'frostmere'], ['ashen', 'frostmere'], ['ashen', 'starfall'], ['frostmere', 'starfall']];
+function renderMap() {
+  const fresh = viewShell('map', 'World map', '', svg(SKICON.archaeology));
+  const T = S.trav, sel = MAPR[uiMapSel] ? uiMapSel : (T ? T.to : S.loc);
+  document.getElementById('vsub').textContent = T ? `Travelling to ${MAPR[T.to].name}: ${dur(T.left * TICK)} left` : `You are in ${MAPR[S.loc].name}`;
+  // where the player marker sits: at home, or part-way along the road
+  const A = MAPR[T ? T.from : S.loc], B = MAPR[T ? T.to : S.loc], f = T ? 1 - T.left / T.total : 0, px = A.x + (B.x - A.x) * f, py = A.y + (B.y - A.y) * f;
+  const key = [jver, sel, T ? T.to + Math.round(f * 40) : S.loc, lvl(S.skills.agility)].join('|');
+  if (!fresh && key === shownMap) return; shownMap = key;
+  const lvRange = r => `${TIERS[r.tiers[0]]}${r.tiers.length > 1 ? '–' + TIERS[r.tiers[r.tiers.length - 1]] : ''}`;
+  document.getElementById('vtop').innerHTML = `<div class="wmap"><svg viewBox="0 0 100 80" role="img" aria-label="World map">
+    <defs><radialGradient id="sea" cx=".5" cy=".5" r=".75"><stop offset="0" stop-color="#2b4a5a"/><stop offset="1" stop-color="#16262e"/></radialGradient></defs>
+    <rect width="100" height="80" fill="url(#sea)"/>
+    <path d="M4 70 C2 52 8 34 14 24 C20 12 38 6 56 8 C70 4 88 2 97 6 C99 26 98 50 96 70 C90 78 60 78 40 77 C24 78 8 78 4 70Z" fill="#6a5a3a" stroke="#2a2018" stroke-width=".6"/>
+    <path d="M8 66 C8 50 14 36 22 28 C32 18 48 12 62 13 C74 12 86 10 93 12 C95 30 94 50 92 66 C82 73 58 73 40 72 C26 73 12 73 8 66Z" fill="#8a7a4e" opacity=".55"/>
+    ${MAP_EDGES.map(([a, b]) => `<line x1="${MAPR[a].x}" y1="${MAPR[a].y}" x2="${MAPR[b].x}" y2="${MAPR[b].y}" stroke="#3a2c1c" stroke-width=".7" stroke-dasharray="1.6 1.2"/>`).join('')}
+    ${T ? `<line x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}" stroke="#ffd23f" stroke-width=".9" stroke-dasharray="1.6 1.2"/>` : ''}
+    ${MAP_REGIONS.map(r => `<g class="wreg ${r.id === sel ? 'sel' : ''} ${here(r.id) ? 'here' : ''}" data-region="${r.id}" tabindex="0" role="button" aria-label="${esc(r.name)}, level ${lvRange(r)}">
+      <circle cx="${r.x}" cy="${r.y}" r="6.5" fill="${r.color}" fill-opacity=".28" stroke="${r.color}" stroke-width="${r.id === sel ? 1 : .5}"/>
+      <circle cx="${r.x}" cy="${r.y}" r="2.2" fill="${r.color}" stroke="#000" stroke-width=".4"/>
+      <text x="${r.x}" y="${r.y + (r.y > 70 ? -8.5 : 10.5)}" text-anchor="middle">${esc(r.name)}</text>
+      <text class="lv" x="${r.x}" y="${r.y + (r.y > 70 ? -5.8 : 13.2)}" text-anchor="middle">Lv ${lvRange(r)}${S.seen[r.id] ? '' : ' · unvisited'}</text></g>`).join('')}
+    <g transform="translate(${px} ${py})"><circle r="1.8" fill="#fff" stroke="#000" stroke-width=".5"/><path d="M0 -1.2 L0 -6 L4 -4.6 L0 -3.4" fill="#e03a2a" stroke="#000" stroke-width=".3"/></g>
+  </svg></div>`;
+  const r = MAPR[sel], mons = MONSTERS.filter(m => m.region === r.id && !m.bounty), slay = MONSTERS.filter(m => m.region === r.id && m.bounty), dung = SKILLS.dungeoneering.actions.filter(a => a.region === r.id), qs = QUESTS.filter(q => QUEST_REGION[q.id] === r.id);
+  const go = here(r.id) ? '<span class="good">You are here</span>' : T && T.to === r.id ? `<span class="dim">On the way: ${dur(T.left * TICK)} left</span>` : `<button class="btn" data-travel="${r.id}">Travel here (${dur(travelTicks(T ? T.to : S.loc, r.id) * TICK)})</button>`;
+  document.getElementById('vbody').innerHTML = `<div class="wdet" style="border-color:${r.color}"><h3 class="sh">${esc(r.name)} <small class="dim">Level ${lvRange(r)}</small></h3><p class="info">${esc(r.desc)}</p>
+    <div class="btns">${go}</div>
+    <h4 class="sth">Monsters</h4><div class="req">${mons.map(m => `<button class="chip" data-mon="${m.id}" title="${esc(m.name)}, level ${m.lv}">${monSvg(m)}${esc(m.name)}</button>`).join('')}</div>
+    ${slay.length ? `<h4 class="sth">Slayer creatures</h4><div class="req">${slay.map(m => `<span class="chip" title="Slayer task only">${monSvg(m)}${esc(m.name)}</span>`).join('')}</div>` : ''}
+    <h4 class="sth">Dungeons</h4><div class="req">${dung.map(a => `<button class="chip" data-act="${a.id}" data-skill-act="dungeoneering">${esc(a.name)} <i class="dim">${SKILLS.dungeoneering.name} ${a.lv}</i></button>`).join('') || '<span class="dim">None</span>'}</div>
+    <h4 class="sth">Quests</h4><div class="req">${qs.map(q => `<span class="chip">${esc(q.name)} <i class="dim">${esc(qStatus(q))}</i></span>`).join('') || '<span class="dim">None start here</span>'}</div>
+    <h4 class="sth">Regional loot <small class="dim">every kill here can also drop</small></h4><div class="req">${r.loot.map(([id, ch]) => `<span class="chip" data-item="${id}" title="${(ch * 100).toFixed(1)}%">${itemSvg(id)}${esc(ITEMS[id].name)}</span>`).join('')}</div>
+    <p class="dim">Travel is faster with a higher ${SKILLS.agility.name} level and more stamina. Starting a fight, dungeon or quest somewhere else takes you there first.</p></div>`;
+}
+
 let shownP = '';
 function renderPrestige() {
   const fresh = viewShell('prestige', 'Prestige', '', '<svg viewBox="0 0 32 32"><path d="M16 3l3.7 8.4 9.1.9-6.9 6.1 2 9-7.9-4.7-7.9 4.7 2-9-6.9-6.1 9.1-.9z" fill="#ffd23f" stroke="#000" stroke-width="1.5"/></svg>');
@@ -1994,6 +2068,7 @@ function renderStage() {
   if (S.view === 'workers') return renderWorkers();
   if (S.view === 'slayer') return renderSlayer();
   if (S.view === 'prestige') return renderPrestige();
+  if (S.view === 'map') return renderMap();
   const k = S.view, sk = SKILLS[k], x = S.skills[k], L = lvl(x);
   const nx = L < MAXLV ? XP[L + 1] : XP[MAXLV], pv = XP[L], pct = L >= MAXLV ? 100 : (x - pv) / (nx - pv) * 100;
   stageEl.classList.toggle('on', !!(S.act && S.act.s === k));
@@ -2048,7 +2123,7 @@ function renderHeader() {
   document.getElementById('tot').textContent = `Total level ${total()} · Combat ${combatLv()}`;
   document.getElementById('buffs').innerHTML = (S.pray.on.length ? `<span class="buff" title="${esc(S.pray.on.map(id => PRAYER[id].name).join(', '))}">${svg(SKICON.prayer)}Prayer <b>${S.pray.pp}/${maxPP()}</b></span>` : '') + (S.bonfire ? `<span class="buff" title="Lights delves and fires the smithing forge">${itemSvg(logId(S.bonfire.t))}Bonfire <b>${dur(S.bonfire.left * TICK)}</b></span>` : '') + Object.entries(S.inc).map(([id, t]) => `<span class="buff" title="${esc(ITEMS[id].incense.desc)}">${itemSvg(id)}${esc(ITEMS[id].name)} <b>${dur(t * TICK)}</b></span>`).join('') + (S.fam ? `<span class="buff" title="${esc(fam().desc)}">${itemSvg(S.fam.id)}${esc(fam().name)} <b>${dur(S.fam.left * TICK)}</b></span>` : '') + Object.entries(S.buffs).map(([i, t]) => `<span class="buff" title="${esc(ITEMS['potion_' + i].fx.desc)}">${itemSvg('potion_' + i)}${esc(ITEMS['potion_' + i].name)} <b>${dur(t * TICK)}</b></span>`).join('');
   const a = S.act, ac = a && findA(a.s, a.a);
-  document.getElementById('doing').textContent = a && a.s === 'combat' ? `Fighting: ${MON[a.a].name}` : a && a.s === 'dungeoneering' && a.ph === 'boss' ? `Boss fight: ${BOSSES[ruinIdx(a.a)].name}` : ac ? `${SKILLS[a.s].verb}: ${ac.name}` : 'Idle';
+  document.getElementById('doing').textContent = S.trav ? `Travelling to ${MAPR[S.trav.to].name} (${dur(S.trav.left * TICK)})` : a && a.s === 'combat' ? `Fighting: ${MON[a.a].name}` : a && a.s === 'dungeoneering' && a.ph === 'boss' ? `Boss fight: ${BOSSES[ruinIdx(a.a)].name}` : ac ? `${SKILLS[a.s].verb}: ${ac.name}` : 'Idle';
 }
 const bankHead = () => `Bank <span class="${usedSlots() >= bankSlots() ? 'fail' : 'dim'}" style="font-size:16px">${usedSlots()}/${bankSlots()} slots</span>`;
 const bankBuy = () => `+${BANK.step} slots: ${fmt(BANK.cost(S.bankX))} gold`;
@@ -2068,7 +2143,7 @@ function renderSide(force) {
   if (t === 'skills') {
     h = `<div class="skg">${ORDER.map(k => `<button class="sk ${k === S.view || (S.view === 'combat' && SKILLS[k].combat) ? 'sel' : ''} ${S.act && (S.act.s === k || (S.act.s === 'combat' && SKILLS[k].combat)) ? 'act-now' : ''}" data-skill="${k}" aria-label="${SKILLS[k].name} level ${lvl(S.skills[k])}">${svg(SKICON[k])}<span>${lvl(S.skills[k])}<small>${SKILLS[k].name}</small></span></button>`).join('')}
       <div class="sk total"><span>Total level: ${total()}</span></div></div>
-      <div class="btns navb"><button class="btn" data-view="market" aria-pressed="${S.view === 'market'}">Market</button><button class="btn" data-view="journal" aria-pressed="${S.view === 'journal'}">Journal <small>${achPts()} pts</small></button><button class="btn" data-view="workers" aria-pressed="${S.view === 'workers'}">Workers <small>${S.hire.filter(w => w.on).length}/${S.hire.length}</small></button><button class="btn" data-view="prestige" aria-pressed="${S.view === 'prestige'}">Prestige <small>${S.prestN ? '★' + S.prestN : fmt(S.renown)}</small></button></div>
+      <div class="btns navb"><button class="btn" data-view="market" aria-pressed="${S.view === 'market'}">Market</button><button class="btn" data-view="journal" aria-pressed="${S.view === 'journal'}">Journal <small>${achPts()} pts</small></button><button class="btn" data-view="workers" aria-pressed="${S.view === 'workers'}">Workers <small>${S.hire.filter(w => w.on).length}/${S.hire.length}</small></button><button class="btn" data-view="map" aria-pressed="${S.view === 'map'}">Map</button><button class="btn" data-view="prestige" aria-pressed="${S.view === 'prestige'}">Prestige <small>${S.prestN ? '★' + S.prestN : fmt(S.renown)}</small></button></div>
       <div class="qbox"><div class="ph"><h3>Queue <small class="dim">${S.queue.length}/${QMAX}</small></h3><button class="btn mini" data-do="qmode" aria-pressed="${uiQ}">${uiQ ? 'Done adding' : 'Add tasks'}</button></div>
       ${uiQ ? '<p class="dim">Tap any action to queue it.</p>' : ''}
       ${S.act && S.act.qn ? `<p class="info">Now: ${esc((findA(S.act.s, S.act.a) || {}).name || '')} · ${fmt(S.act.qn)} left</p>` : ''}
@@ -2305,6 +2380,8 @@ document.addEventListener('click', e => {
   if (!t.closest('.menu')) closeMenu();
   const tab = t.closest('[data-tab]');
   if (tab) { S.tab = tab.dataset.tab; renderSide(true); save(); return; }
+  const rg = t.closest('[data-region]'); if (rg) { uiMapSel = rg.dataset.region; render(); return; }
+  const tv = t.closest('[data-travel]'); if (tv) { travel(tv.dataset.travel); save(); render(); return; }
   const dbx = t.closest('[data-dbox]'); if (dbx) { S.dbox.auto = dbx.dataset.dbox; save(); render(); return; }
   const grpB = t.closest('[data-grp]'); if (grpB) { uiG[grpB.dataset.gk || S.view] = grpB.dataset.grp; shownView = null; render(); stageEl.scrollTop = 0; return; }
   const sk = t.closest('[data-skill]');
@@ -2316,8 +2393,8 @@ document.addEventListener('click', e => {
       menu(e.clientX, e.clientY, [10, 100, 1000, 0].map(n => [n ? `Queue × ${fmt(n)}` : 'Queue until out', ac.name, () => { S.queue.push({ s, a: id, n }); if (!S.act) S.qHold = 0; msg(`Added to queue: ${ac.name}${n ? ` × ${fmt(n)}` : ''}.`, 'sys'); renderSide(true); }]));
       return; }
     if (S.view === 'sailing' && /^voyage/.test(act.dataset.act)) { if (atSea()) msg('Your ship is at sea. Choose a new destination once you are back in port.', 'warn'); else { S.sea.dest = act.dataset.act; msg(`Destination set: ${findA('sailing', act.dataset.act).place}. Tap Set sail when you're ready.`, 'sys'); } save(); render(); return; }
-    const on = S.act && S.act.s === S.view && S.act.a === act.dataset.act;
-    if (on) { stop(); if (S.queue.length) S.qHold = 1; msg(`You stop what you were doing.${S.queue.length ? ' Your queue is paused.' : ''}`, 'sys'); render(); renderSide(true); } else start(S.view, act.dataset.act); save(); return; }
+    const sv = act.dataset.skillAct || S.view, on = S.act && S.act.s === sv && S.act.a === act.dataset.act;
+    if (on) { stop(); if (S.queue.length) S.qHold = 1; msg(`You stop what you were doing.${S.queue.length ? ' Your queue is paused.' : ''}`, 'sys'); render(); renderSide(true); } else start(sv, act.dataset.act); save(); return; }
   const pr = t.closest('[data-prayer]'); if (pr) { togglePrayer(pr.dataset.prayer); save(); render(); return; }
   const gd = t.closest('[data-god]'); if (gd) { S.pray.god = gd.dataset.god; msg(`You pledge yourself to ${GOD[S.pray.god].name}.`, 'lvl'); save(); render(); return; }
   const shp = t.closest('[data-ship]'); if (shp) { S.sea.ship = shp.dataset.ship; refreshSpeed(); save(); render(); return; }
@@ -2362,7 +2439,7 @@ document.addEventListener('click', e => {
   const hf = t.closest('[data-hfire]'); if (hf) { const w = S.hire.splice(+hf.dataset.hfire, 1)[0]; if (w) msg(`You let ${w.n} go.`, 'sys'); jver++; save(); render(); renderSide(true); return; }
   const gt = t.closest('[data-task]'); if (gt) { getTask(gt.dataset.task); save(); render(); return; }
   const sb = t.closest('[data-sbuy]'); if (sb) { slayShop(sb.dataset.sbuy); save(); render(); return; }
-  const sf = t.closest('[data-sfight]'); if (sf) { startFight(sf.dataset.sfight); if (S.act && S.act.s === 'combat') S.view = 'combat'; save(); render(); renderSide(true); return; }
+  const sf = t.closest('[data-sfight]'); if (sf) { startFight(sf.dataset.sfight); if ((S.act && S.act.s === 'combat') || (S.trav && S.trav.then && S.trav.then.fight)) S.view = 'combat'; save(); render(); renderSide(true); return; }
   const qs = t.closest('[data-qstart]'); if (qs) { questStart(qs.dataset.qstart); save(); render(); return; }
   const qa = t.closest('[data-qgo]'); if (qa) { questAdvance(qa.dataset.qgo); save(); render(); return; }
   const qr = t.closest('[data-qrm]'); if (qr) { S.queue.splice(+qr.dataset.qrm, 1); save(); renderSide(true); return; }
