@@ -146,7 +146,7 @@ const METAL_TOOLS = [['axe', 'felling axe', 'hatchet', 'woodcutting', 2], ['pick
 METAL_TOOLS.forEach(([key, nm, shape, sk, bars]) => TOOLMETALS.forEach(([k, n, c, i], t) => {
   const id = `${k}_${key}`, bonus = Math.round((0.05 + 0.08 * t) * 100) / 100;
   add(id, `${n} ${nm}`, shape, c, val(i, 3 * bars), toolDesc(sk, bonus, TIERS[i]), { tool: { skill: sk, bonus, lv: TIERS[i] } });
-  act('smithing', { id, group: 'Tools', name: `${n} ${nm}`, lv: TIERS[i], ticks: 3 + bars, xp: xpOf(i, 4, 1.2) * bars, in: { [k + '_bar']: bars }, out: { [id]: 1 }, msg: `You forge a ${low(n)} ${nm}.` });
+  act('smithing', { id, group: 'Tools', name: `${n} ${nm}`, lv: TIERS[i], ticks: 3 + bars, xp: xpOf(i, 3 + bars, 1.4), in: { [k + '_bar']: bars }, out: { [id]: 1 }, msg: `You forge a ${low(n)} ${nm}.` });
 }));
 WOODS.forEach(([k, n, c], i) => {
   const bonus = Math.round((0.04 + 0.065 * i) * 100) / 100;
@@ -252,7 +252,7 @@ PLATE.forEach(([key, nm, shape, slot, bars, st, reqSkill, group, extra]) => TOOL
   const id = `${k}_${key}`, stats = Object.fromEntries(Object.entries(st).map(([s, [a, b]]) => [s, lin(a, b, i)]));
   add(id, `${n} ${nm}`, shape, c, val(i, 2.4 * bars), `Forged from ${low(n)}.`);
   wear(id, slot, stats, { [reqSkill]: TIERS[i] }, extra);
-  act('smithing', { id, group, name: `${n} ${nm}`, lv: TIERS[i], ticks: 3 + bars, xp: xpOf(i, 4, 1.1) * bars, in: { [k + '_bar']: bars }, out: { [id]: 1 }, msg: `You hammer out a ${low(n)} ${nm}.` });
+  act('smithing', { id, group, name: `${n} ${nm}`, lv: TIERS[i], ticks: 3 + bars, xp: xpOf(i, 3 + bars, 1.35), in: { [k + '_bar']: bars }, out: { [id]: 1 }, msg: `You hammer out a ${low(n)} ${nm}.` });
 }));
 // Upgrades (+1 to +3): reforge a finished piece with more bars for better stats. Higher upgrades need more Smithing.
 // The furnace burns logs stored in it: while it has fuel, the metal stays white-hot.
@@ -264,7 +264,7 @@ PLATE.forEach(([key, nm, shape, slot, bars, st, reqSkill]) => TOOLMETALS.forEach
     const base = u === 1 ? `${k}_${key}` : `${k}_${key}_p${u - 1}`, id = `${k}_${key}_p${u}`, b = ITEMS[`${k}_${key}`];
     add(id, `${n} ${nm} +${u}`, shape, c, Math.round(b.value * (1 + .6 * u)), `Reforged ${u} time${u > 1 ? 's' : ''} for better stats.`);
     wear(id, slot, Object.fromEntries(Object.entries(b.stats).map(([s, v]) => [s, Math.round(v * (1 + .12 * u))])), { [reqSkill]: TIERS[i] }, { style: b.style, speed: b.speed, upgrade: u });
-    act('smithing', { id, group: `Upgrades +${u}`, name: `${n} ${nm} +${u}`, lv: Math.min(99, TIERS[i] + 3 * u), ticks: 4 + bars, xp: xpOf(i, 4, 1.1) * bars * (1 + .5 * u),
+    act('smithing', { id, group: `Upgrades +${u}`, name: `${n} ${nm} +${u}`, lv: Math.min(99, TIERS[i] + 3 * u), ticks: 4 + bars, xp: xpOf(i, 4 + bars, 1.35 + .15 * u),
       in: { [base]: 1, [k + '_bar']: bars * u }, out: { [id]: 1 }, msg: `You reforge it into a ${low(n)} ${nm} +${u}.` });
   }
 }));
@@ -320,7 +320,7 @@ HIDEMATS.forEach(([mat, n, i]) => {
   const c = ITEMS[mat].color, mk = (key, nm, shape, slot, qty, stats) => {
     const id = `${mat.split('_')[0]}_${key}`;
     add(id, `${n} ${nm}`, shape, c, val(i, 2 * qty), 'Light armour for archers.'); wear(id, slot, stats, { ranged: TIERS[i] });
-    act('crafting', { id, group: 'Archer armour', name: `${n} ${nm}`, lv: TIERS[i], ticks: 4, xp: xpOf(i, 4, 1.2) * qty, in: { [mat]: qty }, out: { [id]: 1 }, msg: `You stitch a ${low(n)} ${nm}.` });
+    act('crafting', { id, group: 'Archer armour', name: `${n} ${nm}`, lv: TIERS[i], ticks: 3 + qty, xp: xpOf(i, 3 + qty, 1.2), in: { [mat]: qty }, out: { [id]: 1 }, msg: `You stitch a ${low(n)} ${nm}.` });
   };
   mk('jerkin', 'jerkin', 'body', 'body', 3, { def: lin(8, 6, i), racc: lin(3, 2, i) });
   mk('leggings', 'leggings', 'chaps', 'legs', 2, { def: lin(5, 4, i), racc: lin(2, 1, i) });
@@ -339,13 +339,13 @@ act('firemaking', { id: 'glass', group: 'Glass', name: 'Fuse glass', lv: 1, tick
 act('crafting', { id: 'vial', group: 'Glassblowing', name: 'Blow vials', lv: 1, ticks: 3, xp: xpOf(0, 3, 1), in: { glass: 1 }, out: { vial: 2 },
   fail: .15, failDrop: .02, failMsg: 'The glass shatters.', msg: 'You blow two vials.' });
 act('herblore', { id: 'fill', group: 'Vials', name: 'Fill vial with water', lv: 1, ticks: 1, xp: .5, in: { vial: 1 }, out: { vial_water: 1 }, msg: 'You fill the vial from the well.' });
-HERBS.forEach(([k, n], i) => act('herblore', { id: 'clean_' + k, group: 'Washing', name: `Wash ${low(n)}`, lv: TIERS[i], ticks: 2, xp: xpOf(i, 2, .5), in: { ['grimy_' + k]: 1 }, out: { [k]: 1 }, msg: `You wash the ${low(n)}.` }));
+HERBS.forEach(([k, n], i) => act('herblore', { id: 'clean_' + k, group: 'Washing', name: `Wash ${low(n)}`, lv: TIERS[i], ticks: 2, xp: xpOf(i, 2, .65), in: { ['grimy_' + k]: 1 }, out: { [k]: 1 }, msg: `You wash the ${low(n)}.` }));
 const POTIONS = [['Vigour tonic', 'ashes', '#e8b0a0'], ['Focus draught', 'raw_reedperch', '#8fa9ff'], ['Ironhide potion', 'iron_ore', '#9097a0'], ['Swiftness potion', 'feather', '#f0e060'],
   ['Frostward potion', 'raw_rosegill', '#9fe8ff'], ['Nightsight potion', 'coal', '#6a4ab0'], ['Stoneskin potion', 'cobalt_ore', '#8a7a6a'], ['Glimmer elixir', 'raw_rockclaw', '#c8ffb0'],
   ["Griffin's grace", 'griffin_feather', '#ffd060'], ['Ember elixir', 'emberstone_ore', '#ff6a2a'], ["Wyvern's ward", 'wyvern_scale', '#b05ad0'], ['Elixir of ages', 'phoenix_feather', '#ffeeaa']];
 HERBS.forEach(([k, n, c], i) => {
   add('infusion_' + i, `${n} infusion`, 'potion', shade(c, .15), val(i, 1.2), `Water steeped with ${low(n)}. Add ${low(ITEMS[POTIONS[i][1]].name)} to finish it.`);
-  act('herblore', { id: 'infusion_' + i, group: 'Infusions', name: `${n} infusion`, lv: TIERS[i], ticks: 2, xp: xpOf(i, 2, .6), in: { vial_water: 1, [k]: 1 }, out: { ['infusion_' + i]: 1 }, msg: `You steep the ${low(n)} in the water.` });
+  act('herblore', { id: 'infusion_' + i, group: 'Infusions', name: `${n} infusion`, lv: TIERS[i], ticks: 2, xp: xpOf(i, 2, .8), in: { vial_water: 1, [k]: 1 }, out: { ['infusion_' + i]: 1 }, msg: `You steep the ${low(n)} in the water.` });
 });
 POTIONS.forEach(([n, sec, c], i) => {
   add('potion_' + i, n, 'potion', c, val(i, 3.5), 'Its effects are still being studied.');
@@ -616,7 +616,7 @@ const FURN = ['Stool', 'Chair', 'Dining table', 'Bench', 'Bookcase', 'Wardrobe',
 FURN.forEach((n, i) => {
   const p = 2 + Math.floor(i / 2), id = 'furn_' + i, wn = WOODS[i][1];
   add(id, `${wn} ${low(n)}`, 'furniture', WOODS[i][2], val(i, 2 * p), 'Fine furniture. Merchants pay well.');
-  act('construction', { id, group: 'Furniture', name: `${wn} ${low(n)}`, lv: TIERS[i], ticks: 5, xp: xpOf(i, 5, .9) * p / 2, in: { ['plank_' + i]: p }, out: { [id]: 1 }, msg: `You build a ${low(wn)} ${low(n)}.` });
+  act('construction', { id, group: 'Furniture', name: `${wn} ${low(n)}`, lv: TIERS[i], ticks: 5, xp: xpOf(i, 5, 1.15), in: { ['plank_' + i]: p }, out: { [id]: 1 }, msg: `You build a ${low(wn)} ${low(n)}.` });
 });
 // Rooms: build the room once, then furnish each of its 3 hotspots. A room's bonus only works once every hotspot is
 // furnished; upgrading all hotspots to Fine (tier 2) or Grand (tier 3) raises the bonus. Higher tiers need more levels.
@@ -746,7 +746,7 @@ const SEA = { offerHours: 2, crewGrow: 3, maxIslands: 3, keepFound: 5,
   travel: 40, leg: 60,                                   // (voyages use leg = 60 as their ticks) ticks to reach the grounds (and to get home), ticks per haul (at speed 1)
   storm: (i, L) => Math.max(.05, .22 - (L - TIERS[i]) * .002), stormDmg: i => 8 + 3 * i, homeAt: .25, // storm chance per haul; hull damage; turn home below this hull share
   fleet: L => L >= 81 ? 3 : L >= 45 ? 2 : 1,           // ships you may own at Sailing level L
-  xp: { haul: .8, storm: .5, fight: 1.2, flee: .4, island: 2 },          // share of a haul's xp for each event
+  xp: { haul: 1.3, storm: .6, fight: 1.5, flee: .5, island: 2.5 },          // share of a haul's xp for each event
   enemyPower: i => 10 + 10 * i };
 const SEA_ENEMIES = ['Gull-raider skiff', 'Smuggler cutter', 'Reef shark pack', 'Corsair sloop', 'Giant crab', 'Pirate brigantine', 'Sea serpent', 'Ghost ship', 'Storm drake', 'Kraken', 'Leviathan', 'The Drowned Armada'];
 const CREW_TRAITS = {
@@ -897,7 +897,7 @@ UPGRADES.divination = [{
 // More slots cost gold, and each purchase costs more than the last.
 const BANK = { base: 120, step: 10, cost: n => { const v = 2000 * Math.pow(1.32, n); const m = Math.pow(10, Math.floor(Math.log10(v)) - 1); return Math.round(v / m) * m; } };
 // Stack limits: gold is unlimited; runes and ammo stack very high; gear and tools stack low; everything else is a mid-size stack.
-const STACK = { gear: 100, bulk: 250000, base: 50000 };
+const STACK = { gear: 1000, bulk: 250000, base: 50000 };
 const BULK_RX = /(_rune|_arrow|_arrowheads|arrow_shaft|headless_arrow|runestone|feather)$/;
 const stackCap = id => id === 'coins' ? Infinity : (ITEMS[id].slot && ITEMS[id].slot !== 'ammo') || ITEMS[id].tool ? STACK.gear : BULK_RX.test(id.split('~')[0]) || ITEMS[id].slot === 'ammo' ? STACK.bulk : STACK.base;
 
@@ -1032,12 +1032,12 @@ WOODS.forEach(([k, n], i) => {
   act('fletching', { id, group: 'Composite bows', name: `${n} composite bow`, lv: Math.min(99, TIERS[i] + 5), ticks: 8, xp: xpOf(i, 8, 1.6), in: { [logId(i)]: 2, [hide]: 2, linen: 3, [BARS[i][0] + '_bar']: 1 }, out: { [id]: 1 }, msg: `You string a ${low(n)} composite bow.` });
 });
 /* ---------- Jewellery (Crafting): rings, amulets and bracelets (hands) in copper, silver, gold and every gem ---------- */
-['garnet_ring', 'peridot_amulet', 'amethyst_ring'].forEach(id => { ITEMS[id].jewel = true; SKILLS.crafting.actions.find(a => a.id === id).group = 'Jewellery'; });
+['garnet_ring', 'peridot_amulet', 'amethyst_ring'].forEach(id => { ITEMS[id].jewel = true; ITEMS[id].req = { vitality: SKILLS.crafting.actions.find(a => a.id === id).lv }; SKILLS.crafting.actions.find(a => a.id === id).group = 'Jewellery'; });
 {
   const r = Math.round, mk = (id, n, shape, slot, lv, inp, stats, col) => {
     if (ITEMS[id]) return;
     const i = Math.max(0, TIERS.findIndex(t => t >= lv));
-    add(id, n, shape, col, val(i, 3 + Object.keys(inp).length), 'Fine jewellery.', { jewel: true }); wear(id, slot, stats, {});
+    add(id, n, shape, col, val(i, 3 + Object.keys(inp).length), 'Fine jewellery.', { jewel: true }); wear(id, slot, stats, lv > 1 ? { vitality: lv } : {});
     act('crafting', { id, group: 'Jewellery', name: n, lv, ticks: 4, xp: xpOf(i, 4, 1.3), in: inp, out: { [id]: 1 }, msg: `You craft a ${low(n)}.` });
   };
   const ring = p => ({ acc: r(2 + 14 * p), racc: r(2 + 14 * p), macc: r(2 + 14 * p), str: r(1 + 8 * p), rstr: r(1 + 6 * p), mdmg: r(4 * p) });
@@ -1110,7 +1110,7 @@ add('truffle', 'Black truffle', 'veg', '#3a2a20', 60, 'A rare, pungent prize.', 
 add('charcoal', 'Charcoal', 'ore', '#2a2a2e', 6, 'Burns hotter than logs. Store it in the furnace as fuel.', { stack: true });
 act('mining', { id: 'clay', name: 'Clay pit', lv: 5, ticks: gt(0), xp: xpOf(0, gt(0), .8), out: { clay: 1 }, group: 'Rocks', msg: 'You dig up some clay.' });
 [[20, 2], [50, 5], [80, 8]].forEach(([lv, i]) => act('woodcutting', { id: 'resin' + i, name: `Tap ${low(WOODS[i][1])} resin`, lv, ticks: gt(i), xp: xpOf(i, gt(i), .8), out: { resin: 1 + Math.floor(i / 3) }, msg: 'You collect some sticky resin.' }));
-act('fishing', { id: 'seaweed', group: 'Shallows (net)', spot: 'Shallows', needItem: 'fishing_net', name: 'Net seaweed', lv: 10, ticks: gt(1), xp: xpOf(1, gt(1), .7), out: { seaweed: 2 }, msg: 'You haul in some seaweed.' });
+act('fishing', { id: 'seaweed', group: 'Shallows (net)', spot: 'Shallows', needItem: 'fishing_net', name: 'Net seaweed', lv: 10, ticks: gt(1), xp: xpOf(1, gt(1), 1.1), out: { seaweed: 2 }, msg: 'You haul in some seaweed.' });
 act('hunter', { id: 'beehive', name: 'Smoke a wild beehive', lv: 15, ticks: gt(2), xp: xpOf(2, gt(2), .9), out: { honeycomb: 1 }, msg: 'You smoke out the bees and take some honeycomb.' });
 // Farming: foraging expeditions. Like a delve: you search an area, mostly finding wild produce, seeds and flowers,
 // sometimes rare items from other skills, and now and then a thief or wild animal you have to fight (combat xp by your style).
@@ -1118,7 +1118,7 @@ act('hunter', { id: 'beehive', name: 'Smoke a wild beehive', lv: 15, ticks: gt(2
   add('flower_' + k, n, 'herb', col, 6 + 14 * i, 'Wild flowers. Florists and herbalists pay well.', { stack: true }));
 const FORAGE_AREAS = [['meadow', 'Sunlit meadow', 1, ['rat', 'beetle', 'goblin']], ['woods', 'Old woods', 15, ['hound', 'goblin', 'bandit']], ['fen', 'Misty fen', 30, ['lurker', 'bandit', 'boar']],
   ['highland', 'Windy highlands', 45, ['boar', 'brute', 'stalker']], ['deepwood', 'Deepwood', 60, ['stalker', 'troll', 'brute']], ['feywild', 'Feywild glade', 80, ['stalker', 'shadow_knight', 'troll']]];
-const FORAGE = { encounter: .12, extra: .03, better: 33 };   // encounter chance per search; extra-find chance (x(1+lvl/50)); 'better' finds get x(1+lvl/33) weight
+const FORAGE = { encounter: .08, extra: .03, better: 33 };   // encounter chance per search; extra-find chance (x(1+lvl/50)); 'better' finds get x(1+lvl/33) weight
 FORAGE_AREAS.forEach(([k, n, lv, foes], a) => {
   const t = Math.min(10, a * 2), t1 = t + 1;
   // [item, weight, qty, better?]
@@ -1186,7 +1186,7 @@ Object.keys(ITEMS).filter(id => /_arrow$/.test(id) && ITEMS[id].slot === 'ammo')
   const it = ITEMS[a], id = 'sealed_' + a;
   add(id, `Sealed ${low(it.name)}`, it.shape, it.color, Math.round(it.value * 1.6), 'Resin-sealed for a truer flight.', { stack: true });
   wear(id, 'ammo', { rstr: Math.round(it.stats.rstr * 1.25) }, it.req);
-  act('fletching', { id, group: 'Sealed arrows', name: `Sealed ${low(it.name)}`, lv: Math.min(99, ((Object.values(it.req)[0]) || 1) + 4), ticks: 3, xp: xpOf(i, 3, .9), in: { [a]: 15, resin: 1 }, out: { [id]: 15 }, msg: 'You seal the arrows with resin.' });
+  act('fletching', { id, group: 'Sealed arrows', name: `Sealed ${low(it.name)}`, lv: Math.min(99, ((Object.values(it.req)[0]) || 1) + 4), ticks: 3, xp: xpOf(Math.max(0, TIERS.findIndex(t => t >= (Object.values(it.req)[0] || 1))), 3, 1), in: { [a]: 15, resin: 1 }, out: { [id]: 15 }, msg: 'You seal the arrows with resin.' });
 });
 // Smithing: studded archer armour (Crafting armour + bars)
 SKILLS.crafting.actions.filter(a => a.group === 'Archer armour').forEach(a => {
@@ -1334,7 +1334,7 @@ const QUEST = Object.fromEntries(QUESTS.map(q => [q.id, q]));
 // One pet per non-combat skill (a rare roll whenever you finish an action, more likely on slower actions)
 // and one per Dungeoneering boss (a roll on each clear). Pets aren't bank items: they live in your menagerie.
 // Each skill pet gives +3% xp in its skill; each boss pet gives +1% damage.
-const PET = { skillRate: 1 / 40000, bossRate: 1 / 60 }; // skill: per action tick spent; boss: per clear
+const PET = { skillRate: 1 / 400000, bossRate: 1 / 150 }; // skill: per action tick spent; boss: per clear
 const PETS = [];
 const PET_ROWS = {
   summoning: ['Wisp', 'wraith', '#9fe0ff'], woodcutting: ['Barkling', 'critter', '#7a5a2a'], mining: ['Pebble', 'giant', '#8a8a90'],
@@ -1432,7 +1432,7 @@ const SLAYER_MASTERS = [
 const SLAYER_STREAK = { every10: 5, every50: 15 };     // token multipliers on every 10th / 50th task in a row
 // The token shop. kind: use (one-off action), perk (permanent), unlock (lets masters assign a creature), item.
 add('slayer_helm', 'Slayer helm', 'helm', '#3a4a3a', 2000, 'A full helm crammed with slayer tricks: +15% accuracy and damage against your task.');
-wear('slayer_helm', 'head', { def: 30, acc: 12, str: 8, racc: 12, macc: 12 }, { defence: 40, slayer: 50 });
+wear('slayer_helm', 'head', { def: 20, acc: 10, str: 6, racc: 10, macc: 10 }, { defence: 40, slayer: 50 });
 add('fortune_ring', 'Ring of fortune', 'ring', '#40c070', 1500, '+20% chance of drops from your slayer task.');
 wear('fortune_ring', 'ring', { acc: 4, str: 4, racc: 4, macc: 4 }, { slayer: 40 });
 const SLAYER_SHOP = [
@@ -1479,3 +1479,7 @@ BONES.forEach(([b], i) => {
   wear(id, 'neck', { def: Math.round(2 + 8 * p), nacc: Math.round(3 + 16 * p), ndmg: Math.round(1 + 10 * p) }, { necromancy: lv });
   act('necromancy', { id, group: 'Bone necklaces', name: n, lv, ticks: 6, xp: xpOf(i, 6, 1.3), in: { [b]: 8, [plasmOf(i)]: 15 + 5 * j }, out: { [id]: 1 }, msg: `You string a ${low(n)}.` });
 });
+
+/* ======================= BALANCE PASS ======================= */
+// Woodcutting and Mining earned about 25-30% less xp than other skills at the same level; bring them in line.
+for (const k of ['woodcutting', 'mining']) SKILLS[k].actions.forEach(a => { if (!a.in) a.xp = Math.round(a.xp * 1.3 * 2) / 2; });
