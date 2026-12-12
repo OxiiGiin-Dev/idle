@@ -511,14 +511,16 @@ const MONSTERS = [...MONSTER_ROWS, ...BOUNTY_ROWS].map(([tier, id, name, kind, c
 SKILLS.slayer.extraUnlocks = BOUNTY_ROWS.map(r => ({ lv: r[16], name: `bounty target ${r[2]}` }));
 
 /* ======================= DELVING BOSSES =======================
-   Every run: explore (uses a torch, may get lost), then fight the ruin's boss with your combat setup.
-   Each clear raises that ruin's depth: the boss scales up, and so do loot and xp. */
-const DELVE_SCALE = { hp: .12, stats: .08, max: .05, loot: .15, xp: .1, cap: 20 }; // per depth; loot/xp bonus stops growing at depth 20, the boss keeps growing
+   Every run goes through a random number of rooms (search rooms roll loot, fight rooms hold monsters), then the
+   ruin's boss. Everything found goes into the dungeon loot box. Dungeons don't get stronger: instead, leaving the
+   box unlooted and clearing again gives each stack a chance to grow. Being knocked out with loot in the box costs part of it. */
+const DUNGEON = { rooms: [3, 6], fightShare: .45, roomTicks: 12, searchCoins: .35,
+  grow: { chance: .5, mult: 1.25, maxStreak: 10 }, koLoss: .25, roomXp: .25 };
 const BOSS_ROWS = [['Cellar Mother', 'critter', '#6a5a4a'], ['Captain Vey', 'humanoid', '#8a5a3a'], ['The Drowned Abbot', 'undead', '#7aa0a0'], ['Forgemaw', 'giant', '#8a4a2a'],
   ['Sister Brine', 'wraith', '#3a6a7a'], ['Warchief Gnashtusk', 'humanoid', '#5a8a2a'], ['The Ash Warden', 'undead', '#9a8a7a'], ['Lady of the Tide', 'wraith', '#2a4a8a'],
   ['Prism Golem', 'giant', '#a0e0ff'], ['Magmaw', 'dragon', '#d04a1a'], ['The Fallen Star', 'wraith', '#f0e080'], ['The Hollow Below', 'dragon', '#1a1a24']];
 const BOSSES = BOSS_ROWS.map(([name, kind, color], i) => {
-  const r = MONSTER_ROWS.find(x => x[0] === i);
+  const r = MONSTER_ROWS.find(x => x[0] === i && x[12] > 0);   // skip passive farm animals
   return { id: 'boss' + i, name, kind, color, tier: i, lv: TIERS[i], hp: Math.round(r[5] * 2.5), att: Math.round(r[6] * 1.1), str: Math.round(r[7] * 1.1), def: Math.round(r[8] * 1.1),
     ab: Math.round(r[9] * 1.1), db: Math.round(r[10] * 1.1), speed: r[11], max: Math.ceil(r[12] * 1.2), coins: [0, 0], always: [[BONES[i][0], 2]], drops: [], bounty: 0 };
 });

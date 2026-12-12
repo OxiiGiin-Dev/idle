@@ -76,7 +76,7 @@ const questDone = id => !!(S && S.qdone[id]);
 // a skill can need levels in other skills before it can be trained
 const Rq = k => lvl(S.skills[k]);
 const skillLock = k => { const sk = SKILLS[k]; if (sk.quest && !questDone(sk.quest)) return `complete the quest ${QUEST[sk.quest].name}`; const miss = Object.entries(sk.needs || {}).filter(([s, l]) => Rq(s) < l); return miss.length ? `reach level ${miss.map(([s, l]) => `${l} ${SKILLS[s].name}`).join(', ')}` : ''; };
-const fresh = () => ({ v: 15, bar: ['cleave', 'heavy_blow', 'brace'], cd: {}, inc: {}, heat: { v: 100, re: 0, at: 25, fuel: 0 }, mine: { stam: 41, rest: 0 }, belt: { woodcutting: 'bronze_axe', mining: 'bronze_pick', farming: 'bronze_trowel', fishing: 'pine_rod', hunter: 'pine_trap', divination: 'glass_lens', archaeology: 'bronze_mattock' }, pray: { on: [], bar: [], pp: 10, god: null, adm: {}, d: {} }, bonfire: null, coll: {}, att: {}, sea: { crews: [], offers: [], offAt: 0, isl: [], found: [], dest: 'voyage0', auto: 1 }, kit: 2, built: {}, fam: null, buffs: {}, delve: {}, starter: true, bty: null, farm: { p: {}, bin: { n: 0, r: 0 }, auto: true, useC: true }, cb: { hp: 10, style: 'accurate', spell: 'wind', regen: 0, stun: 0, tb: [] }, kills: {}, skills: Object.fromEntries(ORDER.map(k => [k, startXp(k)])), bankX: 0, comp: {}, slay: { tokens: 0, streak: 0, tasks: 0, perks: {}, blocks: [], drops: {} }, prestN: 0, prestBest: 0, renown: 0, renownAll: 0, rshop: {}, streak: 1, up: {}, box: {}, boxSell: {}, pets: {}, clog: {}, ach: {}, st: {}, quests: {}, qdone: {}, queue: [], qHold: 0, hire: [], bank: { coins: 25 }, equip: {}, act: null, view: 'woodcutting', tab: 'skills', opt: { autoBank: false, autoPotC: true, autoPotS: false, autoFam: true, autoInc: true }, t: Date.now() });
+const fresh = () => ({ v: 15, bar: ['cleave', 'heavy_blow', 'brace'], cd: {}, inc: {}, heat: { v: 100, re: 0, at: 25, fuel: 0 }, mine: { stam: 41, rest: 0 }, belt: { woodcutting: 'bronze_axe', mining: 'bronze_pick', farming: 'bronze_trowel', fishing: 'pine_rod', hunter: 'pine_trap', divination: 'glass_lens', archaeology: 'bronze_mattock' }, pray: { on: [], bar: [], pp: 10, god: null, adm: {}, d: {} }, bonfire: null, coll: {}, att: {}, sea: { crews: [], offers: [], offAt: 0, isl: [], found: [], dest: 'voyage0', auto: 1 }, kit: 2, built: {}, fam: null, buffs: {}, delve: {}, starter: true, bty: null, farm: { p: {}, bin: { n: 0, r: 0 }, auto: true, useC: true }, cb: { hp: 10, style: 'accurate', spell: 'wind', regen: 0, stun: 0, tb: [] }, kills: {}, skills: Object.fromEntries(ORDER.map(k => [k, startXp(k)])), bankX: 0, comp: {}, slay: { tokens: 0, streak: 0, tasks: 0, perks: {}, blocks: [], drops: {} }, dbox: { items: {}, streak: 0, auto: 'loot' }, prestN: 0, prestBest: 0, renown: 0, renownAll: 0, rshop: {}, streak: 1, up: {}, box: {}, boxSell: {}, pets: {}, clog: {}, ach: {}, st: {}, quests: {}, qdone: {}, queue: [], qHold: 0, hire: [], bank: { coins: 25 }, equip: {}, act: null, view: 'woodcutting', tab: 'skills', opt: { autoBank: false, autoPotC: true, autoPotS: false, autoFam: true, autoInc: true }, t: Date.now() });
 function merge(o) {
   const s = fresh();
   if (!o || typeof o !== 'object') return s;
@@ -147,13 +147,14 @@ function merge(o) {
   }
   if (o.act && findA(o.act.s, o.act.a)) s.act = { s: o.act.s, a: o.act.a, p: +o.act.p || 0 };
   if (s.act && s.act.s === 'sailing' && /^voyage/.test(s.act.a)) Object.assign(s.act, { halt: o.act.halt ? 1 : 0, ph: ['out', 'sea', 'home'].includes(o.act.ph) ? o.act.ph : null, ship: o.act.ship || null, hull: +o.act.hull || 0, hold: o.act.hold && typeof o.act.hold === 'object' ? o.act.hold : {}, hauls: +o.act.hauls || 0, legs: +o.act.legs || 0 });
-  if (s.act && s.act.s === 'dungeoneering') Object.assign(s.act, { foes: Array.isArray(o.act.foes) ? o.act.foes.map(f => Object.assign(f, { cd: f.cd || {} })) : null, tgt: 0, ph: o.act.ph === 'boss' ? 'boss' : null, lit: o.act.lit ? 1 : 0, mh: +o.act.mh || 0, pt: +o.act.pt || 1, mt: +o.act.mt || 1 });
+  if (s.act && s.act.s === 'dungeoneering') Object.assign(s.act, { run: o.act.run && Array.isArray(o.act.run.rooms) ? { rooms: o.act.run.rooms.filter(x => x === 'fight' || x === 'search'), r: Math.max(0, o.act.run.r | 0) } : null, foes: Array.isArray(o.act.foes) ? o.act.foes.map(f => Object.assign(f, { cd: f.cd || {} })) : null, tgt: 0, ph: ['boss', 'room'].includes(o.act.ph) ? o.act.ph : null, lit: o.act.lit ? 1 : 0, mh: +o.act.mh || 0, pt: +o.act.pt || 1, mt: +o.act.mt || 1 });
   if (o.act && o.act.s === 'combat' && MON[o.act.a]) s.act = { s: 'combat', a: o.act.a, pt: +o.act.pt || 1, r: 0, tgt: 0, foes: Array.isArray(o.act.foes) ? o.act.foes.filter(f => f && MON[f.id]).map(f => Object.assign(f, { cd: f.cd || {} })) : null };
   if (o.cb && typeof o.cb === 'object') Object.assign(s.cb, o.cb);
   s.cb.hp = Math.max(1, Math.min(lvl(s.skills.vitality), +s.cb.hp || 10));
   if (o.kills && typeof o.kills === 'object') s.kills = o.kills;
   if (o.buffs && typeof o.buffs === 'object') for (const k in o.buffs) if (ITEMS['potion_' + k] && o.buffs[k] > 0) s.buffs[k] = o.buffs[k] | 0;
   if (o.delve && typeof o.delve === 'object') for (const k in o.delve) if (BOSSES[k]) s.delve[k] = Math.max(0, o.delve[k] | 0);
+  if (o.dbox && typeof o.dbox === 'object') { s.dbox.auto = o.dbox.auto === 'press' ? 'press' : 'loot'; s.dbox.streak = Math.max(0, o.dbox.streak | 0); if (o.dbox.items) for (const k in o.dbox.items) if (ITEMS[k] && +o.dbox.items[k] > 0) s.dbox.items[k] = Math.floor(o.dbox.items[k]); }
   if (o.farm && typeof o.farm === 'object') {
     for (const pid in o.farm.p || {}) { const x = o.farm.p[pid]; if (x && CROP_MIGRATE[x.c]) x.c = CROP_MIGRATE[x.c]; if (PATCH[pid] && x && CROP[x.c] && CROP[x.c].type === PATCH[pid].type) s.farm.p[pid] = { c: x.c, t: +x.t || Date.now(), r: +x.r || Date.now(), cp: !!x.cp, st: ['grow', 'ready', 'dead'].includes(x.st) ? x.st : 'grow' }; }
     if (o.farm.bin) s.farm.bin = { n: Math.max(0, Math.min(FARM.binCap, o.farm.bin.n | 0)), r: +o.farm.bin.r || 0 };
@@ -548,7 +549,7 @@ function tickBuffs() {
   }
   for (const i in S.buffs) if (--S.buffs[i] <= 0) { delete S.buffs[i]; msg(`Your ${ITEMS['potion_' + i].name.toLowerCase()} wears off.`, 'sys'); refreshSpeed(); dirty = true; }
   const a = S.act; if (!a) return;
-  const fighting = a.s === 'combat' || (a.s === 'dungeoneering' && a.ph === 'boss');
+  const fighting = a.s === 'combat' || (a.s === 'dungeoneering' && (a.ph === 'boss' || a.ph === 'room'));
   for (const id of POTS) {
     const fx = ITEMS[id].fx, i = id.split('_')[1];
     if (fx.kind === 'cure' || S.buffs[i] || !have(id)) continue;
@@ -1201,8 +1202,8 @@ const ABIL = Object.fromEntries(ABILITIES.map(x => [x.id, x]));
 const abilOpen = x => Lv(x.skill) >= x.lv;
 const abilStyleOk = x => !x.style || x.style === styleOf();
 // enemies in the current fight; a boss fight in Dungeoneering uses the scaled boss for non-minion foes
-const inFight = () => !!(S.act && (S.act.s === 'combat' || (S.act.s === 'dungeoneering' && S.act.ph === 'boss') || (S.act.s === 'farming' && S.act.ph === 'fight')));
-const foeDef = (a, f) => a.s === 'combat' || a.s === 'farming' || f.minion ? MON[f.id] : bossAt(ruinIdx(a.a));
+const inFight = () => !!(S.act && (S.act.s === 'combat' || (S.act.s === 'dungeoneering' && (S.act.ph === 'boss' || S.act.ph === 'room')) || (S.act.s === 'farming' && S.act.ph === 'fight')));
+const foeDef = (a, f) => a.s === 'combat' || a.s === 'farming' || f.minion || (a.s === 'dungeoneering' && a.ph === 'room') ? MON[f.id] : bossAt(ruinIdx(a.a));
 const newFoe = (def, minion) => ({ id: def.id, hp: def.hp, mt: def.speed, cd: {}, minion: !!minion });
 const liveFoes = a => (a.foes || []).filter(f => f.hp > 0);
 function target(a) { let f = a.foes[a.tgt]; if (!f || f.hp <= 0) { a.tgt = a.foes.findIndex(x => x.hp > 0); f = a.foes[a.tgt]; } return f; }
@@ -1223,7 +1224,7 @@ function runAway() {
   const a = S.act; if (!inFight()) return;
   const ch = PACK.runBase + Lv('agility') * PACK.runPerAgility;
   if (Math.random() < ch) { if (a.s === 'farming') { msg('You slip away into the undergrowth and keep foraging.', 'sys'); Object.assign(a, { ph: null, foes: null, p: 0 }); dirty = true; return; }
-    msg('You get away safely.', 'sys'); if (a.s === 'dungeoneering') { a.ph = null; a.p = 0; } stop(); return; }
+    msg('You get away safely.', 'sys'); if (a.s === 'dungeoneering') { a.ph = null; a.p = 0; a.run = null; } stop(); return; }
   msg("You try to run but can't break away! Your enemies strike as you turn.", 'warn');
   for (const f of liveFoes(a)) enemyHit(a, f, foeDef(a, f), 1);
 }
@@ -1392,9 +1393,7 @@ function combatTick() {
 /* ============ DELVING: explore, then fight a boss that grows with every clear ============ */
 const depthOf = i => S.delve[i] || 0;
 function bossAt(i) {
-  const b = BOSSES[i], d = depthOf(i), k = (x, s) => Math.round(x * (1 + s * d));
-  return Object.assign({}, b, { hp: k(b.hp, DELVE_SCALE.hp), att: k(b.att, DELVE_SCALE.stats), str: k(b.str, DELVE_SCALE.stats), def: k(b.def, DELVE_SCALE.stats),
-    ab: k(b.ab, DELVE_SCALE.stats), db: k(b.db, DELVE_SCALE.stats), max: k(b.max, DELVE_SCALE.max), depth: d });
+  return Object.assign({}, BOSSES[i], { depth: depthOf(i) });   // bosses no longer scale; depth now just counts clears
 }
 const ruinIdx = id => +id.slice(5);
 // Foraging: search an area; mostly wild finds, sometimes a fight
@@ -1422,18 +1421,73 @@ function forageTick(a) {
   if (Math.random() < FORAGE.extra * (1 + L / 50) * (1 + buff('rare') + perk('rare'))) { const [x, , xq] = pick(F.extras), k = rollQ(xq); give(x, k); msg(`Tucked away nearby you also find ${k > 1 ? fmt(k) + ' × ' : ''}${ITEMS[x].name.toLowerCase()}!`, 'rare'); }
   gainXp('farming', ac.xp); S.st.made = (S.st.made || 0) + 1; petRoll('farming', ac.ticks); queueDone();
 }
+/* ---------- dungeon runs and the loot box ---------- */
+const boxAdd = (id, q) => { if (q > 0 && ITEMS[id]) S.dbox.items[id] = (S.dbox.items[id] || 0) + q; };
+const boxValue = () => Object.entries(S.dbox.items).reduce((t, [id, q]) => t + (id === 'coins' ? q : ITEMS[id].value * q), 0);
+function boxRolls(list, mult = 1) { for (const [id, ch, q = 1, note] of list || []) if (Math.random() < Math.min(.95, ch * mult * (1 + buff('rare') + perk('rare')))) { const n = rollQ(q); boxAdd(id, n); if (note) msg(note, 'rare'); } }
+function boxDrops(m) {   // a dungeon monster's drops go to the box instead of the bank
+  S.kills[m.id] = (S.kills[m.id] || 0) + 1;
+  boxAdd('coins', rollQ(m.coins)); for (const [id, q] of m.always) boxAdd(id, q); boxRolls(m.drops);
+}
+function lootBox(auto) {
+  const ids = Object.keys(S.dbox.items); if (!ids.length) return auto || msg('The loot box is empty.', 'warn');
+  if (inFight() && S.act.s === 'dungeoneering') return msg("You can't open the box in the middle of a fight.", 'warn');
+  let got = 0, left = 0;
+  for (const id of ids) { const n = give(id, S.dbox.items[id]); got += n > 0 ? 1 : 0; S.dbox.items[id] -= Math.max(0, n); if (S.dbox.items[id] <= 0) delete S.dbox.items[id]; else left++; }
+  const st = S.dbox.streak; if (!left) S.dbox.streak = 0;
+  msg(left ? `You take what fits in your bank. ${left} stack${left > 1 ? 's' : ''} stay in the box until you make room.` : `You empty the loot box into your bank${st > 1 ? ` after ${st} clears in a row` : ''}.`, 'gain');
+  dirty = true; jver++;
+}
+function growBox() {   // leaving the box and clearing again: each stack may grow
+  if (!Object.keys(S.dbox.items).length) return;
+  if (S.dbox.streak >= DUNGEON.grow.maxStreak) return;
+  let grew = 0;
+  for (const id in S.dbox.items) if (Math.random() < DUNGEON.grow.chance) { S.dbox.items[id] = Math.ceil(S.dbox.items[id] * DUNGEON.grow.mult); grew++; }
+  if (grew) msg(`The loot box hums: ${grew} stack${grew > 1 ? 's' : ''} grew by ${Math.round((DUNGEON.grow.mult - 1) * 100)}%.`, 'rare');
+}
+function boxKo() {
+  if (!Object.keys(S.dbox.items).length) return;
+  for (const id in S.dbox.items) { S.dbox.items[id] = Math.floor(S.dbox.items[id] * (1 - DUNGEON.koLoss)); if (S.dbox.items[id] <= 0) delete S.dbox.items[id]; }
+  S.dbox.streak = 0; msg(`You lose ${DUNGEON.koLoss * 100}% of the loot box as you escape, and its streak resets.`, 'warn');
+}
+function newRun(i) {
+  const n = DUNGEON.rooms[0] + Math.floor(Math.random() * (DUNGEON.rooms[1] - DUNGEON.rooms[0] + 1)) + Math.floor(i / 6);
+  const rooms = Array.from({ length: n }, () => Math.random() < DUNGEON.fightShare ? 'fight' : 'search');
+  if (!rooms.includes('fight')) rooms[Math.floor(Math.random() * n)] = 'fight';
+  if (!rooms.includes('search')) rooms[Math.floor(Math.random() * n)] = 'search';
+  return { rooms, r: 0 };
+}
+const roomFoes = i => { const pool = MONSTERS.filter(m => !m.bounty && m.max > 0 && m.tier >= Math.max(0, i - 1) && m.tier <= i); return pool.length ? pool : MONSTERS.filter(m => !m.bounty && m.max > 0 && m.tier <= i); };
 function delveTick(a) {
   const ac = findA('dungeoneering', a.a), i = ruinIdx(a.a);
-  if (!a.ph) {
+  if (!a.run) { a.run = newRun(i); msg(`You enter the ${ac.name.toLowerCase()}: ${a.run.rooms.length} rooms lie between you and ${BOSSES[i].name}.`, 'sys'); dirty = true; }
+  const R = a.run;
+  if (!a.ph) {   // walking to or searching the next room
     if (!bonfireLit()) return stop(`Your bonfire has gone out. Light a new one with ${SKILLS.firemaking.name} to keep delving.`);
-    a.p += SP;
-    if (a.p < ac.ticks) return;
-    a.p = 0;
-    if (Math.random() < failChance(ac, lvl(S.skills.dungeoneering))) { msg(ac.failMsg, 'fail'); a.p = -ac.stun; dirty = true; return; }
+    a.p += SP; if (a.p < DUNGEON.roomTicks) return;
+    a.p = 0; dirty = true;
+    if (R.r >= R.rooms.length) {   // all rooms done: the boss
+      const o = offence(); if (!o.ok) return stop(o.why);
+      const b = bossAt(i); Object.assign(a, { ph: 'boss', pt: 1, foes: [newFoe(b)], tgt: 0 });
+      msg(`You reach the heart of the ${ac.name.toLowerCase()}. ${b.name} awaits!`, 'lvl'); return;
+    }
+    if (R.rooms[R.r] === 'search') {
+      if (Math.random() < failChance(ac, lvl(S.skills.dungeoneering))) { msg(ac.failMsg.replace('have to retreat', 'lose some time finding your way'), 'fail'); a.p = -ac.stun; return; }
+      for (const [id, q] of Object.entries(ac.out)) boxAdd(id, Math.round(rollQ(q) * DUNGEON.searchCoins));
+      boxRolls(ac.rare);
+      gainXp('dungeoneering', ac.xp * DUNGEON.roomXp); R.r++;
+      msg(`You search room ${R.r} of ${R.rooms.length} and put what you find in the loot box.`, 'gain'); return;
+    }
     const o = offence(); if (!o.ok) return stop(o.why);
-    const b = bossAt(i);
-    Object.assign(a, { ph: 'boss', pt: 1, foes: [newFoe(b)], tgt: 0 }); dirty = true;
-    msg(`You reach the heart of the ${ac.name.toLowerCase()}. ${b.name} awaits${b.depth ? ` (depth ${b.depth})` : ''}!`, 'lvl');
+    const pool = roomFoes(i), foes = Array.from({ length: 1 + (Math.random() < .35 ? 1 : 0) }, () => newFoe(pool[Math.floor(Math.random() * pool.length)]));
+    Object.assign(a, { ph: 'room', pt: 1, foes, tgt: 0 });
+    msg(`Room ${R.r + 1} of ${R.rooms.length}: ${foes.map(f => 'a ' + MON[f.id].name.toLowerCase()).join(' and ')} block${foes.length > 1 ? '' : 's'} the way!`, 'fail'); return;
+  }
+  if (a.ph === 'room') {
+    const r = fightTick(a, (f, def) => boxDrops(def));
+    if (r === 'down') { msg(`You're knocked out in the ${ac.name.toLowerCase()} and drag yourself out.`, 'warn'); boxKo(); Object.assign(a, { ph: null, p: 0, foes: null, run: null }); return stop(); }
+    if (r === 'stop' || S.act !== a) return;
+    if (!liveFoes(a).length) { R.r++; gainXp('dungeoneering', ac.xp * DUNGEON.roomXp); Object.assign(a, { ph: null, foes: null, p: 0 }); msg(`Room cleared (${R.r} of ${R.rooms.length}).`, 'sys'); dirty = true; }
     return;
   }
   const b = bossAt(i);
@@ -1442,19 +1496,20 @@ function delveTick(a) {
   const r = fightTick(a, (f) => { if (!f.minion) won = true; });
   if (won) {
     a.foes = null;
-    const d = b.depth, lm = 1 + DELVE_SCALE.loot * Math.min(d, DELVE_SCALE.cap), xm = 1 + DELVE_SCALE.xp * Math.min(d, DELVE_SCALE.cap);
+    if (Object.keys(S.dbox.items).length && S.dbox.streak > 0) growBox();   // the box was left from an earlier clear
     const buried = godKill(b, true);
-    for (const [id, q] of b.always) if (!(buried && BONE_IDS.has(id))) give(id, q);
-    for (const [id, q] of Object.entries(ac.out)) give(id, Math.round(rollQ(q) * lm));
-    for (const [id, ch, q = 1, note] of ac.rare) if (Math.random() < Math.min(.95, ch * (note ? 1 + .1 * d : 1))) { const n = note || q === 1 ? 1 : Math.round(q * lm); give(id, n); if (note) msg(note, 'rare'); }
-    gainXp('dungeoneering', ac.xp * xm);
-    S.delve[i] = d + 1;
+    for (const [id, q] of b.always) if (!(buried && BONE_IDS.has(id))) boxAdd(id, q);
+    for (const [id, q] of Object.entries(ac.out)) boxAdd(id, rollQ(q));
+    boxRolls(ac.rare);
+    gainXp('dungeoneering', ac.xp);
+    S.delve[i] = depthOf(i) + 1; S.dbox.streak++;
     if (Math.random() < PET.bossRate * (1 + perk('rare'))) gainPet('pet_boss' + i);
-    msg(`${b.name} falls! The ${ac.name.toLowerCase()} is now at depth ${d + 1}, and the next run will be harder.`, 'rare');
-    Object.assign(a, { ph: null, p: 0 }); dirty = true;
+    msg(`${b.name} falls! The ${ac.name.toLowerCase()} is clear (${S.delve[i]} clear${S.delve[i] > 1 ? 's' : ''}). Loot box: ${fmt(boxValue())} gp of loot, streak ${S.dbox.streak}.`, 'rare');
+    Object.assign(a, { ph: null, p: 0, run: null }); dirty = true; jver++;
+    if (S.dbox.auto === 'loot') lootBox(true);
   } else if (r === 'down') {
-    msg(`${b.name} overwhelms you. You flee the ${ac.name.toLowerCase()} empty-handed.`, 'warn');
-    Object.assign(a, { ph: null, p: 0, foes: null }); stop();
+    msg(`${b.name} overwhelms you. You flee the ${ac.name.toLowerCase()}.`, 'warn'); boxKo();
+    Object.assign(a, { ph: null, p: 0, foes: null, run: null }); stop();
   }
 }
 
@@ -1505,7 +1560,7 @@ function card(s, ac) {
   if (s === 'dungeoneering') extra += bonfireLit() ? '<span class="wk good">Bonfire lit</span>' : '<span class="wk rs">Needs a lit bonfire</span>';
   if (s === 'dungeoneering') {
     const i = ruinIdx(ac.id), b = bossAt(i), a = on && S.act;
-    extra = `<span class="bossline"><span class="pi mini">${monSvg(b)}</span><span><b>${esc(b.name)}</b> · depth ${b.depth} · ${b.hp} hp · max hit ${b.max}<br><span class="dim">Loot ×${(1 + DELVE_SCALE.loot * Math.min(b.depth, DELVE_SCALE.cap)).toFixed(2)} · xp ×${(1 + DELVE_SCALE.xp * Math.min(b.depth, DELVE_SCALE.cap)).toFixed(2)}${b.depth >= DELVE_SCALE.cap ? ' (max)' : ''}</span></span></span>` +
+    extra = `<span class="bossline"><span class="pi mini">${monSvg(b)}</span><span><b>${esc(b.name)}</b> · ${b.hp} hp · max hit ${b.max}<br><span class="dim">${DUNGEON.rooms[0] + Math.floor(i / 6)}–${DUNGEON.rooms[1] + Math.floor(i / 6)} rooms before the boss · cleared ${b.depth}×${a && a.run ? ` · now in room ${Math.min(a.run.r + 1, a.run.rooms.length)} of ${a.run.rooms.length}` : ''}</span></span></span>` +
       `<span class="bosstr">${monTraits(b, dmgType(offence()))}${b.abil.length ? `<span class="wk rs">Abilities: ${b.abil.map(x => esc(x.name)).join(', ')}</span>` : ''}</span>`;
   }
   return `<button class="act ${on ? 'on' : ''}" data-act="${esc(ac.id)}" ${locked ? 'disabled' : ''} aria-pressed="${on}">
@@ -1957,7 +2012,13 @@ function renderStage() {
   } else if (k === 'dungeoneering') {
     if (!mu) { mu = document.createElement('div'); mu.id = 'mineui'; mu.className = 'fight'; document.getElementById('acts').before(mu); }
     const a = S.act && S.act.s === 'dungeoneering' ? S.act : null;
-    mu.innerHTML = fightPanel(a && a.ph === 'boss' ? a : null) + (a && a.ph === 'boss' ? `<button class="btn" data-do="flee">Run (${Math.round(Math.min(1, PACK.runBase + Lv('agility') * PACK.runPerAgility) * 100)}%)</button>` : '');
+    const fighting = a && (a.ph === 'boss' || a.ph === 'room'), bx = Object.entries(S.dbox.items).sort((x, y) => (ITEMS[y[0]].value * y[1]) - (ITEMS[x[0]].value * x[1]));
+    mu.innerHTML = `<div class="dbox"><h4 class="sth" style="margin:0">Dungeon loot box <small class="dim">${fmt(boxValue())} gp · streak ${S.dbox.streak}${S.dbox.streak >= DUNGEON.grow.maxStreak ? ' (max growth)' : ''}</small></h4>
+      <div class="dbi">${bx.length ? bx.slice(0, 14).map(([id, q]) => `<span class="chip" title="${esc(ITEMS[id].name)}">${itemSvg(id)}${fmt(q)}</span>`).join('') + (bx.length > 14 ? `<span class="dim">+${bx.length - 14} more</span>` : '') : '<span class="dim">Empty. Everything you find in a dungeon goes here first.</span>'}</div>
+      <div class="btns"><button class="btn" data-do="lootbox" ${bx.length && !fighting ? '' : 'aria-disabled="true"'}>Loot the box</button>
+      <span class="styles" role="group" aria-label="After a clear"><button data-dbox="loot" aria-pressed="${S.dbox.auto === 'loot'}">After a clear: loot it</button><button data-dbox="press" aria-pressed="${S.dbox.auto === 'press'}">Press on</button></span></div>
+      <p class="dim" style="margin:2px 0 0">Press on to leave the box and clear again: each clear gives every stack a ${DUNGEON.grow.chance * 100}% chance to grow ${Math.round((DUNGEON.grow.mult - 1) * 100)}% (up to ${DUNGEON.grow.maxStreak} clears in a row). Get knocked out and you lose ${DUNGEON.koLoss * 100}% of the box.</p></div>`
+      + fightPanel(fighting ? a : null) + (fighting ? `<button class="btn" data-do="flee">Run (${Math.round(Math.min(1, PACK.runBase + Lv('agility') * PACK.runPerAgility) * 100)}%)</button>` : '');
   } else if (k === 'magic') {
     if (!mu) { mu = document.createElement('div'); mu.id = 'mineui'; mu.className = 'fight'; document.getElementById('acts').before(mu); }
     const ids = Object.keys(S.bank).filter(id => id !== 'coins' && ITEMS[id].value > 0).sort((a, b) => ITEMS[b].value - ITEMS[a].value);
@@ -2239,6 +2300,7 @@ document.addEventListener('click', e => {
   if (!t.closest('.menu')) closeMenu();
   const tab = t.closest('[data-tab]');
   if (tab) { S.tab = tab.dataset.tab; renderSide(true); save(); return; }
+  const dbx = t.closest('[data-dbox]'); if (dbx) { S.dbox.auto = dbx.dataset.dbox; save(); render(); return; }
   const grpB = t.closest('[data-grp]'); if (grpB) { uiG[grpB.dataset.gk || S.view] = grpB.dataset.grp; shownView = null; render(); stageEl.scrollTop = 0; return; }
   const sk = t.closest('[data-skill]');
   if (sk) { stageEl.scrollTop = 0; S.view = sk.dataset.skill === 'slayer' ? 'slayer' : SKILLS[sk.dataset.skill].combat && !SKILLS[sk.dataset.skill].actions.length ? 'combat' : sk.dataset.skill; render(); save(); if (innerWidth < 900) { document.body.classList.remove('sheet'); mnavSync(); scrollTo({ top: 0 }); } return; }
@@ -2368,6 +2430,7 @@ document.addEventListener('click', e => {
     case 'binveg': binFillVeg(); save(); render(); break;
     case 'bounty': S.view = 'slayer'; render(); renderSide(true); break;
     case 'setsail': { const d = findA('sailing', S.sea.dest); if (d) start('sailing', d.id); save(); render(); break; }
+    case 'lootbox': lootBox(); save(); render(); break;
     case 'sailhome': if (atSea() && S.act.ph !== 'home') headHome(S.act, 'You give the order to head home.'); save(); render(); break;
     case 'sailstop': if (atSea()) { S.act.halt = 1; if (S.act.ph !== 'home') headHome(S.act, 'You give the order to stop sailing.'); else msg('Once you dock, the ship stays in port.', 'sys'); } save(); render(); break;
     case 'sailauto': S.sea.auto = S.sea.auto ? 0 : 1; save(); render(); break;
