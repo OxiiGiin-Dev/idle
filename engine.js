@@ -56,7 +56,8 @@ function perk(key, sk) {
 const offlineCap = () => (OFFLINE_BASE + perk('offline') + ((upCur('hourglass') || {}).hours || 0)) * 3600e3;
 // ---- familiars ----
 const fam = () => S.fam && ITEMS[S.fam.id].fam;
-const famSpeed = s => { const f = fam(); return f && f.skill === s ? f.speed : 0; };
+const famSpeed = s => { const f = fam(); return f && f.skill === s ? f.speed || 0 : 0; };
+const famFx = k => { const f = fam(); return (f && f[k]) || 0; };
 const buffImmune = t => Object.keys(S.buffs).some(i => ((ITEMS['potion_' + i].fx.buff || {}).immune || []).includes(t));
 const TOOLS = Object.keys(ITEMS).filter(id => ITEMS[id].tool);
 const findA = (s, a) => SKILLS[s] && SKILLS[s].actions.find(x => x.id === a);
@@ -136,7 +137,7 @@ function merge(o) {
     s.sea.isl = Array.isArray(o.sea.isl) ? o.sea.isl.filter(x => x && ISLAND_KINDS[x.k]).slice(0, SEA.maxIslands) : [];
     s.sea.found = Array.isArray(o.sea.found) ? o.sea.found.filter(x => x && ISLAND_KINDS[x.k]).slice(0, SEA.keepFound) : [];
   }
-  if (o.fam && ITEMS[o.fam.id] && ITEMS[o.fam.id].fam && o.fam.left > 0) s.fam = { id: o.fam.id, left: o.fam.left | 0 };
+  if (o.fam && ITEMS[o.fam.id] && ITEMS[o.fam.id].fam && o.fam.left > 0) s.fam = { id: o.fam.id, left: o.fam.left | 0, fg: 0, pt: 0, ht: 0, st: 0 };
   if (o.bty && MON[o.bty.m] && o.bty.left > 0) s.bty = { m: o.bty.m, left: o.bty.left | 0, n: o.bty.n | 0, master: SLAYER_MASTERS.some(M => M.id === o.bty.master) ? o.bty.master : 'wren' };
   if (o.slay && typeof o.slay === 'object') {
     s.slay.tokens = Math.max(0, +o.slay.tokens || 0); s.slay.streak = Math.max(0, o.slay.streak | 0); s.slay.tasks = Math.max(0, o.slay.tasks | 0);
@@ -187,7 +188,7 @@ function save() { S.t = Date.now(); const j = JSON.stringify(S); try { localStor
 // owned = bank + every storage box
 const COMP_SET = new Set(COMPONENTS.map(c => c[0]));
 const have = id => { let n = (S.bank[id] || 0) + (S.comp[id] || 0); for (const sk in S.box) n += S.box[sk][id] || 0; return n; };
-const bankSlots = () => BANK.base + BANK.step * S.bankX + perk('slots');
+const bankSlots = () => BANK.base + BANK.step * S.bankX + perk('slots') + famFx('slots');
 const usedSlots = () => Object.keys(S.bank).filter(id => id !== 'coins').length;
 const bankFull = () => usedSlots() >= bankSlots();
 // is there room for q more of this item? Returns '' or the reason there isn't.
@@ -334,7 +335,7 @@ function msg(t, cls = '') {
 }
 function gainXp(sk, amt) {
   const b = lvl(S.skills[sk]);
-  amt *= 1 + buff('xp') + perk('xp', sk) + perk('xpAll') + gearStats().xpb / 100 + (S.equip.cape && ITEMS[S.equip.cape.id].capeSkill === sk ? SKILLCAPE.xp : 0);
+  amt *= 1 + buff('xp') + perk('xp', sk) + perk('xpAll') + gearStats().xpb / 100 + (S.equip.cape && ITEMS[S.equip.cape.id].capeSkill === sk ? SKILLCAPE.xp : 0) + (famFx('xpSkill') === sk ? famFx('xp') : 0);
   if (S.streak > 1 && S.act && S.act.s === sk && GATHER[sk]) amt *= S.streak;
   S.skills[sk] = Math.min(XPCAP, S.skills[sk] + amt);
   const a = lvl(S.skills[sk]);
@@ -360,7 +361,7 @@ function start(s, a) {
   if (ac.guild && lvl(S.skills[s]) < GUILD.lv) return msg(`The ${ac.group} only admits members with level ${GUILD.lv} ${sk.name}.`, 'warn');
   if (gatherAct(s, ac) && toolTooWeak(s, ac)) return msg(toolTooWeak(s, ac), 'warn');
   if (ac.altar && altarLit() && S.altar.left > S.altar.full * ALTAR.relight) return msg(`The altar is still smouldering (${dur(S.altar.left * TICK)} left). You can add herbs when less than ${ALTAR.relight * 100}% of its time remains.`, 'warn');
-  if (ac.bonfire && bonfireLit() && S.bonfire.left > (S.bonfire.full || S.bonfire.left) * BONFIRE_RELIGHT) return msg(`Your bonfire is still burning (${dur(S.bonfire.left * TICK)} left). You can relight it when less than ${BONFIRE_RELIGHT * 100}% of its time remains.`, 'warn');
+  if (ac.bonfire && bonfireLit() && S.bonfire.left + ac.bonfire > BONFIRE_MAX) return msg(`Your bonfire is already stacked high (${dur(S.bonfire.left * TICK)} left, up to ${dur(BONFIRE_MAX * TICK)}).`, 'warn');
   if (ac.needFire && !bonfireLit()) return msg(`It's pitch black down there. Light a bonfire with ${SKILLS.firemaking.name} first.`, 'warn');
   if (ac.once && S.built[ac.id]) return msg('You have already built that.', 'warn');
   if (s === 'sailing' && SHIP_IDS.includes(ac.id) && ownedShips().length >= SEA.fleet(lvl(S.skills.sailing))) return msg(`Your fleet is full: you can own ${SEA.fleet(lvl(S.skills.sailing))} ship${SEA.fleet(lvl(S.skills.sailing)) > 1 ? 's' : ''} at your Sailing level (2 at 45, 3 at 81).`, 'warn');
@@ -414,7 +415,12 @@ function completeInner(ac, s) {
   if (queueDone()) return;
   if (ac.once) { S.built[ac.id] = 1; refreshSpeed(); stop(); }
   if (ac.pp) S.pray.pp = Math.min(maxPP(), S.pray.pp + ac.pp);
-  if (ac.bonfire) { S.bonfire = { t: TIERS.indexOf(ac.lv), left: ac.bonfire, full: ac.bonfire }; stop(); }
+  if (ac.bonfire) {   // adding logs to a lit fire keeps it burning: the time stacks, up to BONFIRE_MAX
+    const t = TIERS.indexOf(ac.lv), lit = bonfireLit();
+    S.bonfire = lit ? { t: Math.max(S.bonfire.t, t), left: S.bonfire.left + ac.bonfire, full: S.bonfire.left + ac.bonfire } : { t, left: ac.bonfire, full: ac.bonfire };
+    if (lit) msg(`You add logs to the bonfire: ${dur(S.bonfire.left * TICK)} of fire left.`, 'gain');
+    if (S.bonfire.left + ac.bonfire > BONFIRE_MAX) stop();
+  }
   if (ac.altar) { S.altar = { left: ac.altar, full: ac.altar }; stop(); }
   rollArtefact(ac);
 }
@@ -448,7 +454,7 @@ function potUseful(b, a) {
 function summon(id, auto) {
   const f = ITEMS[id].fam; if (!f || !have(id)) return false;
   if (Lv('summoning') < f.lv) return msg(`You need ${SKILLS.summoning.name} level ${f.lv} to summon a ${f.name.toLowerCase()}.`, 'warn'), false;
-  take(id, 1); S.fam = { id, left: Math.round(3000 * (1 + perk('fam'))) };
+  take(id, 1); S.fam = { id, left: Math.round(3000 * (1 + perk('fam'))), fg: 0, pt: 0, ht: 0, st: 0 };
   gainXp('summoning', f.sxp); if (!auto) msg(`You summon a ${f.name.toLowerCase()}. ${f.desc}.`, 'sys');
   refreshSpeed(); dirty = true; return true;
 }
@@ -528,6 +534,13 @@ function tickBuffs() {
   for (const id in S.inc) if (--S.inc[id] <= 0) { delete S.inc[id]; refreshSpeed(); dirty = true; if (S.opt.autoInc && have(id)) lightIncense(id, 1, true); else msg(`Your ${ITEMS[id].name.toLowerCase()} burns out.`, 'sys'); }
   if ((!S.act || !(gatherAct(S.act.s, findA(S.act.s, S.act.a)) || inFight())) && S.mine.stam < maxStam()) { S.mine.stam = Math.min(maxStam(), S.mine.stam + 2); S.mine.rest = 0; }
   if (S.bonfire && --S.bonfire.left <= 0) { S.bonfire = null; msg('Your bonfire burns down to embers.', 'sys'); dirty = true; }
+  if (S.fam) {   // familiar abilities that work over time
+    const f = fam();
+    if (f.forage && ++S.fam.fg >= f.forage.every) { S.fam.fg = 0; const [id, q] = f.forage.pool[Math.floor(Math.random() * f.forage.pool.length)]; if (give(id, q) > 0) msg(`Your ${f.name.toLowerCase()} brings you ${q > 1 ? q + ' × ' : ''}${ITEMS[id].name.toLowerCase()}.`, 'gain'); }
+    if (f.pray && S.pray.pp < maxPP() && ++S.fam.pt >= f.pray) { S.fam.pt = 0; S.pray.pp++; dirty = true; }
+    if (f.heal && inFight() && S.cb.hp > 0 && S.cb.hp < maxHp() && ++S.fam.ht >= 10) { S.fam.ht = 0; S.cb.hp = Math.min(maxHp(), S.cb.hp + f.heal); splat(f.heal, 'you', 'heal'); dirty = true; }
+    if (f.stam && S.mine.stam < maxStam() && ++S.fam.st >= 5) { S.fam.st = 0; S.mine.stam = Math.min(maxStam(), S.mine.stam + f.stam); }
+  }
   if (S.fam && --S.fam.left <= 0) {
     const id = S.fam.id; S.fam = null; msg(`Your ${ITEMS[id].fam.name.toLowerCase()} fades back to the spirit realm.`, 'sys');
     if (S.opt.autoFam) summon(id, true);
@@ -793,7 +806,7 @@ function plant(pid, cid, at = Date.now(), auto = false) {
   if (have(cr.seed) < cr.seeds) { msg(auto ? `You're out of ${ITEMS[cr.seed].name.toLowerCase()}s, so ${patchName(P).toLowerCase()} is left empty.` : `You need ${cr.seeds} × ${ITEMS[cr.seed].name} to plant that.`, auto ? 'sys' : 'warn'); return false; }
   take(cr.seed, cr.seeds);
   const cp = S.farm.useC && have('compost') > 0; if (cp) take('compost', 1);
-  S.farm.p[pid] = { c: cid, t: at, r: at + cr.grow * 60000 * (1 - perk('grow')), cp, st: 'grow' };
+  S.farm.p[pid] = { c: cid, t: at, r: at + cr.grow * 60000 * (1 - perk('grow') - famFx('grow')), cp, st: 'grow' };
   gainXp('farming', cr.plantXp); dirty = true;
   if (!auto) msg(`You plant ${cr.name.toLowerCase()} in ${patchName(P).toLowerCase()}${cp ? ', mixing in compost' : ''}.`, 'gain');
   return true;
@@ -1268,7 +1281,7 @@ function useAbility(id) {
 // an enemy attacks (or uses one of its abilities)
 function enemyHit(a, f, def, mult = 1) {
   let dmg = Math.random() < hitChance(monAcc(def), defRoll(def.atk)) ? 1 + Math.floor(Math.random() * def.max) : 0;
-  if (dmg) dmg = Math.max(1, Math.round(dmg * mult * (f.enr ? 1 + ENEMY_ABIL.enrage : 1) * (1 - Math.min(.9, buff('dr') + gearStats().dr / 100))));
+  if (dmg) dmg = Math.max(1, Math.round(dmg * mult * (f.enr ? 1 + ENEMY_ABIL.enrage : 1) * (1 - Math.min(.9, buff('dr') + gearStats().dr / 100 + famFx('dr')))));
   S.cb.hp -= dmg; splat(dmg, 'you'); dirty = true;
   if (dmg && buff('reflect')) { const r = Math.max(1, Math.round(dmg * buff('reflect'))); f.hp -= r; }
   const dt = def.dots.length && def.dots[Math.floor(Math.random() * def.dots.length)];
@@ -1357,6 +1370,8 @@ function fightTick(a, onDie) {
   for (const f of a.foes) if (f.hp <= 0 && !f.dead) { f.dead = 1; f.dot = null; onDie(f, foeDef(a, f)); }
   // eating, lifeward, knock-out
   const worst = Math.max(0, ...liveFoes(a).map(f => foeDef(a, f).max));
+  // portents (Divination) heal you automatically when your health drops below a quarter
+  if (liveFoes(a).length && S.cb.hp > 0 && S.cb.hp < maxHp() * PORTENT.at) for (const [id, pct] of PORTENT.list) if (have(id)) { take(id, 1); S.cb.hp = Math.min(maxHp(), S.cb.hp + Math.ceil(maxHp() * pct)); msg(`Your ${ITEMS[id].name.toLowerCase()} flares and heals you.`, 'gain'); dirty = true; break; }
   if (liveFoes(a).length && S.cb.hp <= Math.max(Math.ceil(maxHp() / 2), worst)) {
     const fd = bestFood();
     if (fd) { take(fd, 1); S.cb.hp = Math.min(maxHp(), S.cb.hp + ITEMS[fd].heal); a.pt++; msg(`You eat the ${ITEMS[fd].name.toLowerCase()}.`, 'sys'); dirty = true; }
@@ -2257,6 +2272,9 @@ document.addEventListener('click', e => {
     if (!s) {
       const L = lvl(S.skills.farming), opts = CROPS.filter(c => c.type === P.type && c.lv <= L).sort((a, b) => (have(b.seed) >= b.seeds) - (have(a.seed) >= a.seeds) || b.lv - a.lv)
         .map(c => ['Plant', `${c.name} (${fmt(have(c.seed))}/${c.seeds} seeds)`, () => plant(pid, c.id)]);
+      const locked = CROPS.filter(c => c.type === P.type && c.lv > L && have(c.seed)).sort((a, b) => a.lv - b.lv).slice(0, 3)
+        .map(c => ['Locked', `${c.name}: needs ${SKILLS.farming.name} ${c.lv}`, () => msg(`You need ${SKILLS.farming.name} level ${c.lv} to grow ${c.name.toLowerCase()}.`, 'warn')]);
+      opts.push(...locked);
       if (!opts.length) return msg('You have nothing you can plant there yet.', 'warn');
       menu(e.clientX, e.clientY, opts.slice(0, 8)); return;
     }

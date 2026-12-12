@@ -217,10 +217,11 @@ WOODS.forEach(([k, n], i) => {
 });
 
 // Bonfires: pile 10 logs to light one. While it burns it lights your way in Dungeoneering.
-// It's lit once; you can only relight it when less than 10% of its time is left. Better wood burns longer.
+// Adding more logs keeps it burning: each pile adds its burn time, up to 6 hours. Better wood burns longer.
 const BONFIRE_RELIGHT = .1;
+const BONFIRE_MAX = 6 * 3600 / .6;   // a bonfire can be stacked up to 6 hours of burn time
 WOODS.forEach(([k, n], i) => act('firemaking', { id: k + '_bonfire', group: 'Bonfires', name: `${n} bonfire`, lv: TIERS[i], ticks: 6, xp: xpOf(i, 6, 2.2), icon: logId(i),
-  in: { [logId(i)]: 10 }, out: {}, bonfire: (20 + 10 * i) * 100, desc: `Burns for ${20 + 10 * i} minutes. Lights your way in Dungeoneering. Relight once under 10% is left.`, msg: `The ${low(n)} bonfire roars to life.` }));
+  in: { [logId(i)]: 10 }, out: {}, bonfire: (20 + 10 * i) * 100, desc: `Adds ${20 + 10 * i} minutes of fire (stacks up to 6 hours). Lights your way in Dungeoneering. Keep adding logs to keep it burning.`, msg: `The ${low(n)} bonfire roars to life.` }));
 
 // Incense sticks: a log, ashes and a clean herb make sticks. Light them (from the bank, or automatically) for a 10-minute
 // bonus; lighting more of the same kind adds time, up to an hour. Each herb gives a different bonus.
@@ -589,7 +590,13 @@ act('divination', { id: 'lifeward2', group: 'Signs', name: 'Weave lifeward signs
 
 /* ---------- BONDING (summoning): charms from monsters + starlight + a secondary make pouches; summon familiars ---------- */
 const CHARMS = [['wild_charm', 'Wild charm', '#7ac83a'], ['spirit_charm', 'Spirit charm', '#5ab0f0'], ['fang_charm', 'Fang charm', '#e05a2a'], ['storm_charm', 'Storm charm', '#c0a0ff']];
-CHARMS.forEach(([id, n, c]) => add(id, n, 'charm', c, 15, 'Monsters drop these. Summoning binds them into pouches.', { stack: true }));
+// Six charm types. Gold is common and binds early familiars; wild binds gatherers; spirit binds helpers (pack beasts,
+// healers, foragers); fang binds fighters; storm binds elite familiars; elder (bosses and slayer creatures only) binds legends.
+const CHARM_INFO = {
+  gold_charm: ['Gold charm', '#e8b923', 'A common charm. Binds early familiars.'], wild_charm: ['Wild charm', '#7ac83a', 'Binds gathering familiars.'],
+  spirit_charm: ['Spirit charm', '#5ab0f0', 'Binds helper familiars: pack beasts, foragers and healers.'], fang_charm: ['Fang charm', '#e05a2a', 'Binds fighting familiars.'],
+  storm_charm: ['Storm charm', '#c0a0ff', 'Binds elite familiars.'], elder_charm: ['Elder charm', '#ff5a8a', 'Only bosses and slayer creatures drop these. Binds legendary familiars.'] };
+for (const [id, [n, c, ex]] of Object.entries(CHARM_INFO)) add(id, n, 'charm', c, id === 'elder_charm' ? 200 : id === 'gold_charm' ? 6 : 15, `${ex} Monsters drop charms; you can also find them while gathering, or weave them with Divination.`, { stack: true });
 const charmOf = tier => CHARMS[Math.min(3, Math.floor(tier / 3))][0];
 const FAMILIARS = [
   ['Spirit hare', '#d9cbb4', { skill: 'hunter', speed: .12 }, 'rabbit_fur', '+12% Hunter speed'],
@@ -777,8 +784,14 @@ const ISLAND_KINDS = [
 SKILLS.sailing.actions.forEach(a => { if (a.group === 'Shipyard') a.desc += `. Hull ${SEA.hull[a.id]}, ${SEA.ships[a.id].speed ? `+${SEA.ships[a.id].speed * 100}% speed, ` : ''}cargo ×${SEA.ships[a.id].cargo}`; });
 
 /* ---------- charms drop from monsters (bosses always drop two) ---------- */
-MONSTERS.forEach(m => m.drops.push([charmOf(m.tier), .3, 1]));
-BOSSES.forEach(b => b.always.push([charmOf(b.tier), 2]));
+// charm drops: a mix by monster level
+MONSTERS.forEach(m => {
+  if (m.bounty) { m.drops.push(['elder_charm', .05, 1], ['storm_charm', .1, 1]); return; }
+  m.drops.push(['gold_charm', m.tier <= 5 ? .25 : .1, 1], ['wild_charm', .08, 1], ['spirit_charm', .06, 1]);
+  if (m.tier >= 2) m.drops.push(['fang_charm', .06, 1]);
+  if (m.tier >= 6) m.drops.push(['storm_charm', .03, 1]);
+});
+BOSSES.forEach(b => b.always.push([charmOf(b.tier), 2], ['elder_charm', 1]));
 
 /* ======================= ATTRIBUTES, WEAKNESSES, DAMAGE OVER TIME =======================
    Your damage type: swords slash, mauls crush, bows pierce, spells use their rune's element.
@@ -1555,3 +1568,98 @@ for (const it of Object.values(ITEMS)) {
 const MON_STYLE = { ranged: ['bandit', 'skeleton', 'troll', 'cockatrice', 'gloom_bat'] };
 for (const m of MONSTERS) m.atk = MON_STYLE.ranged.includes(m.id) ? 'ranged' : (m.kind === 'wraith' || m.kind === 'dragon') ? 'magic' : 'melee';
 for (const b of BOSSES) b.atk = b.name === 'Captain Vey' ? 'ranged' : (b.kind === 'wraith' || b.kind === 'dragon') ? 'magic' : 'melee';
+
+/* Rings and amulets (necklaces) can be worn at any level. */
+for (const it of Object.values(ITEMS)) if (it.slot === 'ring' || it.slot === 'neck') it.req = {};
+/* Seeds say what Farming level they need. */
+for (const cr of CROPS) if (ITEMS[cr.seed] && cr.lv > 1) ITEMS[cr.seed].ex = `${ITEMS[cr.seed].ex} Plant at ${SKILLS.farming.name} level ${cr.lv}.`;
+
+/* ======================= SUMMONING: MORE FAMILIARS (ideas from RuneScape 3) =======================
+   Familiar abilities beyond speed and fighting:
+   slots  beast of burden: extra bank slots while it's out
+   forage finds items on its own every so often       heal   heals you in combat
+   pray   restores prayer points                       dr     takes some of the damage you'd take
+   stam   restores mining/gathering stamina            grow   crops you plant grow faster
+   xp     bonus xp in one skill */
+const FAM_FX_TEXT = f => [
+  f.skill && f.speed ? `+${Math.round(f.speed * 100)}% ${SKILLS[f.skill].name} speed` : '',
+  f.xpSkill ? `+${Math.round(f.xp * 100)}% ${SKILLS[f.xpSkill].name} xp` : '',
+  f.hit ? `fights beside you (max hit ${f.hit})` : '',
+  f.slots ? `carries your things: +${f.slots} bank slots` : '',
+  f.forage ? `forages ${f.forage.pool.map(([id]) => ITEMS[id].name.toLowerCase()).join(', ')} about every ${Math.round(f.forage.every * .6)}s` : '',
+  f.heal ? `heals you ${f.heal} hp every 6s in combat` : '',
+  f.pray ? `restores 1 prayer point every ${(f.pray * .6).toFixed(1)}s` : '',
+  f.dr ? `takes ${Math.round(f.dr * 100)}% of the damage you'd take` : '',
+  f.stam ? `restores stamina while you gather` : '',
+  f.grow ? `crops you plant grow ${Math.round(f.grow * 100)}% faster` : '',
+  f.rare ? `+${Math.round(f.rare * 100)}% rare finds while skilling` : '',
+].filter(Boolean).join('; ');
+const NEW_FAMILIARS = [
+  // [id, name, colour, level, charm, secondary items, effects]
+  ['wolf', 'Spirit wolf', '#9a9aa8', 1, 'gold_charm', { brittle_bones: 2 }, { hit: 3 }],
+  ['snail', 'Thornshell snail', '#8a7a4a', 13, 'gold_charm', { thick_bones: 1, rabbit_fur: 1 }, { slots: 12 }],
+  ['crab', 'Granite crab', '#8a8a80', 16, 'gold_charm', { raw_reedperch: 3 }, { skill: 'fishing', speed: .06, forage: { every: 100, pool: [['raw_reedperch', 1], ['raw_brookfin', 1]] } }],
+  ['mound', 'Loam mound', '#6a4a2a', 28, 'wild_charm', { compost: 3 }, { grow: .1, xpSkill: 'farming', xp: .05 }],
+  ['magpie', 'Magpie', '#2a2a3a', 30, 'wild_charm', { rough_garnet: 1 }, { skill: 'thieving', speed: .05, forage: { every: 200, pool: [['rough_garnet', 1], ['rough_peridot', 1]] } }],
+  ['beaver', 'Beaver', '#7a5030', 33, 'wild_charm', { elm_logs: 5 }, { skill: 'woodcutting', speed: .08, forage: { every: 120, pool: [['elm_logs', 3], ['cedar_logs', 2]] } }],
+  ['leech', 'Bloat leech', '#6a2a3a', 34, 'fang_charm', { beast_bones: 2 }, { hit: 8 }],
+  ['ant', 'Bull ant', '#a04a2a', 40, 'spirit_charm', { boar_hide: 2 }, { slots: 30 }],
+  ['strider', 'Terror strider', '#c0a080', 52, 'spirit_charm', { deer_hide: 2, raw_bluefin: 2 }, { slots: 40, stam: 1 }],
+  ['snowcat', 'Snow cat', '#e0e8f0', 57, 'fang_charm', { lynx_pelt: 2 }, { hit: 12, skill: 'hunter', speed: .06 }],
+  ['owl', 'Moonlit owl', '#c8c0ff', 60, 'spirit_charm', { cave_bones: 3, starlight_6: 20 }, { pray: 10 }],
+  ['tortoise', 'Iron tortoise', '#5a6a4a', 66, 'storm_charm', { cobalt_bar: 3, bear_hide: 1 }, { dr: .12, slots: 18 }],
+  ['tide', 'Tide sprite', '#3ab0c8', 68, 'spirit_charm', { raw_rockclaw: 3, starlight_7: 20 }, { heal: 1, forage: { every: 150, pool: [['raw_rockclaw', 1], ['raw_bladefin', 1]] } }],
+  ['ironcol', 'Iron colossus', '#8a8f98', 79, 'fang_charm', { duskiron_bar: 4, giant_bones: 2 }, { hit: 14, dr: .08 }],
+  ['geyser', 'Geyser colossus', '#5ab0e0', 89, 'storm_charm', { azurite_bar: 4, starlight_9: 30 }, { hit: 20 }],
+  ['stallion', 'Moon stallion', '#f0eaff', 88, 'spirit_charm', { amethyst: 2, starlight_9: 30 }, { heal: 2, pray: 20 }],
+  ['reaver', 'Crimson reaver', '#a01a2a', 90, 'elder_charm', { wyrm_bones: 3 }, { hit: 18, heal: 1 }],
+  ['yak', 'Spirit yak', '#6a5a4a', 96, 'storm_charm', { wyvern_scale: 2, starlight_10: 30 }, { slots: 60 }],
+  ['ripper', 'Rift ripper', '#3a1a4a', 96, 'elder_charm', { elder_bones: 3, starlight_10: 40 }, { hit: 30 }],
+  ['steelcol', 'Steel colossus', '#c4c8cf', 99, 'elder_charm', { celestium_bar: 4, elder_bones: 2 }, { hit: 25, dr: .05 }],
+];
+NEW_FAMILIARS.forEach(([k, n, col, lv, charm, sec, fx]) => {
+  const i = TIERS.findIndex(t => t >= lv), id = 'fam_' + k, f = Object.assign({ name: n, lv, sxp: xpOf(i, 2, .6) }, fx);
+  f.desc = FAM_FX_TEXT(f);
+  add(id, `${n} pouch`, 'pouch', col, val(i, 3.5), `Summon a ${low(n)} for 30 minutes: ${f.desc}. Needs Summoning ${lv}.`, { stack: true, fam: f });
+  act('summoning', { id, name: `${n} pouch`, lv, ticks: 4, xp: xpOf(i, 4, 2.3), in: Object.assign({ [charm]: 1, ['starlight_' + i]: 5 + i }, sec), out: { [id]: 1 }, msg: `You bind a ${low(n)} pouch.` });
+});
+// Group every pouch recipe by the charm that binds it, and show what each familiar does on its card.
+for (const a of SKILLS.summoning.actions) {
+  const ch = Object.keys(a.in || {}).find(k => CHARM_INFO[k]);
+  if (ch) a.group = CHARM_INFO[ch][0];
+  const f = ITEMS[Object.keys(a.out || {})[0]] && ITEMS[Object.keys(a.out)[0]].fam;
+  if (f) { f.desc = FAM_FX_TEXT(f) || f.desc; a.desc = `Familiar: ${f.desc}. Lasts 30 minutes.`; }
+}
+SKILLS.summoning.actions.sort((a, b) => Object.keys(CHARM_INFO).indexOf(Object.keys(a.in).find(k => CHARM_INFO[k])) - Object.keys(CHARM_INFO).indexOf(Object.keys(b.in).find(k => CHARM_INFO[k])) || a.lv - b.lv);
+
+/* Charms can also be found: gathering turns up wild charms, thieving gold charms, digging spirit charms. */
+for (const [k, charm, ch] of [['woodcutting', 'wild_charm', 1 / 400], ['mining', 'wild_charm', 1 / 400], ['fishing', 'wild_charm', 1 / 400], ['hunter', 'wild_charm', 1 / 300], ['thieving', 'gold_charm', 1 / 120], ['archaeology', 'spirit_charm', 1 / 250]])
+  for (const a of SKILLS[k].actions) if (!a.in && a.out && Object.keys(a.out).length) (a.rare = a.rare || []).push([charm, ch, 1, `You find a ${low(CHARM_INFO[charm][0])}!`]);
+
+/* ======================= DIVINATION: what things are for, charm weaving, portents ======================= */
+// Portents sit in your bank. In a fight, when your health drops below a quarter, the best one you have breaks and heals you.
+const PORTENT = { at: .25, list: [['greater_portent', .5], ['portent', .25]] };
+add('portent', 'Portent of restoration', 'sign', '#7ae0a0', 40, 'Kept in your bank. In a fight, when your health drops below 25%, it breaks and heals a quarter of your health.', { stack: true });
+add('greater_portent', 'Greater portent', 'sign', '#3ac870', 120, 'Kept in your bank. In a fight, when your health drops below 25%, it breaks and heals half your health.', { stack: true });
+act('divination', { id: 'portent', group: 'Signs', name: 'Weave portents of restoration', lv: 15, ticks: 5, xp: xpOf(1, 5, 1.4), in: { starlight_1: 20, grimy_sweetleaf: 1 }, out: { portent: 2 }, msg: 'You weave two portents.' });
+act('divination', { id: 'greater_portent', group: 'Signs', name: 'Weave greater portents', lv: 60, ticks: 6, xp: xpOf(6, 6, 1.5), in: { starlight_6: 25, grimy_ironthistle: 1 }, out: { greater_portent: 2 }, msg: 'You weave two greater portents.' });
+// Charm weaving: turn starlight and a little of something else into summoning charms.
+[['gold_charm', 5, 0, { brittle_bones: 2 }, 2], ['wild_charm', 20, 2, { flax: 5 }, 1], ['spirit_charm', 35, 3, { ashes: 5 }, 1],
+ ['fang_charm', 50, 5, { beast_bones: 2 }, 1], ['storm_charm', 70, 7, { star_shard_7: 1 }, 1], ['elder_charm', 92, 10, { star_shard_10: 1, elder_bones: 1 }, 1]].forEach(([id, lv, t, extra, q]) => {
+  act('divination', { id: 'weave_' + id, group: 'Charm weaving', name: `Weave ${low(CHARM_INFO[id][0])}${q > 1 ? 's' : ''}`, lv, ticks: 6, xp: xpOf(t, 6, 1.4), icon: id,
+    in: Object.assign({ ['starlight_' + t]: 30 + 5 * t }, extra), out: { [id]: q }, msg: `You weave starlight into a ${low(CHARM_INFO[id][0])}.`,
+    desc: `Makes ${q} ${low(CHARM_INFO[id][0])}${q > 1 ? 's' : ''} for Summoning. ${CHARM_INFO[id][2]}` });
+});
+// Explain every Divination recipe on its card.
+const STARLIGHT_USES = 'Starlight is spent communing (xp), bottling wisps (Summoning), weaving signs and portents, and weaving charms.';
+for (const a of SKILLS.divination.actions) {
+  if (a.desc) continue;
+  const o = Object.keys(a.out || {})[0];
+  if (a.group === 'Motes' || a.group === 'Hall of Stars') a.desc = `Gathers ${ITEMS[o].name.toLowerCase()}. Sometimes a brighter mote or a star shard drifts close. ${STARLIGHT_USES}`;
+  else if (a.group === 'Communing') a.desc = `Spends starlight for Divination xp, and nothing else. Holding a ${ITEMS[a.boost].name.toLowerCase()} doubles the xp.`;
+  else if (a.group === 'Bottled wisps') a.desc = `A wisp in a jar. Summoning uses it to bind crafting familiars, which speed up production skills.`;
+  else if (a.id.startsWith('lifeward')) a.desc = 'Kept in your bank. If you are knocked out, a sign breaks and fully heals you instead.';
+  else if (a.id === 'portent') a.desc = 'Kept in your bank. Heals a quarter of your health when you drop below 25% in a fight.';
+  else if (a.id === 'greater_portent') a.desc = 'Kept in your bank. Heals half your health when you drop below 25% in a fight.';
+}
+for (let i = 0; i < 12; i++) ITEMS['starlight_' + i].ex = `${ITEMS['starlight_' + i].ex} ${STARLIGHT_USES}`;
