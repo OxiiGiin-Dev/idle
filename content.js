@@ -694,10 +694,11 @@ add('sea_chest', 'Sea chest', 'chest', '#8a5a2a', 200, 'Barnacled and locked. Ne
 const ISLANDS = ['Gull rock', 'Saltmarsh isle', "Smugglers' cove", 'Coral shelf', 'Misty atoll', 'Pearl lagoon', 'Leviathan reach', 'Sunken spires', 'Storm isles', 'Ember archipelago', 'Starlit sea', "World's edge"];
 ISLANDS.forEach((n, i) => {
   const ship = SHIPS[Math.min(3, Math.floor(i / 3))][0];
-  act('sailing', { id: 'voyage' + i, group: 'Voyages', name: `Voyage: ${n}`, lv: TIERS[i], ticks: 100, xp: xpOf(i, 100, 1.3), needBuilt: ship, icon: 'rations',
+  act('sailing', { id: 'voyage' + i, group: 'Voyages', name: `Voyage: ${n}`, lv: TIERS[i], ticks: 60, xp: xpOf(i, 60, 1.3), needBuilt: ship, icon: 'rations', place: n,
+    desc: `Rations per haul: ${1 + Math.floor(i / 3)}. Tap to choose, then Set sail.`,
     in: { rations: 1 + Math.floor(i / 3) }, out: { coins: [20 * (i + 1) ** 2, 45 * (i + 1) ** 2] },
     rare: [['coral', .5, 2 + i], ['pearl', .08 + .02 * i, 1], ['sea_chest', .05 + .01 * i, 1, 'You haul a sea chest aboard!'], [VEG[i][0] + '_seed', .3, 4], [HERBS[i][0] + '_seed', .2, 2]],
-    fail: .2, failDrop: .01, failMin: .04, failMsg: 'A storm drives you back to port. The rations are lost.', msg: `You return from ${n} with a full hold.`, tier: i });
+    msg: `You return from ${n}.`, tier: i });
 });
 
 /* ---------- SEAFARING: crews, sea battles, islands ----------
@@ -708,9 +709,12 @@ ISLANDS.forEach((n, i) => {
    ship, crew and rations are gone. Islands are discovered on voyages; own up to SEA.maxIslands for passive loot. */
 const SEA = { offerHours: 2, crewGrow: 3, maxIslands: 3, keepFound: 5,
   hull: { raft: 10, sloop: 35, brig: 70, galleon: 120 },
-  ships: { raft: { speed: 0, cargo: 1 }, sloop: { speed: .1, cargo: 1.1 }, brig: { speed: .05, cargo: 1.3 }, galleon: { speed: 0, cargo: 1.6 } },
+  // bigger ships hold more hauls, take more storm damage and carry more crews, but sail slower (speed multiplies progress)
+  ships: { raft: { hold: 4, hp: 40, speed: 1, crew: 1 }, sloop: { hold: 8, hp: 80, speed: .87, crew: 2 }, brig: { hold: 14, hp: 140, speed: .76, crew: 3 }, galleon: { hold: 24, hp: 220, speed: .66, crew: 4 } },
+  travel: 40, leg: 60,                                   // (voyages use leg = 60 as their ticks) ticks to reach the grounds (and to get home), ticks per haul (at speed 1)
+  storm: (i, L) => Math.max(.05, .22 - (L - TIERS[i]) * .002), stormDmg: i => 8 + 3 * i, homeAt: .25, // storm chance per haul; hull damage; turn home below this hull share
   fleet: L => L >= 81 ? 3 : L >= 45 ? 2 : 1,           // ships you may own at Sailing level L
-  xp: { voyage: .4, storm: .3, fight: .7, flee: .25, island: 1.5 }, // share of a voyage's xp for each event
+  xp: { haul: .8, storm: .5, fight: 1.2, flee: .4, island: 2 },          // share of a haul's xp for each event
   enemyPower: i => 10 + 10 * i };
 const SEA_ENEMIES = ['Gull-raider skiff', 'Smuggler cutter', 'Reef shark pack', 'Corsair sloop', 'Giant crab', 'Pirate brigantine', 'Sea serpent', 'Ghost ship', 'Storm drake', 'Kraken', 'Leviathan', 'The Drowned Armada'];
 const CREW_TRAITS = {
