@@ -1533,3 +1533,25 @@ act('crafting', { id: 'ball_of_wool', group: 'Cloth', name: 'Spin wool', lv: 1, 
   add(id, n, shape, '#9a6a3a', val(0, 2 * q), 'Basic leather armour.'); wear(id, slot, stats, {});
   act('crafting', { id, group: 'Leather', name: n, lv, ticks: 3 + q, xp: xpOf(0, 3 + q, 1.2), in: { cowhide: q }, out: { [id]: 1 }, msg: `You stitch some ${low(n)}.` });
 });
+
+/* ======================= RUNESCAPE-STYLE COMBAT STATS =======================
+   Defence is split by the style of the incoming attack: melee, ranged and magic, with the combat triangle:
+   melee armour is strong against ranged and weak against magic, ranged armour (leather, hide) is strong against
+   magic, and magic robes are strong against melee. Armour also gives life points, and weapons a critical chance.
+   Every monster attacks with one style, and only your defence against that style counts. */
+const ARMOUR_TRI = { defence: [1, 1.2, .7], ranged: [.8, 1, 1.2], magic: [1.2, .7, 1] };   // [melee, ranged, magic] defence per armour class
+const LP_SLOTS = { body: .12, legs: .1, head: .08, shield: .08 };                          // life points per point of defence
+const CRIT = { mult: 1.5 };
+for (const it of Object.values(ITEMS)) {
+  if (!it.slot || !it.stats) continue;
+  const r = it.req || {}, cls = ['defence', 'ranged', 'magic'].find(k => r[k]);
+  if (it.stats.def && it.slot !== 'weapon' && it.slot !== 'ammo') {
+    const f = ARMOUR_TRI[cls] || [1, 1, 1], b = it.stats.def;
+    it.stats.def = Math.round(b * f[0]); it.stats.rdef = Math.round(b * f[1]); it.stats.mdef = Math.round(b * f[2]);
+    if (LP_SLOTS[it.slot] && (cls || r.necromancy)) it.stats.hp = Math.round(b * LP_SLOTS[it.slot]);
+  }
+  if (it.slot === 'weapon' && it.style) { const lv = Math.max(1, ...Object.values(r)); it.stats.crit = Math.round(1 + lv / 20); }
+}
+const MON_STYLE = { ranged: ['bandit', 'skeleton', 'troll', 'cockatrice', 'gloom_bat'] };
+for (const m of MONSTERS) m.atk = MON_STYLE.ranged.includes(m.id) ? 'ranged' : (m.kind === 'wraith' || m.kind === 'dragon') ? 'magic' : 'melee';
+for (const b of BOSSES) b.atk = b.name === 'Captain Vey' ? 'ranged' : (b.kind === 'wraith' || b.kind === 'dragon') ? 'magic' : 'melee';

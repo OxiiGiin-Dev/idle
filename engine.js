@@ -64,8 +64,8 @@ const MON = Object.fromEntries(MONSTERS.map(m => [m.id, m]));
 const MARKET_SET = new Set(MARKET_IDS);
 const SPELL = Object.fromEntries(SPELLS.map(s => [s.id, s]));
 const FOODS = Object.keys(ITEMS).filter(id => ITEMS[id].heal).sort((a, b) => ITEMS[b].heal - ITEMS[a].heal);
-const STATK = ['acc', 'str', 'def', 'racc', 'rstr', 'macc', 'mdmg', 'nacc', 'ndmg', 'pdr', 'spd', 'dr', 'leech', 'venom', 'xpb'];
-const STATN = { pdr: 'Slower prayer drain %', nacc: 'Necromancy accuracy', ndmg: 'Necromancy damage', acc: 'Melee accuracy', str: 'Melee strength', def: 'Defence', racc: 'Ranged accuracy', rstr: 'Ranged strength', macc: 'Magic accuracy', mdmg: 'Magic damage %', spd: 'Skilling speed %', dr: 'Damage reduction %', leech: 'Leech %', venom: 'Poison chance %', xpb: 'Bonus xp %' };
+const STATK = ['acc', 'str', 'def', 'rdef', 'mdef', 'hp', 'crit', 'racc', 'rstr', 'macc', 'mdmg', 'nacc', 'ndmg', 'pdr', 'spd', 'dr', 'leech', 'venom', 'xpb'];
+const STATN = { rdef: 'Ranged defence', mdef: 'Magic defence', hp: 'Life points', crit: 'Critical chance %', pdr: 'Prayer bonus (slower drain %)', nacc: 'Necromancy accuracy', ndmg: 'Necromancy damage', acc: 'Melee accuracy', str: 'Melee strength', def: 'Melee defence', racc: 'Ranged accuracy', rstr: 'Ranged strength', macc: 'Magic accuracy', mdmg: 'Magic damage %', spd: 'Skilling speed %', dr: 'Damage reduction %', leech: 'Leech %', venom: 'Poison chance %', xpb: 'Bonus xp %' };
 const CROP = Object.fromEntries(CROPS.map(c => [c.id, c])), PATCH = Object.fromEntries(PATCHES.map(p => [p.id, p]));
 const startXp = k => SKILLS[k].start ? XP[SKILLS[k].start] : 0;
 
@@ -1092,7 +1092,7 @@ function attune(attId, itemId) {
 
 /* ============ COMBAT ============ */
 const Lv = k => lvl(S.skills[k]);
-const maxHp = () => Math.round(Lv('vitality') * (1 + buff('hp')));
+const maxHp = () => Math.round((Lv('vitality') + gearStats().hp) * (1 + buff('hp')));
 const weapon = () => S.equip.weapon && ITEMS[S.equip.weapon.id];
 const styleOf = () => (weapon() && weapon().style) || 'melee';
 const devBonus = () => (Lv('prayer') - 1) * 0.002;
@@ -1144,7 +1144,7 @@ function tickDot(target) {
   d.next = DOTS[d.t].every; if (--d.left <= 0) target.dot = null;
   return d.dmg;
 }
-const defRoll = () => (Lv('defence') + (styleOf() === 'melee' ? { defensive: 3, balanced: 1 }[S.cb.style] || 0 : 0) + 9) * (gearStats().def + 64) * (1 + devBonus()) * (1 + buff('def') + perk('def'));
+const defRoll = (vs = 'melee') => (Lv('defence') + (styleOf() === 'melee' ? { defensive: 3, balanced: 1 }[S.cb.style] || 0 : 0) + 9) * (gearStats()[{ melee: 'def', ranged: 'rdef', magic: 'mdef' }[vs] || 'def'] + 64) * (1 + devBonus()) * (1 + buff('def') + perk('def'));
 const monDef = m => (m.def + 9) * (m.db + 64), monAcc = m => (m.att + 9) * (m.ab + 64);
 function bestFood() { for (const id of FOODS) if (have(id)) return id; return null; }
 /* ---------- Slayer ---------- */
@@ -1214,13 +1214,14 @@ function runAway() {
   msg("You try to run but can't break away! Your enemies strike as you turn.", 'warn');
   for (const f of liveFoes(a)) enemyHit(a, f, foeDef(a, f), 1);
 }
-function regen() { if (S.cb.hp < maxHp() && ++S.cb.regen >= 10) { S.cb.regen = 0; S.cb.hp++; dirty = true; } }
+function regen() { if (S.cb.hp > maxHp()) S.cb.hp = maxHp(); if (S.cb.hp < maxHp() && ++S.cb.regen >= 10) { S.cb.regen = 0; S.cb.hp++; dirty = true; } }
 // damage one enemy. o = offence(); opts: mult, acc, dot, stun, lifesteal
 function hitFoe(a, f, def, o, opts = {}) {
   if (f.shield > 0) { splat(0, 'mon', 'resist'); return 0; }
+  let crit = false;
   const t = dmgType(o), mu = matchup(def, t), favored = GOD[S.pray.god] && def.faction === GOD[S.pray.god].enemy ? buff('favored') : 0;
   let dmg = Math.random() < hitChance(o.A * (1 + devBonus()) * (1 + buff('acc') + buff({ melee: 'melAcc', ranged: 'rngAcc', magic: 'magAcc', necro: 'necAcc' }[o.st]) + taskBonus(def) + (opts.acc || 0)) * (mu === 'weak' ? 1.15 : 1), monDef(def)) ? 1 + Math.floor(Math.random() * Math.max(1, o.max)) : 0;
-  if (dmg) dmg = Math.max(1, Math.round(dmg * (opts.mult || 1) * (mu === 'weak' ? 1.35 : mu === 'resist' ? .6 : 1) * (1 + buff({ melee: 'mel', ranged: 'rng', magic: 'mag', necro: 'nec' }[o.st]) + perk('dmg') + buff('dmg') + favored + taskBonus(def)) * (Math.random() < buff('double') ? 2 : 1)));
+  if (dmg) dmg = Math.max(1, Math.round(dmg * (opts.mult || 1) * (mu === 'weak' ? 1.35 : mu === 'resist' ? .6 : 1) * (1 + buff({ melee: 'mel', ranged: 'rng', magic: 'mag', necro: 'nec' }[o.st]) + perk('dmg') + buff('dmg') + favored + taskBonus(def)) * (Math.random() < buff('double') ? 2 : 1) * (crit = Math.random() < gearStats().crit / 100, crit ? CRIT.mult : 1)));
   const pd = opts.dot ? [opts.dot, 1] : PLAYER_DOTS[t];
   if (dmg && pd && !def.immune.includes(pd[0]) && Math.random() < pd[1]) applyDot(f, pd[0], Math.round(o.max * .15));
   if (dmg && opts.stun) f.stun = Math.max(f.stun || 0, opts.stun);
@@ -1234,7 +1235,7 @@ function hitFoe(a, f, def, o, opts = {}) {
     if (g.venom && !def.immune.includes('poison') && !f.dot && Math.random() < g.venom / 100) applyDot(f, 'poison', Math.max(1, Math.round(o.max * .15)));
     if (Math.random() < buff('ppHit')) S.pray.pp = Math.min(maxPP(), S.pray.pp + 1);
   }
-  splat(dealt, 'mon', mu); dirty = true;
+  splat(dealt, 'mon', (mu + (crit && dealt ? ' crit' : '')).trim()); dirty = true;
   return dealt;
 }
 // normal auto-attack: uses ammo / runes and stamina
@@ -1266,7 +1267,7 @@ function useAbility(id) {
 }
 // an enemy attacks (or uses one of its abilities)
 function enemyHit(a, f, def, mult = 1) {
-  let dmg = Math.random() < hitChance(monAcc(def), defRoll()) ? 1 + Math.floor(Math.random() * def.max) : 0;
+  let dmg = Math.random() < hitChance(monAcc(def), defRoll(def.atk)) ? 1 + Math.floor(Math.random() * def.max) : 0;
   if (dmg) dmg = Math.max(1, Math.round(dmg * mult * (f.enr ? 1 + ENEMY_ABIL.enrage : 1) * (1 - Math.min(.9, buff('dr') + gearStats().dr / 100))));
   S.cb.hp -= dmg; splat(dmg, 'you'); dirty = true;
   if (dmg && buff('reflect')) { const r = Math.max(1, Math.round(dmg * buff('reflect'))); f.hp -= r; }
@@ -1548,7 +1549,7 @@ function perkText(k) {
 }
 function monTraits(mm, t) {
   const mu = matchup(mm, t), names = l => l.map(x => DMG_NAMES[x]).join(', ');
-  return `<span class="traits">${mm.attrs.map(k => `<span class="tag">${ATTRS[k].name}</span>`).join('')}${mm.dots.map(d => `<span class="tag" style="border-color:${DOTS[d].color}">Inflicts ${DOTS[d].name.toLowerCase()}</span>`).join('')}${mu ? `<span class="tag ${mu}">${mu === 'weak' ? 'Weak to your ' : 'Resists your '}${DMG_NAMES[t].toLowerCase()}</span>` : ''}</span>` +
+  return `<span class="traits"><span class="tag atk-${mm.atk || 'melee'}" title="Attacks with ${mm.atk || 'melee'}: your ${mm.atk || 'melee'} defence counts against it">${{ melee: '⚔ Melee', ranged: '➶ Ranged', magic: '✦ Magic' }[mm.atk || 'melee']}</span>${mm.attrs.map(k => `<span class="tag">${ATTRS[k].name}</span>`).join('')}${mm.dots.map(d => `<span class="tag" style="border-color:${DOTS[d].color}">Inflicts ${DOTS[d].name.toLowerCase()}</span>`).join('')}${mu ? `<span class="tag ${mu}">${mu === 'weak' ? 'Weak to your ' : 'Resists your '}${DMG_NAMES[t].toLowerCase()}</span>` : ''}</span>` +
     `${mm.weak.length ? `<span class="wk"><b>Weak:</b> ${names(mm.weak)}</span>` : ''}${mm.resist.length ? `<span class="wk rs"><b>Resists:</b> ${names(mm.resist)}</span>` : ''}`;
 }
 let uiBook = false;
@@ -1997,7 +1998,7 @@ function renderSide(force) {
   } else if (t === 'gear') {
     const gs = gearStats();
     h = `<div class="ph"><h3>Worn equipment</h3></div><div class="gear">${GEAR.map(g => !g ? '<div class="gs x"></div>' : `<button class="gs" data-slot="${g}" aria-label="${g}${S.equip[g] ? ': ' + esc(ITEMS[S.equip[g].id].name) : ' slot, empty'}">${S.equip[g] ? itemSvg(S.equip[g].id) + (ATTUNE_SLOTS(ITEMS[S.equip[g].id]) ? `<span class="pips">${Array.from({ length: ATTUNE_SLOTS(ITEMS[S.equip[g].id]) }, (_, i) => `<i class="${(S.att[S.equip[g].id] || [])[i] ? 'on' : ''}"></i>`).join('')}</span>` : '') + (S.equip[g].q > 1 ? `<span class="q" style="color:${stackTxt(S.equip[g].q)[1]}">${stackTxt(S.equip[g].q)[0]}</span>` : '') : g}</button>`).join('')}</div>
-      <div class="stats">${STATK.filter(k => gs[k] || ['acc', 'str', 'def', 'racc', 'rstr', 'macc', 'mdmg'].includes(k)).map(k => `<span>${STATN[k]}</span><b>${gs[k]}</b>`).join('')}</div>
+      ${[['Accuracy', ['acc', 'racc', 'macc', 'nacc'], 1], ['Damage', ['str', 'rstr', 'mdmg', 'ndmg'], 1], ['Defence', ['def', 'rdef', 'mdef'], 1], ['Other', ['hp', 'crit', 'pdr', 'dr', 'leech', 'venom', 'spd', 'xpb'], 0]].map(([h, ks, all]) => { const rows = ks.filter(k => all || gs[k]); return rows.length ? `<h4 class="sth">${h}</h4><div class="stats st2">${rows.map(k => `<span title="${STATN[k]}">${all ? { acc: 'Melee', racc: 'Ranged', macc: 'Magic', nacc: 'Necromancy', str: 'Melee', rstr: 'Ranged', mdmg: 'Magic %', ndmg: 'Necromancy', def: 'Melee', rdef: 'Ranged', mdef: 'Magic' }[k] : STATN[k]}</span><b>${gs[k]}</b>`).join('')}</div>` : ''; }).join('')}
       <div class="ph" style="margin-top:10px"><h3>Toolbelt</h3></div>
       <div class="belt">${BELT.map(([sk, n]) => `<button class="gs" data-belt="${sk}" aria-label="${n}">${S.belt[sk] ? itemSvg(S.belt[sk]) : n}</button>`).join('')}</div><p class="empty">Tap gear in your bank to wear it. Dots show attunement slots: build attunements in Invention, then tap one and choose Attune to. Gathering tools only work from your toolbelt: tap a tool in your bank and choose Put on toolbelt.</p>
       <div class="ph" style="margin-top:10px"><h3>Component pouch</h3></div>
