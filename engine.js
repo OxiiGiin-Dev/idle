@@ -2,10 +2,10 @@
 {
 const TICK = 600;                 // one game tick, ms
 const MAXLV = 99;
-const OFFLINE_BASE = 12;          // hours of offline progress (Construction strongroom adds more)
+const OFFLINE_BASE = 12;          // hours of offline progress (Building strongroom adds more)
 const KEY = 'runestone-idle-v1';
 const XPCAP = 200e6;
-const AGI_PER_LV = 0.002;         // Agility: +0.2% speed to every skill per level above 1
+const AGI_PER_LV = 0.002;         // Athletics: +0.2% speed to every skill per level above 1
 
 // Classic exponential XP curve: XP[L] = xp needed to reach level L
 const XP = [0, 0];
@@ -30,7 +30,7 @@ function buffSources() {
   return out;
 }
 const buff = k => buffSources().reduce((v, b) => v + (typeof b[k] === 'number' ? b[k] : 0), 0);
-// ---- Construction perks (built rooms) ----
+// ---- Building perks (built rooms) ----
 const ROOM_ACTS = SKILLS.construction.actions.filter(a => a.roomPerk);
 // a room's tier = the lowest furnishing tier across its spots (0 if a spot is empty or the room isn't built)
 function roomTier(id) {
@@ -66,7 +66,7 @@ const MARKET_SET = new Set(MARKET_IDS);
 const SPELL = Object.fromEntries(SPELLS.map(s => [s.id, s]));
 const FOODS = Object.keys(ITEMS).filter(id => ITEMS[id].heal).sort((a, b) => ITEMS[b].heal - ITEMS[a].heal);
 const STATK = ['acc', 'str', 'def', 'rdef', 'mdef', 'hp', 'crit', 'racc', 'rstr', 'macc', 'mdmg', 'nacc', 'ndmg', 'pdr', 'spd', 'dr', 'leech', 'venom', 'xpb'];
-const STATN = { rdef: 'Ranged defence', mdef: 'Magic defence', hp: 'Life points', crit: 'Critical chance %', pdr: 'Prayer bonus (slower drain %)', nacc: 'Necromancy accuracy', ndmg: 'Necromancy damage', acc: 'Melee accuracy', str: 'Melee strength', def: 'Melee defence', racc: 'Ranged accuracy', rstr: 'Ranged strength', macc: 'Magic accuracy', mdmg: 'Magic damage %', spd: 'Skilling speed %', dr: 'Damage reduction %', leech: 'Leech %', venom: 'Poison chance %', xpb: 'Bonus xp %' };
+const STATN = { rdef: 'Ranged defence', mdef: 'Magic defence', hp: 'Life points', crit: 'Critical chance %', pdr: 'Prayer bonus (slower drain %)', nacc: 'Gravecraft accuracy', ndmg: 'Gravecraft damage', acc: 'Melee accuracy', str: 'Melee strength', def: 'Melee defence', racc: 'Ranged accuracy', rstr: 'Ranged strength', macc: 'Magic accuracy', mdmg: 'Magic damage %', spd: 'Skilling speed %', dr: 'Damage reduction %', leech: 'Leech %', venom: 'Poison chance %', xpb: 'Bonus xp %' };
 const CROP = Object.fromEntries(CROPS.map(c => [c.id, c])), PATCH = Object.fromEntries(PATCHES.map(p => [p.id, p]));
 const startXp = k => SKILLS[k].start ? XP[SKILLS[k].start] : 0;
 
@@ -353,7 +353,7 @@ function gainXp(sk, amt) {
 }
 function start(s, a) {
   const sk = SKILLS[s], ac = findA(s, a);
-  if (atSea() && !(s === 'sailing' && S.act.a === a)) return msg('Your ship is at sea. Tap Return home on the Sailing screen first, or wait for it to dock.', 'warn');
+  if (atSea() && !(s === 'sailing' && S.act.a === a)) return msg('Your ship is at sea. Tap Return home on the Seafaring screen first, or wait for it to dock.', 'warn');
   if (skillLock(s)) return msg(`To train ${sk.name} you first need to ${skillLock(s)}.`, 'warn');
   if (lvl(S.skills[s]) < ac.lv) return msg(`You need a ${sk.name} level of ${ac.lv} to do that.`, 'warn');
   if (ac.req && Object.entries(ac.req).some(([k, l]) => Rq(k) < l)) return msg(`You need ${Object.entries(ac.req).filter(([k, l]) => Rq(k) < l).map(([k, l]) => `${SKILLS[k].name} ${l}`).join(', ')} to make that.`, 'warn');
@@ -365,7 +365,7 @@ function start(s, a) {
   if (ac.bonfire && bonfireLit() && S.bonfire.left + ac.bonfire > BONFIRE_MAX) return msg(`Your bonfire is already stacked high (${dur(S.bonfire.left * TICK)} left, up to ${dur(BONFIRE_MAX * TICK)}).`, 'warn');
   if (ac.needFire && !bonfireLit()) return msg(`It's pitch black down there. Light a bonfire with ${SKILLS.firemaking.name} first.`, 'warn');
   if (ac.once && S.built[ac.id]) return msg('You have already built that.', 'warn');
-  if (s === 'sailing' && SHIP_IDS.includes(ac.id) && ownedShips().length >= SEA.fleet(lvl(S.skills.sailing))) return msg(`Your fleet is full: you can own ${SEA.fleet(lvl(S.skills.sailing))} ship${SEA.fleet(lvl(S.skills.sailing)) > 1 ? 's' : ''} at your Sailing level (2 at 45, 3 at 81).`, 'warn');
+  if (s === 'sailing' && SHIP_IDS.includes(ac.id) && ownedShips().length >= SEA.fleet(lvl(S.skills.sailing))) return msg(`Your fleet is full: you can own ${SEA.fleet(lvl(S.skills.sailing))} ship${SEA.fleet(lvl(S.skills.sailing)) > 1 ? 's' : ''} at your Seafaring level (2 at 45, 3 at 81).`, 'warn');
   if (ac.needBuilt && !builtOk(ac.needBuilt)) return msg(`You need to ${findA(s, ac.needBuilt).name.toLowerCase()} first.`, 'warn');
   if (ac.in && Object.entries(ac.in).some(([id, q]) => have(id) < q)) return msg(needMsg(ac), 'warn');
   if (ac.alch && !(S.alch && have(S.alch))) return msg('Choose an item to alchemise on the Magic screen first.', 'warn');
@@ -1081,12 +1081,12 @@ function sailTick(a) {
     const isl = { name: `${rnd(ISLAND_NAMES[0])}${rnd(ISLAND_NAMES[1])}`, k: Math.floor(Math.random() * ISLAND_KINDS.length), t: i };
     S.sea.found.unshift(isl); S.sea.found = S.sea.found.slice(0, SEA.keepFound);
     gainXp('sailing', ac.xp * SEA.xp.island);
-    msg(`${day} land ho! You discover ${isl.name}, a tier ${i + 1} ${ISLAND_KINDS[isl.k].kind.toLowerCase()} island. Claim it from the Sailing screen.`, 'rare');
+    msg(`${day} land ho! You discover ${isl.name}, a tier ${i + 1} ${ISLAND_KINDS[isl.k].kind.toLowerCase()} island. Claim it from the Seafaring screen.`, 'rare');
   }
   if (a.hauls >= st.hold) headHome(a, 'The hold is full.');
 }
 
-/* ============ SALVAGE (Invention) ============ */
+/* ============ SALVAGE (Tinkering) ============ */
 const salvageable = id => !!ITEMS[id].salv && (!ITEMS[id].stack || ITEMS[id].stackSalv);
 function salvage(id, n) {
   if (skillLock('invention')) return msg(`To destroy items for components you first need to ${skillLock('invention')}.`, 'warn');
@@ -1139,7 +1139,7 @@ const examine = id => { const it = ITEMS[id]; msg(it.slot ? `${it.ex} ${statLine
 function offence() {
   const g = gearStats(), st = styleOf(), s = S.cb.style;
   if (st === 'ranged') { const am = S.equip.ammo, ok = am && ITEMS[am.id].stats.rstr != null; return { st, A: (Lv('ranged') + 8) * (g.racc + 64), max: Math.floor(.5 + (Lv('ranged') + 8) * (g.rstr + 64) / 640), xp: 'ranged', ok, why: 'You have no arrows equipped.' }; }
-  if (st === 'necro') return { st, A: (Lv('necromancy') + 8) * (g.nacc + 64), max: Math.floor(.5 + (Lv('necromancy') + 8) * (g.ndmg + 64) / 640), xp: 'necromancy', ok: questDone('pale_gate'), why: 'You need to finish The Pale Gate to use Necromancy.' };
+  if (st === 'necro') return { st, A: (Lv('necromancy') + 8) * (g.nacc + 64), max: Math.floor(.5 + (Lv('necromancy') + 8) * (g.ndmg + 64) / 640), xp: 'necromancy', ok: questDone('pale_gate'), why: 'You need to finish The Pale Gate to use Gravecraft.' };
   if (st === 'magic') {
     const sp = SPELL[S.cb.spell];
     const ok = sp && Lv('magic') >= sp.lv && Object.entries(sp.runes).every(([r, q]) => have(r) >= q);
@@ -1201,7 +1201,7 @@ const taskBonus = def => onTask(def.id) ? (slayPerk('focus') ? .1 : 0) + (S.equi
 const ABIL = Object.fromEntries(ABILITIES.map(x => [x.id, x]));
 const abilOpen = x => Lv(x.skill) >= x.lv;
 const abilStyleOk = x => !x.style || x.style === styleOf();
-// enemies in the current fight; a boss fight in Dungeoneering uses the scaled boss for non-minion foes
+// enemies in the current fight; a boss fight in Delving uses the scaled boss for non-minion foes
 const inFight = () => !!(S.act && (S.act.s === 'combat' || (S.act.s === 'dungeoneering' && (S.act.ph === 'boss' || S.act.ph === 'room')) || (S.act.s === 'farming' && S.act.ph === 'fight')));
 const foeDef = (a, f) => a.s === 'combat' || a.s === 'farming' || f.minion || (a.s === 'dungeoneering' && a.ph === 'room') ? MON[f.id] : bossAt(ruinIdx(a.a));
 const newFoe = (def, minion) => ({ id: def.id, hp: def.hp, mt: def.speed, cd: {}, minion: !!minion });
@@ -1333,7 +1333,7 @@ function kill(m) {
   for (const [id, ch, q] of m.drops) if (Math.random() < ch * luck) { const n = rollQ(q); give(id, n); bookDrop(m, id, n); msg(`The ${m.name.toLowerCase()} drops ${n > 1 ? n + ' × ' : ''}${ITEMS[id].name.toLowerCase()}!`, 'rare'); }
   msg(`You defeat the ${m.name.toLowerCase()}.`, 'gain');
 }
-// One tick of a fight (combat or a Dungeoneering boss). Enemies that die are passed to onDie. Returns 'down', 'stop' or null.
+// One tick of a fight (combat or a Delving boss). Enemies that die are passed to onDie. Returns 'down', 'stop' or null.
 function fightTick(a, onDie) {
   // ticking effects
   for (const k in S.cd) if (--S.cd[k] <= 0) delete S.cd[k];
@@ -1371,7 +1371,7 @@ function fightTick(a, onDie) {
   for (const f of a.foes) if (f.hp <= 0 && !f.dead) { f.dead = 1; f.dot = null; onDie(f, foeDef(a, f)); }
   // eating, lifeward, knock-out
   const worst = Math.max(0, ...liveFoes(a).map(f => foeDef(a, f).max));
-  // portents (Divination) heal you automatically when your health drops below a quarter
+  // portents (Starlore) heal you automatically when your health drops below a quarter
   if (liveFoes(a).length && S.cb.hp > 0 && S.cb.hp < maxHp() * PORTENT.at) for (const [id, pct] of PORTENT.list) if (have(id)) { take(id, 1); S.cb.hp = Math.min(maxHp(), S.cb.hp + Math.ceil(maxHp() * pct)); msg(`Your ${ITEMS[id].name.toLowerCase()} flares and heals you.`, 'gain'); dirty = true; break; }
   if (liveFoes(a).length && S.cb.hp <= Math.max(Math.ceil(maxHp() / 2), worst)) {
     const fd = bestFood();
@@ -1714,7 +1714,7 @@ function renderFarm() {
       <span class="bar"><i style="width:${b.r ? 100 - Math.max(0, b.r - now) / (FARM.binRot * 600) : b.n / FARM.binCap * 100}%"></i></span></div>
       ${b.r ? '' : '<button class="btn" data-do="binveg">Add vegetables</button>'}</div>`;
   document.getElementById('acts').innerHTML = tabbed('farming:sec', `<h4 class="grp">Picking <small class="dim">Train here until your first plots open at level ${Math.min(...PATCHES.map(P => P.lv))}.</small></h4><div class="acts">${SKILLS.farming.actions.filter(ac => !ac.forage).map(ac => card('farming', ac)).join('')}</div>` +
-    `<h4 class="grp">Foraging <small class="dim">Search the wilds for produce, seeds and flowers. Higher Farming finds better things. You may have to fight: bring food and a weapon.</small></h4><div class="acts">${SKILLS.farming.actions.filter(ac => ac.forage).map(ac => card('farming', ac)).join('')}</div>` + Object.keys(PATCH_TYPES).map(type => {
+    `<h4 class="grp">Foraging <small class="dim">Search the wilds for produce, seeds and flowers. Higher Cultivation finds better things. You may have to fight: bring food and a weapon.</small></h4><div class="acts">${SKILLS.farming.actions.filter(ac => ac.forage).map(ac => card('farming', ac)).join('')}</div>` + Object.keys(PATCH_TYPES).map(type => {
     const list = PATCHES.filter(P => P.type === type);
     return `<h4 class="grp">${PATCH_TYPES[type].name}s <small class="dim">${PATCH_TYPES[type].blurb}</small></h4><div class="acts">${list.map(P => {
       const s = S.farm.p[P.id], cr = s && CROP[s.c], locked = L < P.lv;
@@ -1783,7 +1783,7 @@ function renderSail() {
   const bar = (label, cur, max, cls = '') => `<div class="hp ${cls}"><span>${label}</span><span class="bar ${cls}"><i style="width:${Math.max(0, Math.min(1, cur / max)) * 100}%"></i></span><b>${typeof cur === 'number' && max > 1 ? `${Math.floor(cur)}/${max}` : ''}</b></div>`;
   let voy;
   if (a) {
-    const ac = findA('sailing', a.a), phase = { out: `Sailing to ${ac.place}`, sea: `At ${ac.place}`, home: 'Sailing home' }[a.ph], prog = a.ph === 'sea' ? a.p / ac.ticks : a.p / SEA.travel;
+    const ac = findA('sailing', a.a), phase = { out: `Seafaring to ${ac.place}`, sea: `At ${ac.place}`, home: 'Seafaring home' }[a.ph], prog = a.ph === 'sea' ? a.p / ac.ticks : a.p / SEA.travel;
     voy = `<div class="crew"><b class="cn">${phase}</b> <span class="dim">aboard your ${shipName(a.ship)} · day ${a.legs}</span>
       ${bar(a.ph === 'sea' ? 'Next haul' : 'Journey', prog, 1, 'st')}${bar('Hull', a.hull, st.hp)}${bar('Hold', a.hauls, st.hold, 'heat')}
       ${Object.keys(a.hold).length ? `<div class="req">${Object.entries(a.hold).map(([id, q]) => `<span class="chip" data-item="${id}">${itemSvg(id)}${fmt(q)}</span>`).join('')}</div>` : '<p class="dim">The hold is empty.</p>'}
@@ -1794,7 +1794,7 @@ function renderSail() {
     const ok = sh && builtOk(dest.needBuilt) && lvl(S.skills.sailing) >= dest.lv;
     voy = `<div class="crew"><b class="cn">In port</b> <span class="dim">Destination: ${esc(dest.name.replace('Voyage: ', ''))} (tap a voyage below to change)</span>
       <div class="btns"><button class="btn" data-do="setsail" ${ok && have('rations') >= rationsPerHaul(dest) ? '' : 'aria-disabled="true"'}>Set sail</button></div>
-      <p class="dim">${!sh ? 'Build a ship in the shipyard first.' : !ok ? `That voyage needs a ${shipName(dest.needBuilt)} or better and Sailing ${dest.lv}.` : `Rations: ${fmt(have('rations'))} (${rationsPerHaul(dest)} per haul).`}</p>
+      <p class="dim">${!sh ? 'Build a ship in the shipyard first.' : !ok ? `That voyage needs a ${shipName(dest.needBuilt)} or better and Seafaring ${dest.lv}.` : `Rations: ${fmt(have('rations'))} (${rationsPerHaul(dest)} per haul).`}</p>
       <div class="row"><span>Set sail again after docking (keep sailing while idle)</span><button class="tog" role="switch" data-do="sailauto" aria-checked="${!!S.sea.auto}" aria-label="Keep sailing"></button></div></div>`;
   }
   document.getElementById('sea').innerHTML = tabbed('sailing:sec', `
@@ -1911,7 +1911,7 @@ function renderWorkers() {
   document.getElementById('vsub').textContent = `${S.hire.length}/${hireSlots()} hired · wages ${fmt(wh)} gold/h${wh ? ` · gold lasts ${dur(g / wh * 3600e3)}` : ''}`;
   const key = [jver, S.hire.map(w => [w.s, w.a, w.on, w.tier].join()).join(';'), hireSlots(), Math.floor(Date.now() / 2000)].join('|');
   if (!fresh && key === shownW) return; shownW = key;
-  document.getElementById('vtop').innerHTML = `<p class="info">Workers train a skill alongside you at part of your speed. They use materials from your bank, put what they make in your bank (or that skill's storage box) and you get the xp. They're paid every minute while working, offline too, and all stop if you run out of gold. You can't hire for combat, Prayer, Dungeoneering or Sailing.</p>
+  document.getElementById('vtop').innerHTML = `<p class="info">Workers train a skill alongside you at part of your speed. They use materials from your bank, put what they make in your bank (or that skill's storage box) and you get the xp. They're paid every minute while working, offline too, and all stop if you run out of gold. You can't hire for combat, Prayer, Delving or Seafaring.</p>
     <div class="btns">${HIRE.tiers.map(t => `<button class="btn" data-hire2="${t.id}" ${total() >= t.total && S.hire.length < hireSlots() ? '' : 'aria-disabled="true"'}>Hire ${esc(t.name.toLowerCase())} <small>${Math.round(t.eff * 100)}% speed · wage ×${t.pay}${total() < t.total ? ` · total ${t.total}` : ''}</small></button>`).join('')}</div>
     <p class="dim">Worker slots: ${HIRE.slots.map(([tl, n]) => `${n} at total ${tl}`).join(', ')}.</p>`;
   const skills = ORDER.filter(k => !HIRE.skip.has(k) && SKILLS[k].actions.some(ac => hireOk(k, ac)));
@@ -1993,7 +1993,7 @@ function renderStage() {
   const nx = L < MAXLV ? XP[L + 1] : XP[MAXLV], pv = XP[L], pct = L >= MAXLV ? 100 : (x - pv) / (nx - pv) * 100;
   stageEl.classList.toggle('on', !!(S.act && S.act.s === k));
   if (shownView !== k) {
-    stageEl.innerHTML = `<div class="hero">${svg(SCENES[sk.scene](), '0 0 400 130').replace('<svg', '<svg preserveAspectRatio="xMidYMax slice"')}<div class="skh" id="skh"></div></div><div id="acts"></div><p class="note">${k === 'dungeoneering' ? 'You need a lit bonfire (Firemaking) to delve. Each run you explore, then fight the boss with your current gear, style and food. Every clear makes that ruin one depth deeper: a stronger boss, but bigger loot and xp. Runs repeat until the bonfire dies or you get knocked out.' : "Tap an action to start; tap it again to stop. Progress continues while you're away (up to 12 hours)."}</p>`;
+    stageEl.innerHTML = `<div class="hero">${svg(SCENES[sk.scene](), '0 0 400 130').replace('<svg', '<svg preserveAspectRatio="xMidYMax slice"')}<div class="skh" id="skh"></div></div><div id="acts"></div><p class="note">${k === 'dungeoneering' ? 'You need a lit bonfire (Pyrecraft) to delve. Each run you explore, then fight the boss with your current gear, style and food. Every clear makes that ruin one depth deeper: a stronger boss, but bigger loot and xp. Runs repeat until the bonfire dies or you get knocked out.' : "Tap an action to start; tap it again to stop. Progress continues while you're away (up to 12 hours)."}</p>`;
     shownView = k;
   }
   document.getElementById('skh').innerHTML = skillHead(k);
@@ -2074,12 +2074,12 @@ function renderSide(force) {
   } else if (t === 'gear') {
     const gs = gearStats();
     h = `<div class="ph"><h3>Worn equipment</h3></div><div class="gear">${GEAR.map(g => !g ? '<div class="gs x"></div>' : `<button class="gs" data-slot="${g}" aria-label="${g}${S.equip[g] ? ': ' + esc(ITEMS[S.equip[g].id].name) : ' slot, empty'}">${S.equip[g] ? itemSvg(S.equip[g].id) + (ATTUNE_SLOTS(ITEMS[S.equip[g].id]) ? `<span class="pips">${Array.from({ length: ATTUNE_SLOTS(ITEMS[S.equip[g].id]) }, (_, i) => `<i class="${(S.att[S.equip[g].id] || [])[i] ? 'on' : ''}"></i>`).join('')}</span>` : '') + (S.equip[g].q > 1 ? `<span class="q" style="color:${stackTxt(S.equip[g].q)[1]}">${stackTxt(S.equip[g].q)[0]}</span>` : '') : g}</button>`).join('')}</div>
-      ${[['Accuracy', ['acc', 'racc', 'macc', 'nacc'], 1], ['Damage', ['str', 'rstr', 'mdmg', 'ndmg'], 1], ['Defence', ['def', 'rdef', 'mdef'], 1], ['Other', ['hp', 'crit', 'pdr', 'dr', 'leech', 'venom', 'spd', 'xpb'], 0]].map(([h, ks, all]) => { const rows = ks.filter(k => all || gs[k]); return rows.length ? `<h4 class="sth">${h}</h4><div class="stats st2">${rows.map(k => `<span title="${STATN[k]}">${all ? { acc: 'Melee', racc: 'Ranged', macc: 'Magic', nacc: 'Necromancy', str: 'Melee', rstr: 'Ranged', mdmg: 'Magic %', ndmg: 'Necromancy', def: 'Melee', rdef: 'Ranged', mdef: 'Magic' }[k] : STATN[k]}</span><b>${gs[k]}</b>`).join('')}</div>` : ''; }).join('')}
+      ${[['Accuracy', ['acc', 'racc', 'macc', 'nacc'], 1], ['Damage', ['str', 'rstr', 'mdmg', 'ndmg'], 1], ['Defence', ['def', 'rdef', 'mdef'], 1], ['Other', ['hp', 'crit', 'pdr', 'dr', 'leech', 'venom', 'spd', 'xpb'], 0]].map(([h, ks, all]) => { const rows = ks.filter(k => all || gs[k]); return rows.length ? `<h4 class="sth">${h}</h4><div class="stats st2">${rows.map(k => `<span title="${STATN[k]}">${all ? { acc: 'Melee', racc: 'Ranged', macc: 'Magic', nacc: 'Gravecraft', str: 'Melee', rstr: 'Ranged', mdmg: 'Magic %', ndmg: 'Gravecraft', def: 'Melee', rdef: 'Ranged', mdef: 'Magic' }[k] : STATN[k]}</span><b>${gs[k]}</b>`).join('')}</div>` : ''; }).join('')}
       <div class="ph" style="margin-top:10px"><h3>Toolbelt</h3></div>
-      <div class="belt">${BELT.map(([sk, n]) => `<button class="gs" data-belt="${sk}" aria-label="${n}">${S.belt[sk] ? itemSvg(S.belt[sk]) : n}</button>`).join('')}</div><p class="empty">Tap gear in your bank to wear it. Dots show attunement slots: build attunements in Invention, then tap one and choose Attune to. Gathering tools only work from your toolbelt: tap a tool in your bank and choose Put on toolbelt.</p>
+      <div class="belt">${BELT.map(([sk, n]) => `<button class="gs" data-belt="${sk}" aria-label="${n}">${S.belt[sk] ? itemSvg(S.belt[sk]) : n}</button>`).join('')}</div><p class="empty">Tap gear in your bank to wear it. Dots show attunement slots: build attunements in Tinkering, then tap one and choose Attune to. Gathering tools only work from your toolbelt: tap a tool in your bank and choose Put on toolbelt.</p>
       <div class="ph" style="margin-top:10px"><h3>Component pouch</h3></div>
       <div class="grid comp">${COMPONENTS.map(([id]) => `<span class="slot ${S.comp[id] ? '' : 'missing'}" data-item="${id}" aria-label="${esc(ITEMS[id].name)}, ${fmt(S.comp[id] || 0)}">${itemSvg(id)}<span class="q">${shortN(S.comp[id] || 0)}</span></span>`).join('')}</div>
-      <p class="empty">Invention components live here, not in your bank. No limit.</p>`;
+      <p class="empty">Tinkering components live here, not in your bank. No limit.</p>`;
   } else {
     h = `<div class="opt">
       <div class="row"><span>Auto-drink combat potions in fights</span><button class="tog" role="switch" data-do="potc" aria-checked="${!!S.opt.autoPotC}" aria-label="Auto-drink combat potions"></button></div>
@@ -2157,7 +2157,7 @@ function itemInfo(id) {
   if (it.loot) { const tot = it.loot.reduce((n, x) => n + x[1], 0); rows.push(`<span class="tl">Open for one of${it.key ? ` (needs a ${esc(ITEMS[it.key].name.toLowerCase())})` : ''}</span>${it.loot.map(([lid, w, q]) => `<span class="ti">${iq(lid, q)} <i>${Math.round(w / tot * 1000) / 10}%</i></span>`).join('')}`); }
   if (BOOSTS[id]) rows.push(`<span class="good">Bonus item: used up for ${BOOSTS[id][0][1].boostXp ? 'double xp' : 'one extra product'} when you do ${recipeList(BOOSTS[id], 3)}</span>`);
   if (it.attune) rows.push(`<span class="good">Attunement: ${esc(statText(it.attune.stats))}. Fit it into worn gear with a free slot.</span>`);
-  if (it.salv) rows.push(`<span class="dim">Destroy for ${esc(ITEMS[it.salv].name.toLowerCase())} (Invention)</span>`);
+  if (it.salv) rows.push(`<span class="dim">Destroy for ${esc(ITEMS[it.salv].name.toLowerCase())} (Tinkering)</span>`);
   // gear
   if (it.slot) {
     const reqs = Object.entries(it.req || {});
