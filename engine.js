@@ -78,7 +78,7 @@ const questDone = id => !!(S && S.qdone[id]);
 // a skill can need levels in other skills before it can be trained
 const Rq = k => lvl(S.skills[k]);
 const skillLock = k => { const sk = SKILLS[k]; if (sk.quest && !questDone(sk.quest)) return `complete the quest ${QUEST[sk.quest].name}`; const miss = Object.entries(sk.needs || {}).filter(([s, l]) => Rq(s) < l); return miss.length ? `reach level ${miss.map(([s, l]) => `${l} ${SKILLS[s].name}`).join(', ')}` : ''; };
-const fresh = () => ({ v: 15, bar: ['cleave', 'heavy_blow', 'brace'], cd: {}, inc: {}, heat: { v: 100, re: 0, at: 25, fuel: 0 }, mine: { stam: 41, rest: 0 }, belt: { woodcutting: 'bronze_axe', mining: 'bronze_pick', farming: 'bronze_trowel', fishing: 'pine_rod', hunter: 'pine_trap', divination: 'glass_lens', archaeology: 'bronze_mattock' }, pray: { on: [], bar: [], pp: 10, god: null, adm: {}, d: {} }, bonfire: null, coll: {}, att: {}, sea: { crews: [], offers: [], offAt: 0, isl: [], found: [], dest: 'voyage0', auto: 1 }, kit: 2, built: {}, fam: null, buffs: {}, delve: {}, starter: true, bty: null, farm: { p: {}, bin: { n: 0, r: 0 }, auto: true, useC: true }, cb: { hp: 10, style: 'accurate', spell: 'wind', regen: 0, stun: 0, tb: [] }, kills: {}, skills: Object.fromEntries(ORDER.map(k => [k, startXp(k)])), bankX: 0, comp: {}, slay: { tokens: 0, streak: 0, tasks: 0, perks: {}, blocks: [], drops: {} }, dbox: { items: {}, streak: 0, auto: 'loot' }, loc: 'farms', trav: null, seen: { farms: 1 }, chal: {}, prestN: 0, prestBest: 0, renown: 0, renownAll: 0, rshop: {}, streak: 1, up: {}, box: {}, boxSell: {}, pets: {}, clog: {}, ach: {}, st: {}, quests: {}, qdone: {}, queue: [], qHold: 0, hire: [], bank: { coins: 25 }, equip: {}, act: null, view: 'woodcutting', tab: 'skills', opt: { autoBank: false, autoPotC: true, autoPotS: false, autoFam: true, autoInc: true }, t: Date.now() });
+const fresh = () => ({ v: 15, bar: ['cleave', 'heavy_blow', 'brace'], cd: {}, inc: {}, heat: { v: 100, re: 0, at: 25, fuel: 0 }, mine: { stam: 41, rest: 0 }, belt: { woodcutting: 'bronze_axe', mining: 'bronze_pick', farming: 'bronze_trowel', fishing: 'pine_rod', hunter: 'pine_trap', divination: 'glass_lens', archaeology: 'bronze_mattock' }, pray: { on: [], bar: [], pp: 10, god: null, adm: {}, d: {} }, bonfire: null, coll: {}, att: {}, sea: { crews: [], offers: [], offAt: 0, isl: [], found: [], dest: 'voyage0', auto: 1 }, kit: 2, built: {}, fam: null, buffs: {}, delve: {}, starter: true, bty: null, farm: { p: {}, bin: { n: 0, r: 0 }, auto: true, useC: true }, cb: { hp: 10, style: 'accurate', spell: 'wind', regen: 0, stun: 0, tb: [] }, kills: {}, skills: Object.fromEntries(ORDER.map(k => [k, startXp(k)])), bankX: 0, comp: {}, slay: { tokens: 0, streak: 0, tasks: 0, perks: {}, blocks: [], drops: {} }, dbox: { items: {}, streak: 0, auto: 'loot' }, guide: { i: 0, on: 1 }, loc: 'farms', trav: null, seen: { farms: 1 }, chal: {}, prestN: 0, prestBest: 0, renown: 0, renownAll: 0, rshop: {}, streak: 1, up: {}, box: {}, boxSell: {}, pets: {}, clog: {}, ach: {}, st: {}, quests: {}, qdone: {}, queue: [], qHold: 0, hire: [], bank: { coins: 25 }, equip: {}, act: null, view: 'woodcutting', tab: 'skills', opt: { autoBank: false, autoPotC: true, autoPotS: false, autoFam: true, autoInc: true }, t: Date.now() });
 function merge(o) {
   const s = fresh();
   if (!o || typeof o !== 'object') return s;
@@ -165,6 +165,7 @@ function merge(o) {
   }
   if (SKILLS[o.view] || ['combat', 'market', 'journal', 'workers', 'prestige', 'map'].includes(o.view)) s.view = o.view;
   if (MAPR[o.loc]) s.loc = o.loc;
+  s.guide = o.guide && typeof o.guide === 'object' ? { i: Math.max(0, o.guide.i | 0), on: o.guide.on ? 1 : 0, sawChal: o.guide.sawChal ? 1 : 0 } : { i: 0, on: 0 };   // older saves: guide off unless restarted
   if (o.chal && typeof o.chal === 'object') for (const k in o.chal) { const [r, t] = k.split(':'); if (CHALLENGES[r] && CHALLENGES[r][+t]) s.chal[k] = 1; }
   if (o.seen && typeof o.seen === 'object') for (const k in o.seen) if (MAPR[k]) s.seen[k] = 1;
   if (o.trav && MAPR[o.trav.to] && o.trav.left > 0) s.trav = { to: o.trav.to, from: MAPR[o.trav.from] ? o.trav.from : s.loc, left: o.trav.left | 0, total: Math.max(1, o.trav.total | 0), then: o.trav.then && typeof o.trav.then === 'object' ? o.trav.then : null };
@@ -733,7 +734,7 @@ function checkChallenges() {
   });
 }
 function checkAch() {
-  checkChallenges();
+  checkChallenges(); guideTick();
   const A = achHelp(), before = achPts(); let got = 0;
   for (const a of ACHIEVEMENTS) if (!S.ach[a.id]) { let ok = false; try { ok = a.test(A); } catch (err) {} if (ok) { S.ach[a.id] = Date.now(); if (DESK) DESK.achieve(a.id); got++; msg(`Achievement unlocked: ${a.name} (+${a.pts} points). ${a.desc}`, 'lvl'); } }
   if (!got) return;
@@ -2197,6 +2198,7 @@ function renderSide(force) {
       <div class="row"><span>Keep incense burning (relight from the bank)</span><button class="tog" role="switch" data-do="autoinc" aria-checked="${!!S.opt.autoInc}" aria-label="Keep incense burning"></button></div>
       <div class="row"><span>Re-summon familiars when they fade</span><button class="tog" role="switch" data-do="autofam" aria-checked="${!!S.opt.autoFam}" aria-label="Auto re-summon"></button></div>
       <div class="row"><span>Auto-drink skilling potions</span><button class="tog" role="switch" data-do="pots" aria-checked="${!!S.opt.autoPotS}" aria-label="Auto-drink skilling potions"></button></div>
+      <div class="row"><span>New-player guide</span><button class="btn mini" data-do="guidere">${S.guide.on ? 'Restart' : 'Start'} guide</button></div>
       <div class="btns"><button class="btn" data-do="save">Save now</button><button class="btn" data-do="export">Export save</button><button class="btn" data-do="import">Import save</button></div>
       <textarea id="savebox" placeholder="Export puts your save code here. Paste a code here and tap Import." aria-label="Save code"></textarea>
       <div class="btns"><button class="btn" data-do="copy">Copy code</button><button class="btn" data-do="reset" style="color:var(--red)">Reset game</button></div>
@@ -2208,7 +2210,34 @@ function renderSide(force) {
   paneEl.innerHTML = h;
 }
 const bankValue = () => 'Bank value: ' + fmt(Object.entries(S.bank).reduce((n, [id, q]) => n + (id === 'coins' ? q : (ITEMS[id].value || 0) * q), 0)) + ' gold. Tap an item to use, sell or destroy it.';
-function render() { dirty = false; renderHeader(); renderStage(); renderSide(); }
+let shownG = '';
+function guideTick() {   // runs with achievements: completes steps and pays rewards
+  const G = S.guide; if (!G.on) return;
+  while (G.i < GUIDE.length) {
+    let ok = false; try { ok = GUIDE[G.i].test(); } catch (e) {} if (!ok) break;
+    for (const [id, q] of Object.entries(GUIDE[G.i].reward)) giveRaw(id, q);
+    msg(`Guide: ${GUIDE[G.i].title} ✓ (+${Object.entries(GUIDE[G.i].reward).map(([id, q]) => `${fmt(q)} ${id === 'coins' ? 'gold' : ITEMS[id].name.toLowerCase()}`).join(', ')})`, 'gain');
+    G.i++; jver++; dirty = true;
+  }
+  if (G.i >= GUIDE.length) { G.on = 0; msg('Guide complete. Enjoy Runestone!', 'lvl'); }
+}
+function renderGuide() {
+  const el = document.getElementById('guide'), G = S.guide; if (!el) return;
+  const st = G.on && GUIDE[G.i], key = st ? G.i + '|' + S.view : '';
+  if (key === shownG) return; shownG = key;
+  el.hidden = !st; if (!st) return;
+  el.innerHTML = `<div class="ph"><h3>Guide <small class="dim">${G.i + 1}/${GUIDE.length}</small> <b>${esc(st.title)}</b></h3><span><button class="btn mini" data-do="guideshow">Show me</button> <button class="btn mini" data-do="guideskip" title="Hide the guide (restart it from Options)">Skip</button></span></div>
+    <p>${esc(st.text)}</p>`;
+}
+function guideShow() {
+  const st = GUIDE[S.guide.i]; if (!st) return;
+  if (st.view === 'journal' && st.sel.includes('jtab')) S.guide.sawChal = 1;
+  if (st.view && S.view !== st.view) { S.view = st.view; if (st.view === 'journal' && st.sel.includes('qstart')) uiJ = 'quests'; }
+  if (S.tab !== 'skills' && !st.view) S.tab = 'skills';
+  stageEl.scrollTop = 0; render();
+  setTimeout(() => { const t = document.querySelector(st.sel); if (t) { t.scrollIntoView({ block: 'center', behavior: 'smooth' }); t.classList.add('hint'); setTimeout(() => t.classList.remove('hint'), 4000); } }, 60);
+}
+function render() { dirty = false; renderHeader(); renderStage(); renderSide(); renderGuide(); }
 
 // smooth action progress between ticks
 function frame() {
@@ -2421,7 +2450,7 @@ document.addEventListener('click', e => {
   if (act) {
     if (uiQ) { const s = S.view, id = act.dataset.act, ac = findA(s, id); if (!ac) return;
       if (S.queue.length >= QMAX) { msg(`Your queue is full (${QMAX} tasks).`, 'warn'); return; }
-      menu(e.clientX, e.clientY, [10, 100, 1000, 0].map(n => [n ? `Queue × ${fmt(n)}` : 'Queue until out', ac.name, () => { S.queue.push({ s, a: id, n }); if (!S.act) S.qHold = 0; msg(`Added to queue: ${ac.name}${n ? ` × ${fmt(n)}` : ''}.`, 'sys'); renderSide(true); }]));
+      menu(e.clientX, e.clientY, [10, 100, 1000, 0].map(n => [n ? `Queue × ${fmt(n)}` : 'Queue until out', ac.name, () => { S.queue.push({ s, a: id, n }); S.st.queued = (S.st.queued || 0) + 1; if (!S.act) S.qHold = 0; msg(`Added to queue: ${ac.name}${n ? ` × ${fmt(n)}` : ''}.`, 'sys'); renderSide(true); }]));
       return; }
     if (S.view === 'sailing' && /^voyage/.test(act.dataset.act)) { if (atSea()) msg('Your ship is at sea. Choose a new destination once you are back in port.', 'warn'); else { S.sea.dest = act.dataset.act; msg(`Destination set: ${findA('sailing', act.dataset.act).place}. Tap Set sail when you're ready.`, 'sys'); } save(); render(); return; }
     const sv = act.dataset.skillAct || S.view, on = S.act && S.act.s === sv && S.act.a === act.dataset.act;
@@ -2480,7 +2509,7 @@ document.addEventListener('click', e => {
   const mb = t.closest('[data-mbuy]'); if (mb) { mBuy(mb.dataset.mbuy, +mb.dataset.q); save(); render(); return; }
   const ms = t.closest('[data-msell]'); if (ms) { mSell(ms.dataset.msell, ms.dataset.q === 'all' ? have(ms.dataset.msell) : +ms.dataset.q); save(); render(); return; }
   const mc = t.closest('[data-mcat]'); if (mc) { uiM.cat = mc.dataset.mcat; mver++; render(); return; }
-  const jt = t.closest('[data-jtab]'); if (jt) { uiJ = jt.dataset.jtab; jver++; render(); return; }
+  const jt = t.closest('[data-jtab]'); if (jt) { uiJ = jt.dataset.jtab; if (uiJ === 'chal') S.guide.sawChal = 1; jver++; render(); return; }
   const ug = t.closest('[data-upg]'); if (ug) { buyUpgrade(ug.dataset.upg); save(); render(); return; }
   const bb = t.closest('[data-boxbank]'); if (bb) { boxToBank(bb.dataset.boxbank); save(); render(); return; }
   const ba2 = t.closest('[data-boxauto]'); if (ba2) { const k = ba2.dataset.boxauto; if (S.boxSell[k]) delete S.boxSell[k]; else S.boxSell[k] = 1; save(); render(); return; }
@@ -2543,6 +2572,9 @@ document.addEventListener('click', e => {
     case 'binveg': binFillVeg(); save(); render(); break;
     case 'bounty': S.view = 'slayer'; render(); renderSide(true); break;
     case 'setsail': { const d = findA('sailing', S.sea.dest); if (d) start('sailing', d.id); save(); render(); break; }
+    case 'guideshow': guideShow(); break;
+    case 'guideskip': S.guide.on = 0; msg('Guide hidden. You can restart it from Options.', 'sys'); save(); render(); break;
+    case 'guidere': S.guide = { i: 0, on: 1 }; msg('Guide restarted.', 'sys'); save(); render(); break;
     case 'lootbox': lootBox(); save(); render(); break;
     case 'sailhome': if (atSea() && S.act.ph !== 'home') headHome(S.act, 'You give the order to head home.'); save(); render(); break;
     case 'sailstop': if (atSea()) { S.act.halt = 1; if (S.act.ph !== 'home') headHome(S.act, 'You give the order to stop sailing.'); else msg('Once you dock, the ship stays in port.', 'sys'); } save(); render(); break;

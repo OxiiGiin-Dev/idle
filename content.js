@@ -1862,3 +1862,21 @@ const REGION_SKILLS = {
   starfall: { invention: .1, summoning: .1, necromancy: .1, dungeoneering: .1 },
 };
 for (const r of MAP_REGIONS) r.skills = REGION_SKILLS[r.id] || {};
+
+/* ======================= GUIDE: the first hour =======================
+   A short walkthrough for new players. Each step names a goal, can point at the thing to tap ("Show me"),
+   and pays a small reward. New saves start with it; anyone can restart it from Options or skip it. */
+const GUIDE = [
+  { title: 'Chop some wood', text: `Open ${SKILLS.woodcutting.name} and tap the pine tree. Gather 10 pine logs.`, view: 'woodcutting', sel: '[data-act]', test: () => (S.bank.pine_logs || 0) >= 10 || lvl(S.skills.woodcutting) >= 5, reward: { coins: 100 } },
+  { title: 'Light a fire', text: `In ${SKILLS.firemaking.name}, burn some logs. Bonfires keep burning while you add more.`, view: 'firemaking', sel: '[data-act]', test: () => lvl(S.skills.firemaking) >= 3, reward: { coins: 100 } },
+  { title: 'Mine copper and tin', text: `${SKILLS.mining.name} the copper and tin rock until you have 5 of each ore.`, view: 'mining', sel: '[data-act]', test: () => (S.bank.copper_ore || 0) >= 5 && (S.bank.tin_ore || 0) >= 5 || lvl(S.skills.smithing) >= 3, reward: { coins: 150 } },
+  { title: 'Smelt bronze', text: `In ${SKILLS.smithing.name}, smelt 3 bronze bars. Logs stored in the furnace keep it hot.`, view: 'smithing', sel: '[data-act]', test: () => (S.bank.bronze_bar || 0) >= 3 || lvl(S.skills.smithing) >= 5, reward: { coins: 150 } },
+  { title: 'Arm yourself', text: 'Smith a bronze weapon, then open Gear (or tap it in your bank) and wear it.', view: 'smithing', sel: '[data-grp]', test: () => !!S.equip.weapon, reward: { coins: 200 } },
+  { title: 'Your first fight', text: 'Open Attack and fight chickens. They don\'t fight back. Defeat 5.', view: 'combat', sel: '[data-mon="chicken"]', test: () => (S.kills.chicken || 0) >= 5, reward: { roast_chicken: 10 } },
+  { title: 'Cook a meal', text: `Cook 5 roast chickens in ${SKILLS.cooking.name}. Food heals you in fights.`, view: 'cooking', sel: '[data-act="roast_chicken"]', test: () => lvl(S.skills.cooking) >= 3, reward: { coins: 200 } },
+  { title: 'Take a quest', text: 'Open the Journal and start A Hand on the Farm. Quests give big rewards.', view: 'journal', sel: '[data-qstart]', test: () => Object.keys(S.quests).length + Object.keys(S.qdone).length > 0, reward: { coins: 300 } },
+  { title: 'See the world', text: 'Open the Map and travel to Greywood. Each region has its own monsters, quests and skilling bonuses.', view: 'map', sel: '[data-region="greywood"]', test: () => !!S.seen.greywood, reward: { coins: 300 } },
+  { title: 'Queue it up', text: 'Under the skill list, tap Add tasks, then tap a few actions. They run one after another, even offline.', view: null, sel: '[data-do="qmode"]', test: () => S.queue.length > 0 || (S.st.queued || 0) > 0, reward: { coins: 300 } },
+  { title: 'Make a sale', text: 'Open the Market and sell something you don\'t need. Prices drift over time.', view: 'market', sel: '[data-mk]', test: () => (S.st.mkTrades || 0) >= 1, reward: { coins: 300 } },
+  { title: 'Set your goals', text: 'Open Journal › Challenges. Each region has Easy, Medium and Hard tasks with permanent rewards. You\'re ready!', view: 'journal', sel: '[data-jtab="chal"]', test: () => S.guide && S.guide.sawChal, reward: { coins: 2000, portent: 5, lifeward: 1 } },
+];

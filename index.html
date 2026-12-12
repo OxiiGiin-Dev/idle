@@ -45,19 +45,19 @@ button{cursor:pointer}
 </header>
 
 <style>
-.wrap{max-width:1240px;margin:0 auto;padding:8px 16px 28px;display:grid;gap:12px;grid-template-columns:minmax(0,1fr);grid-template-areas:"stage" "side" "chat"}
+.wrap{max-width:1240px;margin:0 auto;padding:8px 16px 28px;display:grid;gap:12px;grid-template-columns:minmax(0,1fr);grid-template-areas:"guide" "stage" "side" "chat"}
 @media(min-width:900px){
   /* desktop: fill the window like a game screen. The main panel and sidebar scroll on their own and the log stays in view */
   body{height:100vh;display:flex;flex-direction:column;overflow:hidden}
   .top{max-width:1760px;width:100%;box-sizing:border-box;flex:none}
-  .wrap{max-width:1760px;width:100%;box-sizing:border-box;flex:1;min-height:0;padding-bottom:12px;grid-template-columns:minmax(0,1fr) 372px;grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"stage side" "chat side";align-items:stretch}
+  .wrap{max-width:1760px;width:100%;box-sizing:border-box;flex:1;min-height:0;padding-bottom:12px;grid-template-columns:minmax(0,1fr) 372px;grid-template-rows:minmax(0,1fr) auto auto;grid-template-areas:"stage side" "stage guide" "stage chat";align-items:stretch}
   .wrap>.stage,.wrap>.side{overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#6a5a40 transparent;min-height:0}
   .wrap>.chat .log{height:150px}
 }
 @media(min-width:900px){
   /* compact desktop so a whole skill screen fits without scrolling (.wrap prefix so these beat the base rules below) */
   .top{padding:6px 16px 2px}.top h1{font-size:34px}
-  .wrap{padding-top:4px;gap:10px;grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"stage side" "stage chat"}
+  .wrap{padding-top:4px;gap:10px;grid-template-rows:minmax(0,1fr) auto auto;grid-template-areas:"stage side" "stage guide" "stage chat"}
   .wrap .hero{min-height:112px;position:sticky;top:0;z-index:6;box-shadow:0 6px 10px -6px #000}
   .wrap .skh{padding:12px 12px 8px;gap:10px}.wrap .skh h2{font-size:30px}.wrap .skh .ico{width:42px;height:42px;padding:4px}
   .wrap .acts{padding:8px 12px;gap:8px;grid-template-columns:repeat(auto-fill,minmax(min(100%,225px),1fr))}
@@ -227,6 +227,8 @@ button{cursor:pointer}
 .wreg.sel circle:first-child{stroke-width:1.2}.wreg:hover circle:first-child,.wreg:focus circle:first-child{fill-opacity:.5}.wreg.here text{fill:#ffd23f}
 .wdet{margin:8px 12px;padding:8px 10px;border:2px solid;border-radius:4px;background:#2a2018}.wdet .req .chip svg{width:20px;height:20px}.wdet .chip{gap:4px}
 .chl{margin:4px 0;font-size:14px}.chl i{font-style:normal;opacity:.8}
+[hidden]{display:none!important}.guide h3 b{font:600 15px system-ui,sans-serif;color:var(--ink);margin-left:6px}.guide{padding:6px 10px;border:2px solid var(--gold)!important;grid-area:guide}.guide p{margin:2px 0 6px;font-size:14px}.guide .ph{margin-bottom:4px}
+.hint{animation:hint 1s ease-in-out 4;outline:3px solid #ffd23f;outline-offset:2px}@keyframes hint{50%{outline-color:transparent;box-shadow:0 0 14px #ffd23f}}
 .gtabs{padding:8px 12px 0;flex-wrap:wrap;gap:4px}.gtabs button.shut{opacity:.55}.gtabs i{font-style:normal;font-size:11px}
 .act .fail{color:#ff9a7a}
 .skh .perk{display:block;color:#9fe39f}
@@ -342,6 +344,7 @@ button.gs .q{position:absolute;left:3px;top:1px;font-size:13px;text-shadow:1px 1
 .log .warn{color:#a00000}.log .fail{color:#7a2a10}.log .rare{color:#6a007a;font-weight:600}.log .lvl{color:#00007a}.log .sys{color:#6a3d00}.log .gain{color:#1d1d1d}
 .chat .bar2{display:flex;gap:10px;padding:0 10px 6px;font-size:13px;color:var(--dim)}
 </style>
+<section class="guide panel" id="guide" hidden></section>
 <section class="chat panel"><div class="log" id="log" role="log" aria-live="polite"></div><div class="bar2"><span>30 skills · new content every 9 levels up to 99</span></div></section>
 </main>
 
