@@ -447,6 +447,9 @@ RUINS.forEach((n, i) => {
 // [id, name, art kind, colour, hp, att, str, def, attack bonus, defence bonus, speed, max hit, gold [min,max], always [[id,qty]], drops [[id,chance,qty]]]
 const B = i => BONES[i][0];
 const MONSTER_ROWS = [
+  [0, 'chicken', 'Chicken', 'chicken', '#f2eee0', 3, 0, 0, 1, 0, 0, 7, 0, [0, 0], [['feather', 5], ['raw_chicken', 1]], [['feather', .5, [5, 10]]]],
+  [0, 'cow', 'Cow', 'cow', '#f2eee0', 8, 0, 0, 1, 0, 0, 7, 0, [0, 0], [['cowhide', 1], ['raw_beef', 1]], []],
+  [0, 'sheep', 'Sheep', 'sheep', '#ece6d6', 6, 0, 0, 1, 0, 0, 7, 0, [0, 0], [['wool', 1]], [['wool', .3, 1]]],
   [0, 'rat', 'Burrow rat', 'critter', '#8a7a6a', 5, 1, 1, 1, 0, 0, 4, 1, [1, 6], [], [['sweetleaf_seed', .1, 1], ['raw_silverfry', .2, 1]]],
   [0, 'beetle', 'Field beetle', 'critter', '#4a6a3a', 7, 1, 1, 3, 0, 4, 5, 1, [1, 8], [], [['turnip_seed', .2, 3], ['flax_seed', .2, 2]]],
   [1, 'goblin', 'Bog goblin', 'humanoid', '#6a9a3a', 12, 8, 8, 6, 5, 4, 4, 2, [3, 15], [], [['bronze_sword', .04, 1], ['wind_rune', .25, [2, 6]], ['marrowroot_seed', .08, 1]]],
@@ -1508,3 +1511,25 @@ const renownCost = (x, have, bought) => 5 + bought;   // one price for every bon
 ach('prest1', 'Prestige', 'Born again', 'Prestige for the first time.', 5, () => S.prestN >= 1);
 ach('prest5', 'Prestige', 'Old soul', 'Prestige 5 times.', 10, () => S.prestN >= 5);
 ach('prest10', 'Prestige', 'Eternal', 'Prestige 10 times.', 20, () => S.prestN >= 10);
+
+/* ======================= FARM ANIMALS =======================
+   Chickens, cows and sheep are level 1 fights for new players, and their drops feed early recipes. */
+add('raw_chicken', 'Raw chicken', 'drumstick', '#f0c8b0', 2, 'I should cook this first.');
+add('roast_chicken', 'Roast chicken', 'drumstick', '#b8702a', 6, 'Roast chicken. Heals 3.', { heal: 3 });
+add('raw_beef', 'Raw beef', 'steak', '#d05050', 2, 'I should cook this first.');
+add('cooked_beef', 'Cooked beef', 'steak', '#7a4020', 6, 'Cooked beef. Heals 3.', { heal: 3 });
+add('cowhide', 'Cowhide', 'hide', '#e8e0d0', 4, 'A cow hide, ready to stitch into leather.');
+add('wool', 'Wool', 'fur', '#f2eee0', 2, 'Fresh from the sheep.');
+add('ball_of_wool', 'Ball of wool', 'pouch', '#f2eee0', 4, 'Spun wool, ready to knit.');
+act('cooking', { id: 'roast_chicken', group: 'Meat', name: 'Roast chicken', lv: 1, ticks: 4, xp: xpOf(0, 4, 1.2), in: { raw_chicken: 1 }, out: { roast_chicken: 1 }, msg: 'You roast the chicken.' });
+act('cooking', { id: 'cooked_beef', group: 'Meat', name: 'Cook beef', lv: 1, ticks: 4, xp: xpOf(0, 4, 1.2), in: { raw_beef: 1 }, out: { cooked_beef: 1 }, msg: 'You cook the beef.' });
+act('crafting', { id: 'ball_of_wool', group: 'Cloth', name: 'Spin wool', lv: 1, ticks: 2, xp: xpOf(0, 2, .9), in: { wool: 1 }, out: { ball_of_wool: 1 }, msg: 'You spin a ball of wool.' });
+[['woollen_hat', 'Woollen hat', 'hood', 'head', 2, 3, { def: 2 }], ['woollen_gloves', 'Woollen gloves', 'gloves', 'hands', 2, 2, { def: 1 }]].forEach(([id, n, shape, slot, lv, q, stats]) => {
+  add(id, n, shape, '#e8e2d2', val(0, q), 'Warm and woolly.'); wear(id, slot, stats, {});
+  act('crafting', { id, group: 'Cloth', name: n, lv, ticks: 3 + q, xp: xpOf(0, 3 + q, 1.1), in: { ball_of_wool: q }, out: { [id]: 1 }, msg: `You knit a ${low(n)}.` });
+});
+[['leather_gloves', 'Leather gloves', 'gloves', 'hands', 1, 1, { def: 2 }], ['leather_boots', 'Leather boots', 'boots', 'feet', 3, 1, { def: 2 }], ['leather_cowl', 'Leather cowl', 'helm', 'head', 5, 2, { def: 3, racc: 1 }],
+ ['leather_chaps', 'Leather chaps', 'chaps', 'legs', 7, 2, { def: 4, racc: 1 }], ['leather_body', 'Leather body', 'body', 'body', 9, 3, { def: 6, racc: 2 }]].forEach(([id, n, shape, slot, lv, q, stats]) => {
+  add(id, n, shape, '#9a6a3a', val(0, 2 * q), 'Basic leather armour.'); wear(id, slot, stats, {});
+  act('crafting', { id, group: 'Leather', name: n, lv, ticks: 3 + q, xp: xpOf(0, 3 + q, 1.2), in: { cowhide: q }, out: { [id]: 1 }, msg: `You stitch some ${low(n)}.` });
+});

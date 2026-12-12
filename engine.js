@@ -1351,7 +1351,7 @@ function fightTick(a, onDie) {
   for (const f of liveFoes(a)) {
     const def = foeDef(a, f);
     if (f.stun > 0) { f.stun--; continue; }
-    if (--f.mt <= 0) { f.mt = def.speed; if (!enemyAbility(a, f, def)) enemyHit(a, f, def); }
+    if (--f.mt <= 0) { f.mt = def.speed; if (def.max > 0 && !enemyAbility(a, f, def)) enemyHit(a, f, def); }   // max hit 0: a passive animal that never fights back
   }
   for (const f of a.foes) if (f.hp <= 0 && !f.dead) { f.dead = 1; f.dot = null; onDie(f, foeDef(a, f)); }
   // eating, lifeward, knock-out
@@ -1617,8 +1617,8 @@ function renderCombat() {
   const cl = combatLv(), monCard = mm => {
     const on = m && m.id === mm.id, hit = Math.round(hitChance(pA * (1 + devBonus()), monDef(mm)) * 100), danger = mm.lv > cl + 12, locked = mm.bounty && (Lv('slayer') < mm.bounty || !onTask(mm.id)), wanted = S.bty && S.bty.m === mm.id;
     return `<button class="act ${on ? 'on' : ''}" data-mon="${mm.id}" aria-pressed="${!!on}" ${locked ? 'disabled' : ''}><span class="pi">${monSvg(mm)}</span><h3 class="sh">${esc(mm.name)}</h3>
-      <span class="meta">${locked ? `<span class="lock">${Lv('slayer') < mm.bounty ? `Requires ${SKILLS.slayer.name} ${mm.bounty}` : 'Slayer task only'}</span>` : ''}<span>Level ${mm.lv}</span><span>${mm.hp} hp</span><span>Max hit ${mm.max}</span><span class="${danger ? 'fail' : ''}">${hit}% to hit</span>${wanted ? '<span class="good">Bounty target</span>' : ''}</span>
-      ${monTraits(mm, dmgType(o))}<div class="req">${mm.always.map(([id, q]) => `<span class="chip sure" data-item="${id}">${itemSvg(id)}${q > 1 ? '×' + q : ''}</span>`).join('')}<span class="chip">${itemSvg('coins')}${mm.coins[0]}–${mm.coins[1]}</span>${mm.drops.map(([id]) => `<span class="chip" data-item="${id}">${itemSvg(id)}</span>`).join('')}</div></button>`;
+      <span class="meta">${locked ? `<span class="lock">${Lv('slayer') < mm.bounty ? `Requires ${SKILLS.slayer.name} ${mm.bounty}` : 'Slayer task only'}</span>` : ''}<span>Level ${mm.lv}</span><span>${mm.hp} hp</span><span>${mm.max ? `Max hit ${mm.max}` : '<span class="good">Doesn\'t fight back</span>'}</span><span class="${danger ? 'fail' : ''}">${hit}% to hit</span>${wanted ? '<span class="good">Bounty target</span>' : ''}</span>
+      ${monTraits(mm, dmgType(o))}<div class="req">${mm.always.map(([id, q]) => `<span class="chip sure" data-item="${id}">${itemSvg(id)}${q > 1 ? '×' + q : ''}</span>`).join('')}${mm.coins[1] ? `<span class="chip">${itemSvg('coins')}${mm.coins[0]}–${mm.coins[1]}</span>` : ''}${mm.drops.map(([id]) => `<span class="chip" data-item="${id}">${itemSvg(id)}</span>`).join('')}</div></button>`;
   };
   const regular = MONSTERS.filter(x => !x.bounty), shown = regular.filter(x => x.lv <= cl + 20 || (m && m.id === x.id)), hidden = regular.length - shown.length;
   const bands = [[0, 2], [3, 5], [6, 8], [9, 11]].map(([a, b]) => [`Levels ${TIERS[a]}–${TIERS[b]}`, shown.filter(x => x.tier >= a && x.tier <= b)]).filter(([, l]) => l.length);
