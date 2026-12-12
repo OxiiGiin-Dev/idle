@@ -1078,3 +1078,17 @@ const MARKET_CATS = [
   ['runes', 'Runes & magic', it => / rune$|starlight|runestone/i.test(it.name)],
   ['other', 'Other', () => true]];
 const MARKET_IDS = Object.keys(ITEMS).filter(id => { const it = ITEMS[id]; return it.value > 0 && !it.slot && !it.tool && !it.pet && !it.loot && !MARKET.uniq.has(id) && id !== 'coins' && !it.attune; });
+
+/* ======================= HIRED WORKERS ======================= */
+// Workers train a skill alongside you (wages: a base by level and tier, plus most of the value they produce). Each works one action at a fraction of your speed, uses materials from your bank,
+// puts what they make in your bank (or that skill's storage box) and earns you the xp. They're paid gold every minute;
+// when you can't pay, they all stop until you resume them. More worker slots open with total level.
+const HIRE = {
+  slots: [[0, 1], [300, 2], [750, 3], [1500, 4]],              // [total level, slots]
+  tiers: [{ id: 'apprentice', name: 'Apprentice', total: 0, eff: .4, pay: 1 },
+    { id: 'journeyman', name: 'Journeyman', total: 500, eff: .65, pay: 2.2 },
+    { id: 'master', name: 'Master', total: 1200, eff: .9, pay: 4.5 }],
+  wage: lv => 60 + 12 * lv,                                      // base gold per hour (x the tier's pay), by the action's level
+  valueShare: .85,                                               // plus this share of the value they add per hour, so they're an xp boost, not a money printer
+  skip: new Set(['attack', 'strength', 'defence', 'vitality', 'ranged', 'magic', 'prayer', 'slayer', 'dungeoneering', 'sailing']) };
+const HIRE_NAMES = ['Ada', 'Bram', 'Cora', 'Dunstan', 'Edda', 'Fenn', 'Gwyn', 'Hob', 'Ilse', 'Jory', 'Kesh', 'Lark', 'Mabel', 'Nod', 'Orrin', 'Pell', 'Quill', 'Rook', 'Sabe', 'Tam'];

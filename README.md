@@ -40,6 +40,7 @@ Progress saves to `localStorage` every 10 seconds. You can export or import a sa
   - 9 quests
   - an action queue (runs offline too)
   - rolling save backups
+  - hireable workers who train skills alongside you for gold per hour
 - **Other systems:** farming, sailing with crews and islands, Dungeoneering delves, archaeology collections and Invention attunements.
 
 ## Phones

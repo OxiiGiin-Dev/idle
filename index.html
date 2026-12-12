@@ -127,6 +127,8 @@ button{cursor:pointer}
 .pets{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}
 .pet{display:grid;justify-items:center;text-align:center;padding:8px;background:#241e16;border:2px solid #3a3226;border-radius:3px}
 .pet .pa{width:56px;height:56px}.pet .pa svg{width:100%;height:100%;filter:brightness(0) opacity(.5)}.pet.got .pa svg{filter:none}.pet.got{border-color:#6a8a3a}.pet b{color:var(--gold);font-weight:normal}
+.hsel{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.hsel select{min-height:40px;font:inherit;font-size:15px;color:var(--ink);background:#1f1a13;border:2px solid #5a4e3c;border-radius:3px;padding:4px 6px;max-width:100%}
+.navb{flex-wrap:wrap}
 .qbox{margin-top:10px;background:#241e16;border:2px solid #3a3226;border-radius:3px;padding:6px 8px}.qbox .ph h3{font-size:18px}.qbox .qi{min-height:32px}.qbox .btns{display:flex;gap:6px;flex-wrap:wrap}
 .btn[aria-pressed=true]{color:var(--yel);border-color:var(--yel)}
 .quest.done{opacity:.75}.quest.locked{opacity:.55}.quest.active{border-color:var(--yel)}
@@ -284,7 +286,7 @@ button.gs .q{position:absolute;left:3px;top:1px;font-size:13px;text-shadow:1px 1
 .log .warn{color:#a00000}.log .fail{color:#7a2a10}.log .rare{color:#6a007a;font-weight:600}.log .lvl{color:#00007a}.log .sys{color:#6a3d00}.log .gain{color:#1d1d1d}
 .chat .bar2{display:flex;gap:10px;padding:0 10px 6px;font-size:13px;color:var(--dim)}
 </style>
-<section class="chat panel"><div class="log" id="log" role="log" aria-live="polite"></div><div class="bar2"><span>29 skills · new content every 9 levels up to 99</span></div></section>
+<section class="chat panel"><div class="log" id="log" role="log" aria-live="polite"></div><div class="bar2"><span>30 skills · new content every 9 levels up to 99</span></div></section>
 </main>
 
 <style>
