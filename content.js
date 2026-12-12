@@ -580,18 +580,20 @@ FURN.forEach((n, i) => {
 });
 // Rooms: build the room once, then furnish each of its 3 hotspots. A room's bonus only works once every hotspot is
 // furnished; upgrading all hotspots to Fine (tier 2) or Grand (tier 3) raises the bonus. Higher tiers need more levels.
-// perk keys: speed {skill: x}, xp {skill: x}, xpAll, grow, dmg, def, fam, offline (hours). Values are the full (Grand) bonus.
+// perk keys: speed {skill: x}, xp {skill: x}, xpAll, grow, dmg, def, fam, offline (hours),
+// save {skill: x} (chance to keep the materials), extra {skill: x} (chance of a second product), safe {skill: x} (fewer failures).
+// Values are the full (Grand) bonus.
 const ROOMS = [
-  ['hearth', 'Kitchen', ['Stove', 'Larder', 'Sink'], { speed: { cooking: .12 } }, 'Cooking speed', { bronze_bar: 5 }],
-  ['workshop', 'Workshop', ['Workbench', 'Tool rack', 'Lathe'], { speed: { fletching: .1, crafting: .1 } }, 'Fletching and Crafting speed', { iron_bar: 8 }],
-  ['smithy', 'Smithy', ['Anvil', 'Bellows', 'Quench tub'], { speed: { smithing: .12 } }, 'Smithing speed', { steel_bar: 10 }],
+  ['hearth', 'Kitchen', ['Stove', 'Larder', 'Sink'], { speed: { cooking: .12 }, safe: { cooking: .5 } }, 'Cooking speed, half as many burns', { bronze_bar: 5 }],
+  ['workshop', 'Workshop', ['Workbench', 'Tool rack', 'Lathe'], { speed: { fletching: .1, crafting: .1 }, extra: { fletching: .1, crafting: .1 } }, 'Fletching and Crafting speed, chance of a second product', { iron_bar: 8 }],
+  ['smithy', 'Smithy', ['Anvil', 'Bellows', 'Quench tub'], { speed: { smithing: .12 }, save: { smithing: .1 } }, 'Smithing speed, chance to save your bars', { steel_bar: 10 }],
   ['chapel', 'Chapel', ['Altar', 'Pews', 'Stained window'], { xp: { prayer: .18 } }, 'Prayer xp', { silver_bar: 10, garnet: 1 }],
-  ['study', 'Study', ['Desk', 'Bookcase', 'Rune lectern'], { speed: { runecrafting: .1, herblore: .1 } }, 'Runecrafting and Herblore speed', { linen: 30 }],
+  ['study', 'Study', ['Desk', 'Bookcase', 'Rune lectern'], { speed: { runecrafting: .1, herblore: .1 }, extra: { runecrafting: .12 }, save: { herblore: .12 } }, 'Runecrafting and Herblore speed, extra runes, chance to save ingredients', { linen: 30 }],
   ['greenhouse', 'Greenhouse', ['Planters', 'Glass roof', 'Water barrel'], { grow: .18 }, 'faster crop growth', { glass: 40 }],
   ['trophy_hall', 'Trophy hall', ['Mounted head', 'Weapon rack', 'Banner'], { dmg: .06 }, 'damage in all combat', { verdite_bar: 12 }],
   ['armoury', 'Armoury', ['Armour stand', 'Shield wall', 'Whetstone'], { def: .06 }, 'defence', { duskiron_bar: 12 }],
   ['menagerie', 'Menagerie', ['Pet bed', 'Feeding trough', 'Spirit perch'], { fam: .6 }, 'familiar duration', { azurite_bar: 12, starlight_8: 50 }],
-  ['observatory', 'Observatory', ['Telescope', 'Star chart', 'Orrery'], { speed: { divination: .18 } }, 'Divination speed', { glass: 60, amethyst: 1 }],
+  ['observatory', 'Observatory', ['Telescope', 'Star chart', 'Orrery'], { speed: { divination: .18 }, save: { invention: .15 } }, 'Divination speed, chance to save Invention materials', { glass: 60, amethyst: 1 }],
   ['vault_room', 'Strongroom', ['Vault door', 'Coffers', 'Lock wheel'], { offline: 6 }, 'extra offline hours', { lunarite_bar: 15 }],
   ['throne_room', 'Throne room', ['Throne', 'Carpet', 'Chandelier'], { xpAll: .04 }, 'xp in every skill', { celestium_bar: 15, starstone: 1 }]];
 const ROOM_TIERS = ['Basic', 'Fine', 'Grand'];
@@ -793,25 +795,6 @@ for (const id in ITEMS) {
 }
 ITEMS.relic_shard.salv = 'gem_dust'; ITEMS.relic_shard.stackSalv = true;
 
-/* ======================= GEAR DROPS: random attributes and sets =======================
-   Monsters can drop gear of their tier. Each drop may roll an attribute (prefix) and/or belong to a set.
-   These become their own items, with ids like "iron_full_helm~sturdy~warlord". */
-const AFFIXES = {
-  sturdy: { name: 'Sturdy', stats: t => ({ def: 4 + 3 * t }) }, sharp: { name: 'Sharp', stats: t => ({ acc: 4 + 3 * t }) },
-  mighty: { name: 'Mighty', stats: t => ({ str: 3 + 3 * t }) }, hawkeyed: { name: 'Hawk-eyed', stats: t => ({ racc: 4 + 3 * t, rstr: 2 + t }) },
-  arcane: { name: 'Arcane', stats: t => ({ macc: 4 + 3 * t, mdmg: 1 + Math.floor(t / 3) }) }, vampiric: { name: 'Vampiric', stats: t => ({ leech: 2 + Math.floor(t / 2) }) },
-  blessed: { name: 'Blessed', stats: t => ({ xpb: 1 + Math.floor(t / 4) }) }, nimble: { name: 'Nimble', stats: t => ({ spd: 2 + Math.floor(t / 3) }) },
-  bulwark: { name: 'Bulwark', stats: t => ({ dr: 1 + Math.floor(t / 4) }) } };
-const SETS = {
-  warlord: { name: 'Warlord', bonus: { 2: { dmg: .05 }, 3: { acc: .08 }, 4: { dr: .06, dmg: .05 } }, desc: '2: +5% damage · 3: +8% accuracy · 4: +6% damage reduction and +5% damage' },
-  ranger: { name: 'Ranger', bonus: { 2: { rng: .08 }, 3: { acc: .06 }, 4: { rng: .1, speed: .05 } }, desc: '2: +8% marksman damage · 3: +6% accuracy · 4: +10% marksman damage and +5% skilling speed' },
-  magus: { name: 'Magus', bonus: { 2: { mag: .08 }, 3: { acc: .06 }, 4: { mag: .1, xp: .05 } }, desc: '2: +8% sorcery damage · 3: +6% accuracy · 4: +10% sorcery damage and +5% xp' },
-  sentinel: { name: 'Sentinel', bonus: { 2: { def: .06 }, 3: { dr: .05 }, 4: { def: .1, regen: 1 } }, desc: '2: +6% defence · 3: +5% damage reduction · 4: +10% defence and heal 1 hp every 3 seconds' } };
-const GEAR_DROP = { chance: .02, bossChance: .5, affix: .4, set: .15 }; // per kill; bosses use bossChance
-const GEAR_BY_TIER = TIERS.map((lv, t) => Object.keys(ITEMS).filter(id => {
-  const it = ITEMS[id]; if (!it.slot || it.stack || !['weapon', 'head', 'body', 'legs', 'shield', 'feet', 'hands'].includes(it.slot) || it.salv === 'rare_essence' || it.attune) return false;
-  const r = Math.max(0, ...Object.values(it.req || {})); return r === lv && !it.upgrade;
-}));
 // monster factions (for gods): from their attributes
 [...MONSTERS, ...BOSSES].forEach(m => {
   const a = m.attrs || [];
@@ -842,6 +825,21 @@ UPGRADES.smithing = [{
   desc: 'A better furnace keeps the metal hot for more strikes before it cools, and reheats it faster.',
   tiers: FURNACE_TIERS.map(([name, lv, drain, reheat, gold, b], t) => ({ name, lv, drain, reheat, mats: { coins: gold, [BARS[b][0] + '_bar']: 20 + 10 * t, coal: 50 * (t + 1), stone_brick: 0 } })) }];
 UPGRADES.smithing[0].tiers.forEach(t => delete t.mats.stone_brick);
+
+// Endurance (Agility): a bigger stamina pool and a shorter rest when it runs out. Shared by gathering and combat.
+UPGRADES.agility = [{
+  id: 'stamina', kind: 'stamina', name: 'Endurance', base: 'Untrained',
+  desc: 'More stamina for gathering and fighting, and a quicker breather when it runs out.',
+  tiers: [['Trained lungs', 10, 20, 9, 2000, 1], ['Steady stride', 30, 45, 8, 15000, 3], ['Iron will', 50, 80, 7, 75000, 5],
+    ['Second wind', 70, 125, 6, 300000, 7], ['Tireless', 90, 180, 5, 1200000, 9]]
+    .map(([name, lv, stam, rest, gold, f]) => ({ name, lv, stam, rest, mats: { coins: gold, [FISH[f][0]]: 50 + 25 * Math.floor(f / 2), linen: 20 + 10 * Math.floor(f / 2) } })) }];
+// Hourglass (Divination): more hours of offline progress.
+UPGRADES.divination = [{
+  id: 'hourglass', kind: 'offline', name: 'Hourglass of stilled time', base: 'No hourglass',
+  desc: 'Captured starlight slows time while you are away: more hours of offline progress.',
+  tiers: [['Cracked hourglass', 20, 2, 10000, 2], ['Glass hourglass', 40, 4, 60000, 4], ['Silver hourglass', 60, 6, 250000, 6],
+    ['Starlit hourglass', 75, 9, 800000, 8], ['Eternal hourglass', 90, 12, 2500000, 10]]
+    .map(([name, lv, hours, gold, s]) => ({ name, lv, hours, mats: { coins: gold, ['starlight_' + s]: 100 + 50 * Math.floor(s / 2), glass: 20 + 10 * Math.floor(s / 2) } })) }];
 
 /* ======================= BANK ======================= */
 // Everything goes straight to the bank. Each different item takes a slot (gold doesn't).
@@ -944,3 +942,77 @@ const SKILL_ORDER = ['attack', 'strength', 'defence', 'vitality', 'ranged', 'mag
   'woodcutting', 'mining', 'fishing', 'hunter', 'farming', 'thieving', 'agility', 'dungeoneering', 'divination', 'archaeology', 'sailing',
   'firemaking', 'cooking', 'smithing', 'fletching', 'crafting', 'herblore', 'runecrafting', 'construction', 'invention'];
 const GEAR = ['', 'head', '', 'cape', 'neck', 'ammo', 'weapon', 'body', 'shield', '', 'legs', '', 'hands', 'feet', 'ring'];
+
+/* ======================= PETS ======================= */
+// One pet per non-combat skill (a rare roll whenever you finish an action, more likely on slower actions)
+// and one per Dungeoneering boss (a roll on each clear). Pets aren't bank items: they live in your menagerie.
+// Each skill pet gives +3% xp in its skill; each boss pet gives +1% damage.
+const PET = { skillRate: 1 / 40000, bossRate: 1 / 60 }; // skill: per action tick spent; boss: per clear
+const PETS = [];
+const PET_ROWS = {
+  summoning: ['Wisp', 'wraith', '#9fe0ff'], woodcutting: ['Barkling', 'critter', '#7a5a2a'], mining: ['Pebble', 'giant', '#8a8a90'],
+  fishing: ['Finn', 'critter', '#3a8ad0'], hunter: ['Kit', 'critter', '#c88a3a'], farming: ['Sprout', 'critter', '#5fbf3a'],
+  thieving: ['Pickpaw', 'critter', '#5a4a6a'], agility: ['Skipper', 'critter', '#e0c04a'], divination: ['Glimmer', 'wraith', '#f0e080'],
+  archaeology: ['Dusty', 'critter', '#b89a6a'], sailing: ['Gull', 'critter', '#e8e8f0'], firemaking: ['Cinder', 'dragon', '#e05a1a'],
+  cooking: ['Crumb', 'critter', '#d8a050'], smithing: ['Anvil', 'giant', '#606878'], fletching: ['Quill', 'critter', '#a0c060'],
+  crafting: ['Thimble', 'humanoid', '#c070a0'], herblore: ['Toadstool', 'critter', '#6a9a3a'], runecrafting: ['Runelet', 'wraith', '#7a5ae0'],
+  construction: ['Nailbiter', 'humanoid', '#a07040'], invention: ['Cogsworth', 'giant', '#c0a040'], prayer: ['Halo', 'wraith', '#ffffff'] };
+for (const k in PET_ROWS) { const [n, kind, color] = PET_ROWS[k]; PETS.push({ id: 'pet_' + k, name: n, kind, color, skill: k, perk: { xp: { [k]: .03 } }, desc: `+3% ${SKILLS[k].name} xp` }); }
+BOSSES.forEach((b, i) => PETS.push({ id: 'pet_boss' + i, name: `Little ${b.name.replace(/^The /, '')}`, kind: b.kind, color: b.color, boss: i, perk: { dmg: .01 }, desc: '+1% damage' }));
+PETS.forEach(p => add(p.id, p.name, 'charm', p.color, 0, `A pet. ${p.desc}.`, { pet: p }));
+
+/* ======================= COLLECTION LOG ======================= */
+// Rare and unique finds, grouped. Anything with a 1-in-20 or rarer chance counts.
+const CLOG = [];
+{
+  const rareOf = list => (list || []).filter(r => r[1] <= .05 && r[0] !== 'coins').map(r => r[0]);
+  const uniq = a => [...new Set(a)].filter(id => ITEMS[id]);
+  CLOG.push({ id: 'monsters', name: 'Monster drops', items: uniq(MONSTERS.filter(m => !m.bounty).flatMap(m => rareOf(m.drops))) });
+  CLOG.push({ id: 'bounty', name: 'Bounty trophies', items: uniq(MONSTERS.filter(m => m.bounty).map(m => m.drops[0][0])) });
+  CLOG.push({ id: 'delving', name: 'Delving', items: uniq(SKILLS.dungeoneering.actions.flatMap(a => rareOf(a.rare))) });
+  CLOG.push({ id: 'gathering', name: 'Gathering finds', items: uniq(Object.keys(GATHER).flatMap(k => SKILLS[k].actions.flatMap(a => rareOf(a.rare).concat(a.loot ? a.loot.map(l => l[0]) : [])))) });
+  CLOG.push({ id: 'skilling', name: 'Other skilling finds', items: uniq(SKILL_ORDER.filter(k => !GATHER[k] && k !== 'dungeoneering').flatMap(k => SKILLS[k].actions.flatMap(a => rareOf(a.rare)))) });
+  CLOG.push({ id: 'pets', name: 'Pets', items: PETS.map(p => p.id) });
+}
+const CLOG_IDS = new Set(CLOG.flatMap(c => c.items));
+
+/* ======================= ACHIEVEMENTS ======================= */
+// test(A) gets helpers from the engine: L(skill), total(), kills(), killsOf(id), clears(), maxDepth(), logged(), logTotal, pets(), gold(), st (stats), up(id)
+const ACHIEVEMENTS = [];
+const ach = (id, group, name, desc, pts, test) => ACHIEVEMENTS.push({ id, group, name, desc, pts, test });
+SKILL_ORDER.forEach(k => {
+  ach('lv50_' + k, 'Skills', `Adept ${SKILLS[k].name.toLowerCase()}`, `Reach level 50 in ${SKILLS[k].name}.`, 2, A => A.L(k) >= 50);
+  ach('lv99_' + k, 'Skills', `Master ${SKILLS[k].name.toLowerCase()}`, `Reach level 99 in ${SKILLS[k].name}.`, 5, A => A.L(k) >= 99);
+});
+[[250, 2], [500, 3], [1000, 5], [1500, 6], [2000, 8], [2500, 10], [SKILL_ORDER.length * 99, 20]].forEach(([n, p]) =>
+  ach('total' + n, 'Skills', `Total level ${n}`, `Reach a total level of ${n}.`, p, A => A.total() >= n));
+[[100, 2], [1000, 4], [10000, 8]].forEach(([n, p]) => ach('kills' + n, 'Combat', `${n.toLocaleString('en-US')} kills`, `Defeat ${n.toLocaleString('en-US')} monsters.`, p, A => A.kills() >= n));
+MONSTERS.filter(m => m.bounty).forEach(m => ach('bounty_' + m.id, 'Combat', `Hunted: ${m.name}`, `Defeat the ${m.name.toLowerCase()}.`, 3, A => A.killsOf(m.id) > 0));
+BOSSES.forEach((b, i) => ach('delve_' + i, 'Delving', `Felled: ${b.name.replace(/^The /, '')}`, `Clear the ${SKILLS.dungeoneering.actions[i].name.toLowerCase()}.`, 3, A => A.depth(i) > 0));
+[[5, 4], [10, 8], [20, 12]].forEach(([d, p]) => ach('depth' + d, 'Delving', `Deep delver ${d}`, `Reach depth ${d} in any ruin.`, p, A => A.maxDepth() >= d));
+[[10, 2], [50, 5], [100, 8]].forEach(([n, p]) => ach('clog' + n, 'Collection', `Collector ${n}`, `Log ${n} different rare finds.`, p, A => A.logged() >= n));
+ach('clog_all', 'Collection', 'Completionist', 'Log every rare find in the collection log.', 25, A => A.logged() >= A.logTotal);
+[[1, 3], [5, 6], [10, 10], [PETS.length, 25]].forEach(([n, p]) => ach('pets' + n, 'Collection', n === PETS.length ? 'Zookeeper' : `${n} pet${n > 1 ? 's' : ''}`, n === PETS.length ? 'Own every pet.' : `Own ${n} pet${n > 1 ? 's' : ''}.`, p, A => A.pets() >= n));
+[[100000, 2], [1000000, 5], [10000000, 10]].forEach(([n, p]) => ach('gold' + n, 'Wealth', `${n >= 1e6 ? n / 1e6 + 'M' : n / 1e3 + 'K'} gold`, `Have ${n.toLocaleString('en-US')} gold at once.`, p, A => A.gold() >= n));
+ach('trade1', 'Wealth', 'Open for business', 'Make your first trade at the market.', 1, A => (A.st.mkTrades || 0) > 0);
+[[100000, 3], [1000000, 6]].forEach(([n, p]) => ach('mk' + n, 'Wealth', `Merchant ${n >= 1e6 ? '1M' : '100K'}`, `Earn ${n.toLocaleString('en-US')} gold selling at the market.`, p, A => (A.st.mkEarned || 0) >= n));
+ach('up_first', 'Upgrades', 'Home improvement', 'Build your first skill upgrade.', 2, A => A.upgrades() > 0);
+ach('up_max', 'Upgrades', 'Top of the line', 'Fully upgrade any skill upgrade.', 6, A => A.maxedUpgrades() > 0);
+ach('made10k', 'Skills', 'Busy hands', 'Finish 10,000 skilling actions.', 4, A => (A.st.made || 0) >= 10000);
+// rewards for achievement points (perk keys work like house perks)
+const ACH_REWARDS = [
+  [25, { xpAll: .01 }, '+1% xp in every skill'], [60, { slots: 10 }, '+10 bank slots'], [100, { offline: 1 }, '+1 offline hour'],
+  [150, { rare: .03 }, '+3% rare finds'], [200, { xpAll: .02 }, '+2% xp in every skill'], [250, { slots: 20 }, '+20 bank slots'], [320, { offline: 2 }, '+2 offline hours']];
+
+/* ======================= MARKET ======================= */
+// Prices drift every 30 minutes around each item's value (same for everyone at the same time, and while offline).
+// Buying always costs more than the bank's instant sell price, so there's no free money; selling at a good moment beats the bank.
+const MARKET = { period: 30 * 60000, lo: .9, hi: 1.6, buy: 1.15, sell: .92, uniq: new Set([...CLOG_IDS, ...PETS.map(p => p.id)]) };
+const MARKET_CATS = [
+  ['ores', 'Ores & bars', it => ['ore', 'bar', 'coal'].includes(it.shape) || / ore$| bar$|^Coal$/.test(it.name)],
+  ['wood', 'Logs & planks', it => / logs$| plank$/.test(it.name)],
+  ['food', 'Fish & food', it => !!it.heal || /^Raw /.test(it.name)],
+  ['herbs', 'Herbs, seeds & potions', it => /seed$|^Grimy |herb|potion|vial/i.test(it.name) || !!it.fx],
+  ['runes', 'Runes & magic', it => / rune$|starlight|runestone/i.test(it.name)],
+  ['other', 'Other', () => true]];
+const MARKET_IDS = Object.keys(ITEMS).filter(id => { const it = ITEMS[id]; return it.value > 0 && !it.slot && !it.tool && !it.pet && !it.loot && !MARKET.uniq.has(id) && id !== 'coins' && !it.attune; });

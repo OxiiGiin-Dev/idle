@@ -31,6 +31,12 @@ Progress saves to `localStorage` every 10 seconds. You can export or import a sa
   - bosses with abilities of their own
   - prayer and stamina
   - damage-over-time effects
+- **Progression:**
+  - skill upgrades (storage boxes, furnace, endurance, hourglass)
+  - house rooms that boost production skills
+  - achievements with point rewards
+  - a collection log and 33 pets
+  - a market with prices that change every 30 minutes
 - **Other systems:** farming, sailing with crews and islands, Dungeoneering delves, archaeology collections and Invention attunements.
 
 ## Debugging
