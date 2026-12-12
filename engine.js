@@ -323,7 +323,7 @@ function msg(t, cls = '') {
 }
 function gainXp(sk, amt) {
   const b = lvl(S.skills[sk]);
-  amt *= 1 + buff('xp') + perk('xp', sk) + perk('xpAll') + gearStats().xpb / 100;
+  amt *= 1 + buff('xp') + perk('xp', sk) + perk('xpAll') + gearStats().xpb / 100 + (S.equip.cape && ITEMS[S.equip.cape.id].capeSkill === sk ? SKILLCAPE.xp : 0);
   if (S.streak > 1 && S.act && S.act.s === sk && GATHER[sk]) amt *= S.streak;
   S.skills[sk] = Math.min(XPCAP, S.skills[sk] + amt);
   const a = lvl(S.skills[sk]);
@@ -343,6 +343,7 @@ function start(s, a) {
   if (atSea() && !(s === 'sailing' && S.act.a === a)) return msg('Your ship is at sea. Tap Return home on the Sailing screen first, or wait for it to dock.', 'warn');
   if (skillLock(s)) return msg(`To train ${sk.name} you first need to ${skillLock(s)}.`, 'warn');
   if (lvl(S.skills[s]) < ac.lv) return msg(`You need a ${sk.name} level of ${ac.lv} to do that.`, 'warn');
+  if (ac.req && Object.entries(ac.req).some(([k, l]) => lvl(S.skills[k]) < l)) return msg(`You need ${Object.entries(ac.req).filter(([k, l]) => lvl(S.skills[k]) < l).map(([k, l]) => `${SKILLS[k].name} ${l}`).join(', ')} to make that.`, 'warn');
   if (needTool(s)) return msg(needTool(s), 'warn');
   if (ac.needItem && !have(ac.needItem)) return msg(`You need a ${ITEMS[ac.needItem].name.toLowerCase()} in your bank to fish here.`, 'warn');
   if (ac.guild && lvl(S.skills[s]) < GUILD.lv) return msg(`The ${ac.group} only admits members with level ${GUILD.lv} ${sk.name}.`, 'warn');
@@ -621,7 +622,7 @@ function questTick() { for (const id in S.quests) { const st = QUEST[id].steps[S
 /* ---------- hired workers ---------- */
 const hireSlots = () => HIRE.slots.filter(([t]) => total() >= t).pop()[1];
 const hTier = w => HIRE.tiers.find(t => t.id === w.tier);
-const hireOk = (s, ac) => !!ac && !ac.guild && !(ac.needItem && !have(ac.needItem)) && !HIRE.skip.has(s) && !ac.once && !ac.bonfire && !(s === 'farming' && ac.id !== 'pick_flax') && !skillLock(s) && !ac.forage && lvl(S.skills[s]) >= ac.lv;
+const hireOk = (s, ac) => !!ac && !ac.req && !ac.guild && !(ac.needItem && !have(ac.needItem)) && !HIRE.skip.has(s) && !ac.once && !ac.bonfire && !(s === 'farming' && ac.id !== 'pick_flax') && !skillLock(s) && !ac.forage && lvl(S.skills[s]) >= ac.lv;
 const valOf = o => Object.entries(o || {}).reduce((n, [id, q]) => n + (ITEMS[id].value || 0) * maxQ(q), 0);
 const wageOf = w => {
   const ac = findA(w.s, w.a); if (!ac) return 0;
@@ -1439,6 +1440,7 @@ function card(s, ac) {
   const fc = failChance(ac, Math.max(L, ac.lv));
   if (s === 'sailing' && SHIP_IDS && SHIP_IDS.includes(ac.id) && !built && ownedShips().length >= SEA.fleet(L)) return `<button class="act" disabled><span class="pi">${itemSvg(ac.icon)}</span><h3 class="sh">${esc(ac.name)}</h3><span class="meta"><span class="lock">Fleet full (${SEA.fleet(L)} at your level; 2 at 45, 3 at 81)</span></span></button>`;
   let extra = ac.desc ? `<span class="wk" style="color:var(--ink)">${esc(ac.desc)}</span>` : '';
+  if (ac.req) { const miss = Object.entries(ac.req).filter(([k, l]) => lvl(S.skills[k]) < l); extra += `<span class="wk ${miss.length ? 'rs' : ''}" style="${miss.length ? '' : 'color:var(--ink)'}">${miss.length ? `Needs ${miss.length > 3 ? `99 in all skills (${miss.length} to go)` : miss.map(([k, l]) => `${SKILLS[k].name} ${l}`).join(', ')}` : 'Mastery reached'}</span>`; }
   if (ac.needItem) extra += `<span class="wk ${have(ac.needItem) ? '' : 'rs'}" style="${have(ac.needItem) ? 'color:var(--ink)' : ''}">Needs ${an(ITEMS[ac.needItem].name.toLowerCase())}${have(ac.needItem) ? '' : ` (make one with ${SKILL_ORDER.map(k => SKILLS[k]).find(x => x.actions.some(y => y.out && y.out[ac.needItem])).name})`}</span>`;
   if (s === 'sailing' && ac.tier != null && S.sea.dest === ac.id) extra += '<span class="wk good">Chosen destination</span>';
   if (s === 'sailing' && ac.tier != null && !locked) {

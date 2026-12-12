@@ -1201,6 +1201,15 @@ act('magic', { id: 'low_alch', group: 'Alchemy', name: 'Low Level Alchemy', lv: 
 act('magic', { id: 'high_alch', group: 'Alchemy', name: 'High Level Alchemy', lv: 55, ticks: 3, xp: mxp(55, 3, 1.3), in: { [R_('flame')]: 5, [R_('star')]: 1 }, out: {}, alch: .8, desc: 'Turns your chosen item into 80% of its value in gold. Trains Magic quickly.', msg: 'The item turns to gold.' });
 { const order = ['Conversion', 'Alchemy', 'Superheat Item', 'Plank Make']; SKILLS.magic.actions.sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group) || a.lv - b.lv); }
 
+/* ======================= CRAFTING: CAPES ======================= */
+// Fur and feather capes (Hunter materials + linen), a tier every 9 levels.
+['Hare-fur cape', 'Feathered cape', 'Fox-fur cape', 'Boar-hide cape', 'Stag-hide cape', 'Lynx-pelt cape', 'Wolf-pelt cape', 'Bear-hide cape',
+  'Griffin-feather cape', 'Basilisk-scale cape', 'Wyvern-scale cape', 'Phoenix-feather cape'].forEach((n, i) => {
+  const mat = BEASTS[i][3], id = 'cape_t' + i, q = mat === 'feather' ? 20 : 3 + Math.floor(i / 2);
+  add(id, n, 'cape', ITEMS[mat].color, val(i, 6), 'A warm cape for any adventurer.');
+  wear(id, 'cape', { def: 2 + 3 * i, acc: 1 + i, racc: 1 + i, macc: 1 + i }, { defence: TIERS[i] });
+  act('crafting', { id, group: 'Capes', name: n, lv: TIERS[i], ticks: 5, xp: xpOf(i, 5, 1.3), in: { [mat]: q, linen: 4 + i }, out: { [id]: 1 }, msg: `You sew a ${low(n)}.` });
+});
 /* ======================= GUILDS ======================= */
 // Expert areas that open at level 50 in a skill. The same resources, with much better rare-drop chances and a little more xp.
 // Hired workers aren't allowed in.
@@ -1392,3 +1401,21 @@ const SLAYER_SHOP = [
   { id: 'slayer_helm', name: 'Slayer helm', cost: 600, kind: 'item', desc: 'Head armour: +15% accuracy and damage against your task.' }];
 
 [[1, 2], [10, 4], [50, 8], [200, 15]].forEach(([n, p]) => ach('slay' + n, 'Combat', n === 1 ? 'First assignment' : `${n} slayer tasks`, `Complete ${n} slayer task${n > 1 ? 's' : ''}.`, p, A => (A.st.slayTasks || 0) >= n));
+
+/* ======================= CRAFTING: SKILL CAPES ======================= */
+// Skill capes: craftable once you reach 99 in that skill. Wearing one gives +5% xp in its skill.
+// The cape of mastery needs 99 in every skill and gives +3% xp in all of them.
+const SKILLCAPE = { xp: .05, gold: 99000 };
+const CAPE_COLS = ['#b0201a', '#2a8a3a', '#3a5ab0', '#d02a3a', '#4a7a2a', '#3a6ad0', '#5a5a6a', '#e8e0a0', '#7a1a1a', '#3ab0d0', '#4a8a2a', '#6a7a8a', '#2a6ab0',
+  '#a07a3a', '#3a9a3a', '#4a2a4a', '#2a2a7a', '#6a3a8a', '#e0d040', '#9a6a3a', '#2a5a8a', '#e06a1a', '#d0a060', '#5a6a7a', '#3a8a5a', '#9a5a2a', '#2a9a6a', '#9a7ae0', '#a07040', '#c0a040'];
+SKILL_ORDER.forEach((k, j) => {
+  const id = 'skillcape_' + k, n = `${SKILLS[k].name} cape`;
+  add(id, n, 'cape', CAPE_COLS[j % CAPE_COLS.length], 9900, `The cape of a true master of ${SKILLS[k].name}. +5% ${SKILLS[k].name} xp while worn.`);
+  wear(id, 'cape', { def: 12, acc: 8, racc: 8, macc: 8 }, { [k]: 99 }, { capeSkill: k });
+  act('crafting', { id, group: 'Skill capes', name: n, lv: 50, ticks: 10, xp: xpOf(5, 10, 1), req: { [k]: 99 }, in: { linen: 30, gold_bar: 3, coins: SKILLCAPE.gold }, out: { [id]: 1 }, msg: `You sew a ${low(n)}. A mark of true mastery.` });
+});
+add('mastery_cape', 'Cape of mastery', 'cape', '#ffd84a', 99999, 'Worn only by those who have mastered every skill. +3% xp in every skill.');
+wear('mastery_cape', 'cape', { def: 20, acc: 14, str: 6, racc: 14, rstr: 6, macc: 14, mdmg: 4, xpb: 3 }, Object.fromEntries(SKILL_ORDER.map(k => [k, 99])));
+act('crafting', { id: 'mastery_cape', group: 'Skill capes', name: 'Cape of mastery', lv: 99, ticks: 20, xp: xpOf(11, 20, 1), req: Object.fromEntries(SKILL_ORDER.map(k => [k, 99])),
+  in: { linen: 100, gold_bar: 20, starstone: 1, coins: 1000000 }, out: { mastery_cape: 1 }, msg: 'You sew the cape of mastery. Every skill, mastered.' });
+
