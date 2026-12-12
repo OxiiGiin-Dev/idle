@@ -1464,6 +1464,8 @@ function forageTick(a) {
   if (Math.random() < FORAGE.encounter) {
     const m = MON[F.foes[Math.floor(Math.random() * F.foes.length)]], o = offence();
     if (!o.ok) { msg(`A ${m.name.toLowerCase()} blocks your path, but you can't fight right now (${o.why}) so you slip away.`, 'fail'); return; }
+    // out of your league: you usually spot it first and sneak around (better with Athletics)
+    if (combatLv() < m.lv && Math.random() < Math.min(.95, .6 + lvl(S.skills.agility) / 250)) { msg(`You spot a ${m.name.toLowerCase()} before it spots you, and sneak around it.`, 'sys'); return; }
     Object.assign(a, { ph: 'fight', foes: [newFoe(m)], tgt: 0, pt: 1 });
     msg(`${(m.attrs || []).includes('beast') ? 'A wild' : 'A'} ${m.name.toLowerCase()} jumps out at you!`, 'fail'); return;
   }

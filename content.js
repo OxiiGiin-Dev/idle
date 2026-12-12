@@ -462,19 +462,19 @@ const MONSTER_ROWS = [
   [4, 'brute', 'Warband brute', 'humanoid', '#a05a2a', 45, 34, 34, 30, 32, 30, 4, 7, [30, 100], [], [['cobalt_ore', .15, [1, 3]], ['sunpetal_seed', .08, 1], ['tide_rune', .2, [4, 12]]]],
   [4, 'lurker', 'Marsh lurker', 'critter', '#4a6a5a', 55, 32, 36, 26, 28, 24, 5, 7, [20, 80], [['lynx_pelt', 1]], [['frostmint_seed', .08, 1], ['raw_rosegill', .25, [1, 3]]]],
   [5, 'ogre', 'Hill brute', 'giant', '#9a8a4a', 60, 44, 46, 38, 40, 35, 5, 9, [50, 180], [], [['gold_ore', .15, [1, 3]], ['boar_hide', .15, 1], ['rough_peridot', .03, 1]]],
-  [5, 'grave_knight', 'Grave knight', 'undead', '#8a8aa0', 70, 46, 44, 46, 44, 48, 4, 9, [60, 200], [], [['cobalt_platebody', .02, 1], ['duskbloom_seed', .06, 1], ['flame_rune', .2, [4, 10]]]],
+  [5, 'grave_knight', 'Grave knight', 'undead', '#8a8aa0', 70, 46, 44, 46, 44, 40, 4, 9, [60, 200], [], [['cobalt_platebody', .02, 1], ['duskbloom_seed', .06, 1], ['flame_rune', .2, [4, 10]]]],
   [6, 'troll', 'Stonehide', 'giant', '#5a7a6a', 80, 54, 56, 50, 55, 50, 5, 11, [80, 260], [], [['verdite_ore', .15, [1, 3]], ['flame_rune', .25, [5, 15]], ['ironthistle_seed', .06, 1]]],
-  [6, 'stalker', 'Cave stalker', 'critter', '#3a3a3a', 90, 56, 54, 46, 50, 42, 4, 11, [60, 220], [['bear_hide', 1]], [['honeymelon_seed', .1, 3]]],
+  [6, 'stalker', 'Cave stalker', 'critter', '#3a3a3a', 90, 56, 54, 46, 50, 42, 4, 10, [60, 220], [['bear_hide', 1]], [['honeymelon_seed', .1, 3]]],
   [7, 'wraith', 'Wailing shade', 'wraith', '#3a3a5a', 95, 62, 60, 60, 70, 70, 4, 13, [100, 350], [], [['shadow_rune', .3, [5, 15]], ['rough_amethyst', .03, 1], ['bloodmoss_seed', .05, 1]]],
-  [7, 'barrow_lord', 'Barrow lord', 'undead', '#c8b88a', 110, 64, 64, 66, 72, 76, 5, 14, [120, 400], [], [['duskiron_bar', .1, [1, 2]], ['glimmerweed_seed', .06, 1]]],
+  [7, 'barrow_lord', 'Barrow lord', 'undead', '#c8b88a', 110, 64, 64, 66, 72, 64, 5, 14, [120, 400], [], [['duskiron_bar', .1, [1, 2]], ['glimmerweed_seed', .06, 1]]],
   [8, 'ember_giant', 'Cinder giant', 'giant', '#c0442a', 120, 70, 74, 66, 80, 80, 5, 15, [150, 500], [], [['emberstone_ore', .2, [1, 3]], ['emberwood_logs', .2, [2, 5]], ['embercap_seed', .05, 1]]],
   [8, 'ash_drake', 'Ash drake', 'dragon', '#8a5a4a', 130, 72, 72, 70, 84, 86, 4, 15, [140, 480], [['wyvern_scale', 1]], [['moonmelon_seed', .08, 3]]],
-  [9, 'shadow_knight', 'Dusk knight', 'humanoid', '#2a2a3a', 140, 80, 80, 82, 100, 110, 4, 17, [200, 700], [], [['azurite_bar', .1, [1, 2]], ['duskiron_platebody', .01, 1], ['rough_starstone', .02, 1]]],
+  [9, 'shadow_knight', 'Dusk knight', 'humanoid', '#2a2a3a', 140, 80, 80, 82, 100, 96, 4, 17, [200, 700], [], [['azurite_bar', .1, [1, 2]], ['duskiron_platebody', .01, 1], ['rough_starstone', .02, 1]]],
   [9, 'rime_colossus', 'Rime colossus', 'giant', '#9ad8f0', 170, 78, 84, 76, 96, 100, 5, 18, [220, 760], [], [['frost_rune', .3, [10, 25]], ['lunarite_ore', .1, [1, 2]]]],
   [10, 'elder_wyrm', 'Thunder wyrm', 'dragon', '#4a7a3a', 170, 90, 90, 88, 110, 120, 4, 19, [300, 1000], [['wyvern_scale', 2]], [['lunarite_ore', .2, [1, 3]], ['starblossom_seed', .05, 1]]],
-  [10, 'lich', 'Pale lich', 'wraith', '#c8d8c0', 160, 94, 86, 92, 120, 116, 4, 19, [320, 1050], [], [['void_rune', .3, [10, 30]], ['starfruit_seed', .06, 3]]],
+  [10, 'lich', 'Pale lich', 'wraith', '#c8d8c0', 160, 94, 86, 92, 120, 100, 4, 19, [320, 1050], [], [['void_rune', .3, [10, 30]], ['starfruit_seed', .06, 3]]],
   [11, 'ancient_dragon', 'Primeval drake', 'dragon', '#8a1a1a', 200, 100, 100, 100, 120, 125, 4, 22, [500, 1500], [['wyvern_scale', 2]], [['celestium_ore', .2, [1, 3]], ['phoenix_feather', .1, 1], ['dragonvine_seed', .05, 1], ['rough_starstone', .05, 1]]],
-  [11, 'hollow_king', 'Hollow king', 'undead', '#d8c060', 230, 104, 98, 104, 124, 130, 5, 23, [550, 1600], [], [['celestium_bar', .1, [1, 2]], ['dragonfruit_seed', .06, 3], ['primal_rune', .3, [10, 30]]]]
+  [11, 'hollow_king', 'Hollow king', 'undead', '#d8c060', 200, 104, 98, 104, 124, 108, 5, 23, [550, 1600], [], [['celestium_bar', .1, [1, 2]], ['dragonfruit_seed', .06, 3], ['primal_rune', .3, [10, 30]]]]
 ];
 // Bounty-only monsters: need Bounty level to fight, drop unique gear
 const BOUNTY_UNIQUES = [
@@ -818,7 +818,7 @@ const ATTRS = {
   icy: { name: 'Icy', weak: ['flame', 'stone'], resist: ['frost', 'tide'], immune: ['frostbite'], dot: 'frostbite' },
   venomous: { name: 'Venomous', immune: ['poison'], dot: 'poison' },
   savage: { name: 'Savage', dot: 'bleed' },
-  regenerating: { name: 'Regenerating', regen: .02 },   // heals 2% max hp every 5 ticks
+  regenerating: { name: 'Regenerating', regen: .01 },   // heals 1% max hp every 5 ticks
   swift: { name: 'Swift', swift: 1 }                    // attacks one tick faster
 };
 // Damage-over-time the player can inflict
@@ -828,7 +828,7 @@ const MONSTER_ATTRS = {
   skeleton: ['undead', 'armoured'], boar: ['beast', 'savage'], brute: ['armoured'], lurker: ['beast', 'aquatic', 'venomous'], ogre: ['giant'], grave_knight: ['undead', 'armoured'],
   troll: ['giant', 'regenerating'], stalker: ['beast', 'swift', 'savage'], wraith: ['spectral'], barrow_lord: ['undead', 'regenerating'], ember_giant: ['giant', 'fiery'],
   ash_drake: ['draconic', 'fiery'], shadow_knight: ['armoured', 'swift'], rime_colossus: ['giant', 'icy'], elder_wyrm: ['draconic', 'swift'], lich: ['undead', 'regenerating'],
-  ancient_dragon: ['draconic', 'fiery'], hollow_king: ['undead', 'armoured', 'regenerating'],
+  ancient_dragon: ['draconic', 'fiery'], hollow_king: ['undead', 'regenerating'],
   cave_crawler: ['beast', 'venomous', 'regenerating'], banshee: ['spectral'], cockatrice: ['beast', 'swift'], gargoyle: ['giant', 'armoured'], abyssal_horror: ['spectral', 'swift', 'savage'], soul_devourer: ['draconic', 'undead', 'regenerating'],
   bog_leech: ['beast', 'aquatic', 'venomous', 'regenerating'], gloom_bat: ['beast', 'swift'], mirror_wraith: ['spectral'], rot_hulk: ['giant', 'venomous', 'regenerating'],
   void_stalker: ['spectral', 'swift', 'savage'], hollow_tyrant: ['draconic', 'armoured', 'fiery'],
@@ -1554,7 +1554,7 @@ act('crafting', { id: 'ball_of_wool', group: 'Cloth', name: 'Spin wool', lv: 1, 
    melee armour is strong against ranged and weak against magic, ranged armour (leather, hide) is strong against
    magic, and magic robes are strong against melee. Armour also gives life points, and weapons a critical chance.
    Every monster attacks with one style, and only your defence against that style counts. */
-const ARMOUR_TRI = { defence: [1, 1.2, .7], ranged: [.8, 1, 1.2], magic: [1.2, .7, 1] };   // [melee, ranged, magic] defence per armour class
+const ARMOUR_TRI = { defence: [1, 1.15, .85], ranged: [.85, 1, 1.15], magic: [1.15, .85, 1] };   // [melee, ranged, magic] defence per armour class
 const LP_SLOTS = { body: .12, legs: .1, head: .08, shield: .08 };                          // life points per point of defence
 const CRIT = { mult: 1.5 };
 for (const it of Object.values(ITEMS)) {
