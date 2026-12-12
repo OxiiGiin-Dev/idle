@@ -1335,6 +1335,7 @@ function kill(m) {
 }
 // One tick of a fight (combat or a Delving boss). Enemies that die are passed to onDie. Returns 'down', 'stop' or null.
 function fightTick(a, onDie) {
+  a.ft = (a.ft || 0) + 1;   // fight timer, shown on the combat panel
   // ticking effects
   for (const k in S.cd) if (--S.cd[k] <= 0) delete S.cd[k];
   S.cb.tb = S.cb.tb.filter(t => --t.left > 0);
@@ -1624,6 +1625,7 @@ function monTraits(mm, t) {
 }
 let uiBook = false;
 const secs = t => (t * TICK / 1000).toFixed(1) + 's';
+const clock = t => { const s = Math.floor(t * TICK / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 function abilInfo(id) {
   const x = ABIL[id];
   return `<div><b>${esc(x.name)}</b><span class="dim">${x.type === 'passive' ? 'Passive' : `Active · ${x.stam} stamina · ${secs(x.cd)} cooldown`} · ${SKILLS[x.skill].name} ${x.lv}${x.style ? ` · needs a ${x.style} weapon` : ''}</span></div><div>${esc(x.desc)}</div>${x.type === 'passive' ? '<div class="dim">Works automatically while it is on your action bar.</div>' : '<div class="dim">Tap it during a fight to use it.</div>'}`;
@@ -1632,18 +1634,21 @@ function abilInfo(id) {
 function fightPanel(a) {
   const P = S.pray, M = S.mine, pb = (cls, label, cur, max) => `<div class="hp ${cls}"><span>${label}</span><span class="bar"><i style="width:${Math.max(0, cur) / Math.max(1, max) * 100}%"></i></span><b>${Math.max(0, Math.floor(cur))}/${max}</b></div>`;
   const chips = [];
-  if (S.cb.dot) chips.push(`<span class="tag" style="border-color:${DOTS[S.cb.dot.t].color};color:${DOTS[S.cb.dot.t].color}">${DOTS[S.cb.dot.t].name} ${S.cb.dot.dmg} ×${S.cb.dot.left}</span>`);
+  if (S.cb.dot) chips.push(`<span class="tag" style="border-color:${DOTS[S.cb.dot.t].color};color:${DOTS[S.cb.dot.t].color}" title="${S.cb.dot.dmg} damage, ${S.cb.dot.left} more hits">${DOTS[S.cb.dot.t].name} ${S.cb.dot.dmg} × ${S.cb.dot.left} · ${secs(DOTS[S.cb.dot.t].every * (S.cb.dot.left - 1) + S.cb.dot.next)}</span>`);
   if (S.cb.stun > 0) chips.push(`<span class="tag resist">Stunned ${secs(S.cb.stun)}</span>`);
   if (M.rest > 0 && inFight()) chips.push(`<span class="tag resist">Catching breath ${secs(M.rest)}</span>`);
   for (const t of S.cb.tb) chips.push(`<span class="tag weak">${esc(ABIL[t.id].name)} ${secs(t.left)}</span>`);
   for (const id of P.on) chips.push(`<span class="tag">${esc(PRAYER[id].name)}</span>`);
-  let h = `<div class="cbox">${pb('', 'You', S.cb.hp, maxHp())}${pb('pp', 'Prayer', P.pp, maxPP())}${pb('st', 'Stamina', M.stam, maxStam())}${chips.length ? `<span class="traits">${chips.join('')}</span>` : ''}</div>`;
+  const ws = (weapon() && weapon().speed) || 4, timer = a && a.ft ? `<span class="ftime">${a.s === 'dungeoneering' && a.ph === 'boss' ? 'Boss fight' : 'Fight'} ${clock(a.ft)}</span>` : '';
+  let h = `<div class="cbox">${timer}${pb('', 'You', S.cb.hp, maxHp())}${pb('pp', 'Prayer', P.pp, maxPP())}${pb('st', 'Stamina', M.stam, maxStam())}${a && a.foes && inFight() ? `<div class="hp atk"><span>Your attack</span><span class="bar"><i style="width:${(1 - Math.max(0, a.pt || 0) / ws) * 100}%"></i></span><b>${secs(Math.max(0, a.pt || 0))}</b></div>` : ''}${chips.length ? `<span class="traits">${chips.join('')}</span>` : ''}</div>`;
   if (a && a.foes) {
     const live = a.foes.map((f, i) => [f, i]).filter(([f]) => f.hp > 0);
     h += `<div class="foes">${live.map(([f, i]) => { const d = foeDef(a, f), st = [];
-      if (f.dot) st.push(`<span class="tag" style="border-color:${DOTS[f.dot.t].color};color:${DOTS[f.dot.t].color}">${DOTS[f.dot.t].name} ×${f.dot.left}</span>`);
-      if (f.stun > 0) st.push(`<span class="tag weak">Stunned</span>`); if (f.shield > 0) st.push(`<span class="tag resist">Shielded</span>`); if (f.enr) st.push(`<span class="tag resist">Enraged</span>`);
-      return `<button class="foe ${i === a.tgt ? 'tgt' : ''}" data-tgt="${i}" data-mon="${f.minion || a.s === 'combat' ? d.id : ''}" aria-pressed="${i === a.tgt}"><span class="pi mini">${monSvg(d)}</span><span class="fb"><span class="fn">${esc(d.name)}${f.minion ? ' <i>(summoned)</i>' : ''}${i === a.tgt ? ' <i>· target</i>' : ''}</span><span class="bar"><i style="width:${f.hp / d.hp * 100}%"></i></span><span class="dim">${f.hp}/${d.hp}</span>${st.length ? `<span class="traits">${st.join('')}</span>` : ''}</span></button>`; }).join('') || (a.r > 0 ? '<p class="info">More enemies are on their way…</p>' : '')}</div>`;
+      if (f.dot) st.push(`<span class="tag" style="border-color:${DOTS[f.dot.t].color};color:${DOTS[f.dot.t].color}">${DOTS[f.dot.t].name} ${f.dot.dmg} × ${f.dot.left} · ${secs(DOTS[f.dot.t].every * (f.dot.left - 1) + f.dot.next)}</span>`);
+      if (f.stun > 0) st.push(`<span class="tag weak">Stunned ${secs(f.stun)}</span>`); if (f.shield > 0) st.push(`<span class="tag resist">Shielded ${secs(f.shield)}</span>`); if (f.enr) st.push(`<span class="tag resist">Enraged: hits ${Math.round(ENEMY_ABIL.enrage * 100)}% harder</span>`);
+      const sp = (d.abil || []).filter(x => x.k !== 'enrage'), cdl = sp.length ? Math.min(...sp.map(x => Math.max(0, f.cd[x.name] || 0))) : 0, enr = (d.abil || []).some(x => x.k === 'enrage');
+      const bars = `${d.max > 0 ? `<span class="fl">Next hit ${f.stun > 0 ? 'stunned' : secs(Math.max(0, f.mt))}</span><span class="bar atk"><i style="width:${(1 - Math.max(0, f.mt) / d.speed) * 100}%"></i></span>` : ''}${sp.length ? `<span class="fl">${cdl > 0 ? `Special in ${secs(cdl)}` : 'Special ready'} <i>(${esc(sp.map(x => x.name).join(', '))})</i></span><span class="bar sp"><i style="width:${(1 - cdl / ENEMY_ABIL.cd) * 100}%"></i></span>` : ''}`;
+      return `<button class="foe ${i === a.tgt ? 'tgt' : ''}" data-tgt="${i}" data-mon="${f.minion || a.s === 'combat' ? d.id : ''}" aria-pressed="${i === a.tgt}"><span class="pi mini">${monSvg(d)}</span><span class="fb"><span class="fn">${esc(d.name)}${f.minion ? ' <i>(summoned)</i>' : ''}${i === a.tgt ? ' <i>· target</i>' : ''}</span><span class="bar hpb"><i style="width:${f.hp / d.hp * 100}%"></i>${enr && !f.enr ? '<b class="mark" style="left:30%" title="Enrages below 30% health"></b>' : ''}</span><span class="dim">${f.hp}/${d.hp} hp</span>${bars}${st.length ? `<span class="traits">${st.join('')}</span>` : ''}</span></button>`; }).join('') || (a.r > 0 ? '<p class="info">More enemies are on their way…</p>' : '')}</div>`;
   }
   h += `<div class="abar" role="toolbar" aria-label="Action bar">${Array.from({ length: ABILITY_BAR }, (_, i) => {
     const id = S.bar[i], x = id && ABIL[id];
