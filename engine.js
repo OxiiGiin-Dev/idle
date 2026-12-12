@@ -58,6 +58,7 @@ const offlineCap = () => (OFFLINE_BASE + perk('offline') + ((upCur('hourglass') 
 // ---- familiars ----
 const fam = () => S.fam && ITEMS[S.fam.id].fam;
 const famSpeed = s => { const f = fam(); return f && f.skill === s ? f.speed || 0 : 0; };
+const regionBonus = s => { const R = !S.trav && MAPR[S.loc]; return (R && R.skills[s]) || 0; };   // while you're in a region that suits the skill
 const famFx = k => { const f = fam(); return (f && f[k]) || 0; };
 const buffImmune = t => Object.keys(S.buffs).some(i => ((ITEMS['potion_' + i].fx.buff || {}).immune || []).includes(t));
 const TOOLS = Object.keys(ITEMS).filter(id => ITEMS[id].tool);
@@ -325,7 +326,7 @@ function beltTool(id) {
 }
 function unbelt(sk) { const id = S.belt[sk]; if (!id) return; bankAdd(id, 1); delete S.belt[sk]; msg(`You put the ${ITEMS[id].name.toLowerCase()} in your bank.`, 'sys'); refreshSpeed(); }
 const needTool = s => SKILLS[s].tool && !bestTool(s) ? `You need a usable ${SKILLS[s].tool} on your toolbelt. Tap one in your bank and choose Put on toolbelt, or make one with ${SKILLS[s].toolMaker}.` : '';
-const speedOf = s => { const t = SKILLS[s].tool && !GATHER[s] ? bestTool(s) : null; return (1 + (t ? ITEMS[t].tool.bonus : 0)) * (1 + agiBonus()) * (1 + buff('speed') + perk('speed', s) + famSpeed(s) + gearStats().spd / 100 + (s === 'sailing' ? crewSpeed() : 0) + perk('speedAll')); };
+const speedOf = s => { const t = SKILLS[s].tool && !GATHER[s] ? bestTool(s) : null; return (1 + (t ? ITEMS[t].tool.bonus : 0)) * (1 + agiBonus()) * (1 + buff('speed') + perk('speed', s) + famSpeed(s) + regionBonus(s) + gearStats().spd / 100 + (s === 'sailing' ? crewSpeed() : 0) + perk('speedAll')); };
 const failChance = (ac, L) => ac.fail ? Math.max(ac.failMin || 0, ac.fail - (L - ac.lv) * (ac.failDrop || .02)) : 0;
 const multOf = (ac, L) => ac.scale ? 1 + Math.floor((L - ac.lv) / ac.scale) : 1;
 const needMsg = ac => ac.need || 'You need ' + Object.entries(ac.in).map(([id, q]) => `${q} × ${ITEMS[id].name}`).join(' and ') + '.';
@@ -343,7 +344,7 @@ function msg(t, cls = '') {
 }
 function gainXp(sk, amt) {
   const b = lvl(S.skills[sk]);
-  amt *= 1 + buff('xp') + perk('xp', sk) + perk('xpAll') + gearStats().xpb / 100 + (S.equip.cape && ITEMS[S.equip.cape.id].capeSkill === sk ? SKILLCAPE.xp : 0) + (famFx('xpSkill') === sk ? famFx('xp') : 0);
+  amt *= 1 + buff('xp') + perk('xp', sk) + perk('xpAll') + gearStats().xpb / 100 + (S.equip.cape && ITEMS[S.equip.cape.id].capeSkill === sk ? SKILLCAPE.xp : 0) + (famFx('xpSkill') === sk ? famFx('xp') : 0) + regionBonus(sk);
   if (S.streak > 1 && S.act && S.act.s === sk && GATHER[sk]) amt *= S.streak;
   S.skills[sk] = Math.min(XPCAP, S.skills[sk] + amt);
   const a = lvl(S.skills[sk]);
@@ -772,7 +773,7 @@ function travel(to, then) {
   if (S.loc === to && !S.trav) { arrive(then); return; }
   if (S.act) stop();
   const from = S.trav ? S.trav.to : S.loc, t = travelTicks(from, to);
-  S.trav = { to, from, left: t, total: t, then: then || null };
+  S.trav = { to, from, left: t, total: t, then: then || null }; refreshSpeed();
   msg(`You set off for ${MAPR[to].name} (${dur(t * TICK)}).`, 'sys'); dirty = true; jver++;
 }
 function arrive(then) {
@@ -782,7 +783,7 @@ function arrive(then) {
 }
 function travelTick() {
   const T = S.trav; if (--T.left > 0) return;
-  S.trav = null; S.loc = T.to; S.seen[T.to] = 1; dirty = true; jver++;
+  S.trav = null; S.loc = T.to; S.seen[T.to] = 1; dirty = true; jver++; refreshSpeed();
   msg(`You arrive in ${MAPR[T.to].name}.`, 'gain');
   arrive(T.then);
 }
@@ -1662,6 +1663,9 @@ function perkText(k) {
   if (k === 'agility') parts.push(`Every skill works ${(agiBonus() * 100).toFixed(1)}% faster`);
   else if (k === 'prayer') parts.push(`+${(devBonus() * 100).toFixed(1)}% combat accuracy and defence`);
   else if (agiBonus() > 0 && !sk.passive) parts.push(`${SKILLS.agility.name} +${(agiBonus() * 100).toFixed(1)}%`);
+  const rb = regionBonus(k), best = MAP_REGIONS.find(r => r.skills[k]);
+  if (rb) parts.push(`${MAPR[S.loc].name}: +${Math.round(rb * 100)}% speed and xp`);
+  else if (best) parts.push(`Trains ${Math.round(best.skills[k] * 100)}% faster in ${best.name}`);
   const ps = perk('speed', k) + perk('speedAll'), px = perk('xp', k) + perk('xpAll');
   if (ps) parts.push(`Bonuses +${Math.round(ps * 100)}% speed`);
   if (px) parts.push(`+${Math.round(px * 100)}% xp`);
@@ -1983,6 +1987,7 @@ function renderMap() {
     ${slay.length ? `<h4 class="sth">Slayer creatures</h4><div class="req">${slay.map(m => `<span class="chip" title="Slayer task only">${monSvg(m)}${esc(m.name)}</span>`).join('')}</div>` : ''}
     <h4 class="sth">Dungeons</h4><div class="req">${dung.map(a => `<button class="chip" data-act="${a.id}" data-skill-act="dungeoneering">${esc(a.name)} <i class="dim">${SKILLS.dungeoneering.name} ${a.lv}</i></button>`).join('') || '<span class="dim">None</span>'}</div>
     <h4 class="sth">Quests</h4><div class="req">${qs.map(q => `<span class="chip">${esc(q.name)} <i class="dim">${esc(qStatus(q))}</i></span>`).join('') || '<span class="dim">None start here</span>'}</div>
+    <h4 class="sth">Skilling here <small class="dim">train faster and earn more xp while you're in ${esc(r.name)}</small></h4><div class="req">${Object.entries(r.skills).map(([k, v]) => `<button class="chip" data-skill="${k}">${svg(SKICON[k])}${esc(SKILLS[k].name)} +${Math.round(v * 100)}%</button>`).join('')}</div>
     <h4 class="sth">Challenges</h4>${chalHtml(r.id)}
     <h4 class="sth">Regional loot <small class="dim">every kill here can also drop</small></h4><div class="req">${r.loot.map(([id, ch]) => `<span class="chip" data-item="${id}" title="${(ch * 100).toFixed(1)}%">${itemSvg(id)}${esc(ITEMS[id].name)}</span>`).join('')}</div>
     <p class="dim">Travel is faster with a higher ${SKILLS.agility.name} level and more stamina. Starting a fight, dungeon or quest somewhere else takes you there first.</p></div>`;

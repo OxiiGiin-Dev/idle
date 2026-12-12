@@ -1848,3 +1848,17 @@ const CHALLENGES = {
 const CHAL_TIERS = ['Easy', 'Medium', 'Hard'];
 ach('chal_easy', 'Exploration', 'Pathfinder', 'Finish every Easy regional challenge.', 10, () => MAP_REGIONS.every(r => S.chal && S.chal[r.id + ':0']));
 ach('chal_all', 'Exploration', 'Master of the realm', 'Finish every regional challenge.', 30, () => MAP_REGIONS.every(r => [0, 1, 2].every(t => S.chal && S.chal[r.id + ':' + t])));
+
+/* ======================= REGIONAL SKILLING BONUSES =======================
+   Skilling works anywhere, but each region suits some skills: while you're there they train faster and give more xp. */
+const REGION_SKILLS = {
+  farms: { farming: .1, cooking: .1, herblore: .1 },
+  greywood: { woodcutting: .1, hunter: .1, fletching: .1 },
+  saltmarsh: { fishing: .1, sailing: .1, thieving: .1 },
+  ironpeak: { mining: .1, smithing: .1, construction: .1 },
+  trollmarch: { agility: .1, slayer: .1, prayer: .1 },
+  ashen: { firemaking: .1, crafting: .1, runecrafting: .1 },
+  frostmere: { divination: .1, archaeology: .1, magic: .1 },
+  starfall: { invention: .1, summoning: .1, necromancy: .1, dungeoneering: .1 },
+};
+for (const r of MAP_REGIONS) r.skills = REGION_SKILLS[r.id] || {};
