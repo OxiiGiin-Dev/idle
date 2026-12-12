@@ -1487,7 +1487,9 @@ for (const k of ['woodcutting', 'mining']) SKILLS[k].actions.forEach(a => { if (
 /* ======================= PRESTIGE ======================= */
 // Prestige resets the whole game and pays renown, spent in the Renown shop on bonuses that last through every reset.
 // Kept through a prestige: renown, the Renown shop, achievements, the collection log, pets and your options.
-const PRESTIGE = { total: 1000, renown: tl => Math.floor(tl / 20) };
+// Renown only counts total level past 1000, and grows faster the higher you go. A prestige pays the renown for your
+// total level minus what your best earlier prestige already paid, so each run must beat your best to earn more.
+const PRESTIGE = { total: 1000, renownAt: tl => Math.floor(Math.pow(Math.max(0, tl - 1000) / 15, 1.5)) };
 const RENOWN_SHOP = [
   { id: 'wisdom', name: 'Wisdom of ages', max: 10, base: 4, perk: l => ({ xpAll: .05 * l }), desc: l => `+${5 * l}% xp in every skill` },
   { id: 'haste', name: 'Quickened hands', max: 10, base: 4, perk: l => ({ speedAll: .03 * l }), desc: l => `+${3 * l}% speed in every skill` },
@@ -1501,7 +1503,8 @@ const RENOWN_SHOP = [
   { id: 'purse', name: 'Heavy purse', max: 5, base: 3, start: l => ({ coins: 5000 * l * l }), desc: l => `Start each run with ${(5000 * l * l).toLocaleString()} gold` },
 ];
 const RSHOP = Object.fromEntries(RENOWN_SHOP.map(x => [x.id, x]));
-const renownCost = (x, have) => x.base * (have + 1);
+// every rank bought in the shop, of any bonus, makes the next rank cost more
+const renownCost = (x, have, bought) => 5 + bought;   // one price for every bonus, rising by 1 with each rank bought
 ach('prest1', 'Prestige', 'Born again', 'Prestige for the first time.', 5, () => S.prestN >= 1);
 ach('prest5', 'Prestige', 'Old soul', 'Prestige 5 times.', 10, () => S.prestN >= 5);
 ach('prest10', 'Prestige', 'Eternal', 'Prestige 10 times.', 20, () => S.prestN >= 10);
