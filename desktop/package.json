@@ -1,0 +1,33 @@
+{
+  "name": "runestone-idle",
+  "productName": "Runestone Idle",
+  "version": "0.9.0-beta",
+  "description": "A RuneScape-inspired idle skilling game",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "copy": "node scripts/copy-game.js",
+    "start": "npm run copy && electron .",
+    "dist": "npm run copy && electron-builder --dir",
+    "dist:zip": "npm run copy && electron-builder",
+    "achievements": "node scripts/achievements.js"
+  },
+  "dependencies": {
+    "steamworks.js": "^0.4.0"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.oxiigiin.runestoneidle",
+    "productName": "Runestone Idle",
+    "directories": { "output": "dist", "buildResources": "build" },
+    "files": ["main.js", "preload.js", "game/**", "package.json"],
+    "extraFiles": [{ "from": "steam_appid.txt", "to": "steam_appid.txt" }],
+    "asarUnpack": ["node_modules/steamworks.js/**"],
+    "win": { "target": ["zip"], "icon": "build/icon.png" },
+    "mac": { "target": ["zip"], "icon": "build/icon.png", "category": "public.app-category.games" },
+    "linux": { "target": ["tar.gz"], "icon": "build/icon.png", "category": "Game" }
+  }
+}

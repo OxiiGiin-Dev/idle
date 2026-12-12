@@ -50,3 +50,7 @@ On narrow screens the side panel becomes a sheet opened from the bottom menu (Sk
 ## Debugging
 
 `window.RSD` exposes the live state (`RSD.S`) and a few helpers in the browser console.
+
+## Desktop and Steam
+
+The `desktop/` folder wraps the game in Electron for a Steam release. See [STEAM.md](STEAM.md) for how to build it and set it up on Steamworks.

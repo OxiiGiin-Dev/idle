@@ -173,9 +173,15 @@ function merge(o) {
   s.t = +o.t || Date.now();
   return s;
 }
-function load() { try { const r = localStorage.getItem(KEY); if (r) return merge(JSON.parse(r)); } catch (e) {} return null; }
+// The desktop (Steam) build also keeps a save file, which Steam Cloud syncs; the newer of the two wins.
+const DESK = typeof window !== 'undefined' && window.desktop ? window.desktop : null;
+function load() {
+  let best = null;
+  for (const get of [() => localStorage.getItem(KEY), () => DESK && DESK.loadSave()]) { try { const r = get(); if (r) { const o = JSON.parse(r); if (o && (!best || (+o.t || 0) > (+best.t || 0))) best = o; } } catch (e) {} }
+  return best ? merge(best) : null;
+}
 let S = load(); const isNew = !S; if (!S) S = fresh();
-function save() { S.t = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+function save() { S.t = Date.now(); const j = JSON.stringify(S); try { localStorage.setItem(KEY, j); } catch (e) {} if (DESK) try { DESK.writeSave(j); } catch (e) {} }
 
 /* ============ INVENTORY & BANK ============ */
 // owned = bank + every storage box
@@ -692,7 +698,7 @@ const backups = () => { try { return JSON.parse(localStorage.getItem(BAK)) || []
 function backup(force) { try { const b = backups(); if (!force && b[0] && Date.now() - b[0].t < 300000) return; b.unshift({ t: Date.now(), tl: total(), d: enc(S) }); localStorage.setItem(BAK, JSON.stringify(b.slice(0, 6))); } catch (err) {} }
 function checkAch() {
   const A = achHelp(), before = achPts(); let got = 0;
-  for (const a of ACHIEVEMENTS) if (!S.ach[a.id]) { let ok = false; try { ok = a.test(A); } catch (err) {} if (ok) { S.ach[a.id] = Date.now(); got++; msg(`Achievement unlocked: ${a.name} (+${a.pts} points). ${a.desc}`, 'lvl'); } }
+  for (const a of ACHIEVEMENTS) if (!S.ach[a.id]) { let ok = false; try { ok = a.test(A); } catch (err) {} if (ok) { S.ach[a.id] = Date.now(); if (DESK) DESK.achieve(a.id); got++; msg(`Achievement unlocked: ${a.name} (+${a.pts} points). ${a.desc}`, 'lvl'); } }
   if (!got) return;
   const after = achPts(); jver++; refreshSpeed(); dirty = true;
   for (const r of ACH_REWARDS) if (before < r[0] && after >= r[0]) msg(`${r[0]} achievement points! Permanent reward: ${r[2]}.`, 'lvl');
@@ -2325,6 +2331,7 @@ addEventListener('pagehide', save);
 /* ============ BOOT ============ */
 refreshSpeed();
 render();
+if (DESK) { for (const id in S.ach) DESK.achieve(id); document.body.classList.add('desktop'); }
 if (isNew) { msg('Welcome to Runestone. Pick a skill, then tap an action to begin.', 'sys'); msg('Everything keeps ticking while you are away.', 'sys'); }
 else {
   backup();

@@ -1,0 +1,11 @@
+"DepotBuild"
+{
+	"DepotID"	"DEPOT_ID_MAC"
+	"FileMapping"
+	{
+		"LocalPath"	"./mac-arm64/*"
+		"DepotPath"	"."
+		"Recursive"	"1"
+	}
+	"FileExclusion"	"*.pdb"
+}

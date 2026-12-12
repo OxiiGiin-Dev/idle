@@ -1,0 +1,14 @@
+"AppBuild"
+{
+	"AppID"		"APP_ID_HERE"
+	"Desc"		"Runestone Idle beta"
+	"BuildOutput"	"./output/"
+	"ContentRoot"	"../desktop/dist/"
+	"SetLive"	"beta"
+	"Depots"
+	{
+		"DEPOT_ID_WINDOWS"	"depot_windows.vdf"
+		"DEPOT_ID_MAC"		"depot_mac.vdf"
+		"DEPOT_ID_LINUX"	"depot_linux.vdf"
+	}
+}

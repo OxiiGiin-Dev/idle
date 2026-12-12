@@ -48,9 +48,9 @@ button{cursor:pointer}
 .wrap{max-width:1240px;margin:0 auto;padding:8px 16px 28px;display:grid;gap:12px;grid-template-columns:minmax(0,1fr);grid-template-areas:"stage" "side" "chat"}
 @media(min-width:900px){.wrap{grid-template-columns:minmax(0,1fr) 352px;grid-template-areas:"stage side" "chat side";align-items:start}}
 .stage{grid-area:stage;overflow:hidden;padding:0}
-.hero{position:relative;height:clamp(210px,30vw,260px);overflow:hidden;border-bottom:3px solid var(--lo)}
+.hero{position:relative;min-height:clamp(210px,30vw,260px);overflow:hidden;border-bottom:3px solid var(--lo);display:flex;flex-direction:column;justify-content:flex-end}
 .hero>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
-.skh{position:absolute;left:0;right:0;bottom:0;padding:40px 14px 12px;background:linear-gradient(transparent,rgba(10,8,5,.88) 55%);display:flex;gap:12px;align-items:flex-end}
+.skh{position:relative;padding:40px 14px 12px;background:linear-gradient(transparent,rgba(10,8,5,.88) 55%);display:flex;gap:12px;align-items:flex-end}
 .skh .ico{width:52px;height:52px;flex:none;background:var(--stone);border:2px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);border-radius:4px;padding:6px}
 .skh .ico svg{width:100%;height:100%}
 .skh .txt{flex:1}
@@ -203,8 +203,8 @@ button{cursor:pointer}
 .styles button{min-height:44px;padding:4px 10px;background:linear-gradient(#4f4436,#3a3127);border:2px solid;border-color:#6e604a #1b1711 #1b1711 #6e604a;border-radius:3px;color:var(--ink);text-align:left;line-height:1.15}
 .styles button small{display:block;font-size:13px;color:var(--dim)}
 .styles button[aria-pressed=true]{border-color:#c9a24a;background:linear-gradient(#7a3b1d,#5a2a14);color:var(--yel)}
-.info{margin:0;font-size:14px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.info svg{width:22px;height:22px}
+.info{margin:0;font-size:14px;display:block}
+.info svg{width:22px;height:22px;vertical-align:middle;margin-right:4px}
 .fight .btn{justify-self:start}
 .splat{position:absolute;top:30%;z-index:2;min-width:30px;padding:2px 6px;border-radius:50%;text-align:center;font-size:18px;color:#fff;text-shadow:1px 1px 0 #000;border:2px solid #000;animation:rise 0.9s ease-out forwards;pointer-events:none}
 .splat.hit{background:#c01818}.splat.miss{background:#1e5ab8}
@@ -261,13 +261,16 @@ button.gs .q{position:absolute;left:3px;top:1px;font-size:13px;text-shadow:1px 1
   body{padding-bottom:64px}
   .side{position:fixed;left:0;right:0;top:0;bottom:58px;z-index:40;margin:0;border-radius:0;overflow-y:auto;overscroll-behavior:contain;transform:translateY(110%);transition:transform .2s ease;visibility:hidden}
   body.sheet .side{transform:none;visibility:visible}
-  .side #tabs{position:sticky;top:-12px;z-index:2;background:inherit}
+  .side #tabs{display:none}
   .mnav{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;position:fixed;left:0;right:0;bottom:0;z-index:41;height:58px;padding:5px 6px calc(5px + env(safe-area-inset-bottom));background:#1f1a13;border-top:2px solid #5a4e3c}
   .mnav button{font:inherit;font-size:15px;color:var(--gold);background:linear-gradient(#4a3c2a,#2e2519);border:2px solid;border-color:#6a5a40 #1b1711 #1b1711 #6a5a40;border-radius:4px}
   .mnav button[aria-pressed=true]{color:var(--yel);border-color:var(--yel)}
   .skg{grid-template-columns:repeat(3,minmax(0,1fr))}
   .sk small{font-size:11px;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.1;word-break:break-word}
-  .hero{height:150px}
+  .hero{min-height:150px}
+  .skh{padding-top:30px}
+  .btn.mini,.mb .btn{min-height:36px;min-width:36px}
+  .tip{max-width:calc(100vw - 16px)}
 }
 </style>
 <nav class="mnav" aria-label="Menu"><button data-sheet="skills" aria-pressed="false">Skills</button><button data-sheet="bank" aria-pressed="false">Bank</button><button data-sheet="gear" aria-pressed="false">Gear</button><button data-sheet="options" aria-pressed="false">Options</button></nav>
