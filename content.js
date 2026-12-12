@@ -981,7 +981,7 @@ const OLD_WOODS = ['', 'oak', 'willow', 'maple', 'cedar', 'yew', 'ironbark', 'si
 OLD_WOODS.forEach((k, i) => { ITEM_MIGRATE[k ? k + '_logs' : 'logs'] = logId(i); ITEM_MIGRATE[k ? k + '_tree_seed' : 'tree_seed'] = treeSeed(i); });
 ['shrimps', 'sardine', 'trout', 'pike', 'salmon', 'tuna', 'lobster', 'swordfish', 'halibut', 'shark', 'manta', 'starfin'].forEach((k, i) => { ITEM_MIGRATE['raw_' + k] = 'raw_' + FISH[i][0]; ITEM_MIGRATE[k] = FISH[i][0]; });
 ['sapphire', 'emerald', 'ruby', 'diamond'].forEach((k, i) => { ITEM_MIGRATE['uncut_' + k] = 'rough_' + GEMS[i][0]; ITEM_MIGRATE[k] = GEMS[i][0]; });
-Object.assign(ITEM_MIGRATE, { sapphire_ring: 'garnet_ring', emerald_amulet: 'peridot_amulet', ruby_ring: 'amethyst_ring', basilisk_vambraces: 'basilisk_bracers' });
+Object.assign(ITEM_MIGRATE, { sapphire_ring: 'garnet_ring', emerald_amulet: 'peridot_amulet', ruby_ring: 'amethyst_ring' });
 ['potato', 'onion', 'cabbage', 'tomato', 'sweetcorn', 'strawberry', 'watermelon', 'pumpkin'].forEach((k, i) => { ITEM_MIGRATE[k] = VEG[i][0]; ITEM_MIGRATE[k + '_seed'] = VEG[i][0] + '_seed'; });
 TOOLMETALS.forEach(([k]) => { ITEM_MIGRATE[k + '_hatchet'] = k + '_axe'; ITEM_MIGRATE[k + '_pickaxe'] = k + '_pick'; });
 HIDEMATS.forEach(([mat]) => { const p = mat.split('_')[0]; ITEM_MIGRATE[p + '_body'] = p + '_jerkin'; ITEM_MIGRATE[p + '_chaps'] = p + '_leggings'; });
@@ -1031,11 +1031,59 @@ WOODS.forEach(([k, n], i) => {
   wear(id, 'weapon', Object.fromEntries(Object.entries(base.stats).map(([s, v]) => [s, Math.round(v * 1.3)])), { ranged: TIERS[i] }, { style: base.style, speed: base.speed, twoHand: base.twoHand, salv: 'timber_splinter' });
   act('fletching', { id, group: 'Composite bows', name: `${n} composite bow`, lv: Math.min(99, TIERS[i] + 5), ticks: 8, xp: xpOf(i, 8, 1.6), in: { [logId(i)]: 2, [hide]: 2, linen: 3, [BARS[i][0] + '_bar']: 1 }, out: { [id]: 1 }, msg: `You string a ${low(n)} composite bow.` });
 });
-// Crafting: enchant gem jewellery with runes (Runecrafting) for stronger stats and a little bonus xp.
-SKILLS.crafting.actions.filter(a => { const o = Object.keys(a.out || {})[0]; return o && ITEMS[o].slot && ['ring', 'neck'].includes(ITEMS[o].slot); }).forEach((a, j) => {
-  const o = Object.keys(a.out)[0], it = ITEMS[o], id = 'ench_' + o, r = RUNES[Math.min(RUNES.length - 1, TIERS.indexOf(a.lv) + 2)] || RUNES[RUNES.length - 1];
-  add(id, `Enchanted ${low(it.name)}`, it.shape, it.color, Math.round(it.value * 2.5), `Thrumming with ${low(r[1])} magic.`);
-  wear(id, it.slot, Object.assign(Object.fromEntries(Object.entries(it.stats || {}).map(([s, v]) => [s, Math.round(v * 1.5)])), { xpb: 2 }), Object.assign({}, it.req || {}, { crafting: Math.min(99, a.lv + 10) }));
+/* ---------- Jewellery (Crafting): rings, amulets and bracelets (hands) in copper, silver, gold and every gem ---------- */
+['garnet_ring', 'peridot_amulet', 'amethyst_ring'].forEach(id => { ITEMS[id].jewel = true; SKILLS.crafting.actions.find(a => a.id === id).group = 'Jewellery'; });
+{
+  const r = Math.round, mk = (id, n, shape, slot, lv, inp, stats, col) => {
+    if (ITEMS[id]) return;
+    const i = Math.max(0, TIERS.findIndex(t => t >= lv));
+    add(id, n, shape, col, val(i, 3 + Object.keys(inp).length), 'Fine jewellery.', { jewel: true }); wear(id, slot, stats, {});
+    act('crafting', { id, group: 'Jewellery', name: n, lv, ticks: 4, xp: xpOf(i, 4, 1.3), in: inp, out: { [id]: 1 }, msg: `You craft a ${low(n)}.` });
+  };
+  const ring = p => ({ acc: r(2 + 14 * p), racc: r(2 + 14 * p), macc: r(2 + 14 * p), str: r(1 + 8 * p), rstr: r(1 + 6 * p), mdmg: r(4 * p) });
+  const amulet = p => ({ acc: r(3 + 16 * p), str: r(2 + 12 * p), racc: r(3 + 14 * p), rstr: r(1 + 8 * p), macc: r(3 + 14 * p), mdmg: r(5 * p), def: r(2 + 10 * p) });
+  const bracelet = p => ({ def: r(2 + 12 * p), acc: r(1 + 8 * p), racc: r(1 + 8 * p), macc: r(1 + 8 * p) });
+  // [key, name, levels for ring/amulet/bracelet, materials, colour]
+  [['copper', 'Copper', [1, 4, 7], { bronze_bar: 1 }, '#c87a3a'], ['silver', 'Silver', [15, 18, 21], { silver_bar: 1 }, '#e4ecf0'],
+    ['garnet', 'Garnet', [27, 30, 33], { silver_bar: 1, garnet: 1 }, '#b0203a'], ['gold', 'Gold', [40, 43, 46], { gold_bar: 1 }, '#e8b923'],
+    ['peridot', 'Peridot', [48, 45, 52], { gold_bar: 1, peridot: 1 }, '#7ac83a'], ['amethyst', 'Amethyst', [72, 75, 78], { gold_bar: 1, amethyst: 1 }, '#9a4ad0'],
+    ['starstone', 'Starstone', [90, 93, 96], { gold_bar: 1, starstone: 1 }, '#e8f6ff']].forEach(([k, n, lvs, inp, col]) => {
+    mk(k + '_ring', `${n} ring`, 'ring', 'ring', lvs[0], inp, ring(lvs[0] / 99), col);
+    mk(k + '_amulet', `${n} amulet`, 'amulet', 'neck', lvs[1], Object.fromEntries(Object.entries(inp).map(([m, q]) => [m, /_bar$/.test(m) ? q + 1 : q])), amulet(lvs[1] / 99), col);
+    mk(k + '_bracelet', `${n} bracelet`, 'ring', 'hands', lvs[2], inp, bracelet(lvs[2] / 99), col);
+  });
+  // Holy symbols (Prayer necklaces): slow your prayer drain
+  [['Wooden', 10, { plank_1: 2 }], ['Bronze', 25, { bronze_bar: 2, bones: 5 }], ['Silver', 40, { silver_bar: 2, thick_bones: 5 }],
+    ['Gold', 55, { gold_bar: 2, heavy_bones: 5 }], ['Blessed', 70, { gold_bar: 3, garnet: 1, cave_bones: 5 }], ['Radiant', 85, { gold_bar: 4, starstone: 1, giant_bones: 5 }]].forEach(([n, lv, inp], j) => {
+    const id = 'holy_symbol_' + j, i = Math.max(0, TIERS.findIndex(t => t >= lv)), p = lv / 99;
+    add(id, `${n} holy symbol`, 'amulet', ['#a07040', '#b8823d', '#e4ecf0', '#e8b923', '#ffe08a', '#fff8d0'][j], val(i, 5), `Prayer points drain ${5 * (j + 1)}% slower while worn.`, { jewel: true });
+    wear(id, 'neck', { def: r(2 + 8 * p), acc: r(1 + 6 * p), racc: r(1 + 6 * p), macc: r(1 + 6 * p), pdr: 5 * (j + 1) }, { prayer: lv });
+    act('crafting', { id, group: 'Holy symbols', name: `${n} holy symbol`, lv, ticks: 5, xp: xpOf(i, 5, 1.3), in: inp, out: { [id]: 1 }, msg: `You carve a ${low(n)} holy symbol.` });
+  });
+}
+// Gloves for every style
+TOOLMETALS.forEach(([k, n, c, i]) => {
+  const id = k + '_gauntlets';
+  add(id, `${n} gauntlets`, 'gloves', c, val(i, 2.4), `Forged from ${low(n)}.`); wear(id, 'hands', { def: lin(2, 3, i), acc: lin(1, 2, i), str: lin(1, 2, i) }, { defence: TIERS[i] });
+  act('smithing', { id, group: 'Gauntlets', name: `${n} gauntlets`, lv: TIERS[i], ticks: 4, xp: xpOf(i, 4, 1.1), in: { [k + '_bar']: 1 }, out: { [id]: 1 }, msg: `You hammer out ${low(n)} gauntlets.` });
+});
+HIDEMATS.forEach(([mat, n, i]) => {
+  const id = mat.split('_')[0] + '_vambraces';
+  add(id, `${n} vambraces`, 'gloves', ITEMS[mat].color, val(i, 2), 'Light bracers for archers.'); wear(id, 'hands', { def: lin(2, 2, i), racc: lin(2, 3, i), rstr: lin(0, 1, i) }, { ranged: TIERS[i] });
+  act('crafting', { id, group: 'Archer armour', name: `${n} vambraces`, lv: TIERS[i], ticks: 4, xp: xpOf(i, 4, 1.2), in: { [mat]: 1 }, out: { [id]: 1 }, msg: `You stitch ${low(n)} vambraces.` });
+});
+RUNES.forEach(([k, n, c], i) => {
+  const id = k + '_gloves';
+  add(id, `${n}-woven gloves`, 'gloves', c, val(i, 2.2), `Gloves woven with ${low(n)} runes.`); wear(id, 'hands', { def: lin(1, 2, i), macc: lin(2, 3, i), mdmg: Math.floor(i / 3) }, { magic: TIERS[i] });
+  act('runecrafting', { id, group: 'Gloves', name: `${n}-woven gloves`, lv: TIERS[i], ticks: 5, xp: xpOf(i, 5, 1.2), in: { linen: 2, [k + '_rune']: 10 + 5 * i }, out: { [id]: 1 }, msg: `You weave ${low(n)} runes into a pair of gloves.` });
+});
+// Crafting: enchant jewellery with runes (Runecrafting): stronger stats plus a little extra.
+// Rings help skilling (+2% xp and speed), amulets help in fights (2% less damage taken), bracelets heal (2% of damage dealt).
+const ENCHANT_EXTRA = { ring: { xpb: 2, spd: 2 }, neck: { dr: 2 }, hands: { leech: 2 } };
+SKILLS.crafting.actions.filter(a => { const o = Object.keys(a.out || {})[0]; return o && ITEMS[o].jewel && !/^holy_symbol/.test(o); }).forEach((a, j) => {
+  const o = Object.keys(a.out)[0], it = ITEMS[o], id = 'ench_' + o, r = RUNES[Math.min(RUNES.length - 1, Math.max(0, TIERS.findIndex(t => t >= a.lv)) + 1)];
+  add(id, `Enchanted ${low(it.name)}`, it.shape, it.color, Math.round(it.value * 2.5), `Thrumming with ${low(r[1])} magic. ${{ ring: '+2% xp and skilling speed', neck: 'Take 2% less damage', hands: 'Heal 2% of the damage you deal' }[it.slot] || ''}.`);
+  wear(id, it.slot, Object.assign(Object.fromEntries(Object.entries(it.stats || {}).map(([s, v]) => [s, Math.round(v * 1.5)])), ENCHANT_EXTRA[it.slot] || {}), Object.assign({}, it.req || {}, { crafting: Math.min(99, a.lv + 10) }));
   act('crafting', { id, group: 'Enchanting', name: `Enchant ${low(it.name)}`, lv: Math.min(99, a.lv + 10), ticks: 6, xp: a.xp * 2, in: { [o]: 1, [r[0] + '_rune']: 25 }, out: { [id]: 1 }, msg: `You bind ${low(r[1])} runes into the ${low(it.name)}.` });
 });
 // Construction: fine furniture from planks, metal fittings (Smithing) and upholstery (Crafting). Sells for a lot and trains well.
@@ -1419,3 +1467,15 @@ wear('mastery_cape', 'cape', { def: 20, acc: 14, str: 6, racc: 14, rstr: 6, macc
 act('crafting', { id: 'mastery_cape', group: 'Skill capes', name: 'Cape of mastery', lv: 99, ticks: 20, xp: xpOf(11, 20, 1), req: Object.fromEntries(SKILL_ORDER.map(k => [k, 99])),
   in: { linen: 100, gold_bar: 20, starstone: 1, coins: 1000000 }, out: { mastery_cape: 1 }, msg: 'You sew the cape of mastery. Every skill, mastered.' });
 
+/* ======================= NECROMANCY: WRAPS AND NECKLACES ======================= */
+BONES.forEach(([b], i) => {
+  const id = 'bone_wraps_' + i, n = `${ITEMS[b].name.replace(/s$/, '')} wraps`;
+  add(id, n, 'gloves', shade(ITEMS[b].color || '#e8e0d0', -.1), val(i, 2.2), 'Bone-plated wraps for Necromancy.'); wear(id, 'hands', { def: lin(1, 2, i), nacc: lin(2, 3, i), ndmg: Math.floor(i / 2) }, { necromancy: TIERS[i] });
+  act('necromancy', { id, group: 'Bone wraps', name: n, lv: TIERS[i], ticks: 5, xp: xpOf(i, 5, 1.2), in: { [b]: 4, [plasmOf(i)]: 5 + 2 * i }, out: { [id]: 1 }, msg: `You bind a pair of ${low(n)}.` });
+});
+[[5, 0], [25, 2], [45, 4], [65, 6], [80, 8], [95, 11]].forEach(([lv, i], j) => {
+  const id = 'bone_necklace_' + j, b = BONES[i][0], n = ['Rattling', 'Grim', 'Grave-dust', 'Wailing', 'Lich-bone', 'Deathless'][j] + ' necklace', p = lv / 99;
+  add(id, n, 'amulet', ['#d8d4c0', '#a8a490', '#8a8a7a', '#7a8ab0', '#7a5ae0', '#f0e8ff'][j], val(i, 4), 'Strung bones that hum with death-energy.');
+  wear(id, 'neck', { def: Math.round(2 + 8 * p), nacc: Math.round(3 + 16 * p), ndmg: Math.round(1 + 10 * p) }, { necromancy: lv });
+  act('necromancy', { id, group: 'Bone necklaces', name: n, lv, ticks: 6, xp: xpOf(i, 6, 1.3), in: { [b]: 8, [plasmOf(i)]: 15 + 5 * j }, out: { [id]: 1 }, msg: `You string a ${low(n)}.` });
+});

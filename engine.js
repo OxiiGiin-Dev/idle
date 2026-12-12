@@ -63,8 +63,8 @@ const MON = Object.fromEntries(MONSTERS.map(m => [m.id, m]));
 const MARKET_SET = new Set(MARKET_IDS);
 const SPELL = Object.fromEntries(SPELLS.map(s => [s.id, s]));
 const FOODS = Object.keys(ITEMS).filter(id => ITEMS[id].heal).sort((a, b) => ITEMS[b].heal - ITEMS[a].heal);
-const STATK = ['acc', 'str', 'def', 'racc', 'rstr', 'macc', 'mdmg', 'nacc', 'ndmg', 'spd', 'dr', 'leech', 'venom', 'xpb'];
-const STATN = { nacc: 'Necromancy accuracy', ndmg: 'Necromancy damage', acc: 'Melee accuracy', str: 'Melee strength', def: 'Defence', racc: 'Ranged accuracy', rstr: 'Ranged strength', macc: 'Magic accuracy', mdmg: 'Magic damage %', spd: 'Skilling speed %', dr: 'Damage reduction %', leech: 'Leech %', venom: 'Poison chance %', xpb: 'Bonus xp %' };
+const STATK = ['acc', 'str', 'def', 'racc', 'rstr', 'macc', 'mdmg', 'nacc', 'ndmg', 'pdr', 'spd', 'dr', 'leech', 'venom', 'xpb'];
+const STATN = { pdr: 'Slower prayer drain %', nacc: 'Necromancy accuracy', ndmg: 'Necromancy damage', acc: 'Melee accuracy', str: 'Melee strength', def: 'Defence', racc: 'Ranged accuracy', rstr: 'Ranged strength', macc: 'Magic accuracy', mdmg: 'Magic damage %', spd: 'Skilling speed %', dr: 'Damage reduction %', leech: 'Leech %', venom: 'Poison chance %', xpb: 'Bonus xp %' };
 const CROP = Object.fromEntries(CROPS.map(c => [c.id, c])), PATCH = Object.fromEntries(PATCHES.map(p => [p.id, p]));
 const startXp = k => SKILLS[k].start ? XP[SKILLS[k].start] : 0;
 
@@ -475,7 +475,7 @@ function tickPrayers() {
   if (P.on.length && busy) {
     for (const id of P.on) {
       const p = PRAYER[id];
-      if ((P.d[id] = (P.d[id] || 0) + 1) >= p.drain) { P.d[id] = 0; P.pp--; }
+      if ((P.d[id] = (P.d[id] || 0) + 1) >= p.drain * (1 + gearStats().pdr / 100)) { P.d[id] = 0; P.pp--; }
       gainXp('prayer', XPH(p.tier) * TICK / 3600e3 * .5);
     }
     if (P.pp <= 0) { P.pp = 0; P.on = []; msg('Your prayer points run dry and your prayers fade.', 'warn'); }
