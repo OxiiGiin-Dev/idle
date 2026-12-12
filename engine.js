@@ -71,7 +71,7 @@ const startXp = k => SKILLS[k].start ? XP[SKILLS[k].start] : 0;
 /* ============ STATE & SAVE ============ */
 const QMAX = 6;
 const questDone = id => !!(S && S.qdone[id]);
-const fresh = () => ({ v: 15, bar: ['cleave', 'heavy_blow', 'brace'], cd: {}, inc: {}, heat: { v: 100, re: 0, at: 25 }, mine: { stam: 41, rest: 0 }, belt: { woodcutting: 'bronze_axe', mining: 'bronze_pick', farming: 'bronze_trowel', fishing: 'pine_rod', hunter: 'pine_trap', divination: 'glass_lens', archaeology: 'bronze_mattock' }, pray: { on: [], pp: 11, god: null, adm: {}, d: {} }, bonfire: null, coll: {}, att: {}, sea: { crew: null, offers: [], offAt: 0, isl: [], found: [] }, kit: 2, built: {}, fam: null, buffs: {}, delve: {}, starter: true, bty: null, farm: { p: {}, bin: { n: 0, r: 0 }, auto: true, useC: true }, cb: { hp: 10, style: 'accurate', spell: 'wind', regen: 0, stun: 0, tb: [] }, kills: {}, skills: Object.fromEntries(ORDER.map(k => [k, startXp(k)])), bankX: 0, up: {}, box: {}, boxSell: {}, pets: {}, clog: {}, ach: {}, st: {}, quests: {}, qdone: {}, queue: [], qHold: 0, hire: [], bank: { coins: 25 }, equip: {}, act: null, view: 'woodcutting', tab: 'skills', opt: { autoBank: false, autoPotC: true, autoPotS: false, autoFam: true, autoInc: true }, t: Date.now() });
+const fresh = () => ({ v: 15, bar: ['cleave', 'heavy_blow', 'brace'], cd: {}, inc: {}, heat: { v: 100, re: 0, at: 25 }, mine: { stam: 41, rest: 0 }, belt: { woodcutting: 'bronze_axe', mining: 'bronze_pick', farming: 'bronze_trowel', fishing: 'pine_rod', hunter: 'pine_trap', divination: 'glass_lens', archaeology: 'bronze_mattock' }, pray: { on: [], pp: 11, god: null, adm: {}, d: {} }, bonfire: null, coll: {}, att: {}, sea: { crew: null, offers: [], offAt: 0, isl: [], found: [] }, kit: 2, built: {}, fam: null, buffs: {}, delve: {}, starter: true, bty: null, farm: { p: {}, bin: { n: 0, r: 0 }, auto: true, useC: true }, cb: { hp: 10, style: 'accurate', spell: 'wind', regen: 0, stun: 0, tb: [] }, kills: {}, skills: Object.fromEntries(ORDER.map(k => [k, startXp(k)])), bankX: 0, streak: 1, up: {}, box: {}, boxSell: {}, pets: {}, clog: {}, ach: {}, st: {}, quests: {}, qdone: {}, queue: [], qHold: 0, hire: [], bank: { coins: 25 }, equip: {}, act: null, view: 'woodcutting', tab: 'skills', opt: { autoBank: false, autoPotC: true, autoPotS: false, autoFam: true, autoInc: true }, t: Date.now() });
 function merge(o) {
   const s = fresh();
   if (!o || typeof o !== 'object') return s;
@@ -81,6 +81,7 @@ function merge(o) {
   // the old 28-slot pack is gone: its contents move into the bank
   if (Array.isArray(o.inv)) for (const x of o.inv) if (x && ITEMS[mig(x.id)]) s.bank[mig(x.id)] = (s.bank[mig(x.id)] || 0) + Math.max(1, Math.floor(x.q) || 1);
   s.bankX = Math.max(0, Math.floor(+o.bankX || 0));
+  s.streak = Math.min(STREAK.max, Math.max(1, +o.streak || 1));
   if (o.up && typeof o.up === 'object') for (const sk in UPGRADES) for (const u of UPGRADES[sk]) { const t = Math.floor(+o.up[u.id] || 0); if (t > 0) s.up[u.id] = Math.min(u.tiers.length, t); }
   if (o.qdone && typeof o.qdone === 'object') for (const x in o.qdone) if (QUEST[x]) s.qdone[x] = 1;
   if (o.quests && typeof o.quests === 'object') for (const x in o.quests) if (QUEST[x] && !s.qdone[x] && o.quests[x]) s.quests[x] = { s: Math.min(QUEST[x].steps.length - 1, Math.max(0, o.quests[x].s | 0)), b: +o.quests[x].b || 0 };
@@ -307,6 +308,7 @@ function msg(t, cls = '') {
 function gainXp(sk, amt) {
   const b = lvl(S.skills[sk]);
   amt *= 1 + buff('xp') + perk('xp', sk) + perk('xpAll') + gearStats().xpb / 100;
+  if (S.streak > 1 && S.act && S.act.s === sk && GATHER[sk]) amt *= S.streak;
   S.skills[sk] = Math.min(XPCAP, S.skills[sk] + amt);
   const a = lvl(S.skills[sk]);
   if (a > b) refreshSpeed();
@@ -325,6 +327,8 @@ function start(s, a) {
   if (sk.quest && !questDone(sk.quest)) return msg(`You need to complete the quest ${QUEST[sk.quest].name} first. Find it in your Journal.`, 'warn');
   if (lvl(S.skills[s]) < ac.lv) return msg(`You need a ${sk.name} level of ${ac.lv} to do that.`, 'warn');
   if (needTool(s)) return msg(needTool(s), 'warn');
+  if (ac.needItem && !have(ac.needItem)) return msg(`You need a ${ITEMS[ac.needItem].name.toLowerCase()} in your bank to fish here.`, 'warn');
+  if (ac.guild && lvl(S.skills[s]) < GUILD.lv) return msg(`The ${ac.group} only admits members with level ${GUILD.lv} ${sk.name}.`, 'warn');
   if (gatherAct(s, ac) && toolTooWeak(s, ac)) return msg(toolTooWeak(s, ac), 'warn');
   if (ac.bonfire && bonfireLit() && S.bonfire.left > (S.bonfire.full || S.bonfire.left) * BONFIRE_RELIGHT) return msg(`Your bonfire is still burning (${dur(S.bonfire.left * TICK)} left). You can relight it when less than ${BONFIRE_RELIGHT * 100}% of its time remains.`, 'warn');
   if (ac.needFire && !bonfireLit()) return msg(`It's pitch black down there. Light a bonfire with ${SKILLS.firemaking.name} first.`, 'warn');
@@ -380,7 +384,7 @@ function rollArtefact(ac) {
   if (ac.artefact && !S.coll[ac.artefact]) {
     const ar = AREAS.find(x => x.id === ac.artefact), notes = have('survey_notes') ? 2 : 1;
     if (notes > 1) take('survey_notes', 1);
-    if (Math.random() < ar.chance * notes * (1 + buff('rare') + perk('rare'))) {
+    if (Math.random() < ar.chance * notes * (ac.guild ? GUILD.artefact : 1) * (1 + buff('rare') + perk('rare'))) {
       S.coll[ar.id] = 1; msg(`You unearth the ${ar.art.toLowerCase()}! It joins your ${REGIONS[ar.region][0]} collection.`, 'rare');
       const col = COLLECTIONS[ar.region];
       if (collDone(col)) { msg(`${col.name} collection complete! Permanent bonus: ${col.desc}.`, 'lvl'); levelBanner('archaeology', lvl(S.skills.archaeology)); refreshSpeed(); }
@@ -568,7 +572,7 @@ function questTick() { for (const id in S.quests) { const st = QUEST[id].steps[S
 /* ---------- hired workers ---------- */
 const hireSlots = () => HIRE.slots.filter(([t]) => total() >= t).pop()[1];
 const hTier = w => HIRE.tiers.find(t => t.id === w.tier);
-const hireOk = (s, ac) => !!ac && !HIRE.skip.has(s) && !ac.once && !ac.bonfire && !(s === 'farming' && ac.id !== 'pick_flax') && !(SKILLS[s].quest && !questDone(SKILLS[s].quest)) && lvl(S.skills[s]) >= ac.lv;
+const hireOk = (s, ac) => !!ac && !ac.guild && !(ac.needItem && !have(ac.needItem)) && !HIRE.skip.has(s) && !ac.once && !ac.bonfire && !(s === 'farming' && ac.id !== 'pick_flax') && !(SKILLS[s].quest && !questDone(SKILLS[s].quest)) && lvl(S.skills[s]) >= ac.lv;
 const valOf = o => Object.entries(o || {}).reduce((n, [id, q]) => n + (ITEMS[id].value || 0) * maxQ(q), 0);
 const wageOf = w => {
   const ac = findA(w.s, w.a); if (!ac) return 0;
@@ -807,7 +811,8 @@ function gatherTick(a) {
   if (!ac || lvl(S.skills[a.s]) < ac.lv) return stop('You can no longer do that.');
   if (needTool(a.s)) return stop(needTool(a.s));
   if (toolTooWeak(a.s, ac)) return stop(toolTooWeak(a.s, ac));
-  if (a.rk > 0 && --a.rk === 0) dirty = true;
+  if (ac.needItem && !have(ac.needItem)) return stop(`You no longer have a ${ITEMS[ac.needItem].name.toLowerCase()}.`);
+  if (a.rk > 0 && --a.rk === 0) { dirty = true; if (S.streak > 1) { S.streak = Math.max(1, Math.round((S.streak - STREAK.miss) * 100) / 100); msg(`You missed the ${GATHER[a.s].opp.toLowerCase()}. Star bonus down to ×${S.streak.toFixed(2)} xp.`, 'sys'); } }
   if (!a.rk && Math.random() < MINING.rockChance) { a.rk = MINING.rockTicks; dirty = true; }
   if (M.rest > 0) { if (--M.rest === 0) { M.stam = maxStam(); msg('You catch your breath and get back to work.', 'sys'); } dirty = true; return; }
   gatherSwing(a, ac, 1);
@@ -815,7 +820,8 @@ function gatherTick(a) {
 }
 function hitRocker() {
   const a = S.act; if (!a || !gatherAct(a.s, findA(a.s, a.a)) || !a.rk) return;
-  a.rk = 0; gatherSwing(a, findA(a.s, a.a), MINING.rockMult); msg(GATHER[a.s].hit, 'rare'); render();
+  a.rk = 0; S.streak = Math.min(STREAK.max, Math.round(((S.streak || 1) + STREAK.step) * 100) / 100);
+  gatherSwing(a, findA(a.s, a.a), MINING.rockMult); msg(`${GATHER[a.s].hit} Star bonus ×${S.streak.toFixed(2)} xp${S.streak >= STREAK.max ? ' (max)' : ''}.`, 'rare'); render();
 }
 
 /* ============ SEAFARING: crews, battles, islands ============ */
@@ -1274,6 +1280,7 @@ function card(s, ac) {
   const fc = failChance(ac, Math.max(L, ac.lv));
   if (s === 'sailing' && SHIP_IDS && SHIP_IDS.includes(ac.id) && !built && ownedShips().length >= SEA.fleet(L)) return `<button class="act" disabled><span class="pi">${itemSvg(ac.icon)}</span><h3 class="sh">${esc(ac.name)}</h3><span class="meta"><span class="lock">Fleet full (${SEA.fleet(L)} at your level; 2 at 45, 3 at 81)</span></span></button>`;
   let extra = ac.desc ? `<span class="wk" style="color:var(--ink)">${esc(ac.desc)}</span>` : '';
+  if (ac.needItem) extra += `<span class="wk ${have(ac.needItem) ? '' : 'rs'}" style="${have(ac.needItem) ? 'color:var(--ink)' : ''}">Needs ${an(ITEMS[ac.needItem].name.toLowerCase())}${have(ac.needItem) ? '' : ` (make one with ${SKILL_ORDER.map(k => SKILLS[k]).find(x => x.actions.some(y => y.out && y.out[ac.needItem])).name})`}</span>`;
   if (s === 'sailing' && ac.tier != null && !locked) {
     const E = SEA.enemyPower(ac.tier) * 1.05, wc = winChance(seaPower(), E);
     extra += `<span class="wk" style="color:var(--ink)">Encounter ${Math.round(encounterChance(ac.tier) * 100)}% · win ${Math.round(wc * 100)}%${wc < .5 ? ` · flee ${Math.round(Math.min(1, fleeChance()) * 100)}%` : ''}</span>`;
@@ -1299,9 +1306,10 @@ function actionsHtml(k) {
   const sk = SKILLS[k], L = lvl(S.skills[k]), groups = [...new Set(sk.actions.map(a => a.group || ''))];
   return groups.map(g => {
     const list = sk.actions.filter(a => (a.group || '') === g), shown = [], later = [];
+    if (list[0].guild && L < GUILD.lv) return `<h4 class="grp">${esc(g)}</h4><p class="more">Guild members only: opens at level ${GUILD.lv} ${sk.name}. Same resources with ${GUILD.rare}× rare-find chances and +${Math.round((GUILD.xp - 1) * 100)}% xp. Hired workers can't work here.</p>`;
     for (const a of list) { if (L >= a.lv || !shown.some(x => x.lv > L)) shown.push(a); else later.push(a.lv); }
     const col = k === 'archaeology' && COLLECTIONS.find(c => c.name === g);
-    const sub = col ? ` <small class="dim">${col.areas.filter(id => S.coll[id]).length}/${col.areas.length} artefacts · ${collDone(col) ? 'Complete: ' : 'Completing grants '}${esc(col.desc)}</small>` : '';
+    const sub = list[0].guild ? ` <small class="dim">Guild: ${GUILD.rare}× rare finds, +${Math.round((GUILD.xp - 1) * 100)}% xp, no workers</small>` : col ? ` <small class="dim">${col.areas.filter(id => S.coll[id]).length}/${col.areas.length} artefacts · ${collDone(col) ? 'Complete: ' : 'Completing grants '}${esc(col.desc)}</small>` : '';
     return (g ? `<h4 class="grp">${esc(g)}${sub}</h4>` : '') + `<div class="acts">${shown.map(a => card(k, a)).join('')}</div>` +
       (later.length ? `<p class="more">${later.length} more unlock at level${later.length > 1 ? 's' : ''} ${[...new Set(later)].join(', ')}.</p>` : '');
   }).join('');
@@ -1624,7 +1632,9 @@ function renderStage() {
     if (!mu) { mu = document.createElement('div'); mu.id = 'mineui'; mu.className = 'fight'; document.getElementById('acts').before(mu); }
     const a = S.act && S.act.s === k && gatherAct(k, findA(k, S.act.a)) ? S.act : null, M = S.mine;
     mu.innerHTML = `<div class="hp"><span>Stamina</span><span class="bar st"><i style="width:${M.stam / maxStam() * 100}%"></i></span><b>${Math.floor(M.stam)}/${maxStam()}</b></div>
-      <p class="info">${M.rest ? `Catching your breath… ${dur(M.rest * TICK)}` : `Each swing uses 1 stamina. Raise ${SKILLS.agility.name} for more.`}</p>`;
+      <p class="info">${M.rest ? `Catching your breath… ${dur(M.rest * TICK)}` : `Each swing uses 1 stamina. Raise ${SKILLS.agility.name} for more.`}</p>
+      <div class="hp"><span>Star bonus</span><span class="bar heat"><i style="width:${(S.streak - 1) / (STREAK.max - 1) * 100}%"></i></span><b>×${S.streak.toFixed(2)}</b></div>
+      <p class="dim" style="margin:0">Tap the ${GATHER[k].icon} when it appears: +${STREAK.step} xp multiplier each time, up to ×${STREAK.max}. Each one you miss takes off ${STREAK.miss}.</p>`;
     const hero = stageEl.querySelector('.hero'); let rb = document.getElementById('rocker');
     if (a && a.rk) { if (!rb) { rb = document.createElement('button'); rb.id = 'rocker'; rb.className = 'rocker'; rb.dataset.do = 'rocker'; rb.setAttribute('aria-label', GATHER[k].opp); rb.title = GATHER[k].opp; rb.textContent = GATHER[k].icon; hero.appendChild(rb); } }
     else if (rb) rb.remove();

@@ -153,7 +153,7 @@ WOODS.forEach(([k, n, c], i) => {
   add(k + '_rod', `${n} rod`, 'rod', c, val(i, 3), toolDesc('fishing', bonus, TIERS[i]), { tool: { skill: 'fishing', bonus, lv: TIERS[i] } });
   add(k + '_trap', `${n} trap kit`, 'trap', c, val(i, 3), toolDesc('hunter', bonus, TIERS[i]), { tool: { skill: 'hunter', bonus, lv: TIERS[i] } });
 });
-const STARTER_KIT = { bronze_axe: 1, bronze_pick: 1, bronze_trowel: 1, pine_rod: 1, pine_trap: 1 };
+const STARTER_KIT = { bronze_axe: 1, bronze_pick: 1, bronze_trowel: 1, pine_rod: 1, pine_trap: 1, fishing_net: 1 };
 const STARTER_KIT_2 = { glass_lens: 1, bronze_mattock: 1 }; // given once to every save, new or old
 
 /* ======================= GATHERING ======================= */
@@ -166,6 +166,9 @@ act('mining', { id: 'runestone', name: 'Runestone quarry', lv: 1, ticks: 3, xp: 
 // Stamina drains with each swing; at zero you rest briefly (more Agility = more stamina). Rockertunities are glowing
 // weak spots: click one for a triple-strength swing. Stone spirits (rare) add a bonus bar when smelting that ore.
 const MINING = { durPerTick: 10, rest: 10, stamina: L => 40 + L, rockChance: 1 / 30, rockTicks: 8, rockMult: 3, spirit: 1 / 150 };
+// Star streak: tapping the star while gathering raises a gathering-xp multiplier by `step` up to `max`;
+// each star you let fade lowers it by `miss`, never below 1 (so idle players lose nothing).
+const STREAK = { step: .1, max: 1.5, miss: .25 };
 // Gathering skills that work this way: node name, opportunity name, what you do to it
 const GATHER = {
   mining: { node: 'Rock', opp: 'Weak spot', hit: 'You strike the glowing weak spot!', icon: '✦' },
@@ -949,6 +952,74 @@ const SKILL_ORDER = ['attack', 'strength', 'defence', 'vitality', 'ranged', 'mag
   'woodcutting', 'mining', 'fishing', 'hunter', 'farming', 'thieving', 'agility', 'dungeoneering', 'divination', 'archaeology', 'sailing',
   'firemaking', 'cooking', 'smithing', 'fletching', 'crafting', 'herblore', 'runecrafting', 'construction', 'invention'];
 const GEAR = ['', 'head', '', 'cape', 'neck', 'ammo', 'weapon', 'body', 'shield', '', 'legs', '', 'hands', 'feet', 'ring'];
+
+/* ======================= FISHING SPOTS ======================= */
+// Each kind of spot needs its own gear in your bank on top of the rod on your toolbelt (which sets your fishing power).
+const SPOTS = {
+  Net: ['Shallows', 'fishing_net'], Bait: ['Riverbank', null], Lure: ['Fast stream', 'lure_kit'], Spear: ['Rocky shore', 'harpoon'],
+  Trap: ['Reef', 'crab_cage'], 'Deep-line': ['Open sea', 'deep_reel'] };
+add('fishing_net', 'Fishing net', 'trap', '#d8d0b0', 15, 'For netting small fish in the shallows.', { gear: 'fishing' });
+add('lure_kit', 'Fly lure kit', 'arrow', '#e0c060', 40, 'Feathered lures for fast streams.', { gear: 'fishing' });
+add('harpoon', 'Harpoon', 'wand', '#c2c8d0', 120, 'For spearing big fish off rocky shores.', { gear: 'fishing' });
+add('crab_cage', 'Crustacean cage', 'chest', '#8a6a3a', 200, 'Set on the reef to catch armoured crawlers.', { gear: 'fishing' });
+add('deep_reel', 'Deep-sea reel', 'rod', '#3a5fcd', 600, 'A long line for the open sea.', { gear: 'fishing' });
+act('crafting', { id: 'fishing_net', group: 'Fishing gear', name: 'Fishing net', lv: 1, ticks: 6, xp: xpOf(0, 6, 1), in: { linen: 10 }, out: { fishing_net: 1 }, msg: 'You knot a fishing net.' });
+act('fletching', { id: 'lure_kit', group: 'Fishing gear', name: 'Fly lure kit', lv: 10, ticks: 6, xp: xpOf(1, 6, 1), in: { feather: 30, birch_logs: 2 }, out: { lure_kit: 1 }, msg: 'You tie a box of fly lures.' });
+act('smithing', { id: 'harpoon', group: 'Fishing gear', name: 'Harpoon', lv: 27, ticks: 6, xp: xpOf(3, 6, 1.2), in: { steel_bar: 3 }, out: { harpoon: 1 }, msg: 'You hammer out a harpoon.' });
+act('construction', { id: 'crab_cage', group: 'Fishing gear', name: 'Crustacean cage', lv: 18, ticks: 8, xp: xpOf(2, 8, 1), in: { plank_1: 4, iron_bar: 2 }, out: { crab_cage: 1 }, msg: 'You build a crustacean cage.' });
+act('crafting', { id: 'deep_reel', group: 'Fishing gear', name: 'Deep-sea reel', lv: 36, ticks: 8, xp: xpOf(4, 8, 1.2), in: { linen: 30, cobalt_bar: 2 }, out: { deep_reel: 1 }, msg: 'You wind a deep-sea reel.' });
+SKILLS.fishing.actions.forEach(a => { const f = FISH.find(r => r[0] === a.id); if (!f) return; const [spot, gear] = SPOTS[f[2]];
+  a.rare = [...(a.rare || []), ['pearl', .004, 1, 'Something gleams in your catch: a pearl!'], ['sea_chest', .0015, 1, 'You haul up a barnacled sea chest!']];
+  a.group = `${spot} (${f[2].toLowerCase()})`; a.spot = spot; if (gear) a.needItem = gear; });
+{ const SO = Object.values(SPOTS).map(([s]) => s); SKILLS.fishing.actions.sort((x, y) => SO.indexOf(x.spot) - SO.indexOf(y.spot) || x.lv - y.lv); }
+
+/* ======================= CROSS-SKILL RECIPES =======================
+   Recipes that need products from several skills. Each set has a tier every 9 levels. */
+// Cooking: stews from cooked fish (Fishing) and vegetables (Farming). Heal 60% more than the fish alone.
+FISH.forEach(([k, n], i) => {
+  const id = k + '_stew', v = VEG[i];
+  add(id, `${n} & ${low(v[1])} stew`, 'cooked', v[2], val(i, 3.2), `A thick stew. Heals ${Math.round(HEALS[i] * 1.6)}.`, { heal: Math.round(HEALS[i] * 1.6) });
+  act('cooking', { id, group: 'Stews', name: `${n} & ${low(v[1])} stew`, lv: Math.min(99, TIERS[i] + 4), ticks: 5, xp: xpOf(i, 5, 1.6), in: { [k]: 1, [v[0]]: 2 }, out: { [id]: 1 },
+    fail: .2, failDrop: .02, failOut: { burnt_fish: 1 }, failMsg: 'The stew catches and burns.', msg: `You simmer a ${low(n)} stew.` });
+});
+// Fletching: composite bows from logs (Woodcutting), hides and feathers (Hunter), linen (Crafting) and a metal grip (Smithing).
+WOODS.forEach(([k, n], i) => {
+  const base = ITEMS['bow_' + i]; if (!base) return;
+  const id = 'cbow_' + i, hide = BEASTS[i][3];
+  add(id, `${n} composite bow`, 'bow', base.color, val(i, 9), 'Layered wood, hide and metal: hits harder than a plain bow.');
+  wear(id, 'weapon', Object.fromEntries(Object.entries(base.stats).map(([s, v]) => [s, Math.round(v * 1.3)])), { ranged: TIERS[i] }, { style: base.style, speed: base.speed, twoHand: base.twoHand, salv: 'timber_splinter' });
+  act('fletching', { id, group: 'Composite bows', name: `${n} composite bow`, lv: Math.min(99, TIERS[i] + 5), ticks: 8, xp: xpOf(i, 8, 1.6), in: { [logId(i)]: 2, [hide]: 2, linen: 3, [BARS[i][0] + '_bar']: 1 }, out: { [id]: 1 }, msg: `You string a ${low(n)} composite bow.` });
+});
+// Crafting: enchant gem jewellery with runes (Runecrafting) for stronger stats and a little bonus xp.
+SKILLS.crafting.actions.filter(a => { const o = Object.keys(a.out || {})[0]; return o && ITEMS[o].slot && ['ring', 'neck'].includes(ITEMS[o].slot); }).forEach((a, j) => {
+  const o = Object.keys(a.out)[0], it = ITEMS[o], id = 'ench_' + o, r = RUNES[Math.min(RUNES.length - 1, TIERS.indexOf(a.lv) + 2)] || RUNES[RUNES.length - 1];
+  add(id, `Enchanted ${low(it.name)}`, it.shape, it.color, Math.round(it.value * 2.5), `Thrumming with ${low(r[1])} magic.`);
+  wear(id, it.slot, Object.assign(Object.fromEntries(Object.entries(it.stats || {}).map(([s, v]) => [s, Math.round(v * 1.5)])), { xpb: 2 }), Object.assign({}, it.req || {}, { crafting: Math.min(99, a.lv + 10) }));
+  act('crafting', { id, group: 'Enchanting', name: `Enchant ${low(it.name)}`, lv: Math.min(99, a.lv + 10), ticks: 6, xp: a.xp * 2, in: { [o]: 1, [r[0] + '_rune']: 25 }, out: { [id]: 1 }, msg: `You bind ${low(r[1])} runes into the ${low(it.name)}.` });
+});
+// Construction: fine furniture from planks, metal fittings (Smithing) and upholstery (Crafting). Sells for a lot and trains well.
+FURN.forEach((n, i) => {
+  const id = 'ffurn_' + i, wn = WOODS[i][1];
+  add(id, `Fine ${low(wn)} ${low(n)}`, 'furniture', shade(WOODS[i][2], .15), val(i, 14), 'Fittings and upholstery: a collector\'s piece.');
+  act('construction', { id, group: 'Fine furniture', name: `Fine ${low(wn)} ${low(n)}`, lv: Math.min(99, TIERS[i] + 6), ticks: 8, xp: xpOf(i, 8, 1.5), in: { ['plank_' + i]: 3 + Math.floor(i / 2), [BARS[i][0] + '_bar']: 2, linen: 4 }, out: { [id]: 1 }, msg: `You finish a fine ${low(wn)} ${low(n)}.` });
+});
+// keep each skill's recipe groups in a sensible order
+{ const after = { cooking: 'Stews', fletching: 'Composite bows', crafting: 'Enchanting', construction: 'Fine furniture' };
+  for (const [k, g] of Object.entries(after)) { const acts = SKILLS[k].actions, mine = acts.filter(a => a.group === g), rest = acts.filter(a => a.group !== g);
+    const at = rest.findIndex(a => a.group === (k === 'construction' ? 'Kitchen' : k === 'fletching' ? 'Staves' : k === 'crafting' ? 'Archer armour' : 'Provisions'));
+    rest.splice(at < 0 ? rest.length : at, 0, ...mine); SKILLS[k].actions = rest; } }
+
+/* ======================= GUILDS ======================= */
+// Expert areas that open at level 50 in a skill. The same resources, with much better rare-drop chances and a little more xp.
+// Hired workers aren't allowed in.
+const GUILD = { lv: 50, rare: 2.5, xp: 1.1, artefact: 2 };
+const GUILDS = { mining: "Miners' Guild", woodcutting: "Foresters' Lodge", fishing: "Fishers' Guild", hunter: "Hunters' Lodge", divination: 'Hall of Stars',
+  archaeology: "Diggers' Guild", thieving: "Rogues' Den" };
+for (const k in GUILDS) {
+  const src = SKILLS[k].actions.filter(a => a.lv >= GUILD.lv - 9 && !a.in && !a.once && !a.group?.startsWith('Fishing gear'));
+  for (const a of src) SKILLS[k].actions.push(Object.assign({}, a, { id: 'g_' + a.id, group: GUILDS[k], guild: true, lv: Math.max(GUILD.lv, a.lv), xp: Math.round(a.xp * GUILD.xp * 10) / 10,
+    rare: (a.rare || []).map(([id, ch, q, note]) => [id, Math.min(.5, ch * GUILD.rare), q, note]), name: a.name.replace(/^[A-Z][a-z]+ \(.*?\): /, '') }));
+}
 
 /* ======================= NECROMANCY ======================= */
 // Unlocked by the quest "The Pale Gate". Rituals turn bones into necroplasm; necroplasm and logs make deathguards,

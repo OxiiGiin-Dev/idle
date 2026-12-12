@@ -23,7 +23,7 @@ Progress saves to `localStorage` every 10 seconds. You can export or import a sa
 
 ## Highlights
 
-- **Skills:** 30, including Necromancy (unlocked by a quest), with RS3-style stamina gathering and smithing hammer strikes that weaken as the forge cools.
+- **Skills:** 30, including Necromancy (unlocked by a quest), with RS3-style stamina gathering, a star streak xp multiplier for active play, fishing spots that need different gear, guilds from level 50, cross-skill recipes, and smithing hammer strikes with a log-fuelled furnace.
 - **Bank:** everything goes straight to the bank, which has limited slots (more can be bought with gold) and per-item stack limits.
 - **Combat:**
   - groups of enemies you can run from
