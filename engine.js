@@ -224,9 +224,9 @@ const UPG = Object.fromEntries(Object.values(UPGRADES).flat().map(u => [u.id, u]
 const upTier = id => S.up[id] || 0;
 const upCur = id => upTier(id) ? UPG[id].tiers[upTier(id) - 1] : null;
 const boxCap = sk => { if (sk === 'smithing') return FURNACE_STORE[upTier('furnace')]; const t = upCur('box_' + sk); return t ? t.cap : 0; };
-const furnaceOk = id => /_ore$|^coal$|_bar$|_logs$/.test(id);
+const furnaceOk = id => /_ore$|^coal$|_bar$|_logs$|^charcoal$/.test(id);
 const boxAllows = (sk, id) => sk !== 'smithing' || furnaceOk(id);
-const furnaceLogs = () => Object.keys(S.box.smithing || {}).filter(id => /_logs$/.test(id));
+const furnaceLogs = () => Object.keys(S.box.smithing || {}).filter(id => /_logs$|^charcoal$/.test(id));
 const boxUsed = sk => Object.values(S.box[sk] || {}).reduce((n, q) => n + q, 0);
 const boxFree = sk => Math.max(0, boxCap(sk) - boxUsed(sk));
 const furnaceDrain = () => { const t = upCur('furnace'); return t ? t.drain : 1; };
@@ -1423,7 +1423,7 @@ function renderFarm() {
     <div class="bin"><span class="pi">${itemSvg('compost')}</span><div><b>Compost bin</b> <span class="dim">${b.r ? `rotting · ready in ${dur(b.r - now)}` : `${b.n}/${FARM.binCap} · dead crops land here`}</span>
       <span class="bar"><i style="width:${b.r ? 100 - Math.max(0, b.r - now) / (FARM.binRot * 600) : b.n / FARM.binCap * 100}%"></i></span></div>
       ${b.r ? '' : '<button class="btn" data-do="binveg">Add vegetables</button>'}</div>`;
-  document.getElementById('acts').innerHTML = `<h4 class="grp">Picking <small class="dim">Train here until your first plots open at level ${Math.min(...PATCHES.map(P => P.lv))}.</small></h4><div class="acts">${SKILLS.farming.actions.map(ac => card('farming', ac)).join('')}</div>` + Object.keys(PATCH_TYPES).map(type => {
+  document.getElementById('acts').innerHTML = `<h4 class="grp">Picking & foraging <small class="dim">Train here until your first plots open at level ${Math.min(...PATCHES.map(P => P.lv))}.</small></h4><div class="acts">${SKILLS.farming.actions.map(ac => card('farming', ac)).join('')}</div>` + Object.keys(PATCH_TYPES).map(type => {
     const list = PATCHES.filter(P => P.type === type);
     return `<h4 class="grp">${PATCH_TYPES[type].name}s <small class="dim">${PATCH_TYPES[type].blurb}</small></h4><div class="acts">${list.map(P => {
       const s = S.farm.p[P.id], cr = s && CROP[s.c], locked = L < P.lv;

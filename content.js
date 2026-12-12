@@ -832,7 +832,7 @@ const FURNACE_TIERS = [
   ['Blast furnace', 55, .5, 3, 150000, 6], ['Dragonfire forge', 70, .4, 2, 500000, 9]];
 UPGRADES.smithing = [{
   id: 'furnace', kind: 'furnace', name: 'Furnace', base: 'Clay furnace',
-  desc: 'Smelted bars go into the furnace, and you can store ores and logs there too. Stored logs keep the metal hot: it never falls below half heat. A better furnace cools more slowly, reheats faster and stores more.',
+  desc: 'Smelted bars go into the furnace, and you can store ores and logs there too. Stored logs or charcoal keep the metal hot: it never falls below half heat. A better furnace cools more slowly, reheats faster and stores more.',
   tiers: FURNACE_TIERS.map(([name, lv, drain, reheat, gold, b], t) => ({ name, lv, drain, reheat, cap: FURNACE_STORE[t + 1], mats: { coins: gold, [BARS[b][0] + '_bar']: 20 + 10 * t, coal: 50 * (t + 1), stone_brick: 0 } })) }];
 UPGRADES.smithing[0].tiers.forEach(t => delete t.mats.stone_brick);
 
@@ -1008,6 +1008,116 @@ FURN.forEach((n, i) => {
   for (const [k, g] of Object.entries(after)) { const acts = SKILLS[k].actions, mine = acts.filter(a => a.group === g), rest = acts.filter(a => a.group !== g);
     const at = rest.findIndex(a => a.group === (k === 'construction' ? 'Kitchen' : k === 'fletching' ? 'Staves' : k === 'crafting' ? 'Archer armour' : 'Provisions'));
     rest.splice(at < 0 ? rest.length : at, 0, ...mine); SKILLS[k].actions = rest; } }
+
+/* ======================= MORE RECIPES ======================= */
+// New raw materials from gathering skills
+add('clay', 'Clay', 'ore', '#b0704a', 3, 'Soft clay for pottery.', { stack: true });
+add('resin', 'Tree resin', 'dust', '#d8a030', 8, 'Sticky sap. Seals arrows and salves.', { stack: true });
+add('seaweed', 'Seaweed', 'herb', '#3a7a4a', 3, 'Burn it with sand for extra glass.', { stack: true });
+add('honeycomb', 'Honeycomb', 'veg', '#f0c040', 10, 'Sweet and sticky. Used in cooking and salves.', { stack: true, heal: 2 });
+add('mushroom', 'Wild mushrooms', 'veg', '#c0a080', 5, 'Foraged from the woods.', { stack: true });
+add('berries', 'Wild berries', 'veg', '#9a2a6a', 12, 'Foraged from hedgerows.', { stack: true });
+add('truffle', 'Black truffle', 'veg', '#3a2a20', 60, 'A rare, pungent prize.', { stack: true });
+add('charcoal', 'Charcoal', 'ore', '#2a2a2e', 6, 'Burns hotter than logs. Store it in the furnace as fuel.', { stack: true });
+act('mining', { id: 'clay', name: 'Clay pit', lv: 5, ticks: gt(0), xp: xpOf(0, gt(0), .8), out: { clay: 1 }, group: 'Rocks', msg: 'You dig up some clay.' });
+[[20, 2], [50, 5], [80, 8]].forEach(([lv, i]) => act('woodcutting', { id: 'resin' + i, name: `Tap ${low(WOODS[i][1])} resin`, lv, ticks: gt(i), xp: xpOf(i, gt(i), .8), out: { resin: 1 + Math.floor(i / 3) }, msg: 'You collect some sticky resin.' }));
+act('fishing', { id: 'seaweed', group: 'Shallows (net)', spot: 'Shallows', needItem: 'fishing_net', name: 'Net seaweed', lv: 10, ticks: gt(1), xp: xpOf(1, gt(1), .7), out: { seaweed: 2 }, msg: 'You haul in some seaweed.' });
+act('hunter', { id: 'beehive', name: 'Smoke a wild beehive', lv: 15, ticks: gt(2), xp: xpOf(2, gt(2), .9), out: { honeycomb: 1 }, msg: 'You smoke out the bees and take some honeycomb.' });
+[['mushroom', 'Forage mushrooms', 9, 1], ['berries', 'Forage berries', 27, 3], ['truffle', 'Hunt for truffles', 63, 7]].forEach(([id, n, lv, i]) =>
+  act('farming', { id: 'forage_' + id, group: 'Foraging', name: n, lv, ticks: 4 + i, xp: xpOf(i, 4 + i, .9), out: { [id]: id === 'truffle' ? 1 : [1, 3] }, msg: `You forage: ${low(ITEMS[id].name)}.` }));
+// Thieving: market stalls
+add('sweet_bun', 'Sweet bun', 'rations', '#e8c080', 6, 'Fresh from the baker. Heals 4.', { stack: true, heal: 4 });
+add('spices', 'Spices', 'dust', '#c0502a', 25, 'Exotic spices for fine cooking.', { stack: true });
+[['bakery', 'Baker\'s stall', 5, { sweet_bun: 1 }], ['furs', 'Fur stall', 18, { fox_fur: 1 }], ['silver', 'Silversmith\'s stall', 30, { silver_ore: 2 }],
+  ['spice', 'Spice stall', 45, { spices: 1 }], ['gems', 'Gem stall', 60, { rough_peridot: 1 }], ['runes', 'Rune stall', 75, { [RUNES[7][0] + '_rune']: 6 }]].forEach(([k, n, lv, out], j) => {
+  const i = TIERS.findIndex(t => t >= lv);
+  act('thieving', { id: 'stall_' + k, group: 'Market stalls', name: `Steal from the ${low(n)}`, lv, ticks: 4 + Math.floor(j / 2), xp: xpOf(i, 4 + Math.floor(j / 2), 1.1), out,
+    rare: [['chest_key', .006, 1, 'You lift a heavy iron key: a sea chest key!']], fail: .3, failDrop: .015, failMin: .04, stun: 6, failMsg: 'The stall owner spots you! You\'re stunned for a moment.', msg: `You swipe something from the ${low(n)}.` });
+});
+SKILLS.thieving.actions.forEach(a => { if (!a.group) a.group = 'Pickpocketing'; });
+// Agility: rooftop runs drop marks of grace, used for graceful clothing (Crafting)
+add('grace_mark', 'Mark of grace', 'coin', '#5fd08a', 40, 'Left by rooftop runners. Crafters weave them into graceful clothing.', { stack: true });
+['Market rooftops', 'Temple spires', 'Harbour cranes', 'Guild towers', 'Palace domes', 'Sky bridges'].forEach((n, j) => {
+  const lv = 10 + 15 * j, i = TIERS.findIndex(t => t >= lv);
+  act('agility', { id: 'roof' + j, group: 'Rooftop runs', name: n, lv, ticks: 12 + 2 * j, xp: xpOf(i, 12 + 2 * j, 1.15), out: {},
+    rare: [['grace_mark', .12 + .02 * j, 1, 'You spot a mark of grace on the rooftop!']], fail: .2, failDrop: .01, failMin: .02, stun: 6, failMsg: 'You slip on a loose tile. Ouch!', msg: 'You finish the rooftop run.' });
+});
+SKILLS.agility.actions.forEach(a => { if (!a.group) a.group = 'Courses'; });
+[['hood', 'Graceful hood', 'hood', 'head', 15], ['top', 'Graceful top', 'body', 'body', 25], ['legs', 'Graceful legs', 'chaps', 'legs', 20],
+  ['gloves', 'Graceful gloves', 'gloves', 'hands', 12], ['boots', 'Graceful boots', 'boots', 'feet', 12], ['cape', 'Graceful cape', 'cape', 'cape', 18]].forEach(([k, n, shape, slot, marks], j) => {
+  const id = 'graceful_' + k;
+  add(id, n, shape, '#3aa06a', 400 * marks / 10, 'Light as a feather: +2% skilling speed.'); wear(id, slot, { spd: 2, def: 1 }, { agility: 40 });
+  act('crafting', { id, group: 'Graceful', name: n, lv: 40 + 4 * j, ticks: 6, xp: xpOf(4, 6, 1.4), in: { grace_mark: marks, linen: 10 }, out: { [id]: 1 }, msg: `You stitch the ${low(n)}.` });
+});
+// Crafting: pottery from clay (Mining). Pie dishes are needed for pies (Cooking).
+add('clay_bowl', 'Clay bowl', 'vial', '#b0704a', 12, 'A simple bowl.');
+add('pie_dish', 'Pie dish', 'vial', '#c08060', 18, 'Needed to bake pies.', { stack: true });
+add('clay_urn', 'Clay urn', 'relic', '#a0603a', 70, 'A fine urn. Collectors pay well.');
+add('glazed_vase', 'Glazed vase', 'relic', '#5a8ac0', 260, 'A glazed vase, glass-bright.');
+[['clay_bowl', 'Clay bowl', 5, { clay: 2 }], ['pie_dish', 'Pie dish', 15, { clay: 3 }], ['clay_urn', 'Clay urn', 35, { clay: 6 }], ['glazed_vase', 'Glazed vase', 60, { clay: 8, glass: 2 }]].forEach(([id, n, lv, inp]) => {
+  const i = TIERS.findIndex(t => t >= lv);
+  act('crafting', { id, group: 'Pottery', name: n, lv, ticks: 4, xp: xpOf(i, 4, 1.2), in: inp, out: { [id]: 1 }, msg: `You throw a ${low(n)} on the wheel.` });
+});
+// Cooking: pies and honey cakes, using pottery (Crafting), foraging (Farming), honey (Hunter), spices (Thieving)
+add('honey_cake', 'Honey cake', 'rations', '#e8b050', 40, 'Sticky and filling. Heals 16.', { heal: 16 });
+act('cooking', { id: 'honey_cake', group: 'Pies & cakes', name: 'Honey cake', lv: 25, ticks: 5, xp: xpOf(3, 5, 1.3), in: { honeycomb: 2, berries: 1 }, out: { honey_cake: 1 }, msg: 'You bake a honey cake.' });
+[['mushroom_pie', 'Mushroom pie', 20, 20, { mushroom: 3 }], ['berry_pie', 'Berry pie', 35, 26, { berries: 3, honeycomb: 1 }], ['fish_pie', 'Fish pie', 50, 32, { [FISH[5][0]]: 1, leek: 2 }],
+  ['spiced_pie', 'Spiced squash pie', 65, 38, { squash: 2, spices: 1 }], ['truffle_pie', 'Truffle pie', 80, 45, { truffle: 1, kale: 2, mushroom: 2 }],
+  ['royal_pie', 'Royal pie', 92, 56, { starfin: 1, dragonfruit: 1, truffle: 1, spices: 1 }]].forEach(([id, n, lv, heal, inp]) => {
+  const i = TIERS.findIndex(t => t >= lv);
+  add(id, n, 'cooked', '#c88a4a', val(i, 4), `A hearty pie. Heals ${heal}.`, { heal });
+  act('cooking', { id, group: 'Pies & cakes', name: n, lv, ticks: 6, xp: xpOf(i, 6, 1.6), in: Object.assign({ pie_dish: 1 }, inp), out: { [id]: 1 },
+    fail: .15, failDrop: .01, failOut: { burnt_fish: 1 }, failMsg: 'The pie burns in the oven.', msg: `You bake a ${low(n)}.` });
+});
+// Herblore: healing salves from herbs and honey (Hunter)
+HERBS.filter((h, i) => i % 2 === 0).forEach(([k, n], j) => {
+  const i = j * 2, id = k + '_salve', heal = 8 + 5 * i;
+  add(id, `${n} salve`, 'potion', ITEMS[k].color, val(i, 3), `A soothing salve. Heals ${heal}.`, { heal });
+  act('herblore', { id, group: 'Salves', name: `${n} salve`, lv: Math.min(99, TIERS[i] + 3), ticks: 4, xp: xpOf(i, 4, 1.3), in: { [k]: 1, honeycomb: 1 }, out: { [id]: 1 }, msg: `You mix a ${low(n)} salve.` });
+});
+// Fletching: resin-sealed arrows hit harder (Woodcutting resin)
+Object.keys(ITEMS).filter(id => /_arrow$/.test(id) && ITEMS[id].slot === 'ammo').forEach((a, i) => {
+  const it = ITEMS[a], id = 'sealed_' + a;
+  add(id, `Sealed ${low(it.name)}`, it.shape, it.color, Math.round(it.value * 1.6), 'Resin-sealed for a truer flight.', { stack: true });
+  wear(id, 'ammo', { rstr: Math.round(it.stats.rstr * 1.25) }, it.req);
+  act('fletching', { id, group: 'Sealed arrows', name: `Sealed ${low(it.name)}`, lv: Math.min(99, ((Object.values(it.req)[0]) || 1) + 4), ticks: 3, xp: xpOf(i, 3, .9), in: { [a]: 15, resin: 1 }, out: { [id]: 15 }, msg: 'You seal the arrows with resin.' });
+});
+// Smithing: studded archer armour (Crafting armour + bars)
+SKILLS.crafting.actions.filter(a => a.group === 'Archer armour').forEach(a => {
+  const o = Object.keys(a.out)[0], it = ITEMS[o], t = Math.max(0, TIERS.indexOf(Object.values(it.req)[0])), id = 'studded_' + o;
+  add(id, `Studded ${low(it.name)}`, it.shape, shade(it.color, -.15), Math.round(it.value * 1.8), 'Archer armour riveted with metal studs.');
+  wear(id, it.slot, Object.fromEntries(Object.entries(it.stats).map(([s, v]) => [s, Math.round(v * 1.25)])), it.req);
+  act('smithing', { id, group: 'Studded armour', name: `Studded ${low(it.name)}`, lv: Math.min(99, TIERS[t] + 5), ticks: 5, xp: xpOf(t, 5, 1.2), in: { [o]: 1, [BARS[t][0] + '_bar']: 2 }, out: { [id]: 1 }, msg: `You rivet studs into the ${low(it.name)}.` });
+});
+// Firemaking: charcoal (better furnace fuel) and seaweed glass (Fishing)
+[0, 3, 6, 9].forEach(i => act('firemaking', { id: 'charcoal' + i, group: 'Charcoal', name: `Burn ${low(WOODS[i][1])} charcoal`, lv: TIERS[i], ticks: 6, xp: xpOf(i, 6, 1.1), in: { [logId(i)]: 2 }, out: { charcoal: 2 + Math.floor(i / 3) }, msg: 'You bank the kiln and make charcoal.' }));
+act('firemaking', { id: 'seaweed_glass', group: 'Glass', name: 'Seaweed glass', lv: 20, ticks: 4, xp: xpOf(2, 4, 1), in: { sand: 1, seaweed: 1 }, out: { glass: 2 }, msg: 'The seaweed ash helps the sand melt into extra glass.' });
+// Divination: bottled wisps (glass from Firemaking); Runecrafting: talismans (gems from Mining). Both go into new Summoning pouches.
+[0, 2, 4, 6, 8, 10].forEach((i, j) => {
+  add('wisp_' + j, `Bottled ${low(ITEMS['starlight_' + i].name)}`, 'vial', ITEMS['starlight_' + i].color, val(i, 4), 'A glowing wisp in a jar. Summoners bind these into pouches.', { stack: true });
+  act('divination', { id: 'wisp_' + j, group: 'Bottled wisps', name: `Bottle ${low(ITEMS['starlight_' + i].name)}`, lv: Math.min(99, TIERS[i] + 3), ticks: 5, xp: xpOf(i, 5, 1.3), in: { ['starlight_' + i]: 15, glass: 1 }, out: { ['wisp_' + j]: 1 }, msg: 'You coax a wisp into the jar.' });
+  const r = RUNES[Math.min(11, i + 1)], g = GEMS[Math.min(3, Math.floor(j / 2))][0];
+  add('talisman_' + j, `${r[1]} talisman`, 'charm', r[2], val(i, 4), `Hums with ${low(r[1])} magic. Summoners bind these into pouches.`, { stack: true });
+  act('runecrafting', { id: 'talisman_' + j, group: 'Talismans', name: `${r[1]} talisman`, lv: Math.min(99, TIERS[i] + 4), ticks: 5, xp: xpOf(i, 5, 1.4), in: { runestone: 1, [r[0] + '_rune']: 10, ['rough_' + g]: 1 }, out: { ['talisman_' + j]: 1 }, msg: `You etch a ${low(r[1])} talisman.` });
+});
+// Summoning: six more familiars for production skills
+[['Hearth spirit', '#ff9a4a', { skill: 'cooking', speed: .12 }, '+12% Cooking speed'], ['Weaver spider', '#8a6aa0', { skill: 'crafting', speed: .12 }, '+12% Crafting speed'],
+  ['Featherling', '#c0e0a0', { skill: 'fletching', speed: .14 }, '+14% Fletching speed'], ['Mire toad', '#6a9a3a', { skill: 'herblore', speed: .14 }, '+14% Herblore speed'],
+  ['Rune wisp', '#9a7ae0', { skill: 'runecrafting', speed: .16 }, '+16% Runecrafting speed'], ['Timber golem', '#a07040', { skill: 'construction', speed: .16 }, '+16% Construction speed']].forEach(([n, c, fx, desc], j) => {
+  const i = j * 2 + 1, id = 'pouch_' + (12 + j);
+  add(id, `${n} pouch`, 'pouch', c, val(i, 3.5), `Summon a ${low(n)} for 30 minutes: ${desc}. Needs Summoning ${Math.min(99, TIERS[i] + 2)}.`, { stack: true, fam: Object.assign({ name: n, lv: Math.min(99, TIERS[i] + 2), desc, sxp: xpOf(i, 2, .6) }, fx) });
+  act('summoning', { id, group: 'Crafting pouches', name: `${n} pouch`, lv: Math.min(99, TIERS[i] + 2), ticks: 4, xp: xpOf(i, 4, 2.3), in: { [charmOf(i)]: 1, ['wisp_' + j]: 1, ['talisman_' + j]: 1 }, out: { [id]: 1 }, msg: `You bind a ${low(n)} pouch.` });
+});
+// Archaeology: restore antiques from relic shards and materials from other skills
+[['Restored chalice', 10, { relic_shard: 30, bronze_bar: 2 }], ['Restored tapestry', 25, { relic_shard: 60, linen: 15 }], ['Restored reliquary', 40, { relic_shard: 100, plank_4: 4, silver_bar: 2 }],
+  ['Restored astrolabe', 55, { relic_shard: 150, gold_bar: 3, glass: 4 }], ['Restored crown', 70, { relic_shard: 220, gold_bar: 5, amethyst: 1 }], ['Restored star-map', 85, { relic_shard: 300, starlight_10: 40, linen: 20 }]].forEach(([n, lv, inp], j) => {
+  const i = TIERS.findIndex(t => t >= lv), id = 'antique_' + j;
+  add(id, n, 'artifact', ['#b8823d', '#a04a3a', '#c2c8d0', '#e8b923', '#e8d070', '#b9c8ff'][j], val(i, 30), 'A carefully restored antique. Museums and collectors pay handsomely.');
+  act('archaeology', { id, group: 'Restoration', name: n, lv, ticks: 10, xp: xpOf(i, 10, 1.5), in: inp, out: { [id]: 1 }, msg: `You finish restoring the ${low(n.replace('Restored ', ''))}.` });
+});
+// Prayer: offer bones with ashes (Firemaking) at the altar for far more xp than burying
+BONES.forEach(([b], i) => act('prayer', { id: 'offer_' + b, group: 'Altar offerings', name: `Offer ${low(ITEMS[b].name)}`, lv: TIERS[i], ticks: 4, xp: xpOf(i, 4, 1.8), in: { [b]: 1, ashes: 1 }, out: {}, pp: 2, icon: b, msg: 'The altar flares as you make your offering.' }));
+SKILLS.prayer.actions[0].group = 'Shrine';
 
 /* ======================= GUILDS ======================= */
 // Expert areas that open at level 50 in a skill. The same resources, with much better rare-drop chances and a little more xp.
