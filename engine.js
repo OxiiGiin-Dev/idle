@@ -145,7 +145,7 @@ function merge(o) {
     for (const m in o.slay.drops || {}) if (MON[m]) { s.slay.drops[m] = {}; for (const i in o.slay.drops[m]) if (ITEMS[i]) s.slay.drops[m][i] = +o.slay.drops[m][i] || 0; }
   }
   if (o.act && findA(o.act.s, o.act.a)) s.act = { s: o.act.s, a: o.act.a, p: +o.act.p || 0 };
-  if (s.act && s.act.s === 'sailing' && /^voyage/.test(s.act.a)) Object.assign(s.act, { ph: ['out', 'sea', 'home'].includes(o.act.ph) ? o.act.ph : null, ship: o.act.ship || null, hull: +o.act.hull || 0, hold: o.act.hold && typeof o.act.hold === 'object' ? o.act.hold : {}, hauls: +o.act.hauls || 0, legs: +o.act.legs || 0 });
+  if (s.act && s.act.s === 'sailing' && /^voyage/.test(s.act.a)) Object.assign(s.act, { halt: o.act.halt ? 1 : 0, ph: ['out', 'sea', 'home'].includes(o.act.ph) ? o.act.ph : null, ship: o.act.ship || null, hull: +o.act.hull || 0, hold: o.act.hold && typeof o.act.hold === 'object' ? o.act.hold : {}, hauls: +o.act.hauls || 0, legs: +o.act.legs || 0 });
   if (s.act && s.act.s === 'dungeoneering') Object.assign(s.act, { foes: Array.isArray(o.act.foes) ? o.act.foes.map(f => Object.assign(f, { cd: f.cd || {} })) : null, tgt: 0, ph: o.act.ph === 'boss' ? 'boss' : null, lit: o.act.lit ? 1 : 0, mh: +o.act.mh || 0, pt: +o.act.pt || 1, mt: +o.act.mt || 1 });
   if (o.act && o.act.s === 'combat' && MON[o.act.a]) s.act = { s: 'combat', a: o.act.a, pt: +o.act.pt || 1, r: 0, tgt: 0, foes: Array.isArray(o.act.foes) ? o.act.foes.filter(f => f && MON[f.id]).map(f => Object.assign(f, { cd: f.cd || {} })) : null };
   if (o.cb && typeof o.cb === 'object') Object.assign(s.cb, o.cb);
@@ -1006,7 +1006,7 @@ function dock(a, ac) {
   S.st.voyages = (S.st.voyages || 0) + 1; petRoll('sailing', ac.ticks * Math.max(1, n));
   Object.assign(a, { ph: null, p: 0, hold: {}, hauls: 0, legs: 0 }); dirty = true;
   if (queueDone()) return;
-  if (!S.sea.auto) { stop(); return; }
+  if (!S.sea.auto || a.halt) { if (a.halt) msg('Your ship stays in port.', 'sys'); stop(); return; }
   if (have('rations') < rationsPerHaul(ac)) return stop(`You don't have enough rations to set sail again.`);
   msg('The crew restocks and you set sail again.', 'sys');
 }
@@ -1497,15 +1497,36 @@ function card(s, ac) {
     <span class="meta">${s === 'dungeoneering' && !locked ? '<span>Explore</span>' : ''}${built ? '<span class="good">Built</span>' : needB && L >= ac.lv ? `<span class="lock">Needs: ${esc(findA(s, ac.needBuilt).name)}</span>` : locked ? `<span class="lock">Requires level ${ac.lv}</span>` : `${ac.strikes ? `<span>${ac.strikes} strikes</span>` : ''}<span>${sec.toFixed(1)}s</span><span>${fmt(ac.xp)} xp</span><span>${fmt(Math.round(3600 / sec * ac.xp * (1 - fc)))} xp/h</span>${fc > 0 ? `<span class="fail">${Math.round(fc * 100)}% ${gatherAct(s, ac) ? 'miss' : 'fail'}</span>` : ''}`}</span>
     ${ins || outs ? `<div class="req">${ins}${outs}</div>` : ''}${extra}${on && !(S.act.ph === 'boss') ? '<span class="prog"><i id="pbar"></i></span>' : ''}</button>`;
 }
+// Turns a run of <h4 class="grp"> sections into tabs showing one section at a time. Anything before the first heading stays visible.
+function tabbed(key, html, pref) {
+  const parts = html.split(/(?=<h4 class="grp")/);
+  const head = /^\s*<h4 class="grp"/.test(parts[0]) ? '' : parts.shift();
+  if (parts.length < 2) return html;
+  const name = s => s.replace(/^<h4[^>]*>/, '').replace(/<small[\s\S]*/, '').replace(/<\/h4>[\s\S]*/, '').replace(/<[^>]+>/g, '').trim();
+  const titles = parts.map(name);
+  if (!titles.includes(uiG[key])) uiG[key] = titles.includes(pref) ? pref : titles[0];
+  const i = titles.indexOf(uiG[key]);
+  return head + `<div class="styles gtabs" role="tablist" style="grid-column:1/-1">${titles.map(t => `<button role="tab" data-gk="${key}" data-grp="${esc(t)}" aria-pressed="${t === uiG[key]}">${esc(t)}</button>`).join('')}</div>` + parts[i].replace(/^<h4([^>]*)>([\s\S]*?)<\/h4>/, (m, a, inner) => /<small/.test(inner) ? `<h4${a}>${inner.replace(/^[\s\S]*?(?=<small)/, '')}</h4>` : '');
+}
+// Skills with several groups of actions show one group at a time, picked from a row of tabs, so the screen fits without scrolling.
+const uiG = {};
 function actionsHtml(k) {
-  const sk = SKILLS[k], L = lvl(S.skills[k]), groups = [...new Set(sk.actions.map(a => a.group || ''))];
-  return groups.map(g => {
+  const sk = SKILLS[k], L = lvl(S.skills[k]), all = [...new Set(sk.actions.map(a => a.group || ''))];
+  let groups = all, tabs = '';
+  if (all.length > 1) {
+    const cur = S.act && S.act.s === k && findA(k, S.act.a);
+    if (!all.includes(uiG[k])) uiG[k] = cur ? (cur.group || '') : all[0];
+    const open = g => sk.actions.some(a => (a.group || '') === g && L >= a.lv && !(a.guild && L < GUILD.lv));
+    tabs = `<div class="styles gtabs" role="tablist" aria-label="${esc(sk.name)} groups">${all.map(g => `<button role="tab" data-gk="${k}" data-grp="${esc(g)}" aria-pressed="${uiG[k] === g}" class="${open(g) ? '' : 'shut'}">${esc(g || 'Actions')}${cur && (cur.group || '') === g ? ' <i class="good">●</i>' : ''}</button>`).join('')}</div>`;
+    groups = [uiG[k]];
+  }
+  return tabs + groups.map(g => {
     const list = sk.actions.filter(a => (a.group || '') === g), shown = [], later = [];
     if (list[0].guild && L < GUILD.lv) return `<h4 class="grp">${esc(g)}</h4><p class="more">Guild members only: opens at level ${GUILD.lv} ${sk.name}. Same resources with ${GUILD.rare}× rare-find chances and +${Math.round((GUILD.xp - 1) * 100)}% xp. Hired workers can't work here.</p>`;
     for (const a of list) { if (L >= a.lv || !shown.some(x => x.lv > L)) shown.push(a); else later.push(a.lv); }
     const col = k === 'archaeology' && COLLECTIONS.find(c => c.name === g);
     const sub = list[0].guild ? ` <small class="dim">Guild: ${GUILD.rare}× rare finds, +${Math.round((GUILD.xp - 1) * 100)}% xp, no workers</small>` : col ? ` <small class="dim">${col.areas.filter(id => S.coll[id]).length}/${col.areas.length} artefacts · ${collDone(col) ? 'Complete: ' : 'Completing grants '}${esc(col.desc)}</small>` : '';
-    return (g ? `<h4 class="grp">${esc(g)}${sub}</h4>` : '') + `<div class="acts">${shown.map(a => card(k, a)).join('')}</div>` +
+    return (g && (!tabs || sub) ? `<h4 class="grp">${tabs ? '' : esc(g)}${sub}</h4>` : '') + `<div class="acts">${shown.map(a => card(k, a)).join('')}</div>` +
       (later.length ? `<p class="more">${later.length} more unlock at level${later.length > 1 ? 's' : ''} ${[...new Set(later)].join(', ')}.</p>` : '');
   }).join('');
 }
@@ -1600,8 +1621,10 @@ function renderCombat() {
       ${monTraits(mm, dmgType(o))}<div class="req">${mm.always.map(([id, q]) => `<span class="chip sure" data-item="${id}">${itemSvg(id)}${q > 1 ? '×' + q : ''}</span>`).join('')}<span class="chip">${itemSvg('coins')}${mm.coins[0]}–${mm.coins[1]}</span>${mm.drops.map(([id]) => `<span class="chip" data-item="${id}">${itemSvg(id)}</span>`).join('')}</div></button>`;
   };
   const regular = MONSTERS.filter(x => !x.bounty), shown = regular.filter(x => x.lv <= cl + 20 || (m && m.id === x.id)), hidden = regular.length - shown.length;
-  document.getElementById('acts').innerHTML = shown.map(monCard).join('') + (hidden ? `<p class="more" style="grid-column:1/-1">${hidden} tougher monsters appear as your combat level rises.</p>` : '') +
-    `<h4 class="grp" style="grid-column:1/-1;margin:8px 0 0">Slayer creatures <small class="dim">Only while a slayer master has assigned them. Each drops a unique trophy.</small></h4>` + MONSTERS.filter(x => x.bounty).map(monCard).join('');
+  const bands = [[0, 2], [3, 5], [6, 8], [9, 11]].map(([a, b]) => [`Levels ${TIERS[a]}–${TIERS[b]}`, shown.filter(x => x.tier >= a && x.tier <= b)]).filter(([, l]) => l.length);
+  const curBand = m ? (m.bounty ? 'Slayer creatures' : (bands.find(([, l]) => l.includes(m)) || [])[0]) : (bands.filter(([, l]) => l.some(x => x.lv <= cl)).pop() || bands[0])[0];
+  document.getElementById('acts').innerHTML = tabbed('combat:sec', bands.map(([t, l]) => `<h4 class="grp" style="grid-column:1/-1;margin:0">${t}</h4>` + l.map(monCard).join('')).join('') + (hidden ? `<p class="more" style="grid-column:1/-1">${hidden} tougher monsters appear as your combat level rises.</p>` : '') +
+    `<h4 class="grp" style="grid-column:1/-1;margin:8px 0 0">Slayer creatures <small class="dim">Only while a slayer master has assigned them. Each drops a unique trophy.</small></h4>` + MONSTERS.filter(x => x.bounty).map(monCard).join(''), curBand);
 }
 function renderFarm() {
   const L = lvl(S.skills.farming), now = Date.now();
@@ -1619,7 +1642,7 @@ function renderFarm() {
     <div class="bin"><span class="pi">${itemSvg('compost')}</span><div><b>Compost bin</b> <span class="dim">${b.r ? `rotting · ready in ${dur(b.r - now)}` : `${b.n}/${FARM.binCap} · dead crops land here`}</span>
       <span class="bar"><i style="width:${b.r ? 100 - Math.max(0, b.r - now) / (FARM.binRot * 600) : b.n / FARM.binCap * 100}%"></i></span></div>
       ${b.r ? '' : '<button class="btn" data-do="binveg">Add vegetables</button>'}</div>`;
-  document.getElementById('acts').innerHTML = `<h4 class="grp">Picking <small class="dim">Train here until your first plots open at level ${Math.min(...PATCHES.map(P => P.lv))}.</small></h4><div class="acts">${SKILLS.farming.actions.filter(ac => !ac.forage).map(ac => card('farming', ac)).join('')}</div>` +
+  document.getElementById('acts').innerHTML = tabbed('farming:sec', `<h4 class="grp">Picking <small class="dim">Train here until your first plots open at level ${Math.min(...PATCHES.map(P => P.lv))}.</small></h4><div class="acts">${SKILLS.farming.actions.filter(ac => !ac.forage).map(ac => card('farming', ac)).join('')}</div>` +
     `<h4 class="grp">Foraging <small class="dim">Search the wilds for produce, seeds and flowers. Higher Farming finds better things. You may have to fight: bring food and a weapon.</small></h4><div class="acts">${SKILLS.farming.actions.filter(ac => ac.forage).map(ac => card('farming', ac)).join('')}</div>` + Object.keys(PATCH_TYPES).map(type => {
     const list = PATCHES.filter(P => P.type === type);
     return `<h4 class="grp">${PATCH_TYPES[type].name}s <small class="dim">${PATCH_TYPES[type].blurb}</small></h4><div class="acts">${list.map(P => {
@@ -1636,7 +1659,7 @@ function renderFarm() {
       const f = s && s.st === 'grow' ? Math.min(1, (now - s.t) / (s.r - s.t)) : 0;
       return `<button class="act patch" data-patch="${P.id}" ${locked ? 'disabled' : ''}><span class="pi pa">${svg(art, '0 0 64 40')}</span><h3 class="sh">${title}</h3><span class="meta">${line}</span>${s && s.st === 'grow' ? `<span class="prog"><i style="width:${(f * 100).toFixed(1)}%"></i></span>` : ''}</button>`;
     }).join('')}</div>`;
-  }).join('');
+  }).join(''));
 }
 function crewCard(c, hireIdx, crewIdx) {
   const bar = (n, v) => `<span class="hp"><span>${n}</span><span class="bar"><i style="width:${v / 25 * 100}%"></i></span><b>${v}</b></span>`;
@@ -1654,7 +1677,7 @@ function renderPrayer() {
   const L = lvl(S.skills.prayer), P = S.pray, cap = prayCap();
   stageEl.classList.toggle('on', P.on.length > 0);
   document.getElementById('skh').innerHTML = skillHead('prayer');
-  document.getElementById('pray').innerHTML = `
+  document.getElementById('pray').innerHTML = tabbed('prayer:sec', `
     <div class="hp"><span>Prayer points</span><span class="bar pp"><i style="width:${P.pp / maxPP() * 100}%"></i></span><b>${P.pp}/${maxPP()}</b></div>
     <p class="info">${altarLit() ? `<span class="good">Herbs smoulder on the altar: offerings give ${ALTAR.mult}× xp for ${dur(S.altar.left * TICK)}.</span>` : 'Burn herbs on the altar (below) to make offerings give 1.5× xp.'}</p>
     <h4 class="grp" style="margin:4px 0 0">Idle prayers <small class="dim">switch on by themselves while you fight (combat prayers) or skill (skilling prayers), and off when you stop</small></h4>
@@ -1670,7 +1693,7 @@ function renderPrayer() {
         <span class="hp"><span>Admiration</span><span class="bar"><i style="width:${Math.min(100, ad / GOD_THRESHOLDS[3] * 100)}%;background:${g.color}"></i></span><b>${fmt(ad)}</b></span>
         <span class="traits">${g.boons.map((b, i) => `<span class="tag ${ad >= GOD_THRESHOLDS[i] ? 'weak' : ''}">${fmt(GOD_THRESHOLDS[i])}: ${esc(boonText(b))}</span>`).join('')}</span>
         ${sworn ? '<span class="good">Your god</span>' : `<button class="btn" data-god="${g.id}">Pledge</button>`}</div>`;
-    }).join('')}</div>`;
+    }).join('')}</div>`);
   document.getElementById('acts').innerHTML = actionsHtml('prayer');
 }
 function renderSail() {
@@ -1694,7 +1717,8 @@ function renderSail() {
       ${bar(a.ph === 'sea' ? 'Next haul' : 'Journey', prog, 1, 'st')}${bar('Hull', a.hull, st.hp)}${bar('Hold', a.hauls, st.hold, 'heat')}
       ${Object.keys(a.hold).length ? `<div class="req">${Object.entries(a.hold).map(([id, q]) => `<span class="chip" data-item="${id}">${itemSvg(id)}${fmt(q)}</span>`).join('')}</div>` : '<p class="dim">The hold is empty.</p>'}
       <p class="dim">Rations: ${fmt(have('rations'))} (${rationsPerHaul(ac)} per haul). You head home by yourself when the hold is full, the hull drops below ${Math.round(SEA.homeAt * 100)}% or the rations run out.</p>
-      <div class="btns">${a.ph !== 'home' ? '<button class="btn" data-do="sailhome">Return home</button>' : '<span class="dim">On the way home…</span>'}</div></div>`;
+      <div class="btns">${a.ph !== 'home' ? '<button class="btn" data-do="sailhome">Return home</button>' : '<span class="dim">On the way home…</span>'}${a.halt ? '<span class="dim">Stopping: the ship stays in port once it docks.</span>' : '<button class="btn" data-do="sailstop">Stop sailing</button>'}</div>
+      <p class="dim">Return home unloads and, with "set sail again" on, heads straight back out. Stop sailing brings the ship home and keeps it there.</p></div>`;
   } else {
     const ok = sh && builtOk(dest.needBuilt) && lvl(S.skills.sailing) >= dest.lv;
     voy = `<div class="crew"><b class="cn">In port</b> <span class="dim">Destination: ${esc(dest.name.replace('Voyage: ', ''))} (tap a voyage below to change)</span>
@@ -1702,7 +1726,7 @@ function renderSail() {
       <p class="dim">${!sh ? 'Build a ship in the shipyard first.' : !ok ? `That voyage needs a ${shipName(dest.needBuilt)} or better and Sailing ${dest.lv}.` : `Rations: ${fmt(have('rations'))} (${rationsPerHaul(dest)} per haul).`}</p>
       <div class="row"><span>Set sail again after docking (keep sailing while idle)</span><button class="tog" role="switch" data-do="sailauto" aria-checked="${!!S.sea.auto}" aria-label="Keep sailing"></button></div></div>`;
   }
-  document.getElementById('sea').innerHTML = `
+  document.getElementById('sea').innerHTML = tabbed('sailing:sec', `
     <div class="bin"><span class="pi">${svg(SKICON.sailing)}</span><div><b>${sh ? `Your ${esc(shipName(sh))}` : 'No ship'}</b> <span class="dim">${sh ? `${shipInfo(sh)} · fleet power ${Math.round(seaPower())}` : 'Build one in the shipyard below.'}</span></div></div>
     ${ownedShipsAll().length > 1 ? `<div class="styles" role="group" aria-label="Choose ship">${ownedShipsAll().map(id => `<button data-ship="${id}" aria-pressed="${id === sh}" ${a ? 'disabled' : ''}>${esc(findA('sailing', id).name.slice(8))}<small>${shipInfo(id)}</small></button>`).join('')}</div>` : ''}
     <p class="dim">Bigger ships hold more, survive worse storms and carry more crews, but they're slower.</p>
@@ -1713,7 +1737,7 @@ function renderSail() {
     <div class="crews">${S.sea.offers.map((o, i) => crewCard(o, i)).join('') || '<p class="dim">No one is looking for work right now.</p>'}</div>
     <h4 class="grp" style="margin:4px 0 0">Islands <small class="dim">${S.sea.isl.length}/${SEA.maxIslands} claimed</small></h4>
     ${owned || '<p class="dim">You own no islands. Discover them on voyages.</p>'}
-    ${found ? `<h4 class="grp" style="margin:4px 0 0;font-size:18px">Discovered</h4>${found}` : ''}`;
+    ${found ? `<h4 class="grp sub" style="margin:4px 0 0;font-size:18px">Discovered</h4>${found}` : ''}`);
   document.getElementById('acts').innerHTML = actionsHtml('sailing');
 }
 function skillHead(k) {
@@ -1781,13 +1805,13 @@ function renderSlayer() {
   const book = bookIds.map(id => { const m = MON[id], items = [...new Set([...m.drops.map(d => d[0]), ...m.always.map(a => a[0])])], got = S.slay.drops[id] || {}, done = items.every(i => got[i]);
     return `<div class="crew ${done ? 'quest done' : ''}"><b class="cn">${esc(m.name)}</b> <span class="dim">${fmt(S.kills[id] || 0)} slain · drops ${items.filter(i => got[i]).length}/${items.length}${done ? ' · <span class="good">complete</span>' : ''}${m.bounty ? ` · slayer ${m.bounty}` : ''}</span>
       <div class="grid clog">${items.map(i => `<span class="slot ${got[i] ? '' : 'missing'}" data-item="${i}">${itemSvg(i)}${got[i] ? `<span class="q">${shortN(got[i])}</span>` : ''}</span>`).join('')}</div></div>`; }).join('');
-  document.getElementById('slay').innerHTML = `
+  document.getElementById('slay').innerHTML = tabbed('slayer:sec', `
     <div class="bin"><span class="pi">${svg(SKICON.slayer)}</span><div><b>${fmt(S.slay.tokens)} slayer tokens</b> <span class="dim">Task streak ${S.slay.streak} · ${fmt(S.slay.tasks)} tasks done · every 10th task pays ×${SLAYER_STREAK.every10}, every 50th ×${SLAYER_STREAK.every50}</span></div></div>
     ${task}
     <h4 class="grp" style="margin:4px 0 0">Slayer masters</h4><div class="crews">${masters}</div>
     <h4 class="grp" style="margin:4px 0 0">Token shop</h4><div class="prayers">${shop}</div>
     <p class="dim">Blocked: ${S.slay.blocks.map(id => esc(MON[id].name)).join(', ') || 'none'}.</p>
-    <h4 class="grp" style="margin:4px 0 0">Slayer book <small class="dim">collect every drop from a creature to complete its page</small></h4><div class="crews">${book}</div>`;
+    <h4 class="grp" style="margin:4px 0 0">Slayer book <small class="dim">collect every drop from a creature to complete its page</small></h4><div class="crews">${book}</div>`);
 }
 
 let shownP = '';
@@ -1882,7 +1906,7 @@ function upgradesHtml(k) {
     return h + '</div>';
   }).join('');
   const sum = list.map(u => upCur(u.id) ? upCur(u.id).name : (u.base || 'no ' + u.name.toLowerCase())).join(', ');
-  return `<div class="fight upg"><button class="btn" data-do="upgui" aria-expanded="${uiUp}">${uiUp ? 'Hide' : 'Show'} upgrades <small class="dim">(${esc(sum)}${(list.some(u => u.kind === 'box') && boxCap(k) || k === 'smithing') ? ` · ${fmt(boxUsed(k))}/${fmt(boxCap(k))} stored` : ''})</small></button>${uiUp ? `<div class="crews">${body}</div>` : ''}</div>`;
+  return `<div class="fight upg ${uiUp ? '' : 'shut'}"><button class="btn" data-do="upgui" aria-expanded="${uiUp}">${uiUp ? 'Hide' : 'Show'} upgrades <small class="dim">(${esc(sum)}${(list.some(u => u.kind === 'box') && boxCap(k) || k === 'smithing') ? ` · ${fmt(boxUsed(k))}/${fmt(boxCap(k))} stored` : ''})</small></button>${uiUp ? `<div class="crews">${body}</div>` : ''}</div>`;
 }
 function renderStage() {
   if (S.view === 'combat') return renderCombat();
@@ -1906,10 +1930,11 @@ function renderStage() {
   if (isGather(k)) {
     if (!mu) { mu = document.createElement('div'); mu.id = 'mineui'; mu.className = 'fight'; document.getElementById('acts').before(mu); }
     const a = S.act && S.act.s === k && gatherAct(k, findA(k, S.act.a)) ? S.act : null, M = S.mine;
-    mu.innerHTML = `<div class="hp"><span>Stamina</span><span class="bar st"><i style="width:${M.stam / maxStam() * 100}%"></i></span><b>${Math.floor(M.stam)}/${maxStam()}</b></div>
-      <p class="info">${M.rest ? `Catching your breath… ${dur(M.rest * TICK)}` : `Each swing uses 1 stamina. Raise ${SKILLS.agility.name} for more.`}</p>
-      <div class="hp"><span>Star bonus</span><span class="bar heat"><i style="width:${(S.streak - 1) / (STREAK.max - 1) * 100}%"></i></span><b>×${S.streak.toFixed(2)}</b></div>
-      <p class="dim" style="margin:0">Tap the ${GATHER[k].icon} when it appears: +${STREAK.step} xp multiplier each time, up to ×${STREAK.max}. Each one you miss takes off ${STREAK.miss}.</p>`;
+    mu.classList.add('gath');
+    mu.innerHTML = `<div class="hp" title="Each swing uses 1 stamina. Raise ${SKILLS.agility.name} for more."><span>Stamina</span><span class="bar st"><i style="width:${M.stam / maxStam() * 100}%"></i></span><b>${Math.floor(M.stam)}/${maxStam()}</b></div>
+      <p class="info gi">${M.rest ? `Catching your breath… ${dur(M.rest * TICK)}` : `Each swing uses 1 stamina. Raise ${SKILLS.agility.name} for more.`}</p>
+      <div class="hp" title="Tap the ${GATHER[k].icon} when it appears: +${STREAK.step} xp multiplier each time, up to ×${STREAK.max}. Each one you miss takes off ${STREAK.miss}."><span>Star bonus</span><span class="bar heat"><i style="width:${(S.streak - 1) / (STREAK.max - 1) * 100}%"></i></span><b>×${S.streak.toFixed(2)}</b></div>
+      <p class="dim gi" style="margin:0">Tap the ${GATHER[k].icon} when it appears: +${STREAK.step} xp multiplier each time, up to ×${STREAK.max}. Each one you miss takes off ${STREAK.miss}.</p>`;
     const hero = stageEl.querySelector('.hero'); let rb = document.getElementById('rocker');
     if (a && a.rk) { if (!rb) { rb = document.createElement('button'); rb.id = 'rocker'; rb.className = 'rocker'; rb.dataset.do = 'rocker'; rb.setAttribute('aria-label', GATHER[k].opp); rb.title = GATHER[k].opp; rb.textContent = GATHER[k].icon; hero.appendChild(rb); } }
     else if (rb) rb.remove();
@@ -2198,6 +2223,7 @@ document.addEventListener('click', e => {
   if (!t.closest('.menu')) closeMenu();
   const tab = t.closest('[data-tab]');
   if (tab) { S.tab = tab.dataset.tab; renderSide(true); save(); return; }
+  const grpB = t.closest('[data-grp]'); if (grpB) { uiG[grpB.dataset.gk || S.view] = grpB.dataset.grp; shownView = null; render(); stageEl.scrollTop = 0; return; }
   const sk = t.closest('[data-skill]');
   if (sk) { stageEl.scrollTop = 0; S.view = sk.dataset.skill === 'slayer' ? 'slayer' : SKILLS[sk.dataset.skill].combat && !SKILLS[sk.dataset.skill].actions.length ? 'combat' : sk.dataset.skill; render(); save(); if (innerWidth < 900) { document.body.classList.remove('sheet'); mnavSync(); scrollTo({ top: 0 }); } return; }
   const act = t.closest('[data-act]');
@@ -2324,6 +2350,7 @@ document.addEventListener('click', e => {
     case 'bounty': S.view = 'slayer'; render(); renderSide(true); break;
     case 'setsail': { const d = findA('sailing', S.sea.dest); if (d) start('sailing', d.id); save(); render(); break; }
     case 'sailhome': if (atSea() && S.act.ph !== 'home') headHome(S.act, 'You give the order to head home.'); save(); render(); break;
+    case 'sailstop': if (atSea()) { S.act.halt = 1; if (S.act.ph !== 'home') headHome(S.act, 'You give the order to stop sailing.'); else msg('Once you dock, the ship stays in port.', 'sys'); } save(); render(); break;
     case 'sailauto': S.sea.auto = S.sea.auto ? 0 : 1; save(); render(); break;
     case 'rocker': hitRocker(); save(); break;
     case 'flee': runAway(); render(); save(); break;
