@@ -48,6 +48,7 @@ function perk(key, sk) {
   for (const a of ROOM_ACTS) { const t = roomTier(a.id); if (t) { const sc = t / ROOM_TIERS.length; addP(JSON.parse(JSON.stringify(a.roomPerk), (k, v) => typeof v === 'number' ? (k === 'offline' ? Math.round(v * sc) : v * sc) : v)); } }
   for (const c of COLLECTIONS) if (collDone(c)) addP(c.perk);
   for (const id in S.pets) addP(ITEMS[id].pet.perk);
+  for (const id in S.qdone) if (QUEST[id] && QUEST[id].reward.perk) addP(QUEST[id].reward.perk);
   const pts = achPts(); for (const r of ACH_REWARDS) if (pts >= r[0]) addP(r[1]);
   return (perkCache[ck] = v);
 }
@@ -62,13 +63,15 @@ const MON = Object.fromEntries(MONSTERS.map(m => [m.id, m]));
 const MARKET_SET = new Set(MARKET_IDS);
 const SPELL = Object.fromEntries(SPELLS.map(s => [s.id, s]));
 const FOODS = Object.keys(ITEMS).filter(id => ITEMS[id].heal).sort((a, b) => ITEMS[b].heal - ITEMS[a].heal);
-const STATK = ['acc', 'str', 'def', 'racc', 'rstr', 'macc', 'mdmg', 'spd', 'dr', 'leech', 'venom', 'xpb'];
-const STATN = { acc: 'Melee accuracy', str: 'Melee strength', def: 'Defence', racc: 'Ranged accuracy', rstr: 'Ranged strength', macc: 'Magic accuracy', mdmg: 'Magic damage %', spd: 'Skilling speed %', dr: 'Damage reduction %', leech: 'Leech %', venom: 'Poison chance %', xpb: 'Bonus xp %' };
+const STATK = ['acc', 'str', 'def', 'racc', 'rstr', 'macc', 'mdmg', 'nacc', 'ndmg', 'spd', 'dr', 'leech', 'venom', 'xpb'];
+const STATN = { nacc: 'Necromancy accuracy', ndmg: 'Necromancy damage', acc: 'Melee accuracy', str: 'Melee strength', def: 'Defence', racc: 'Ranged accuracy', rstr: 'Ranged strength', macc: 'Magic accuracy', mdmg: 'Magic damage %', spd: 'Skilling speed %', dr: 'Damage reduction %', leech: 'Leech %', venom: 'Poison chance %', xpb: 'Bonus xp %' };
 const CROP = Object.fromEntries(CROPS.map(c => [c.id, c])), PATCH = Object.fromEntries(PATCHES.map(p => [p.id, p]));
 const startXp = k => SKILLS[k].start ? XP[SKILLS[k].start] : 0;
 
 /* ============ STATE & SAVE ============ */
-const fresh = () => ({ v: 15, bar: ['cleave', 'heavy_blow', 'brace'], cd: {}, inc: {}, heat: { v: 100, re: 0, at: 25 }, mine: { stam: 41, rest: 0 }, belt: { woodcutting: 'bronze_axe', mining: 'bronze_pick', farming: 'bronze_trowel', fishing: 'pine_rod', hunter: 'pine_trap', divination: 'glass_lens', archaeology: 'bronze_mattock' }, pray: { on: [], pp: 11, god: null, adm: {}, d: {} }, bonfire: null, coll: {}, att: {}, sea: { crew: null, offers: [], offAt: 0, isl: [], found: [] }, kit: 2, built: {}, fam: null, buffs: {}, delve: {}, starter: true, bty: null, farm: { p: {}, bin: { n: 0, r: 0 }, auto: true, useC: true }, cb: { hp: 10, style: 'accurate', spell: 'wind', regen: 0, stun: 0, tb: [] }, kills: {}, skills: Object.fromEntries(ORDER.map(k => [k, startXp(k)])), bankX: 0, up: {}, box: {}, boxSell: {}, pets: {}, clog: {}, ach: {}, st: {}, bank: { coins: 25 }, equip: {}, act: null, view: 'woodcutting', tab: 'skills', opt: { autoBank: false, autoPotC: true, autoPotS: false, autoFam: true, autoInc: true }, t: Date.now() });
+const QMAX = 6;
+const questDone = id => !!(S && S.qdone[id]);
+const fresh = () => ({ v: 15, bar: ['cleave', 'heavy_blow', 'brace'], cd: {}, inc: {}, heat: { v: 100, re: 0, at: 25 }, mine: { stam: 41, rest: 0 }, belt: { woodcutting: 'bronze_axe', mining: 'bronze_pick', farming: 'bronze_trowel', fishing: 'pine_rod', hunter: 'pine_trap', divination: 'glass_lens', archaeology: 'bronze_mattock' }, pray: { on: [], pp: 11, god: null, adm: {}, d: {} }, bonfire: null, coll: {}, att: {}, sea: { crew: null, offers: [], offAt: 0, isl: [], found: [] }, kit: 2, built: {}, fam: null, buffs: {}, delve: {}, starter: true, bty: null, farm: { p: {}, bin: { n: 0, r: 0 }, auto: true, useC: true }, cb: { hp: 10, style: 'accurate', spell: 'wind', regen: 0, stun: 0, tb: [] }, kills: {}, skills: Object.fromEntries(ORDER.map(k => [k, startXp(k)])), bankX: 0, up: {}, box: {}, boxSell: {}, pets: {}, clog: {}, ach: {}, st: {}, quests: {}, qdone: {}, queue: [], qHold: 0, bank: { coins: 25 }, equip: {}, act: null, view: 'woodcutting', tab: 'skills', opt: { autoBank: false, autoPotC: true, autoPotS: false, autoFam: true, autoInc: true }, t: Date.now() });
 function merge(o) {
   const s = fresh();
   if (!o || typeof o !== 'object') return s;
@@ -79,6 +82,10 @@ function merge(o) {
   if (Array.isArray(o.inv)) for (const x of o.inv) if (x && ITEMS[mig(x.id)]) s.bank[mig(x.id)] = (s.bank[mig(x.id)] || 0) + Math.max(1, Math.floor(x.q) || 1);
   s.bankX = Math.max(0, Math.floor(+o.bankX || 0));
   if (o.up && typeof o.up === 'object') for (const sk in UPGRADES) for (const u of UPGRADES[sk]) { const t = Math.floor(+o.up[u.id] || 0); if (t > 0) s.up[u.id] = Math.min(u.tiers.length, t); }
+  if (o.qdone && typeof o.qdone === 'object') for (const x in o.qdone) if (QUEST[x]) s.qdone[x] = 1;
+  if (o.quests && typeof o.quests === 'object') for (const x in o.quests) if (QUEST[x] && !s.qdone[x] && o.quests[x]) s.quests[x] = { s: Math.min(QUEST[x].steps.length - 1, Math.max(0, o.quests[x].s | 0)), b: +o.quests[x].b || 0 };
+  if (Array.isArray(o.queue)) s.queue = o.queue.filter(q => q && findA(q.s, q.a)).slice(0, QMAX).map(q => ({ s: q.s, a: q.a, n: q.n > 0 ? Math.floor(q.n) : 0 }));
+  s.qHold = o.qHold ? 1 : 0;
   for (const k of ['pets', 'clog', 'ach', 'st']) if (o[k] && typeof o[k] === 'object') for (const x in o[k]) if (+o[k][x] > 0) s[k][x] = +o[k][x];
   for (const x in s.pets) if (!ITEMS[x] || !ITEMS[x].pet) delete s.pets[x];
   for (const x in s.ach) if (!ACHIEVEMENTS.some(a => a.id === x)) delete s.ach[x];
@@ -306,6 +313,7 @@ function gainXp(sk, amt) {
 }
 function start(s, a) {
   const sk = SKILLS[s], ac = findA(s, a);
+  if (sk.quest && !questDone(sk.quest)) return msg(`You need to complete the quest ${QUEST[sk.quest].name} first. Find it in your Journal.`, 'warn');
   if (lvl(S.skills[s]) < ac.lv) return msg(`You need a ${sk.name} level of ${ac.lv} to do that.`, 'warn');
   if (needTool(s)) return msg(needTool(s), 'warn');
   if (gatherAct(s, ac) && toolTooWeak(s, ac)) return msg(toolTooWeak(s, ac), 'warn');
@@ -349,6 +357,7 @@ function complete(ac, s) {
   msg(ac.msg || 'You make something.', ac.once ? 'rare' : 'gain');
   gainXp(s, ac.xp * boostXp);
   S.st.made = (S.st.made || 0) + 1; petRoll(s, ac.ticks);
+  if (queueDone()) return;
   if (ac.once) { S.built[ac.id] = 1; refreshSpeed(); stop(); }
   if (ac.pp) S.pray.pp = Math.min(maxPP(), S.pray.pp + ac.pp);
   if (ac.bonfire) { S.bonfire = { t: TIERS.indexOf(ac.lv), left: ac.bonfire, full: ac.bonfire }; stop(); }
@@ -458,9 +467,11 @@ function tickBuffs() {
     else if ((fx.kind === 'skill' || fx.kind === 'both') && !fighting && S.opt.autoPotS) drink(id, true);
   }
 }
-let achT = 0;
+let achT = 0, qT = 0;
 function step() {
   if (!quiet && ++achT >= 20) { achT = 0; checkAch(); }
+  if (++qT >= 20) { qT = 0; questTick(); }
+  if (!S.act && S.queue.length && !S.qHold) nextQueue();
   tickBuffs();
   const a = S.act;
   if (!a || a.s !== 'combat') regen();
@@ -492,7 +503,60 @@ const achHelp = () => ({
   L: k => lvl(S.skills[k]), total: () => total(), kills: () => Object.values(S.kills).reduce((n, x) => n + x, 0), killsOf: id => S.kills[id] || 0,
   depth: i => S.delve[i] || 0, maxDepth: () => Math.max(0, ...Object.values(S.delve)), logged: () => Object.keys(S.clog).filter(id => CLOG_IDS.has(id)).length,
   logTotal: CLOG_IDS.size, pets: () => Object.keys(S.pets).length, gold: () => S.bank.coins || 0, st: S.st,
-  upgrades: () => Object.values(S.up).filter(t => t > 0).length, maxedUpgrades: () => Object.keys(S.up).filter(id => UPG[id] && S.up[id] >= UPG[id].tiers.length).length });
+  quests: () => Object.keys(S.qdone).length, upgrades: () => Object.values(S.up).filter(t => t > 0).length, maxedUpgrades: () => Object.keys(S.up).filter(id => UPG[id] && S.up[id] >= UPG[id].tiers.length).length });
+/* ---------- quests ---------- */
+const qp = () => Object.keys(S.qdone).reduce((n, id) => n + (QUEST[id].reward.qp || 0), 0);
+function qStatus(q) {
+  if (S.qdone[q.id]) return 'done';
+  if (S.quests[q.id]) return 'active';
+  return (q.after || []).every(id => S.qdone[id]) ? 'ready' : 'locked';
+}
+// baseline for a step when it begins (kills so far, ruin depth)
+const stepBase = st => st.t === 'kill' ? S.kills[st.mon] || 0 : st.t === 'delve' ? S.delve[st.i] || 0 : 0;
+function stepProg(st, b) {
+  if (st.t === 'lv') return [Math.min(st.lv, lvl(S.skills[st.skill])), st.lv];
+  if (st.t === 'total') return [Math.min(st.n, total()), st.n];
+  if (st.t === 'kill') return [Math.min(st.n, (S.kills[st.mon] || 0) - b), st.n];
+  if (st.t === 'delve') return [(S.delve[st.i] || 0) > b ? 1 : 0, 1];
+  if (st.t === 'stat') return [Math.min(st.n, S.st[st.key] || 0), st.n];
+  const ks = Object.keys(st.items); return [ks.filter(id => have(id) >= st.items[id]).length, ks.length];
+}
+function questStart(id) {
+  const q = QUEST[id]; if (qStatus(q) !== 'ready') return;
+  S.quests[id] = { s: 0, b: stepBase(q.steps[0]) }; jver++;
+  msg(`Quest started: ${q.name}. ${q.story}`, 'lvl');
+}
+function questAdvance(id, auto) {
+  const q = QUEST[id], Q = S.quests[id]; if (!Q) return;
+  const st = q.steps[Q.s], [c, n] = stepProg(st, Q.b);
+  if (c < n) { if (!auto) msg(`Not yet: ${st.text}`, 'warn'); return; }
+  if (st.t === 'items') for (const [i, k] of Object.entries(st.items)) take(i, k);
+  jver++; dirty = true;
+  if (Q.s + 1 < q.steps.length) { Q.s++; Q.b = stepBase(q.steps[Q.s]); msg(`${q.name}: ${q.steps[Q.s].text}`, 'sys'); return; }
+  delete S.quests[id]; S.qdone[id] = 1;
+  const r = q.reward;
+  for (const [k, x] of Object.entries(r.xp || {})) gainXp(k, x);
+  if (r.gold) giveRaw('coins', r.gold);
+  for (const [i, k] of Object.entries(r.items || {})) bankAdd(i, k);
+  msg(`Quest complete: ${q.name}! ${r.unlock ? `You can now train ${SKILLS[r.unlock].name}! ` : ''}${r.perkText ? `Permanent reward: ${r.perkText}. ` : ''}(+${r.qp} quest point${r.qp > 1 ? 's' : ''})`, 'lvl');
+  levelBanner(r.unlock || Object.keys(r.xp || { prayer: 0 })[0] || 'prayer', lvl(S.skills[r.unlock || Object.keys(r.xp || { prayer: 0 })[0] || 'prayer']));
+  refreshSpeed();
+}
+// steps that don't hand in items finish by themselves
+function questTick() { for (const id in S.quests) { const st = QUEST[id].steps[S.quests[id].s]; if (st.t !== 'items') questAdvance(id, true); } }
+/* ---------- action queue ---------- */
+function nextQueue() {
+  for (let tries = S.queue.length; tries > 0 && !S.act && S.queue.length; tries--) {
+    const q = S.queue.shift(); start(q.s, q.a);
+    if (S.act) { S.act.qn = q.n || 0; if (!quiet) msg(`Queue: ${findA(q.s, q.a).name}${q.n ? ` × ${fmt(q.n)}` : ' until you run out'}.`, 'sys'); }
+  }
+  dirty = true;
+}
+function queueDone() { const a = S.act; if (a && a.qn && --a.qn <= 0) { stop(); msg('Queued task finished.', 'sys'); return true; } return false; }
+/* ---------- save backups ---------- */
+const BAK = 'runestone-idle-bak';
+const backups = () => { try { return JSON.parse(localStorage.getItem(BAK)) || []; } catch (err) { return []; } };
+function backup(force) { try { const b = backups(); if (!force && b[0] && Date.now() - b[0].t < 300000) return; b.unshift({ t: Date.now(), tl: total(), d: enc(S) }); localStorage.setItem(BAK, JSON.stringify(b.slice(0, 6))); } catch (err) {} }
 function checkAch() {
   const A = achHelp(), before = achPts(); let got = 0;
   for (const a of ACHIEVEMENTS) if (!S.ach[a.id]) { let ok = false; try { ok = a.test(A); } catch (err) {} if (ok) { S.ach[a.id] = Date.now(); got++; msg(`Achievement unlocked: ${a.name} (+${a.pts} points). ${a.desc}`, 'lvl'); } }
@@ -523,11 +587,12 @@ function mSell(id, q) {
 }
 function catchUp(ms) {
   if (ms < TICK) return null;
-  const n = S.act ? Math.floor(Math.min(ms, offlineCap()) / TICK) : 0;
+  const busy = () => S.act || (S.queue.length && !S.qHold);
+  const n = busy() ? Math.floor(Math.min(ms, offlineCap()) / TICK) : 0;
   const xp0 = { ...S.skills }, c0 = counts(), lv0 = Object.fromEntries(ORDER.map(k => [k, lvl(S.skills[k])]));
   quiet = true; lastStop = ''; lostLog = {}; refreshSpeed();
   processFarm(Date.now()); processSea(Date.now());
-  for (let i = 0; i < n && S.act; i++) step();
+  for (let i = 0; i < n && busy(); i++) step();
   quiet = false;
   checkAch();
   if (!S.act || S.act.s !== 'combat') S.cb.hp = maxHp();
@@ -658,6 +723,7 @@ function gatherSwing(a, ac, mult) {
     } finally { routeBox = null; }
     if (!GATHER_TOOL.xpPerSwing) gainXp(s, ac.xp);
     S.st.made = (S.st.made || 0) + 1; petRoll(s, ac.ticks);
+    if (queueDone()) return;
     if (!ac.loot) msg(ac.msg, 'gain');
   }
   dirty = true;
@@ -822,7 +888,7 @@ const maxHp = () => Lv('vitality');
 const weapon = () => S.equip.weapon && ITEMS[S.equip.weapon.id];
 const styleOf = () => (weapon() && weapon().style) || 'melee';
 const devBonus = () => (Lv('prayer') - 1) * 0.002;
-const combatLv = () => Math.floor(.25 * (Lv('defence') + Lv('vitality') + Math.floor(Lv('prayer') / 2)) + Math.max(.325 * (Lv('attack') + Lv('strength')), .4875 * Lv('ranged'), .4875 * Lv('magic')));
+const combatLv = () => Math.floor(.25 * (Lv('defence') + Lv('vitality') + Math.floor(Lv('prayer') / 2)) + Math.max(.325 * (Lv('attack') + Lv('strength')), .4875 * Lv('ranged'), .4875 * Lv('magic'), .4875 * Lv('necromancy')));
 const hitChance = (A, D) => A > D ? 1 - (D + 2) / (2 * (A + 1)) : A / (2 * (D + 1));
 function gearStats() {
   const t = Object.fromEntries(STATK.map(k => [k, 0]));
@@ -832,6 +898,7 @@ function gearStats() {
 function reqFail(it) { for (const [k, v] of Object.entries(it.req || {})) if (Lv(k) < v) return `You need ${SKILLS[k].name} level ${v} to equip that.`; return ''; }
 function unequip(slot) { const x = S.equip[slot]; if (!x) return; bankAdd(x.id, x.q); delete S.equip[slot]; }
 function equipItem(id) {
+  if (ITEMS[id] && ITEMS[id].style === 'necro' && !questDone('pale_gate')) return msg(`You need to complete the quest ${QUEST.pale_gate.name} to wield that.`, 'warn');
   const it = ITEMS[id], r = reqFail(it); if (r) return msg(r, 'warn');
   const q = it.stack ? have(id) : 1; if (!q) return;
   take(id, q);
@@ -850,6 +917,7 @@ const examine = id => { const it = ITEMS[id]; msg(it.slot ? `${it.ex} ${statLine
 function offence() {
   const g = gearStats(), st = styleOf(), s = S.cb.style;
   if (st === 'ranged') { const am = S.equip.ammo, ok = am && ITEMS[am.id].stats.rstr != null; return { st, A: (Lv('ranged') + 8) * (g.racc + 64), max: Math.floor(.5 + (Lv('ranged') + 8) * (g.rstr + 64) / 640), xp: 'ranged', ok, why: 'You have no arrows equipped.' }; }
+  if (st === 'necro') return { st, A: (Lv('necromancy') + 8) * (g.nacc + 64), max: Math.floor(.5 + (Lv('necromancy') + 8) * (g.ndmg + 64) / 640), xp: 'necromancy', ok: questDone('pale_gate'), why: 'You need to finish The Pale Gate to use Necromancy.' };
   if (st === 'magic') {
     const sp = SPELL[S.cb.spell];
     const ok = sp && Lv('magic') >= sp.lv && Object.entries(sp.runes).every(([r, q]) => have(r) >= q);
@@ -858,7 +926,7 @@ function offence() {
   return { st, A: (Lv('attack') + (s === 'accurate' ? 3 : s === 'balanced' ? 1 : 0) + 8) * (g.acc + 64), max: Math.floor(.5 + (Lv('strength') + (s === 'aggressive' ? 3 : s === 'balanced' ? 1 : 0) + 8) * (g.str + 64) / 640),
     xp: s === 'aggressive' ? 'strength' : s === 'defensive' ? 'defence' : s === 'balanced' ? 'balanced' : 'attack', ok: true };
 }
-const dmgType = o => o.st === 'magic' ? (o.sp ? o.sp.id : 'wind') : o.st === 'ranged' ? 'pierce' : (weapon() && weapon().dtype) || (weapon() ? 'slash' : 'crush');
+const dmgType = o => o.st === 'necro' ? 'shadow' : o.st === 'magic' ? (o.sp ? o.sp.id : 'wind') : o.st === 'ranged' ? 'pierce' : (weapon() && weapon().dtype) || (weapon() ? 'slash' : 'crush');
 const matchup = (m, t) => m.weak.includes(t) ? 'weak' : m.resist.includes(t) ? 'resist' : '';
 function applyDot(target, type, dmg) { target.dot = { t: type, left: DOTS[type].hits, next: DOTS[type].every, dmg: Math.max(1, dmg) }; }
 // returns damage dealt this tick by a DoT on target (S.cb or a fight state)
@@ -911,7 +979,7 @@ function hitFoe(a, f, def, o, opts = {}) {
   if (f.shield > 0) { splat(0, 'mon', 'resist'); return 0; }
   const t = dmgType(o), mu = matchup(def, t), favored = GOD[S.pray.god] && def.faction === GOD[S.pray.god].enemy ? buff('favored') : 0;
   let dmg = Math.random() < hitChance(o.A * (1 + devBonus()) * (1 + buff('acc') + (opts.acc || 0)) * (mu === 'weak' ? 1.15 : 1), monDef(def)) ? 1 + Math.floor(Math.random() * Math.max(1, o.max)) : 0;
-  if (dmg) dmg = Math.max(1, Math.round(dmg * (opts.mult || 1) * (mu === 'weak' ? 1.35 : mu === 'resist' ? .6 : 1) * (1 + buff({ melee: 'mel', ranged: 'rng', magic: 'mag' }[o.st]) + perk('dmg') + buff('dmg') + favored) * (Math.random() < buff('double') ? 2 : 1)));
+  if (dmg) dmg = Math.max(1, Math.round(dmg * (opts.mult || 1) * (mu === 'weak' ? 1.35 : mu === 'resist' ? .6 : 1) * (1 + buff({ melee: 'mel', ranged: 'rng', magic: 'mag', necro: 'nec' }[o.st]) + perk('dmg') + buff('dmg') + favored) * (Math.random() < buff('double') ? 2 : 1)));
   const pd = opts.dot ? [opts.dot, 1] : PLAYER_DOTS[t];
   if (dmg && pd && !def.immune.includes(pd[0]) && Math.random() < pd[1]) applyDot(f, pd[0], Math.round(o.max * .15));
   if (dmg && opts.stun) f.stun = Math.max(f.stun || 0, opts.stun);
@@ -1216,7 +1284,7 @@ function fightPanel(a) {
       : `<button class="ab" data-abil="${id}" data-ab="${id}" ${off ? 'aria-disabled="true"' : ''}>${esc(x.name)}<small>${cd > 0 ? secs(cd) : `${x.stam} stam`}</small>${cd > 0 ? `<i style="height:${cd / x.cd * 100}%"></i>` : ''}</button>`;
   }).join('')}<button class="btn mini" data-do="book">${uiBook ? 'Done' : 'Edit abilities'}</button></div>`;
   if (uiBook) {
-    h += `<div class="book">${['attack', 'strength', 'defence', 'vitality', 'ranged', 'magic', 'prayer'].map(k => `<h4 class="grp" style="margin:4px 0 0;font-size:18px">${SKILLS[k].name}</h4><div class="prayers">${ABILITIES.filter(x => x.skill === k).map(x => {
+    h += `<div class="book">${['attack', 'strength', 'defence', 'vitality', 'ranged', 'magic', 'necromancy', 'prayer'].map(k => `<h4 class="grp" style="margin:4px 0 0;font-size:18px">${SKILLS[k].name}</h4><div class="prayers">${ABILITIES.filter(x => x.skill === k).map(x => {
       const on = S.bar.includes(x.id), open = abilOpen(x);
       return `<button class="pr ${on ? 'on' : ''}" ${open ? `data-${on ? 'brm' : 'badd'}="${x.id}"` : 'disabled'} data-ab="${x.id}"><b>${esc(x.name)}</b><small>${open ? `${x.type === 'passive' ? 'Passive' : 'Active'} · ${on ? 'on bar (tap to remove)' : 'tap to add'}` : `Level ${x.lv}`}</small></button>`; }).join('')}</div>`).join('')}<p class="dim">Up to ${ABILITY_BAR} abilities. Passive ones only work while on the bar.</p></div>`;
   }
@@ -1229,15 +1297,16 @@ function renderCombat() {
     stageEl.innerHTML = `<div class="hero">${svg(SCENES.arena(m), '0 0 400 130').replace('<svg', '<svg preserveAspectRatio="xMidYMax slice"')}<div class="skh" id="skh"></div></div><div id="fight" class="fight"></div><h4 class="grp">Monsters</h4><div id="acts" class="acts"></div><p class="note">Every monster always drops its bones (marked with a gold border). You auto-eat your best food at half health and retreat when it runs out. Getting knocked out costs nothing. Arrows have a 20% chance to be saved.</p>`;
     shownView = key;
   }
-  const o = offence(), g = gearStats(), names = { melee: 'Melee', ranged: SKILLS.ranged.name, magic: SKILLS.magic.name };
+  const o = offence(), g = gearStats(), names = { melee: 'Melee', ranged: SKILLS.ranged.name, magic: SKILLS.magic.name, necro: SKILLS.necromancy.name };
   document.getElementById('skh').innerHTML = `<span class="ico">${svg(SKICON.combat)}</span><div class="txt"><h2>Combat</h2>
     <div class="lv">Combat level <b>${combatLv()}</b></div>
-    <div class="cbsk">${['attack', 'strength', 'defence', 'vitality', 'ranged', 'magic', 'prayer', 'slayer'].map(k => `<span title="${SKILLS[k].name}">${svg(SKICON[k])}${Lv(k)}</span>`).join('')}</div>
+    <div class="cbsk">${['attack', 'strength', 'defence', 'vitality', 'ranged', 'magic', 'necromancy', 'prayer', 'slayer'].map(k => `<span title="${SKILLS[k].name}">${svg(SKICON[k])}${Lv(k)}</span>`).join('')}</div>
     <small>${names[o.st]} · ${DMG_NAMES[dmgType(o)]} damage · max hit ${o.max} · armour ${g.def}</small></div>`;
   const bar = (label, cur, max) => `<div class="hp"><span>${esc(label)}</span><span class="bar"><i style="width:${Math.max(0, cur) / max * 100}%"></i></span><b>${Math.max(0, cur)}/${max}</b></div>`;
   let ctl = '';
   if (o.st === 'melee') ctl = `<div class="styles" role="group" aria-label="Attack style">${[['accurate', 'Precise', SKILLS.attack.name], ['aggressive', 'Forceful', SKILLS.strength.name], ['defensive', 'Guarded', SKILLS.defence.name], ['balanced', 'Balanced', 'All three']].map(([k, n, x]) => `<button data-style="${k}" aria-pressed="${S.cb.style === k}">${n}<small>${x} xp</small></button>`).join('')}</div>`;
   else if (o.st === 'ranged') { const am = S.equip.ammo; ctl = `<p class="info">${am ? `${itemSvg(am.id)} ${esc(ITEMS[am.id].name)} ×${fmt(am.q)}` : 'No arrows equipped. Fletch some, then wear them from your bank.'}</p>`; }
+  else if (o.st === 'necro') ctl = `<p class="info">Fighting with ${SKILLS.necromancy.name}: shadow damage, ${SKILLS.necromancy.name} xp. Use its abilities from your action bar.</p>`;
   else ctl = `<div class="styles" role="group" aria-label="Spell">${SPELLS.filter(sp => sp.lv <= Lv('magic')).map(sp => `<button data-spell="${sp.id}" aria-pressed="${S.cb.spell === sp.id}">${esc(sp.name)}<small>max ${Math.floor(sp.max * (1 + g.mdmg / 100))} · ${Object.entries(sp.runes).map(([r, q]) => q + ' ' + ITEMS[r].name.split(' ')[0].toLowerCase()).join(' + ')}</small></button>`).join('')}</div>`;
   const f = bestFood(), bt = S.bty && MON[S.bty.m];
   const bounty = `<div class="bin"><span class="pi">${svg(SKICON.slayer)}</span><div><b>Bounty board</b> <span class="dim">${bt ? `${esc(bt.name)}: ${S.bty.left} of ${S.bty.n} left` : 'No bounty. Take one for bonus xp and gold.'}</span>${bt ? `<span class="bar"><i style="width:${(1 - S.bty.left / S.bty.n) * 100}%"></i></span>` : ''}</div><button class="btn" data-do="bounty">${bt ? 'Skip bounty' : 'Take bounty'}</button></div>`;
@@ -1353,7 +1422,7 @@ function skillHead(k) {
     <div class="xpbar"><i style="width:${pct.toFixed(2)}%"></i></div>
     <small>${L >= MAXLV ? 'Maximum level reached' : fmt(Math.ceil(nx - x)) + ' xp to level ' + (L + 1)}${perk ? `<span class="perk">${esc(perk)}</span>` : ''}</small></div>`;
 }
-const uiM = { cat: 'ores', q: '' }; let uiJ = 'ach', shownM = '', shownJ = '';
+const uiM = { cat: 'ores', q: '' }; let uiJ = 'quests', shownM = '', shownJ = '';
 const icon = id => ITEMS[id].pet ? monSvg(ITEMS[id].pet) : itemSvg(id);
 function viewShell(key, title, sub, svgIcon) {
   stageEl.classList.toggle('on', false);
@@ -1390,9 +1459,20 @@ function renderJournal() {
   const pts = achPts(), nAch = Object.keys(S.ach).length, logged = achHelp().logged(), np = Object.keys(S.pets).length;
   document.getElementById('vsub').textContent = `${pts} achievement points · ${logged}/${CLOG_IDS.size} logged · ${np}/${PETS.length} pets`;
   const key = [jver, uiJ].join('|'); if (!fresh && key === shownJ) return; shownJ = key;
-  document.getElementById('vtop').innerHTML = `<div class="styles" role="group" aria-label="Journal section">${[['ach', `Achievements ${nAch}/${ACHIEVEMENTS.length}`], ['log', `Collection log ${logged}/${CLOG_IDS.size}`], ['pets', `Pets ${np}/${PETS.length}`]].map(([id, n]) => `<button data-jtab="${id}" aria-pressed="${uiJ === id}">${n}</button>`).join('')}</div>`;
+  document.getElementById('vtop').innerHTML = `<div class="styles" role="group" aria-label="Journal section">${[['quests', `Quests ${Object.keys(S.qdone).length}/${QUESTS.length}`], ['ach', `Achievements ${nAch}/${ACHIEVEMENTS.length}`], ['log', `Collection log ${logged}/${CLOG_IDS.size}`], ['pets', `Pets ${np}/${PETS.length}`]].map(([id, n]) => `<button data-jtab="${id}" aria-pressed="${uiJ === id}">${n}</button>`).join('')}</div>`;
   let h = '';
-  if (uiJ === 'ach') {
+  if (uiJ === 'quests') {
+    h = `<p class="info">Quest points: <b>${qp()}</b>. Steps that don't need items finish by themselves; tap Hand in when you have what's needed.</p><div class="crews">` + QUESTS.map(q => {
+      const s = qStatus(q), Q = S.quests[q.id];
+      let body = '';
+      if (s === 'active') { const st = q.steps[Q.s], [c, n] = stepProg(st, Q.b);
+        body = `<p class="dim">${esc(q.story)}</p><p>Step ${Q.s + 1}/${q.steps.length}: ${esc(st.text)} <span class="${c >= n ? 'good' : 'dim'}">(${st.t === 'items' ? Object.entries(st.items).map(([i, k]) => `${fmt(Math.min(have(i), k))}/${fmt(k)} ${esc(ITEMS[i].name.toLowerCase())}`).join(', ') : `${fmt(c)}/${fmt(n)}`})</span></p>${st.t === 'items' ? `<button class="btn" data-qgo="${q.id}" ${c >= n ? '' : 'aria-disabled="true"'}>Hand in</button>` : ''}`; }
+      else if (s === 'ready') body = `<p class="dim">${esc(q.story)}</p><button class="btn" data-qstart="${q.id}">Start quest</button>`;
+      else if (s === 'locked') body = `<p class="dim">Complete first: ${(q.after || []).map(id => esc(QUEST[id].name)).join(', ')}</p>`;
+      const r = q.reward, rw = [...Object.entries(r.xp || {}).map(([k, x]) => `${fmt(x)} ${SKILLS[k].name} xp`), r.gold ? `${fmt(r.gold)} gold` : '', ...Object.entries(r.items || {}).map(([i, k]) => `${k > 1 ? fmt(k) + ' × ' : ''}${ITEMS[i].name}`), r.perkText || '', r.unlock ? `Unlocks ${SKILLS[r.unlock].name}` : ''].filter(Boolean).join(' · ');
+      return `<div class="crew quest ${s}"><b class="cn">${esc(q.name)}</b> <span class="dim">${esc(q.giver)} · ${r.qp} QP · ${s === 'done' ? '<span class="good">Complete</span>' : s === 'active' ? 'In progress' : s === 'ready' ? 'Available' : 'Locked'}</span>${body}<p class="dim" style="margin:2px 0 0">Reward: ${esc(rw)}</p></div>`;
+    }).join('') + '</div>';
+  } else if (uiJ === 'ach') {
     h = `<div class="crew"><b class="cn">Point rewards</b>${ACH_REWARDS.map(([p, , d]) => `<div class="${pts >= p ? 'good' : 'dim'}">${pts >= p ? '✓' : '○'} ${p} points: ${esc(d)}</div>`).join('')}</div>`;
     const groups = [...new Set(ACHIEVEMENTS.map(a => a.group))];
     h += groups.map(g => { const list = ACHIEVEMENTS.filter(a => a.group === g); return `<h4 class="grp">${g} <small class="dim">${list.filter(a => S.ach[a.id]).length}/${list.length}</small></h4><div class="achs">${list.map(a => `<div class="ach ${S.ach[a.id] ? 'done' : ''}"><b>${esc(a.name)}</b><small>${esc(a.desc)}</small><i>${a.pts} pts</i></div>`).join('')}</div>`; }).join('');
@@ -1403,7 +1483,7 @@ function renderJournal() {
   }
   document.getElementById('vbody').innerHTML = h;
 }
-let uiUp = false;
+let uiUp = false, uiQ = false;
 function upgradesHtml(k) {
   const list = UPGRADES[k]; if (!list) return '';
   const L = lvl(S.skills[k]);
@@ -1464,7 +1544,7 @@ function renderStage() {
       <p class="info">${!bonfireLit() ? `<span class="fail">Forge is cold: light a bonfire in ${SKILLS.firemaking.name}.</span>` : H.re ? 'Reheating the metal…' : `<span class="${v >= .8 ? 'good' : v < .55 ? 'fail' : ''}">${f >= .67 ? 'White-hot' : f >= .34 ? 'Hot' : 'Cooling'}: each strike counts ×${v.toFixed(2)}</span>${ac ? ` · about ${Math.max(0, Math.ceil((ac.strikes - a.p) / v))} more strike${Math.ceil((ac.strikes - a.p) / v) === 1 ? '' : 's'} at this heat` : ''}`}${bonfireLit() ? ` · Bonfire: ${dur(S.bonfire.left * TICK)}` : ''}</p>
       <div class="styles" role="group" aria-label="Reheat point"><span class="dim" style="align-self:center">Reheat at</span>${SMITH.reheatAt.map(p => `<button data-reheat="${p}" aria-pressed="${(H.at || 0) === p}">${p ? p + '%' : 'Cold'}<small>${p === 0 ? 'fewest trips' : p === 25 ? 'balanced' : 'hottest strikes'}</small></button>`).join('')}${a && !H.re && f < 1 ? '<button data-do="reheat">Reheat now</button>' : ''}</div>`;
   } else if (mu) mu.remove();
-  document.getElementById('acts').innerHTML = upgradesHtml(k) + actionsHtml(k);
+  document.getElementById('acts').innerHTML = (sk.quest && !questDone(sk.quest) ? `<p class="info" style="color:var(--red)">Locked: complete the quest <b>${esc(QUEST[sk.quest].name)}</b> to learn ${sk.name}. Quests are in your Journal.</p>` : '') + upgradesHtml(k) + actionsHtml(k);
 }
 const total = () => ORDER.reduce((n, k) => n + lvl(S.skills[k]), 0);
 function renderHeader() {
@@ -1491,7 +1571,12 @@ function renderSide(force) {
   if (t === 'skills') {
     h = `<div class="skg">${ORDER.map(k => `<button class="sk ${k === S.view || (S.view === 'combat' && SKILLS[k].combat) ? 'sel' : ''} ${S.act && (S.act.s === k || (S.act.s === 'combat' && SKILLS[k].combat)) ? 'act-now' : ''}" data-skill="${k}" aria-label="${SKILLS[k].name} level ${lvl(S.skills[k])}">${svg(SKICON[k])}<span>${lvl(S.skills[k])}<small>${SKILLS[k].name}</small></span></button>`).join('')}
       <div class="sk total"><span>Total level: ${total()}</span></div></div>
-      <div class="btns navb"><button class="btn" data-view="market" aria-pressed="${S.view === 'market'}">Market</button><button class="btn" data-view="journal" aria-pressed="${S.view === 'journal'}">Journal <small>${achPts()} pts</small></button></div>`;
+      <div class="btns navb"><button class="btn" data-view="market" aria-pressed="${S.view === 'market'}">Market</button><button class="btn" data-view="journal" aria-pressed="${S.view === 'journal'}">Journal <small>${achPts()} pts</small></button></div>
+      <div class="qbox"><div class="ph"><h3>Queue <small class="dim">${S.queue.length}/${QMAX}</small></h3><button class="btn mini" data-do="qmode" aria-pressed="${uiQ}">${uiQ ? 'Done adding' : 'Add tasks'}</button></div>
+      ${uiQ ? '<p class="dim">Tap any action to queue it.</p>' : ''}
+      ${S.act && S.act.qn ? `<p class="info">Now: ${esc((findA(S.act.s, S.act.a) || {}).name || '')} · ${fmt(S.act.qn)} left</p>` : ''}
+      ${S.queue.map((q, i) => `<div class="row qi"><span>${i + 1}. ${esc(findA(q.s, q.a).name)} <small class="dim">${SKILLS[q.s].name} · ${q.n ? '× ' + fmt(q.n) : 'until out'}</small></span><button class="btn mini" data-qrm="${i}" aria-label="Remove">✕</button></div>`).join('') || (uiQ ? '' : '<p class="dim">Queue tasks to run one after another, even while you\'re away.</p>')}
+      ${S.queue.length ? `<div class="btns">${S.qHold ? '<button class="btn mini" data-do="qresume">Resume queue</button>' : ''}<button class="btn mini" data-do="qclear">Clear</button></div>` : ''}</div>`;
   } else if (t === 'bank') {
     h = `<div class="bank"><div class="ph"><h3 id="bslots">${bankHead()}</h3><button class="btn" data-do="buyslots">${bankBuy()}</button></div><input class="search" id="bq" type="search" placeholder="Search the bank" aria-label="Search the bank"><div id="bgrid">${bankGrid()}</div><p class="empty" id="bval">${bankValue()}</p></div>`;
   } else if (t === 'gear') {
@@ -1509,7 +1594,10 @@ function renderSide(force) {
       <div class="btns"><button class="btn" data-do="save">Save now</button><button class="btn" data-do="export">Export save</button><button class="btn" data-do="import">Import save</button></div>
       <textarea id="savebox" placeholder="Export puts your save code here. Paste a code here and tap Import." aria-label="Save code"></textarea>
       <div class="btns"><button class="btn" data-do="copy">Copy code</button><button class="btn" data-do="reset" style="color:var(--red)">Reset game</button></div>
-      <small id="saveinfo">Saves automatically every 10 seconds, in this browser only.</small></div>`;
+      <small id="saveinfo">Saves automatically every 10 seconds, in this browser only.</small>
+      <div class="ph"><h3>Backups</h3><button class="btn mini" data-do="bakdl">Download save file</button></div>
+      <small>A backup is kept every 10 minutes (last 6). Restore one if something goes wrong.</small>
+      ${backups().map((b, i) => `<div class="row"><span>${new Date(b.t).toLocaleString()} <small>· total level ${b.tl || '?'}</small></span><button class="btn mini" data-bakload="${i}">Restore</button></div>`).join('') || '<small>No backups yet.</small>'}</div>`;
   }
   paneEl.innerHTML = h;
 }
@@ -1695,6 +1783,7 @@ function awayModal(r, title = 'Welcome back') {
 const enc = o => btoa(unescape(encodeURIComponent(JSON.stringify(o))));
 const dec = s => JSON.parse(decodeURIComponent(escape(atob(s.trim()))));
 let resetArmed = 0;
+function mnavSync() { const open = document.body.classList.contains('sheet'); document.querySelectorAll('[data-sheet]').forEach(b => b.setAttribute('aria-pressed', open && b.dataset.sheet === S.tab)); }
 function reboot(m) { lastTick = Date.now(); shownView = shownTab = null; refreshSpeed(); save(); render(); renderSide(true); msg(m, 'sys'); }
 // abilities and targets act on press: the fight panel redraws every tick, which would swallow a slow click
 document.addEventListener('pointerdown', e => {
@@ -1712,9 +1801,15 @@ document.addEventListener('click', e => {
   const tab = t.closest('[data-tab]');
   if (tab) { S.tab = tab.dataset.tab; renderSide(true); save(); return; }
   const sk = t.closest('[data-skill]');
-  if (sk) { S.view = SKILLS[sk.dataset.skill].combat ? 'combat' : sk.dataset.skill; render(); save(); if (innerWidth < 900) stageEl.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+  if (sk) { S.view = SKILLS[sk.dataset.skill].combat ? 'combat' : sk.dataset.skill; render(); save(); if (innerWidth < 900) { document.body.classList.remove('sheet'); mnavSync(); scrollTo({ top: 0 }); } return; }
   const act = t.closest('[data-act]');
-  if (act) { const on = S.act && S.act.s === S.view && S.act.a === act.dataset.act; if (on) { stop(); msg('You stop what you were doing.', 'sys'); render(); } else start(S.view, act.dataset.act); save(); return; }
+  if (act) {
+    if (uiQ) { const s = S.view, id = act.dataset.act, ac = findA(s, id); if (!ac) return;
+      if (S.queue.length >= QMAX) { msg(`Your queue is full (${QMAX} tasks).`, 'warn'); return; }
+      menu(e.clientX, e.clientY, [10, 100, 1000, 0].map(n => [n ? `Queue × ${fmt(n)}` : 'Queue until out', ac.name, () => { S.queue.push({ s, a: id, n }); if (!S.act) S.qHold = 0; msg(`Added to queue: ${ac.name}${n ? ` × ${fmt(n)}` : ''}.`, 'sys'); renderSide(true); }]));
+      return; }
+    const on = S.act && S.act.s === S.view && S.act.a === act.dataset.act;
+    if (on) { stop(); if (S.queue.length) S.qHold = 1; msg(`You stop what you were doing.${S.queue.length ? ' Your queue is paused.' : ''}`, 'sys'); render(); renderSide(true); } else start(S.view, act.dataset.act); save(); return; }
   const pr = t.closest('[data-prayer]'); if (pr) { togglePrayer(pr.dataset.prayer); save(); render(); return; }
   const gd = t.closest('[data-god]'); if (gd) { S.pray.god = gd.dataset.god; msg(`You pledge yourself to ${GOD[S.pray.god].name}.`, 'lvl'); save(); render(); return; }
   const shp = t.closest('[data-ship]'); if (shp) { S.sea.ship = shp.dataset.ship; refreshSpeed(); save(); render(); return; }
@@ -1748,7 +1843,12 @@ document.addEventListener('click', e => {
   const br = t.closest('[data-brm]'); if (br) { S.bar = S.bar.filter(x => x !== br.dataset.brm); refreshSpeed(); save(); render(); return; }
   const mon = t.closest('[data-mon]');
   if (mon) { const on = S.act && S.act.s === 'combat' && S.act.a === mon.dataset.mon; if (on) { stop(); msg('You retreat from the fight.', 'sys'); render(); } else startFight(mon.dataset.mon); save(); return; }
-  const vw = t.closest('[data-view]'); if (vw) { S.view = vw.dataset.view; render(); renderSide(true); save(); if (innerWidth < 900) stageEl.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+  const qs = t.closest('[data-qstart]'); if (qs) { questStart(qs.dataset.qstart); save(); render(); return; }
+  const qa = t.closest('[data-qgo]'); if (qa) { questAdvance(qa.dataset.qgo); save(); render(); return; }
+  const qr = t.closest('[data-qrm]'); if (qr) { S.queue.splice(+qr.dataset.qrm, 1); save(); renderSide(true); return; }
+  const bkl = t.closest('[data-bakload]'); if (bkl) { const b = backups()[+bkl.dataset.bakload]; if (b) { S = merge(dec(b.d)); reboot('Backup restored.'); } return; }
+  const sh = t.closest('[data-sheet]'); if (sh) { const x = sh.dataset.sheet, open = document.body.classList.contains('sheet'); if (open && S.tab === x) document.body.classList.remove('sheet'); else { S.tab = x; renderSide(true); document.body.classList.add('sheet'); } mnavSync(); return; }
+  const vw = t.closest('[data-view]'); if (vw) { S.view = vw.dataset.view; render(); renderSide(true); save(); if (innerWidth < 900) { document.body.classList.remove('sheet'); mnavSync(); scrollTo({ top: 0 }); } return; }
   const mb = t.closest('[data-mbuy]'); if (mb) { mBuy(mb.dataset.mbuy, +mb.dataset.q); save(); render(); return; }
   const ms = t.closest('[data-msell]'); if (ms) { mSell(ms.dataset.msell, ms.dataset.q === 'all' ? have(ms.dataset.msell) : +ms.dataset.q); save(); render(); return; }
   const mc = t.closest('[data-mcat]'); if (mc) { uiM.cat = mc.dataset.mcat; mver++; render(); return; }
@@ -1793,6 +1893,10 @@ document.addEventListener('click', e => {
     case 'autoinc': S.opt.autoInc = !S.opt.autoInc; d.setAttribute('aria-checked', S.opt.autoInc); save(); break;
     case 'autofam': S.opt.autoFam = !S.opt.autoFam; d.setAttribute('aria-checked', S.opt.autoFam); save(); break;
     case 'reheat': if (S.act && S.act.s === 'smithing' && !S.heat.re) { S.heat.re = furnaceReheat(); msg('You put the metal back in the forge to reheat.', 'sys'); } render(); break;
+    case 'qmode': uiQ = !uiQ; renderSide(true); render(); break;
+    case 'qresume': S.qHold = 0; if (!S.act) nextQueue(); save(); renderSide(true); render(); break;
+    case 'qclear': S.queue = []; S.qHold = 0; save(); renderSide(true); break;
+    case 'bakdl': { save(); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([enc(S)], { type: 'text/plain' })); a.download = `runestone-save-${new Date().toISOString().slice(0, 10)}.txt`; document.body.appendChild(a); a.click(); a.remove(); break; }
     case 'upgui': uiUp = !uiUp; render(); break;
     case 'potc': S.opt.autoPotC = !S.opt.autoPotC; d.setAttribute('aria-checked', S.opt.autoPotC); save(); render(); break;
     case 'pots': S.opt.autoPotS = !S.opt.autoPotS; d.setAttribute('aria-checked', S.opt.autoPotS); save(); render(); break;
@@ -1825,6 +1929,7 @@ refreshSpeed();
 render();
 if (isNew) { msg('Welcome to Runestone. Pick a skill, then tap an action to begin.', 'sys'); msg('Everything keeps ticking while you are away.', 'sys'); }
 else {
+  backup();
   msg('Welcome back to Runestone.', 'sys');
   const r = catchUp(Date.now() - S.t);
   lastTick = Date.now();
@@ -1832,6 +1937,7 @@ else {
 }
 setInterval(loop, 100);
 setInterval(save, 10000);
+setInterval(backup, 600000);
 requestAnimationFrame(frame);
 window.RSD = { get S() { return S; }, bossAt, offence, foeDef, buff, give, stackCap, bankSlots, usedSlots, strikeVal, ITEMS };
 }

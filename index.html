@@ -127,6 +127,10 @@ button{cursor:pointer}
 .pets{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}
 .pet{display:grid;justify-items:center;text-align:center;padding:8px;background:#241e16;border:2px solid #3a3226;border-radius:3px}
 .pet .pa{width:56px;height:56px}.pet .pa svg{width:100%;height:100%;filter:brightness(0) opacity(.5)}.pet.got .pa svg{filter:none}.pet.got{border-color:#6a8a3a}.pet b{color:var(--gold);font-weight:normal}
+.qbox{margin-top:10px;background:#241e16;border:2px solid #3a3226;border-radius:3px;padding:6px 8px}.qbox .ph h3{font-size:18px}.qbox .qi{min-height:32px}.qbox .btns{display:flex;gap:6px;flex-wrap:wrap}
+.btn[aria-pressed=true]{color:var(--yel);border-color:var(--yel)}
+.quest.done{opacity:.75}.quest.locked{opacity:.55}.quest.active{border-color:var(--yel)}
+.mnav{display:none}
 .tip{position:fixed;z-index:50;max-width:min(92vw,360px);background:#1c1812;border:2px solid #8a7a5a;outline:1px solid #000;border-radius:4px;padding:8px 10px;font-size:14px;line-height:1.35;color:var(--ink);pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.6);display:grid;gap:5px}
 .tip[hidden]{display:none}
 .tip b{font-weight:400;color:var(--gold);font-size:16px;display:block;text-shadow:1px 1px 0 #000}
@@ -249,7 +253,20 @@ button.gs .q{position:absolute;left:3px;top:1px;font-size:13px;text-shadow:1px 1
 .opt textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,monospace;background:#1f1a13;border:2px solid #000;border-radius:3px;padding:6px;resize:vertical}
 .opt .btns{display:flex;flex-wrap:wrap;gap:6px}
 .opt small{color:var(--dim);font-size:13px}
+@media (max-width:899px){
+  body{padding-bottom:64px}
+  .side{position:fixed;left:0;right:0;top:0;bottom:58px;z-index:40;margin:0;border-radius:0;overflow-y:auto;overscroll-behavior:contain;transform:translateY(110%);transition:transform .2s ease;visibility:hidden}
+  body.sheet .side{transform:none;visibility:visible}
+  .side #tabs{position:sticky;top:-12px;z-index:2;background:inherit}
+  .mnav{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;position:fixed;left:0;right:0;bottom:0;z-index:41;height:58px;padding:5px 6px calc(5px + env(safe-area-inset-bottom));background:#1f1a13;border-top:2px solid #5a4e3c}
+  .mnav button{font:inherit;font-size:15px;color:var(--gold);background:linear-gradient(#4a3c2a,#2e2519);border:2px solid;border-color:#6a5a40 #1b1711 #1b1711 #6a5a40;border-radius:4px}
+  .mnav button[aria-pressed=true]{color:var(--yel);border-color:var(--yel)}
+  .skg{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .sk small{font-size:11px;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.1;word-break:break-word}
+  .hero{height:150px}
+}
 </style>
+<nav class="mnav" aria-label="Menu"><button data-sheet="skills" aria-pressed="false">Skills</button><button data-sheet="bank" aria-pressed="false">Bank</button><button data-sheet="gear" aria-pressed="false">Gear</button><button data-sheet="options" aria-pressed="false">Options</button></nav>
 <aside class="side panel" id="side">
   <div class="tabs" role="tablist" id="tabs">
     <button role="tab" data-tab="skills" aria-selected="true">Skills</button>

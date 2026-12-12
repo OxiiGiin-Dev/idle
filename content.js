@@ -938,10 +938,70 @@ ITEM_MIGRATE.parts = 'metal_frag';
 const CROP_MIGRATE = { potato: 'turnip', onion: 'leek', cabbage: 'kale', tomato: 'beetroot', sweetcorn: 'squash', strawberry: 'sunberry', watermelon: 'honeymelon', pumpkin: 'gourd' };
 
 // Display order in the skills panel
-const SKILL_ORDER = ['attack', 'strength', 'defence', 'vitality', 'ranged', 'magic', 'prayer', 'slayer', 'summoning',
+const SKILL_ORDER = ['attack', 'strength', 'defence', 'vitality', 'ranged', 'magic', 'necromancy', 'prayer', 'slayer', 'summoning',
   'woodcutting', 'mining', 'fishing', 'hunter', 'farming', 'thieving', 'agility', 'dungeoneering', 'divination', 'archaeology', 'sailing',
   'firemaking', 'cooking', 'smithing', 'fletching', 'crafting', 'herblore', 'runecrafting', 'construction', 'invention'];
 const GEAR = ['', 'head', '', 'cape', 'neck', 'ammo', 'weapon', 'body', 'shield', '', 'legs', '', 'hands', 'feet', 'ring'];
+
+/* ======================= NECROMANCY ======================= */
+// Unlocked by the quest "The Pale Gate". Rituals turn bones into necroplasm; necroplasm and logs make deathguards,
+// weapons that fight with Necromancy (its own combat style, dealing shadow damage, with its own abilities).
+skill('necromancy', 'Necromancy', 'Channelling', 'delve', { quest: 'pale_gate' });
+const PLASM = [['weak', 'Weak necroplasm', '#8a7aa8'], ['greater', 'Greater necroplasm', '#7a4ad0'], ['powerful', 'Powerful necroplasm', '#b03ae0']];
+PLASM.forEach(([k, n, col], i) => add(k + '_plasm', n, 'dust', col, val(i * 4, .8), 'Condensed death-energy, drawn out in a ritual.', { stack: true }));
+const plasmOf = i => PLASM[Math.min(2, Math.floor(i / 4))][0] + '_plasm';
+BONES.forEach(([b], i) => act('necromancy', { id: 'ritual' + i, group: 'Rituals', name: `Ritual of ${low(ITEMS[b].name)}`, lv: TIERS[i], ticks: 6, xp: xpOf(i, 6, 1.3),
+  in: { [b]: 3, runestone: 1 }, out: { [plasmOf(i)]: 1 + (i % 4) }, msg: 'The ritual circle flares, leaving necroplasm behind.' }));
+const DEATHGUARD = ['Bone', 'Ashen', 'Grave', 'Hollow', 'Wailing', 'Barrow', 'Dread', 'Shade', 'Lich', 'Doom', 'Soulreaver', 'Deathless'];
+DEATHGUARD.forEach((n, i) => {
+  const id = 'deathguard_' + i;
+  add(id, `${n} deathguard`, 'wand', ['#d8d4c0', '#8a8a8a', '#6a7a6a', '#4a4a5a', '#7a8ab0', '#5a6a4a', '#5a3a6a', '#3a2a4a', '#7a5ae0', '#a03a5a', '#d03ae0', '#f0e8ff'][i], val(i, 6), 'A death-touched implement for Necromancy.');
+  wear(id, 'weapon', { nacc: lin(6, 9, i), ndmg: lin(5, 8, i) }, { necromancy: TIERS[i] }, { style: 'necro', speed: 4 });
+  act('necromancy', { id, group: 'Deathguards', name: `${n} deathguard`, lv: TIERS[i], ticks: 8, xp: xpOf(i, 8, 1.5), in: { [plasmOf(i)]: 10 + 5 * i, [logId(i)]: 2 }, out: { [id]: 1 }, msg: `You bind a ${low(n)} deathguard.` });
+});
+ABILITIES.push(
+  { id: 'finger_death', name: 'Finger of Death', skill: 'necromancy', lv: 1, type: 'active', style: 'necro', cd: 10, stam: 6, fx: { mult: 1.8 }, desc: 'A bolt of death: 180% damage.' },
+  { id: 'soul_sap', name: 'Soul Sap', skill: 'necromancy', lv: 20, type: 'active', style: 'necro', cd: 15, stam: 8, fx: { mult: 1.2, lifesteal: .3 }, desc: '120% damage and heal 30% of it.' },
+  { id: 'bone_shield', name: 'Bone Shield', skill: 'necromancy', lv: 40, type: 'active', style: 'necro', cd: 40, stam: 12, fx: { tb: { dr: .25 }, dur: 16 }, desc: 'Take 25% less damage for 10 seconds.' },
+  { id: 'necrotic_mastery', name: 'Necrotic Mastery', skill: 'necromancy', lv: 50, type: 'passive', style: 'necro', passive: { nec: .1 }, desc: '+10% damage with Necromancy.' },
+  { id: 'death_skulls', name: 'Death Skulls', skill: 'necromancy', lv: 70, type: 'active', style: 'necro', cd: 40, stam: 20, fx: { mult: 1.5, aoe: true, dot: 'decay' }, desc: 'Skulls hit every enemy for 150% and leave them decaying.' });
+
+/* ======================= QUESTS ======================= */
+// Steps: lv {skill, lv} · items {items: {id: n}} handed in · kill {mon, n} after starting the step · delve {i} clear a ruin
+// after starting the step · total {n} total level · stat {key, n}. Rewards: xp, gold, items, qp, perk (permanent), unlock (a skill).
+const QUESTS = [
+  { id: 'spark', name: 'A Spark in the Dark', giver: 'Old Tamsin, the smith', story: 'The village forge has gone cold. Tamsin needs ore, then bars, to get it roaring again.',
+    steps: [{ t: 'lv', skill: 'mining', lv: 5, text: 'Train Mining to level 5.' }, { t: 'items', items: { copper_ore: 10, tin_ore: 10 }, text: 'Bring Tamsin 10 copper ore and 10 tin ore.' },
+      { t: 'items', items: { bronze_bar: 5 }, text: 'Smelt and hand over 5 bronze bars.' }],
+    reward: { xp: { mining: 600, smithing: 600 }, gold: 1500, qp: 1 } },
+  { id: 'woodsman', name: "The Woodsman's Debt", giver: 'Bram the woodsman', story: "Bram owes the sawmill a cartload of timber and his back has given out.",
+    steps: [{ t: 'lv', skill: 'woodcutting', lv: 10, text: 'Train Woodcutting to level 10.' }, { t: 'items', items: { [logId(0)]: 30 }, text: `Bring 30 ${low(logName(0))}.` },
+      { t: 'items', items: { plank_0: 10 }, text: 'Saw and hand over 10 pine planks.' }],
+    reward: { xp: { woodcutting: 1500, construction: 1000 }, gold: 2000, qp: 1 } },
+  { id: 'goblins', name: 'Goblin Trouble', giver: 'Captain Hale', after: ['spark'], story: 'Bog goblins raid the road, and bandits pick off whoever they miss.',
+    steps: [{ t: 'kill', mon: 'goblin', n: 20, text: 'Defeat 20 bog goblins.' }, { t: 'kill', mon: 'bandit', n: 10, text: 'Defeat 10 highway brigands.' }],
+    reward: { xp: { attack: 2500, strength: 2500, defence: 2500 }, gold: 5000, qp: 2 } },
+  { id: 'folly', name: "Fisher's Folly", giver: 'Nell of the docks', after: ['woodsman'], story: "Nell promised a feast to the harbour guild and her nets came up empty.",
+    steps: [{ t: 'lv', skill: 'fishing', lv: 20, text: 'Train Fishing to level 20.' }, { t: 'lv', skill: 'cooking', lv: 15, text: 'Train Cooking to level 15.' },
+      { t: 'items', items: { [FISH[1][0]]: 25 }, text: `Cook and hand over 25 ${low(ITEMS[FISH[1][0]].name)}.` }],
+    reward: { xp: { fishing: 3000, cooking: 3000 }, items: { lifeward: 1 }, qp: 1 } },
+  { id: 'stars', name: 'Stars Beneath', giver: 'Seer Ilva', story: 'Ilva has seen fallen starlight pooling where it should not. She needs some to read it.',
+    steps: [{ t: 'lv', skill: 'divination', lv: 20, text: 'Train Divination to level 20.' }, { t: 'items', items: { starlight_2: 50 }, text: 'Bring Ilva 50 tier 3 starlight.' }],
+    reward: { xp: { divination: 4000 }, gold: 4000, qp: 1, perk: { rare: .02 }, perkText: '+2% rare finds' } },
+  { id: 'cellar', name: 'The Cellar Below', giver: 'Innkeeper Dorn', after: ['goblins'], story: "Something big has been eating Dorn's barrels. It lives in the collapsed cellar.",
+    steps: [{ t: 'delve', i: 0, text: 'Clear the collapsed cellar (Dungeoneering).' }],
+    reward: { xp: { dungeoneering: 3000 }, gold: 6000, qp: 2 } },
+  { id: 'pale_gate', name: 'The Pale Gate', giver: 'The Hooded Stranger', after: ['cellar'], story: 'A stranger in grey says the dead are restless beneath the flooded crypt, and offers to teach a forbidden art to whoever quiets them.',
+    steps: [{ t: 'lv', skill: 'prayer', lv: 20, text: 'Train Prayer to level 20.' }, { t: 'items', items: { bones: 50, brittle_bones: 50 }, text: 'Gather 50 bones and 50 brittle bones for the rite.' },
+      { t: 'delve', i: 2, text: 'Clear the flooded crypt.' }, { t: 'total', n: 300, text: 'Reach a total level of 300.' }],
+    reward: { unlock: 'necromancy', xp: { necromancy: 1200 }, items: { deathguard_0: 1, weak_plasm: 50 }, qp: 3 } },
+  { id: 'gambit', name: "The Merchant's Gambit", giver: 'Sela Goldhand', story: 'Sela bets you can\'t turn a profit at the market. Prove her wrong.',
+    steps: [{ t: 'stat', key: 'mkTrades', n: 10, text: 'Make 10 trades at the market.' }, { t: 'stat', key: 'mkEarned', n: 50000, text: 'Earn 50,000 gold selling at the market.' }],
+    reward: { gold: 25000, qp: 2, perk: { slots: 20 }, perkText: '+20 bank slots' } },
+  { id: 'hollow_crown', name: 'The Hollow Crown', giver: 'The Hooded Stranger', after: ['pale_gate', 'stars'], story: 'The stranger reveals the source of the restless dead: a crown buried in the Hollow Deep.',
+    steps: [{ t: 'lv', skill: 'necromancy', lv: 60, text: 'Train Necromancy to level 60.' }, { t: 'delve', i: 9, text: 'Clear the molten halls.' }, { t: 'total', n: 1500, text: 'Reach a total level of 1,500.' }],
+    reward: { xp: { necromancy: 50000, prayer: 25000 }, gold: 250000, qp: 5, perk: { offline: 2, xpAll: .02 }, perkText: '+2 offline hours, +2% xp in every skill' } }];
+const QUEST = Object.fromEntries(QUESTS.map(q => [q.id, q]));
 
 /* ======================= PETS ======================= */
 // One pet per non-combat skill (a rare roll whenever you finish an action, more likely on slower actions)
@@ -956,7 +1016,7 @@ const PET_ROWS = {
   archaeology: ['Dusty', 'critter', '#b89a6a'], sailing: ['Gull', 'critter', '#e8e8f0'], firemaking: ['Cinder', 'dragon', '#e05a1a'],
   cooking: ['Crumb', 'critter', '#d8a050'], smithing: ['Anvil', 'giant', '#606878'], fletching: ['Quill', 'critter', '#a0c060'],
   crafting: ['Thimble', 'humanoid', '#c070a0'], herblore: ['Toadstool', 'critter', '#6a9a3a'], runecrafting: ['Runelet', 'wraith', '#7a5ae0'],
-  construction: ['Nailbiter', 'humanoid', '#a07040'], invention: ['Cogsworth', 'giant', '#c0a040'], prayer: ['Halo', 'wraith', '#ffffff'] };
+  construction: ['Nailbiter', 'humanoid', '#a07040'], invention: ['Cogsworth', 'giant', '#c0a040'], prayer: ['Halo', 'wraith', '#ffffff'], necromancy: ['Bonelet', 'undead', '#d8d4c0'] };
 for (const k in PET_ROWS) { const [n, kind, color] = PET_ROWS[k]; PETS.push({ id: 'pet_' + k, name: n, kind, color, skill: k, perk: { xp: { [k]: .03 } }, desc: `+3% ${SKILLS[k].name} xp` }); }
 BOSSES.forEach((b, i) => PETS.push({ id: 'pet_boss' + i, name: `Little ${b.name.replace(/^The /, '')}`, kind: b.kind, color: b.color, boss: i, perk: { dmg: .01 }, desc: '+1% damage' }));
 PETS.forEach(p => add(p.id, p.name, 'charm', p.color, 0, `A pet. ${p.desc}.`, { pet: p }));
@@ -998,6 +1058,8 @@ ach('trade1', 'Wealth', 'Open for business', 'Make your first trade at the marke
 [[100000, 3], [1000000, 6]].forEach(([n, p]) => ach('mk' + n, 'Wealth', `Merchant ${n >= 1e6 ? '1M' : '100K'}`, `Earn ${n.toLocaleString('en-US')} gold selling at the market.`, p, A => (A.st.mkEarned || 0) >= n));
 ach('up_first', 'Upgrades', 'Home improvement', 'Build your first skill upgrade.', 2, A => A.upgrades() > 0);
 ach('up_max', 'Upgrades', 'Top of the line', 'Fully upgrade any skill upgrade.', 6, A => A.maxedUpgrades() > 0);
+ach('quest1', 'Quests', 'Adventurer', 'Complete your first quest.', 2, A => A.quests() >= 1);
+ach('questall', 'Quests', 'Legend of the realm', 'Complete every quest.', 15, A => A.quests() >= QUESTS.length);
 ach('made10k', 'Skills', 'Busy hands', 'Finish 10,000 skilling actions.', 4, A => (A.st.made || 0) >= 10000);
 // rewards for achievement points (perk keys work like house perks)
 const ACH_REWARDS = [

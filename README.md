@@ -23,7 +23,7 @@ Progress saves to `localStorage` every 10 seconds. You can export or import a sa
 
 ## Highlights
 
-- **Skills:** 29, with RS3-style stamina gathering and smithing hammer strikes that weaken as the forge cools.
+- **Skills:** 30, including Necromancy (unlocked by a quest), with RS3-style stamina gathering and smithing hammer strikes that weaken as the forge cools.
 - **Bank:** everything goes straight to the bank, which has limited slots (more can be bought with gold) and per-item stack limits.
 - **Combat:**
   - groups of enemies you can run from
@@ -37,7 +37,14 @@ Progress saves to `localStorage` every 10 seconds. You can export or import a sa
   - achievements with point rewards
   - a collection log and 33 pets
   - a market with prices that change every 30 minutes
+  - 9 quests
+  - an action queue (runs offline too)
+  - rolling save backups
 - **Other systems:** farming, sailing with crews and islands, Dungeoneering delves, archaeology collections and Invention attunements.
+
+## Phones
+
+On narrow screens the side panel becomes a sheet opened from the bottom menu (Skills, Bank, Gear, Options).
 
 ## Debugging
 

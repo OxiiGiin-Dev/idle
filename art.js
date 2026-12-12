@@ -115,6 +115,7 @@ SKICON.defence = SHAPE.shield('#5a7ab0');
 SKICON.vitality = `<path d="M16 28C6 20 3 15 3 10a6.5 6.5 0 0 1 13-2 6.5 6.5 0 0 1 13 2c0 5-3 10-13 18z" fill="#d0213a" ${K}/><path d="M9 9a3 3 0 0 1 4-2" stroke="#ff9aa8" stroke-width="2" fill="none" stroke-linecap="round"/>`;
 SKICON.ranged = SHAPE.bow('#8a5a2b') + `<path d="M3 16h23" stroke="#000" stroke-width="3"/><path d="M3 16h22" stroke="#d8b47a" stroke-width="1.5"/><path d="M29 16l-5-3v6z" fill="#9aa0a8" ${K}/>`;
 SKICON.magic = `<path d="M16 2l3 9 9 1-7 6 3 10-8-6-8 6 3-10-7-6 9-1z" fill="#5a8af0" ${K}/><circle cx="16" cy="15" r="3" fill="#dfe8ff"/>`;
+SKICON.necromancy = `<path d="M16 3C9 3 5 8 5 14c0 4 2 6 4 7v5h14v-5c2-1 4-3 4-7 0-6-4-11-11-11z" fill="#d8d4c0" ${K}/><circle cx="11.5" cy="14" r="3" fill="#2a1a3a"/><circle cx="20.5" cy="14" r="3" fill="#2a1a3a"/><path d="M14 20h4l-2-3z" fill="#2a1a3a"/><path d="M11 26v-3M16 26v-3M21 26v-3" stroke="#000"/><circle cx="11.5" cy="14" r="1" fill="#9a5ae0"/><circle cx="20.5" cy="14" r="1" fill="#9a5ae0"/>`;
 SKICON.combat = `<path d="M5 5l3 0 14 14-3 3L5 8z" fill="#c4c8cf" ${K}/><path d="M27 5l-3 0L10 19l3 3L27 8z" fill="#c4c8cf" ${K}/><path d="M7 21l4 4M25 21l-4 4" stroke="#000" stroke-width="4" stroke-linecap="round"/><path d="M7 21l4 4M25 21l-4 4" stroke="#6b3a1a" stroke-width="2.4" stroke-linecap="round"/>`;
 
 /* ---- monsters: drawn in a 64x64 box, feet at y=60 ---- */
