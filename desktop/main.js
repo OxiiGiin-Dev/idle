@@ -45,6 +45,11 @@ function createWindow() {
   Menu.setApplicationMenu(null);
   win.loadFile(path.join(__dirname, 'game', 'index.html'));
   win.once('ready-to-show', () => win.show());
+  // CI smoke test: load the game, check it started and the bridge works, then quit
+  if (process.env.RUNESTONE_SMOKE) win.webContents.once('did-finish-load', () => setTimeout(async () => {
+    const r = await win.webContents.executeJavaScript("JSON.stringify({ game: !!window.RSD, bridge: !!window.desktop, version: window.desktop && window.desktop.version, total: document.querySelector('.tot') ? document.querySelector('.tot').textContent : '' })").catch(e => 'ERR ' + e.message);
+    console.log('SMOKE', r); app.exit(/"game":true/.test(r) && /"bridge":true/.test(r) ? 0 : 1);
+  }, 3000));
   win.webContents.on('before-input-event', (e, input) => {
     if (input.type !== 'keyDown') return;
     if (input.key === 'F11' || (input.alt && input.key === 'Enter')) { win.setFullScreen(!win.isFullScreen()); e.preventDefault(); }
