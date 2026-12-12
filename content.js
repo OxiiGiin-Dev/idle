@@ -392,15 +392,32 @@ const SPELLS = RUNES.map(([k, n], i) => ({ id: k, name: `${n} lance`, lv: TIERS[
 // sworn enemies. Bones you keep can be buried by hand to restore prayer points (no xp).
 act('prayer', { id: 'shrine', name: 'Pray at the shrine', lv: 1, ticks: 4, xp: 2, out: {}, pp: 5, icon: 'bones', desc: 'Restores 5 prayer points each time.', msg: 'You feel your devotion renewed.' });
 // Prayers: up to 2 active (3 from level 63). buff keys as potions; drain = ticks per prayer point
+// Prayers. fam: only one prayer of a family can be on at once. Style keys: mel/rng/mag/nec = damage with that style,
+// melAcc/rngAcc/magAcc/necAcc = accuracy with that style, def = defence, hp = max life points, regen = healing in fights.
 const PRAYERS = [
-  ['steady', 'Steady Hands', { speed: .05 }, '+5% skilling speed'], ['ironskin', 'Iron Skin', { def: .06 }, '+6% defence'],
-  ['hawkeye', 'Hawk Eye', { acc: .06 }, '+6% accuracy'], ['might', 'Burst of Might', { dmg: .06 }, '+6% damage'],
-  ['bounty', 'Bountiful', { rare: .15 }, '+15% rare finds while skilling'], ['spirits', 'Ward of Spirits', { dr: .08 }, 'Take 8% less damage'],
-  ['scholar', "Scholar's Grace", { xp: .05 }, '+5% xp in every skill'], ['wind', 'Swiftness of Wind', { speed: .1 }, '+10% skilling speed'],
-  ['rejuv', 'Rejuvenation', { regen: 1 }, 'Heal 1 hp every 3 seconds in fights'], ['smite', 'Smite', { dmg: .12 }, '+12% damage'],
-  ['retribution', 'Retribution', { dmg: .08, acc: .08 }, '+8% damage and accuracy'], ['favour', 'Divine Favour', { xp: .1, speed: .1, dmg: .1 }, '+10% xp, skilling speed and damage']
-].map(([id, name, buff, desc], i) => ({ id, name, buff, desc, lv: TIERS[i], tier: i, drain: 24 - i })); // drain: ticks per prayer point
-const PRAYER_PTS = L => 10 + L; // max prayer points at Prayer level L
+  ['thick_skin', 'Thick Skin', 1, 'def', { def: .05 }, '+5% defence'], ['steady', 'Steady Hands', 2, 'skill', { speed: .05 }, '+5% skilling speed'],
+  ['burst_str', 'Burst of Strength', 4, 'str', { mel: .05 }, '+5% melee damage'], ['clarity', 'Clarity of Thought', 7, 'att', { melAcc: .05 }, '+5% melee accuracy'],
+  ['sharp_eye', 'Sharp Eye', 8, 'rng', { rng: .05, rngAcc: .05 }, '+5% ranged accuracy and damage'], ['mystic_will', 'Mystic Will', 9, 'mag', { mag: .05, magAcc: .05 }, '+5% magic accuracy and damage'],
+  ['rock_skin', 'Rock Skin', 10, 'def', { def: .1 }, '+10% defence'], ['super_str', 'Superhuman Strength', 13, 'str', { mel: .1 }, '+10% melee damage'],
+  ['reflexes', 'Improved Reflexes', 16, 'att', { melAcc: .1 }, '+10% melee accuracy'], ['bounty', 'Bountiful', 18, 'skill2', { rare: .15 }, '+15% rare finds while skilling'],
+  ['rapid_heal', 'Rapid Heal', 22, 'con', { regen: 1 }, 'Heal 1 life point every 3 seconds in fights'], ['hawk_eye', 'Hawk Eye', 26, 'rng', { rng: .1, rngAcc: .1 }, '+10% ranged accuracy and damage'],
+  ['mystic_lore', 'Mystic Lore', 27, 'mag', { mag: .1, magAcc: .1 }, '+10% magic accuracy and damage'], ['steel_skin', 'Steel Skin', 28, 'def', { def: .15 }, '+15% defence'],
+  ['ultimate_str', 'Ultimate Strength', 31, 'str', { mel: .15 }, '+15% melee damage'], ['incredible', 'Incredible Reflexes', 34, 'att', { melAcc: .15 }, '+15% melee accuracy'],
+  ['scholar', "Scholar's Grace", 36, 'skill3', { xp: .05 }, '+5% xp in every skill'], ['spirits', 'Ward of Spirits', 40, 'ward', { dr: .08 }, 'Take 8% less damage'],
+  ['eagle_eye', 'Eagle Eye', 44, 'rng', { rng: .15, rngAcc: .15 }, '+15% ranged accuracy and damage'], ['mystic_might', 'Mystic Might', 45, 'mag', { mag: .15, magAcc: .15 }, '+15% magic accuracy and damage'],
+  ['dark_whispers', 'Dark Whispers', 50, 'nec', { nec: .1, necAcc: .1 }, '+10% necromancy accuracy and damage'], ['vitality', 'Vitality', 52, 'con', { hp: .1, regen: 1 }, '+10% life points and heal 1 every 3 seconds'],
+  ['wind', 'Swiftness of Wind', 54, 'skill', { speed: .1 }, '+10% skilling speed'], ['chivalry', 'Chivalry', 60, 'melee', { mel: .1, melAcc: .15, def: .2 }, '+15% melee accuracy, +10% melee damage, +20% defence'],
+  ['grave_pact', 'Grave Pact', 70, 'nec', { nec: .15, necAcc: .15 }, '+15% necromancy accuracy and damage'], ['piety', 'Piety', 72, 'melee', { mel: .2, melAcc: .2, def: .25 }, '+20% melee accuracy and damage, +25% defence'],
+  ['deadeye', 'Deadeye', 74, 'rng', { rng: .2, rngAcc: .2, def: .1 }, '+20% ranged accuracy and damage, +10% defence'], ['arcane_mind', 'Arcane Mind', 77, 'mag', { mag: .2, magAcc: .2, def: .1 }, '+20% magic accuracy and damage, +10% defence'],
+  ['soul_link', 'Soul Link', 80, 'nec', { nec: .2, necAcc: .2, def: .1 }, '+20% necromancy accuracy and damage, +10% defence'], ['eternal', 'Eternal Vigour', 85, 'con', { hp: .2, regen: 2 }, '+20% life points and heal 2 every 3 seconds'],
+  ['favour', 'Divine Favour', 92, 'skill', { xp: .1, speed: .1 }, '+10% xp and skilling speed']
+].map(([id, name, lv, fam, buff, desc], i) => ({ id, name, lv, fam, buff, desc, tier: Math.max(0, TIERS.findIndex(t => t >= lv)), drain: Math.max(8, 30 - Math.floor(lv / 5)),
+  combat: !/^skill/.test(fam) })); // drain: ticks per prayer point
+// melee families conflict with each other (Chivalry/Piety replace Burst/Clarity/Skin prayers)
+const PRAYER_CLASH = { melee: ['att', 'str', 'def', 'melee'], att: ['melee'], str: ['melee'], def: ['melee'] };
+const PRAYER_BAR = 3;              // prayers you can set to switch on by themselves while you idle
+// max prayer points: 10 at level 1, growing 3.5% each level (rounded)
+const PRAYER_PTS = L => Math.round(10 * Math.pow(1.035, L - 1));
 // Gods: pledge to one. Killing its sworn enemies auto-buries their bones (Prayer xp) and raises admiration.
 const GODS = [
   { id: 'solenne', name: 'Solenne, the Dawnmother', short: 'Solenne', color: '#ffe08a', enemy: 'death', boons: [{ def: .03 }, { regen: 1 }, { favored: .1 }, { def: .05, xp: .05 }] },
@@ -1139,8 +1156,32 @@ act('firemaking', { id: 'seaweed_glass', group: 'Glass', name: 'Seaweed glass', 
   act('archaeology', { id, group: 'Restoration', name: n, lv, ticks: 10, xp: xpOf(i, 10, 1.5), in: inp, out: { [id]: 1 }, msg: `You finish restoring the ${low(n.replace('Restored ', ''))}.` });
 });
 // Prayer: offer bones with ashes (Firemaking) at the altar for far more xp than burying
-BONES.forEach(([b], i) => act('prayer', { id: 'offer_' + b, group: 'Altar offerings', name: `Offer ${low(ITEMS[b].name)}`, lv: TIERS[i], ticks: 4, xp: xpOf(i, 4, 1.8), in: { [b]: 1, ashes: 1 }, out: {}, pp: 2, icon: b, msg: 'The altar flares as you make your offering.' }));
+// Prayer: offer bones or ashes at the altar (either, not both) for far more xp than burying.
+// Burn a bundle of clean herbs on the altar to make offerings give 1.5x xp while it smoulders (better herbs last longer).
+BONES.forEach(([b], i) => act('prayer', { id: 'offer_' + b, group: 'Altar offerings', name: `Offer ${low(ITEMS[b].name)}`, lv: TIERS[i], ticks: 4, xp: xpOf(i, 4, 1.8), in: { [b]: 1 }, out: {}, pp: 2, icon: b, offering: true, msg: 'The altar flares as you make your offering.' }));
+act('prayer', { id: 'offer_ashes', group: 'Altar offerings', name: 'Offer ashes', lv: 1, ticks: 3, xp: xpOf(0, 3, 1.6), in: { ashes: 1 }, out: {}, pp: 1, icon: 'ashes', offering: true, msg: 'You scatter the ashes on the altar.' });
+const ALTAR = { mult: 1.5, herbs: 5, relight: .1 };
+HERBS.forEach(([k, n], i) => act('prayer', { id: 'altar_' + k, group: 'Altar herbs', name: `Burn ${low(n)} on the altar`, lv: TIERS[i], ticks: 4, xp: xpOf(i, 4, .6), in: { [k]: ALTAR.herbs }, out: {}, icon: k,
+  altar: (10 + 5 * i) * 100, desc: `Offerings give ${ALTAR.mult}x xp for ${10 + 5 * i} minutes. Relight once under ${ALTAR.relight * 100}% is left.`, msg: `Fragrant ${low(n)} smoke curls up from the altar.` }));
 SKILLS.prayer.actions[0].group = 'Shrine';
+
+/* ======================= MAGIC: SKILLING SPELLS =======================
+   A standard spellbook of non-combat spells. Each cast uses runes, gives Magic xp, and some also train the skill they help. */
+const R_ = k => k + '_rune', mxp = (lv, ticks, m = 1.2) => xpOf(Math.max(0, TIERS.findIndex(t => t >= lv)), ticks, m);
+add('banana', 'Banana', 'veg', '#f0d040', 2, 'Conjured from bones. Heals 2.', { stack: true, heal: 2 });
+add('peach', 'Peach', 'veg', '#f0a070', 6, 'Conjured from bones. Heals 8.', { stack: true, heal: 8 });
+act('magic', { id: 'bones_bananas', group: 'Conversion', name: 'Bones to Bananas', lv: 15, ticks: 3, xp: mxp(15, 3), in: { bones: 10, [R_('stone')]: 2, [R_('tide')]: 2, [R_('life')]: 1 }, out: { banana: 10 }, msg: 'The bones ripen into bananas.' });
+act('magic', { id: 'bones_peaches', group: 'Conversion', name: 'Bones to Peaches', lv: 60, ticks: 3, xp: mxp(60, 3), in: { bones: 10, [R_('stone')]: 4, [R_('tide')]: 4, [R_('life')]: 2 }, out: { peach: 10 }, msg: 'The bones ripen into peaches.' });
+act('magic', { id: 'humidify', group: 'Conversion', name: 'Humidify', lv: 68, ticks: 3, xp: mxp(68, 3), in: { vial: 10, [R_('tide')]: 3, [R_('flame')]: 1, [R_('star')]: 1 }, out: { vial_water: 10 }, msg: 'Water beads inside the empty vials.' });
+act('magic', { id: 'spin_flax', group: 'Conversion', name: 'Spin Flax', lv: 76, ticks: 3, xp: mxp(76, 3), in: { flax: 10, [R_('wind')]: 5, [R_('star')]: 1 }, out: { linen: 5 }, xpAlso: { crafting: 15 }, msg: 'The flax spins itself into linen.' });
+WOODS.forEach(([k, n], i) => act('magic', { id: 'plank_make_' + i, group: 'Plank Make', name: `Plank Make: ${low(n)}`, lv: Math.min(99, 86 + Math.floor(i / 2)), ticks: 2, xp: mxp(86, 2),
+  in: { [logId(i)]: 1, [R_('stone')]: 15, [R_('star')]: 1 }, out: { ['plank_' + i]: 1 }, xpAlso: { construction: Math.round(xpOf(i, 3, .7) * .5) }, msg: 'The log reshapes into a plank.' }));
+BARS.forEach(([k, n, c, i, inp]) => act('magic', { id: 'superheat_' + k, group: 'Superheat Item', name: `Superheat ${low(n)}`, lv: Math.max(43, TIERS[i]), ticks: 3, xp: mxp(Math.max(43, TIERS[i]), 3),
+  in: Object.assign({}, inp, { [R_('flame')]: 4, [R_('life')]: 1 }), out: { [k + '_bar']: 1 }, xpAlso: { smithing: xpOf(i, 4, 1.1) }, msg: `The ore melts into a ${low(n)} bar in your hand.` }));
+// Alchemy turns any item into gold: choose the item on the Magic screen
+act('magic', { id: 'low_alch', group: 'Alchemy', name: 'Low Level Alchemy', lv: 21, ticks: 3, xp: mxp(21, 3, 1.1), in: { [R_('flame')]: 3, [R_('star')]: 1 }, out: {}, alch: .5, desc: 'Turns your chosen item into gold: half its value. Mostly a way to train Magic.', msg: 'The item turns to gold.' });
+act('magic', { id: 'high_alch', group: 'Alchemy', name: 'High Level Alchemy', lv: 55, ticks: 3, xp: mxp(55, 3, 1.3), in: { [R_('flame')]: 5, [R_('star')]: 1 }, out: {}, alch: .8, desc: 'Turns your chosen item into 80% of its value in gold. Trains Magic quickly.', msg: 'The item turns to gold.' });
+{ const order = ['Conversion', 'Alchemy', 'Superheat Item', 'Plank Make']; SKILLS.magic.actions.sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group) || a.lv - b.lv); }
 
 /* ======================= GUILDS ======================= */
 // Expert areas that open at level 50 in a skill. The same resources, with much better rare-drop chances and a little more xp.

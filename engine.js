@@ -73,7 +73,7 @@ const QMAX = 6;
 const questDone = id => !!(S && S.qdone[id]);
 // a skill can need levels in other skills before it can be trained
 const skillLock = k => { const sk = SKILLS[k]; if (sk.quest && !questDone(sk.quest)) return `complete the quest ${QUEST[sk.quest].name}`; const miss = Object.entries(sk.needs || {}).filter(([s, l]) => lvl(S.skills[s]) < l); return miss.length ? `reach level ${miss.map(([s, l]) => `${l} ${SKILLS[s].name}`).join(', ')}` : ''; };
-const fresh = () => ({ v: 15, bar: ['cleave', 'heavy_blow', 'brace'], cd: {}, inc: {}, heat: { v: 100, re: 0, at: 25 }, mine: { stam: 41, rest: 0 }, belt: { woodcutting: 'bronze_axe', mining: 'bronze_pick', farming: 'bronze_trowel', fishing: 'pine_rod', hunter: 'pine_trap', divination: 'glass_lens', archaeology: 'bronze_mattock' }, pray: { on: [], pp: 11, god: null, adm: {}, d: {} }, bonfire: null, coll: {}, att: {}, sea: { crews: [], offers: [], offAt: 0, isl: [], found: [], dest: 'voyage0', auto: 1 }, kit: 2, built: {}, fam: null, buffs: {}, delve: {}, starter: true, bty: null, farm: { p: {}, bin: { n: 0, r: 0 }, auto: true, useC: true }, cb: { hp: 10, style: 'accurate', spell: 'wind', regen: 0, stun: 0, tb: [] }, kills: {}, skills: Object.fromEntries(ORDER.map(k => [k, startXp(k)])), bankX: 0, comp: {}, streak: 1, up: {}, box: {}, boxSell: {}, pets: {}, clog: {}, ach: {}, st: {}, quests: {}, qdone: {}, queue: [], qHold: 0, hire: [], bank: { coins: 25 }, equip: {}, act: null, view: 'woodcutting', tab: 'skills', opt: { autoBank: false, autoPotC: true, autoPotS: false, autoFam: true, autoInc: true }, t: Date.now() });
+const fresh = () => ({ v: 15, bar: ['cleave', 'heavy_blow', 'brace'], cd: {}, inc: {}, heat: { v: 100, re: 0, at: 25 }, mine: { stam: 41, rest: 0 }, belt: { woodcutting: 'bronze_axe', mining: 'bronze_pick', farming: 'bronze_trowel', fishing: 'pine_rod', hunter: 'pine_trap', divination: 'glass_lens', archaeology: 'bronze_mattock' }, pray: { on: [], bar: [], pp: 10, god: null, adm: {}, d: {} }, bonfire: null, coll: {}, att: {}, sea: { crews: [], offers: [], offAt: 0, isl: [], found: [], dest: 'voyage0', auto: 1 }, kit: 2, built: {}, fam: null, buffs: {}, delve: {}, starter: true, bty: null, farm: { p: {}, bin: { n: 0, r: 0 }, auto: true, useC: true }, cb: { hp: 10, style: 'accurate', spell: 'wind', regen: 0, stun: 0, tb: [] }, kills: {}, skills: Object.fromEntries(ORDER.map(k => [k, startXp(k)])), bankX: 0, comp: {}, streak: 1, up: {}, box: {}, boxSell: {}, pets: {}, clog: {}, ach: {}, st: {}, quests: {}, qdone: {}, queue: [], qHold: 0, hire: [], bank: { coins: 25 }, equip: {}, act: null, view: 'woodcutting', tab: 'skills', opt: { autoBank: false, autoPotC: true, autoPotS: false, autoFam: true, autoInc: true }, t: Date.now() });
 function merge(o) {
   const s = fresh();
   if (!o || typeof o !== 'object') return s;
@@ -100,7 +100,7 @@ function merge(o) {
   if (!o.starter) for (const id in STARTER_KIT) s.bank[id] = (s.bank[id] || 0) + STARTER_KIT[id];
   if ((o.kit || 0) < 2) for (const id in STARTER_KIT_2) s.bank[id] = (s.bank[id] || 0) + STARTER_KIT_2[id];
   if (o.pray && typeof o.pray === 'object') {
-    s.pray.on = (o.pray.on || []).filter(id => PRAYER[id]); s.pray.pp = Math.max(0, +o.pray.pp || 0); s.pray.god = GOD[o.pray.god] ? o.pray.god : null;
+    s.pray.on = (o.pray.on || []).filter(id => PRAYER[id]); s.pray.bar = (o.pray.bar || []).filter(id => PRAYER[id]).slice(0, PRAYER_BAR); s.pray.pp = Math.max(0, +o.pray.pp || 0); s.pray.god = GOD[o.pray.god] ? o.pray.god : null;
     for (const g in o.pray.adm || {}) if (GOD[g]) s.pray.adm[g] = Math.max(0, +o.pray.adm[g] || 0);
   }
   if (o.belt && typeof o.belt === 'object') { s.belt = {}; for (const k in o.belt) { const id = mig(o.belt[k]); if (ITEMS[id] && ITEMS[id].tool && ITEMS[id].tool.skill === k) s.belt[k] = id; } }
@@ -118,6 +118,7 @@ function merge(o) {
   if (o.inc && typeof o.inc === 'object') for (const k in o.inc) if (ITEMS[k] && ITEMS[k].incense && o.inc[k] > 0) s.inc[k] = o.inc[k] | 0;
   if (o.heat && typeof o.heat === 'object') s.heat = { v: Math.max(0, Math.min(100, +o.heat.v || 0)), re: Math.max(0, o.heat.re | 0), at: SMITH.reheatAt.includes(+o.heat.at) ? +o.heat.at : 25 };
   if (o.mine && typeof o.mine === 'object') s.mine = { stam: Math.max(0, +o.mine.stam || 0), rest: Math.max(0, o.mine.rest | 0) };
+  if (o.altar && o.altar.left > 0) s.altar = { left: o.altar.left | 0, full: o.altar.full | 0 || o.altar.left | 0 };
   if (o.bonfire && o.bonfire.left > 0) s.bonfire = { t: o.bonfire.t | 0, left: o.bonfire.left | 0, full: o.bonfire.full | 0 || o.bonfire.left | 0 };
   if (o.coll && typeof o.coll === 'object') for (const k in o.coll) if (o.coll[k]) s.coll[k] = 1;
   if (o.att && typeof o.att === 'object') for (const k in o.att) if (ITEMS[mig(k)] && Array.isArray(o.att[k]) && !s.att[mig(k)]) s.att[mig(k)] = o.att[k].filter(a => ITEMS[a] && ITEMS[a].attune).slice(0, ATTUNE_SLOTS(ITEMS[k]));
@@ -148,6 +149,7 @@ function merge(o) {
     if ('useC' in o.farm) s.farm.useC = !!o.farm.useC;
   }
   if (SKILLS[o.view] || ['combat', 'market', 'journal', 'workers'].includes(o.view)) s.view = o.view;
+  if (ITEMS[o.alch]) s.alch = o.alch;
   if (['skills', 'bank', 'gear', 'options'].includes(o.tab)) s.tab = o.tab;
   if (o.opt && typeof o.opt === 'object') Object.assign(s.opt, o.opt);
   if (o.equip && typeof o.equip === 'object') for (const sl in o.equip) {
@@ -339,12 +341,14 @@ function start(s, a) {
   if (ac.needItem && !have(ac.needItem)) return msg(`You need a ${ITEMS[ac.needItem].name.toLowerCase()} in your bank to fish here.`, 'warn');
   if (ac.guild && lvl(S.skills[s]) < GUILD.lv) return msg(`The ${ac.group} only admits members with level ${GUILD.lv} ${sk.name}.`, 'warn');
   if (gatherAct(s, ac) && toolTooWeak(s, ac)) return msg(toolTooWeak(s, ac), 'warn');
+  if (ac.altar && altarLit() && S.altar.left > S.altar.full * ALTAR.relight) return msg(`The altar is still smouldering (${dur(S.altar.left * TICK)} left). You can add herbs when less than ${ALTAR.relight * 100}% of its time remains.`, 'warn');
   if (ac.bonfire && bonfireLit() && S.bonfire.left > (S.bonfire.full || S.bonfire.left) * BONFIRE_RELIGHT) return msg(`Your bonfire is still burning (${dur(S.bonfire.left * TICK)} left). You can relight it when less than ${BONFIRE_RELIGHT * 100}% of its time remains.`, 'warn');
   if (ac.needFire && !bonfireLit()) return msg(`It's pitch black down there. Light a bonfire with ${SKILLS.firemaking.name} first.`, 'warn');
   if (ac.once && S.built[ac.id]) return msg('You have already built that.', 'warn');
   if (s === 'sailing' && SHIP_IDS.includes(ac.id) && ownedShips().length >= SEA.fleet(lvl(S.skills.sailing))) return msg(`Your fleet is full: you can own ${SEA.fleet(lvl(S.skills.sailing))} ship${SEA.fleet(lvl(S.skills.sailing)) > 1 ? 's' : ''} at your Sailing level (2 at 45, 3 at 81).`, 'warn');
   if (ac.needBuilt && !builtOk(ac.needBuilt)) return msg(`You need to ${findA(s, ac.needBuilt).name.toLowerCase()} first.`, 'warn');
   if (ac.in && Object.entries(ac.in).some(([id, q]) => have(id) < q)) return msg(needMsg(ac), 'warn');
+  if (ac.alch && !(S.alch && have(S.alch))) return msg('Choose an item to alchemise on the Magic screen first.', 'warn');
   S.act = { s, a, p: 0 }; lastTick = Date.now(); dirty = true; refreshSpeed();
   msg(`You begin ${sk.verb.toLowerCase()}: ${ac.name.toLowerCase()}.`, 'sys');
   render();
@@ -370,6 +374,11 @@ function completeInner(ac, s) {
     if (ac.stun && S.act) S.act.p = -ac.stun;
     return;
   }
+  if (ac.alch) {
+    const id = S.alch;
+    if (!id || !ITEMS[id] || !have(id)) { stop(id && ITEMS[id] ? `You have no more ${ITEMS[id].name.toLowerCase()} to alchemise.` : 'Choose an item to alchemise on the Magic screen.'); return; }
+    take(id, 1); giveRaw('coins', Math.max(1, Math.floor(ITEMS[id].value * ac.alch)));
+  }
   const twice = !ac.once && Object.keys(ac.out).length && Math.random() < perk('extra', s);
   for (const [id, q] of Object.entries(ac.out)) give(id, rollQ(q) * mult * (twice ? 2 : 1));
   if (twice) msg('Your house pays off: you make a second batch.', 'rare');
@@ -381,12 +390,14 @@ function completeInner(ac, s) {
   }
   if (ac.rare) for (const [id, ch, q = 1, note] of ac.rare) if (Math.random() < ch * (1 + buff('rare') + perk('rare') + ((fam() && fam().rare) || 0))) { give(id, q); msg(note || `You also find ${q > 1 ? fmt(q) + ' × ' : ''}${ITEMS[id].name.toLowerCase()}!`, 'rare'); }
   msg(ac.msg || 'You make something.', ac.once ? 'rare' : 'gain');
-  gainXp(s, ac.xp * boostXp);
+  gainXp(s, ac.xp * boostXp * (ac.offering && altarLit() ? ALTAR.mult : 1));
+  for (const [k, x] of Object.entries(ac.xpAlso || {})) gainXp(k, x);
   S.st.made = (S.st.made || 0) + 1; petRoll(s, ac.ticks);
   if (queueDone()) return;
   if (ac.once) { S.built[ac.id] = 1; refreshSpeed(); stop(); }
   if (ac.pp) S.pray.pp = Math.min(maxPP(), S.pray.pp + ac.pp);
   if (ac.bonfire) { S.bonfire = { t: TIERS.indexOf(ac.lv), left: ac.bonfire, full: ac.bonfire }; stop(); }
+  if (ac.altar) { S.altar = { left: ac.altar, full: ac.altar }; stop(); }
   rollArtefact(ac);
 }
 function rollArtefact(ac) {
@@ -424,16 +435,35 @@ function summon(id, auto) {
   refreshSpeed(); dirty = true; return true;
 }
 const maxPP = () => PRAYER_PTS(lvl(S.skills.prayer));
+const prayCap = () => lvl(S.skills.prayer) >= 63 ? 4 : 3;
+const clashes = (a, b) => a.fam === b.fam || (PRAYER_CLASH[a.fam] || []).includes(b.fam);
+function prayOn(id, quietly) {
+  const p = PRAYER[id], P = S.pray;
+  if (lvl(S.skills.prayer) < p.lv) return quietly ? 0 : msg(`You need ${SKILLS.prayer.name} level ${p.lv} for ${p.name}.`, 'warn');
+  if (P.pp <= 0) return quietly ? 0 : msg('You have no prayer points left. Pray at the shrine or bury some bones.', 'warn');
+  P.on = P.on.filter(x => !clashes(PRAYER[x], p));
+  if (P.on.length >= prayCap()) P.on = P.on.slice(1);
+  P.on.push(id); return 1;
+}
 function togglePrayer(id) {
-  const p = PRAYER[id], on = S.pray.on;
-  if (on.includes(id)) { S.pray.on = on.filter(x => x !== id); return; }
-  if (lvl(S.skills.prayer) < p.lv) return msg(`You need ${SKILLS.prayer.name} level ${p.lv} for ${p.name}.`, 'warn');
-  if (S.pray.pp <= 0) return msg('You have no prayer points left. Pray at the shrine or bury some bones.', 'warn');
-  const cap = lvl(S.skills.prayer) >= 63 ? 3 : 2;
-  if (on.length >= cap) S.pray.on = on.slice(1);
-  S.pray.on.push(id);
+  const P = S.pray;
+  if (uiPB) { if (P.bar.includes(id)) P.bar = P.bar.filter(x => x !== id); else if (P.bar.length >= PRAYER_BAR) msg(`Your idle prayer bar is full (${PRAYER_BAR}). Remove one first.`, 'warn'); else if (lvl(S.skills.prayer) < PRAYER[id].lv) msg(`You need ${SKILLS.prayer.name} level ${PRAYER[id].lv} for that.`, 'warn'); else P.bar.push(id); return; }
+  if (P.on.includes(id)) { P.on = P.on.filter(x => x !== id); return; }
+  prayOn(id);
+}
+let uiPB = false;
+// idle prayers: bar prayers switch on by themselves while you're doing something they help with, and off otherwise
+function idlePrayers() {
+  const P = S.pray; if (!P.bar.length) return;
+  const fight = inFight(), act = !!S.act;
+  for (const id of P.bar) {
+    const p = PRAYER[id], want = act && P.pp > 0 && (p.combat ? fight : !fight);
+    if (want && !P.on.includes(id)) prayOn(id, true);
+    else if (!want && P.on.includes(id)) P.on = P.on.filter(x => x !== id);
+  }
 }
 function tickPrayers() {
+  idlePrayers();
   const P = S.pray, busy = !!S.act;
   if (P.on.length && busy) {
     for (const id of P.on) {
@@ -444,7 +474,9 @@ function tickPrayers() {
     if (P.pp <= 0) { P.pp = 0; P.on = []; msg('Your prayer points run dry and your prayers fade.', 'warn'); }
     dirty = true;
   } else if (!P.on.length && P.pp < maxPP() && (P.d.regen = (P.d.regen || 0) + 1) >= 30) { P.d.regen = 0; P.pp++; }
+  if (S.altar && --S.altar.left <= 0) { S.altar = null; msg('The herbs on the altar burn out.', 'sys'); dirty = true; }
 }
+const altarLit = () => !!(S.altar && S.altar.left > 0);
 const BONE_IDS = new Set(BONES.map(b => b[0]));
 function bury(id, n) {
   n = Math.min(n, have(id)); if (!n) return;
@@ -1017,7 +1049,7 @@ function attune(attId, itemId) {
 
 /* ============ COMBAT ============ */
 const Lv = k => lvl(S.skills[k]);
-const maxHp = () => Lv('vitality');
+const maxHp = () => Math.round(Lv('vitality') * (1 + buff('hp')));
 const weapon = () => S.equip.weapon && ITEMS[S.equip.weapon.id];
 const styleOf = () => (weapon() && weapon().style) || 'melee';
 const devBonus = () => (Lv('prayer') - 1) * 0.002;
@@ -1112,7 +1144,7 @@ function regen() { if (S.cb.hp < maxHp() && ++S.cb.regen >= 10) { S.cb.regen = 0
 function hitFoe(a, f, def, o, opts = {}) {
   if (f.shield > 0) { splat(0, 'mon', 'resist'); return 0; }
   const t = dmgType(o), mu = matchup(def, t), favored = GOD[S.pray.god] && def.faction === GOD[S.pray.god].enemy ? buff('favored') : 0;
-  let dmg = Math.random() < hitChance(o.A * (1 + devBonus()) * (1 + buff('acc') + (opts.acc || 0)) * (mu === 'weak' ? 1.15 : 1), monDef(def)) ? 1 + Math.floor(Math.random() * Math.max(1, o.max)) : 0;
+  let dmg = Math.random() < hitChance(o.A * (1 + devBonus()) * (1 + buff('acc') + buff({ melee: 'melAcc', ranged: 'rngAcc', magic: 'magAcc', necro: 'necAcc' }[o.st]) + (opts.acc || 0)) * (mu === 'weak' ? 1.15 : 1), monDef(def)) ? 1 + Math.floor(Math.random() * Math.max(1, o.max)) : 0;
   if (dmg) dmg = Math.max(1, Math.round(dmg * (opts.mult || 1) * (mu === 'weak' ? 1.35 : mu === 'resist' ? .6 : 1) * (1 + buff({ melee: 'mel', ranged: 'rng', magic: 'mag', necro: 'nec' }[o.st]) + perk('dmg') + buff('dmg') + favored) * (Math.random() < buff('double') ? 2 : 1)));
   const pd = opts.dot ? [opts.dot, 1] : PLAYER_DOTS[t];
   if (dmg && pd && !def.immune.includes(pd[0]) && Math.random() < pd[1]) applyDot(f, pd[0], Math.round(o.max * .15));
@@ -1210,7 +1242,7 @@ function fightTick(a, onDie) {
   // ticking effects
   for (const k in S.cd) if (--S.cd[k] <= 0) delete S.cd[k];
   S.cb.tb = S.cb.tb.filter(t => --t.left > 0);
-  if (buff('regen') && (a.hr = (a.hr || 0) + 1) >= 5) { a.hr = 0; if (S.cb.hp < maxHp()) { S.cb.hp++; dirty = true; } }
+  if (buff('regen') && (a.hr = (a.hr || 0) + 1) >= 5) { a.hr = 0; if (S.cb.hp < maxHp()) { S.cb.hp = Math.min(maxHp(), S.cb.hp + buff('regen')); dirty = true; } }
   const pdt = S.cb.dot && S.cb.dot.t, pdmg = tickDot(S.cb);
   if (pdmg) { S.cb.hp -= pdmg; splat(pdmg, 'you', 'dot-' + pdt); dirty = true; }
   for (const f of liveFoes(a)) {
@@ -1537,13 +1569,17 @@ function renderPrayer() {
     stageEl.innerHTML = `<div class="hero">${svg(SCENES.shrine(), '0 0 400 130').replace('<svg', '<svg preserveAspectRatio="xMidYMax slice"')}<div class="skh" id="skh"></div></div><div id="pray" class="fight"></div><div id="acts"></div><p class="note">Active prayers drain points and earn Prayer xp while you fight or skill (they pause when you're idle). Points refill slowly when no prayers are on, at the shrine, or by burying bones. Pledge to a god: its sworn enemies' bones are offered automatically for xp and admiration.</p>`;
     shownView = 'prayer';
   }
-  const L = lvl(S.skills.prayer), P = S.pray, cap = L >= 63 ? 3 : 2;
+  const L = lvl(S.skills.prayer), P = S.pray, cap = prayCap();
   stageEl.classList.toggle('on', P.on.length > 0);
   document.getElementById('skh').innerHTML = skillHead('prayer');
   document.getElementById('pray').innerHTML = `
     <div class="hp"><span>Prayer points</span><span class="bar pp"><i style="width:${P.pp / maxPP() * 100}%"></i></span><b>${P.pp}/${maxPP()}</b></div>
-    <h4 class="grp" style="margin:4px 0 0">Prayers <small class="dim">${P.on.length}/${cap} active</small></h4>
-    <div class="prayers">${PRAYERS.map(p => `<button class="pr ${P.on.includes(p.id) ? 'on' : ''}" data-prayer="${p.id}" ${L < p.lv ? 'disabled' : ''} aria-pressed="${P.on.includes(p.id)}"><b>${esc(p.name)}</b><small>${L < p.lv ? `Level ${p.lv}` : esc(p.desc)}</small></button>`).join('')}</div>
+    <p class="info">${altarLit() ? `<span class="good">Herbs smoulder on the altar: offerings give ${ALTAR.mult}× xp for ${dur(S.altar.left * TICK)}.</span>` : 'Burn herbs on the altar (below) to make offerings give 1.5× xp.'}</p>
+    <h4 class="grp" style="margin:4px 0 0">Idle prayers <small class="dim">switch on by themselves while you fight (combat prayers) or skill (skilling prayers), and off when you stop</small></h4>
+    <div class="abar">${Array.from({ length: PRAYER_BAR }, (_, i) => { const id = P.bar[i]; return id ? `<span class="ab pas">${esc(PRAYER[id].name)}<small>${PRAYER[id].combat ? 'combat' : 'skilling'}</small></span>` : '<span class="ab empty">+</span>'; }).join('')}<button class="btn mini" data-do="pbar" aria-pressed="${uiPB}">${uiPB ? 'Done' : 'Edit idle prayers'}</button></div>
+    ${uiPB ? '<p class="info">Tap prayers below to add them to (or remove them from) your idle bar.</p>' : ''}
+    <h4 class="grp" style="margin:4px 0 0">Prayers <small class="dim">${P.on.length}/${cap} active · one per family (e.g. one defence prayer)</small></h4>
+    <div class="prayers">${PRAYERS.map(p => `<button class="pr ${(uiPB ? P.bar : P.on).includes(p.id) ? 'on' : ''}" data-prayer="${p.id}" ${L < p.lv ? 'disabled' : ''} aria-pressed="${P.on.includes(p.id)}"><b>${esc(p.name)}</b><small>${L < p.lv ? `Level ${p.lv}` : esc(p.desc)}${P.bar.includes(p.id) ? ' · idle bar' : ''}</small></button>`).join('')}</div>
     <h4 class="grp" style="margin:4px 0 0">Gods <small class="dim">${P.god ? `Pledged to ${esc(GOD[P.god].short)}` : 'Not pledged'}</small></h4>
     <div class="crews">${GODS.map(g => {
       const ad = P.adm[g.id] || 0, nextT = GOD_THRESHOLDS.find(t => ad < t), sworn = P.god === g.id;
@@ -1744,6 +1780,15 @@ function renderStage() {
     if (!mu) { mu = document.createElement('div'); mu.id = 'mineui'; mu.className = 'fight'; document.getElementById('acts').before(mu); }
     const a = S.act && S.act.s === 'dungeoneering' ? S.act : null;
     mu.innerHTML = fightPanel(a && a.ph === 'boss' ? a : null) + (a && a.ph === 'boss' ? `<button class="btn" data-do="flee">Run (${Math.round(Math.min(1, PACK.runBase + Lv('agility') * PACK.runPerAgility) * 100)}%)</button>` : '');
+  } else if (k === 'magic') {
+    if (!mu) { mu = document.createElement('div'); mu.id = 'mineui'; mu.className = 'fight'; document.getElementById('acts').before(mu); }
+    const ids = Object.keys(S.bank).filter(id => id !== 'coins' && ITEMS[id].value > 0).sort((a, b) => ITEMS[b].value - ITEMS[a].value);
+    const sel = S.alch && ITEMS[S.alch] ? S.alch : '';
+    if (!mu.dataset.k || mu.dataset.k !== ids.join() + sel) {
+      mu.dataset.k = ids.join() + sel;
+      mu.innerHTML = `<p class="info">Skilling spells use runes and train Magic (some also train the skill they help). Combat spells are chosen on the Combat screen.</p>
+        <div class="hsel"><label class="dim" for="alchsel">Alchemy target</label><select id="alchsel" data-alch="1"><option value="">Choose an item…</option>${ids.map(id => `<option value="${id}" ${id === sel ? 'selected' : ''}>${esc(ITEMS[id].name)} ×${fmt(S.bank[id])} (low ${fmt(Math.floor(ITEMS[id].value * .5))} · high ${fmt(Math.floor(ITEMS[id].value * .8))} gp)</option>`).join('')}</select></div>`;
+    }
   } else if (k === 'smithing') {
     if (!mu) { mu = document.createElement('div'); mu.id = 'mineui'; mu.className = 'fight'; document.getElementById('acts').before(mu); }
     const H = S.heat, f = H.v / SMITH.heatMax, a = S.act && S.act.s === 'smithing' ? S.act : null, ac = a && findA('smithing', a.a), v = strikeVal();
@@ -1997,6 +2042,7 @@ let resetArmed = 0;
 function mnavSync() { const open = document.body.classList.contains('sheet'); document.querySelectorAll('[data-sheet]').forEach(b => b.setAttribute('aria-pressed', open && b.dataset.sheet === S.tab)); }
 function reboot(m) { lastTick = Date.now(); shownView = shownTab = null; refreshSpeed(); save(); render(); renderSide(true); msg(m, 'sys'); }
 document.addEventListener('change', e => {
+  if (e.target.id === 'alchsel') { S.alch = e.target.value || null; save(); render(); return; }
   const hs = e.target.closest && e.target.closest('[data-hs]'); if (hs) { const w = S.hire[+hs.dataset.hs]; if (w) { w.s = hs.value; w.a = ''; w.on = 0; w.p = 0; } jver++; save(); render(); return; }
   const ha = e.target.closest && e.target.closest('[data-ha]'); if (ha) { const w = S.hire[+ha.dataset.ha]; if (w) { w.a = ha.value; w.p = 0; } jver++; save(); render(); }
 });
@@ -2016,7 +2062,7 @@ document.addEventListener('click', e => {
   const tab = t.closest('[data-tab]');
   if (tab) { S.tab = tab.dataset.tab; renderSide(true); save(); return; }
   const sk = t.closest('[data-skill]');
-  if (sk) { S.view = SKILLS[sk.dataset.skill].combat ? 'combat' : sk.dataset.skill; render(); save(); if (innerWidth < 900) { document.body.classList.remove('sheet'); mnavSync(); scrollTo({ top: 0 }); } return; }
+  if (sk) { S.view = SKILLS[sk.dataset.skill].combat && !SKILLS[sk.dataset.skill].actions.length ? 'combat' : sk.dataset.skill; render(); save(); if (innerWidth < 900) { document.body.classList.remove('sheet'); mnavSync(); scrollTo({ top: 0 }); } return; }
   const act = t.closest('[data-act]');
   if (act) {
     if (uiQ) { const s = S.view, id = act.dataset.act, ac = findA(s, id); if (!ac) return;
@@ -2118,6 +2164,7 @@ document.addEventListener('click', e => {
     case 'qclear': S.queue = []; S.qHold = 0; save(); renderSide(true); break;
     case 'bakdl': { save(); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([enc(S)], { type: 'text/plain' })); a.download = `runestone-save-${new Date().toISOString().slice(0, 10)}.txt`; document.body.appendChild(a); a.click(); a.remove(); break; }
     case 'fdep': furnaceDeposit(); save(); render(); break;
+    case 'pbar': uiPB = !uiPB; render(); break;
     case 'upgui': uiUp = !uiUp; render(); break;
     case 'potc': S.opt.autoPotC = !S.opt.autoPotC; d.setAttribute('aria-checked', S.opt.autoPotC); save(); render(); break;
     case 'pots': S.opt.autoPotS = !S.opt.autoPotS; d.setAttribute('aria-checked', S.opt.autoPotS); save(); render(); break;
