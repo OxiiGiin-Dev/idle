@@ -47,7 +47,7 @@ The game also keeps its normal browser save, and loads whichever of the two is n
    - Windows: `WinAppDataRoaming` › `Runestone Idle/saves`, pattern `*.json`
    - macOS: `MacAppSupport` › `Runestone Idle/saves`, pattern `*.json`
    - Linux: `LinuxXdgConfigHome` › `Runestone Idle/saves`, pattern `*.json`
-6. **Achievements.** Under Stats & Achievements, add each row of `steam/achievements.csv`. The API name must match the `api_name` column exactly. Steam needs a 64×64 icon for each achievement (locked and unlocked). Publish the changes.
+6. **Achievements.** Under Stats & Achievements, add each row of `steam/achievements.csv`. The API name must match the `api_name` column exactly. Icons are ready in `steam/achievement_icons/`: `<api_name>.png` is the unlocked icon and `<api_name>_locked.png` the locked one (64×64). Publish the changes.
 7. **Beta branch.** Under SteamPipe › Builds, create a branch called `beta`. Give it a password if the beta is closed, or hand out keys (Request Steam Product Keys) to testers.
 8. **Upload.** Install steamcmd, build with `npm run dist` (or download the GitHub builds into `desktop/dist/`), then run `STEAM_USER=yourlogin ./steam/upload.sh`. The build goes live on the `beta` branch.
 
