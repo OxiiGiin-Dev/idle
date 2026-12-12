@@ -123,3 +123,5 @@ api_name,display_name,description,group,points
 "prest5","Old soul","Prestige 5 times.","Prestige","10"
 "prest10","Eternal","Prestige 10 times.","Prestige","20"
 "explorer","Wanderer","Visit every region of the map.","Exploration","5"
+"chal_easy","Pathfinder","Finish every Easy regional challenge.","Exploration","10"
+"chal_all","Master of the realm","Finish every regional challenge.","Exploration","30"

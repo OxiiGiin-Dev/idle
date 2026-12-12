@@ -51,6 +51,7 @@ function perk(key, sk) {
   for (const id in S.qdone) if (QUEST[id] && QUEST[id].reward.perk) addP(QUEST[id].reward.perk);
   const pts = achPts(); for (const r of ACH_REWARDS) if (pts >= r[0]) addP(r[1]);
   for (const id in S.rshop) if (RSHOP[id] && RSHOP[id].perk) addP(RSHOP[id].perk(S.rshop[id]));
+  for (const k in S.chal) { const [r, t] = k.split(':'); const T = CHALLENGES[r] && CHALLENGES[r][+t]; if (T) addP(T.reward.perk); }
   return (perkCache[ck] = v);
 }
 const offlineCap = () => (OFFLINE_BASE + perk('offline') + ((upCur('hourglass') || {}).hours || 0)) * 3600e3;
@@ -76,7 +77,7 @@ const questDone = id => !!(S && S.qdone[id]);
 // a skill can need levels in other skills before it can be trained
 const Rq = k => lvl(S.skills[k]);
 const skillLock = k => { const sk = SKILLS[k]; if (sk.quest && !questDone(sk.quest)) return `complete the quest ${QUEST[sk.quest].name}`; const miss = Object.entries(sk.needs || {}).filter(([s, l]) => Rq(s) < l); return miss.length ? `reach level ${miss.map(([s, l]) => `${l} ${SKILLS[s].name}`).join(', ')}` : ''; };
-const fresh = () => ({ v: 15, bar: ['cleave', 'heavy_blow', 'brace'], cd: {}, inc: {}, heat: { v: 100, re: 0, at: 25, fuel: 0 }, mine: { stam: 41, rest: 0 }, belt: { woodcutting: 'bronze_axe', mining: 'bronze_pick', farming: 'bronze_trowel', fishing: 'pine_rod', hunter: 'pine_trap', divination: 'glass_lens', archaeology: 'bronze_mattock' }, pray: { on: [], bar: [], pp: 10, god: null, adm: {}, d: {} }, bonfire: null, coll: {}, att: {}, sea: { crews: [], offers: [], offAt: 0, isl: [], found: [], dest: 'voyage0', auto: 1 }, kit: 2, built: {}, fam: null, buffs: {}, delve: {}, starter: true, bty: null, farm: { p: {}, bin: { n: 0, r: 0 }, auto: true, useC: true }, cb: { hp: 10, style: 'accurate', spell: 'wind', regen: 0, stun: 0, tb: [] }, kills: {}, skills: Object.fromEntries(ORDER.map(k => [k, startXp(k)])), bankX: 0, comp: {}, slay: { tokens: 0, streak: 0, tasks: 0, perks: {}, blocks: [], drops: {} }, dbox: { items: {}, streak: 0, auto: 'loot' }, loc: 'farms', trav: null, seen: { farms: 1 }, prestN: 0, prestBest: 0, renown: 0, renownAll: 0, rshop: {}, streak: 1, up: {}, box: {}, boxSell: {}, pets: {}, clog: {}, ach: {}, st: {}, quests: {}, qdone: {}, queue: [], qHold: 0, hire: [], bank: { coins: 25 }, equip: {}, act: null, view: 'woodcutting', tab: 'skills', opt: { autoBank: false, autoPotC: true, autoPotS: false, autoFam: true, autoInc: true }, t: Date.now() });
+const fresh = () => ({ v: 15, bar: ['cleave', 'heavy_blow', 'brace'], cd: {}, inc: {}, heat: { v: 100, re: 0, at: 25, fuel: 0 }, mine: { stam: 41, rest: 0 }, belt: { woodcutting: 'bronze_axe', mining: 'bronze_pick', farming: 'bronze_trowel', fishing: 'pine_rod', hunter: 'pine_trap', divination: 'glass_lens', archaeology: 'bronze_mattock' }, pray: { on: [], bar: [], pp: 10, god: null, adm: {}, d: {} }, bonfire: null, coll: {}, att: {}, sea: { crews: [], offers: [], offAt: 0, isl: [], found: [], dest: 'voyage0', auto: 1 }, kit: 2, built: {}, fam: null, buffs: {}, delve: {}, starter: true, bty: null, farm: { p: {}, bin: { n: 0, r: 0 }, auto: true, useC: true }, cb: { hp: 10, style: 'accurate', spell: 'wind', regen: 0, stun: 0, tb: [] }, kills: {}, skills: Object.fromEntries(ORDER.map(k => [k, startXp(k)])), bankX: 0, comp: {}, slay: { tokens: 0, streak: 0, tasks: 0, perks: {}, blocks: [], drops: {} }, dbox: { items: {}, streak: 0, auto: 'loot' }, loc: 'farms', trav: null, seen: { farms: 1 }, chal: {}, prestN: 0, prestBest: 0, renown: 0, renownAll: 0, rshop: {}, streak: 1, up: {}, box: {}, boxSell: {}, pets: {}, clog: {}, ach: {}, st: {}, quests: {}, qdone: {}, queue: [], qHold: 0, hire: [], bank: { coins: 25 }, equip: {}, act: null, view: 'woodcutting', tab: 'skills', opt: { autoBank: false, autoPotC: true, autoPotS: false, autoFam: true, autoInc: true }, t: Date.now() });
 function merge(o) {
   const s = fresh();
   if (!o || typeof o !== 'object') return s;
@@ -163,6 +164,7 @@ function merge(o) {
   }
   if (SKILLS[o.view] || ['combat', 'market', 'journal', 'workers', 'prestige', 'map'].includes(o.view)) s.view = o.view;
   if (MAPR[o.loc]) s.loc = o.loc;
+  if (o.chal && typeof o.chal === 'object') for (const k in o.chal) { const [r, t] = k.split(':'); if (CHALLENGES[r] && CHALLENGES[r][+t]) s.chal[k] = 1; }
   if (o.seen && typeof o.seen === 'object') for (const k in o.seen) if (MAPR[k]) s.seen[k] = 1;
   if (o.trav && MAPR[o.trav.to] && o.trav.left > 0) s.trav = { to: o.trav.to, from: MAPR[o.trav.from] ? o.trav.from : s.loc, left: o.trav.left | 0, total: Math.max(1, o.trav.total | 0), then: o.trav.then && typeof o.trav.then === 'object' ? o.trav.then : null };
   if (ITEMS[o.alch]) s.alch = o.alch;
@@ -186,6 +188,8 @@ function load() {
   return best ? merge(best) : null;
 }
 let S = load(); const isNew = !S; if (!S) S = fresh();
+// content.js checks (challenges, some achievements) read the live state through these
+Object.defineProperty(window, 'S', { get: () => S, configurable: true }); window.lvl = lvl; window.total = () => total();
 function save() { S.t = Date.now(); const j = JSON.stringify(S); try { localStorage.setItem(KEY, j); } catch (e) {} if (DESK) try { DESK.writeSave(j); } catch (e) {} }
 
 /* ============ INVENTORY & BANK ============ */
@@ -625,6 +629,7 @@ function stepProg(st, b) {
   if (st.t === 'kill') return [Math.min(st.n, (S.kills[st.mon] || 0) - b), st.n];
   if (st.t === 'delve') return [(S.delve[st.i] || 0) > b ? 1 : 0, 1];
   if (st.t === 'stat') return [Math.min(st.n, S.st[st.key] || 0), st.n];
+  if (st.t === 'visit') return [S.loc === st.r && !S.trav ? 1 : 0, 1];
   const ks = Object.keys(st.items); return [ks.filter(id => have(id) >= st.items[id]).length, ks.length];
 }
 function questStart(id) {
@@ -717,7 +722,17 @@ function queueDone() { const a = S.act; if (a && a.qn && --a.qn <= 0) { stop(); 
 const BAK = 'runestone-idle-bak';
 const backups = () => { try { return JSON.parse(localStorage.getItem(BAK)) || []; } catch (err) { return []; } };
 function backup(force) { try { const b = backups(); if (!force && b[0] && Date.now() - b[0].t < 300000) return; b.unshift({ t: Date.now(), tl: total(), d: enc(S) }); localStorage.setItem(BAK, JSON.stringify(b.slice(0, 6))); } catch (err) {} }
+function checkChallenges() {
+  for (const r of MAP_REGIONS) CHALLENGES[r.id].forEach((T, t) => {
+    const k = r.id + ':' + t; if (S.chal[k] || (t > 0 && !S.chal[r.id + ':' + (t - 1)])) return;
+    let ok = false; try { ok = T.tasks.every(x => x.test()); } catch (err) {} if (!ok) return;
+    S.chal[k] = 1; if (T.reward.gold) giveRaw('coins', T.reward.gold); for (const [i, q] of Object.entries(T.reward.items || {})) bankAdd(i, q);
+    perkCache = {}; refreshSpeed(); jver++; dirty = true;
+    msg(`${r.name} ${CHAL_TIERS[t]} challenges complete! ${T.reward.gold ? fmt(T.reward.gold) + ' gold. ' : ''}Permanent reward: ${T.reward.text}.`, 'lvl');
+  });
+}
 function checkAch() {
+  checkChallenges();
   const A = achHelp(), before = achPts(); let got = 0;
   for (const a of ACHIEVEMENTS) if (!S.ach[a.id]) { let ok = false; try { ok = a.test(A); } catch (err) {} if (ok) { S.ach[a.id] = Date.now(); if (DESK) DESK.achieve(a.id); got++; msg(`Achievement unlocked: ${a.name} (+${a.pts} points). ${a.desc}`, 'lvl'); } }
   if (!got) return;
@@ -1926,6 +1941,12 @@ function renderSlayer() {
     <h4 class="grp" style="margin:4px 0 0">Slayer book <small class="dim">collect every drop from a creature to complete its page</small></h4><div class="crews">${book}</div>`);
 }
 
+function chalHtml(rid) {
+  return `<div class="crews">${CHALLENGES[rid].map((T, t) => { const done = S.chal[rid + ':' + t], open = t === 0 || S.chal[rid + ':' + (t - 1)];
+    return `<div class="crew ${done ? 'quest done' : ''}"><b class="cn">${CHAL_TIERS[t]}</b> <span class="dim">${done ? '<span class="good">Complete</span>' : open ? `${T.tasks.filter(x => { try { return x.test(); } catch (e) { return false; } }).length}/${T.tasks.length} tasks` : `Finish ${CHAL_TIERS[t - 1]} first`}</span>
+      <div class="chl">${T.tasks.map(x => { let ok = false, pr = [0, 1]; try { ok = x.test(); pr = x.prog(); } catch (e) {} return `<div class="${ok ? 'good' : 'dim'}">${ok ? '✓' : '○'} ${esc(x.text)}${!ok && pr[1] > 1 ? ` <i>(${fmt(pr[0])}/${fmt(pr[1])})</i>` : ''}</div>`; }).join('')}</div>
+      <div class="dim">Reward: ${T.reward.gold ? fmt(T.reward.gold) + ' gold, ' : ''}${Object.entries(T.reward.items || {}).map(([i, q]) => `${q} × ${esc(ITEMS[i].name.toLowerCase())}, `).join('')}${esc(T.reward.text)} (permanent)</div></div>`; }).join('')}</div>`;
+}
 let shownMap = '', uiMapSel = null;
 const MAP_EDGES = [['farms', 'greywood'], ['farms', 'saltmarsh'], ['greywood', 'saltmarsh'], ['greywood', 'ironpeak'], ['saltmarsh', 'ironpeak'], ['greywood', 'trollmarch'],
   ['ironpeak', 'trollmarch'], ['ironpeak', 'ashen'], ['trollmarch', 'ashen'], ['trollmarch', 'frostmere'], ['ashen', 'frostmere'], ['ashen', 'starfall'], ['frostmere', 'starfall']];
@@ -1960,6 +1981,7 @@ function renderMap() {
     ${slay.length ? `<h4 class="sth">Slayer creatures</h4><div class="req">${slay.map(m => `<span class="chip" title="Slayer task only">${monSvg(m)}${esc(m.name)}</span>`).join('')}</div>` : ''}
     <h4 class="sth">Dungeons</h4><div class="req">${dung.map(a => `<button class="chip" data-act="${a.id}" data-skill-act="dungeoneering">${esc(a.name)} <i class="dim">${SKILLS.dungeoneering.name} ${a.lv}</i></button>`).join('') || '<span class="dim">None</span>'}</div>
     <h4 class="sth">Quests</h4><div class="req">${qs.map(q => `<span class="chip">${esc(q.name)} <i class="dim">${esc(qStatus(q))}</i></span>`).join('') || '<span class="dim">None start here</span>'}</div>
+    <h4 class="sth">Challenges</h4>${chalHtml(r.id)}
     <h4 class="sth">Regional loot <small class="dim">every kill here can also drop</small></h4><div class="req">${r.loot.map(([id, ch]) => `<span class="chip" data-item="${id}" title="${(ch * 100).toFixed(1)}%">${itemSvg(id)}${esc(ITEMS[id].name)}</span>`).join('')}</div>
     <p class="dim">Travel is faster with a higher ${SKILLS.agility.name} level and more stamina. Starting a fight, dungeon or quest somewhere else takes you there first.</p></div>`;
 }
@@ -2009,10 +2031,10 @@ function renderJournal() {
   const pts = achPts(), nAch = Object.keys(S.ach).length, logged = achHelp().logged(), np = Object.keys(S.pets).length;
   document.getElementById('vsub').textContent = `${pts} achievement points · ${logged}/${CLOG_IDS.size} logged · ${np}/${PETS.length} pets`;
   const key = [jver, uiJ].join('|'); if (!fresh && key === shownJ) return; shownJ = key;
-  document.getElementById('vtop').innerHTML = `<div class="styles" role="group" aria-label="Journal section">${[['quests', `Quests ${Object.keys(S.qdone).length}/${QUESTS.length}`], ['ach', `Achievements ${nAch}/${ACHIEVEMENTS.length}`], ['log', `Collection log ${logged}/${CLOG_IDS.size}`], ['pets', `Pets ${np}/${PETS.length}`]].map(([id, n]) => `<button data-jtab="${id}" aria-pressed="${uiJ === id}">${n}</button>`).join('')}</div>`;
+  document.getElementById('vtop').innerHTML = `<div class="styles" role="group" aria-label="Journal section">${[['quests', `Quests ${Object.keys(S.qdone).length}/${QUESTS.length}`], ['ach', `Achievements ${nAch}/${ACHIEVEMENTS.length}`], ['log', `Collection log ${logged}/${CLOG_IDS.size}`], ['pets', `Pets ${np}/${PETS.length}`], ['chal', `Challenges ${Object.keys(S.chal).length}/${MAP_REGIONS.length * 3}`]].map(([id, n]) => `<button data-jtab="${id}" aria-pressed="${uiJ === id}">${n}</button>`).join('')}</div>`;
   let h = '';
   if (uiJ === 'quests') {
-    h = `<p class="info">Quest points: <b>${qp()}</b>. Steps that don't need items finish by themselves; tap Hand in when you have what's needed.</p><div class="crews">` + QUESTS.map(q => {
+    h = `<p class="info">Quest points: <b>${qp()}</b>. Steps that don't need items finish by themselves; tap Hand in when you have what's needed. Quests start in a region of the map: starting one elsewhere takes you there.</p>` + tabbed('journal:q', MAP_REGIONS.map(R => `<h4 class="grp">${esc(R.name)}<small class="dim">${QUESTS.filter(q => QUEST_REGION[q.id] === R.id && S.qdone[q.id]).length}/${QUESTS.filter(q => QUEST_REGION[q.id] === R.id).length} done</small></h4><div class="crews">` + QUESTS.filter(q => QUEST_REGION[q.id] === R.id).map(q => {
       const s = qStatus(q), Q = S.quests[q.id];
       let body = '';
       if (s === 'active') { const st = q.steps[Q.s], [c, n] = stepProg(st, Q.b);
@@ -2021,11 +2043,13 @@ function renderJournal() {
       else if (s === 'locked') body = `<p class="dim">Complete first: ${(q.after || []).map(id => esc(QUEST[id].name)).join(', ')}</p>`;
       const r = q.reward, rw = [...Object.entries(r.xp || {}).map(([k, x]) => `${fmt(x)} ${SKILLS[k].name} xp`), r.gold ? `${fmt(r.gold)} gold` : '', ...Object.entries(r.items || {}).map(([i, k]) => `${k > 1 ? fmt(k) + ' × ' : ''}${ITEMS[i].name}`), r.perkText || '', r.unlock ? `Unlocks ${SKILLS[r.unlock].name}` : ''].filter(Boolean).join(' · ');
       return `<div class="crew quest ${s}"><b class="cn">${esc(q.name)}</b> <span class="dim">${esc(q.giver)} · ${r.qp} QP · ${s === 'done' ? '<span class="good">Complete</span>' : s === 'active' ? 'In progress' : s === 'ready' ? 'Available' : 'Locked'}</span>${body}<p class="dim" style="margin:2px 0 0">Reward: ${esc(rw)}</p></div>`;
-    }).join('') + '</div>';
+    }).join('') + '</div>').join(''), MAPR[S.loc].name);
   } else if (uiJ === 'ach') {
     h = `<div class="crew"><b class="cn">Point rewards</b>${ACH_REWARDS.map(([p, , d]) => `<div class="${pts >= p ? 'good' : 'dim'}">${pts >= p ? '✓' : '○'} ${p} points: ${esc(d)}</div>`).join('')}</div>`;
     const groups = [...new Set(ACHIEVEMENTS.map(a => a.group))];
     h += groups.map(g => { const list = ACHIEVEMENTS.filter(a => a.group === g); return `<h4 class="grp">${g} <small class="dim">${list.filter(a => S.ach[a.id]).length}/${list.length}</small></h4><div class="achs">${list.map(a => `<div class="ach ${S.ach[a.id] ? 'done' : ''}"><b>${esc(a.name)}</b><small>${esc(a.desc)}</small><i>${a.pts} pts</i></div>`).join('')}</div>`; }).join('');
+  } else if (uiJ === 'chal') {
+    h = `<p class="info">Each region has Easy, Medium and Hard challenges. Finish every task in a tier to unlock the next; the reward pays out by itself and its perk lasts forever.</p>` + tabbed('journal:chal', MAP_REGIONS.map(r => `<h4 class="grp">${esc(r.name)}<small class="dim">${CHALLENGES[r.id].filter((T, t) => S.chal[r.id + ':' + t]).length}/3 tiers</small></h4>${chalHtml(r.id)}`).join(''), MAPR[S.loc].name);
   } else if (uiJ === 'log') {
     h = CLOG.map(c => `<h4 class="grp">${c.name} <small class="dim">${c.items.filter(id => S.clog[id]).length}/${c.items.length}</small></h4><div class="grid clog">${c.items.map(id => `<span class="slot ${S.clog[id] ? '' : 'missing'}" data-item="${id}" aria-label="${esc(ITEMS[id].name)}${S.clog[id] ? ', ' + S.clog[id] : ', not found yet'}">${icon(id)}${S.clog[id] ? `<span class="q">${stackTxt(S.clog[id])[0]}</span>` : ''}</span>`).join('')}</div>`).join('');
   } else {

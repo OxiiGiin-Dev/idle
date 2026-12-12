@@ -1701,3 +1701,150 @@ const QUEST_REGION = Object.fromEntries(MAP_REGIONS.flatMap(r => r.quests.map(q 
 const TRAVEL = { perUnit: 1.2, speed: (ath, stam) => (1 + ath / 33) * Math.sqrt(stam / 41) };
 for (const r of MAP_REGIONS) for (const [id] of r.loot) if (!ITEMS[id]) throw new Error('region loot missing ' + id);
 ach('explorer', 'Exploration', 'Wanderer', 'Visit every region of the map.', 5, () => MAP_REGIONS.every(r => S.seen && S.seen[r.id]));
+
+/* ======================= MORE QUESTS (every region) ======================= */
+// Step types: lv, total, kill (counted from when the step starts), delve (a clear after the step starts),
+// stat, items (handed in), visit (be in a region).
+const plural = s => /sheep$|s$/i.test(s) ? s : /(ch|sh|x)$/.test(s) ? s + 'es' : s + 's';
+const qK = (mon, n) => ({ t: 'kill', mon, n, text: `Defeat ${n} ${low(n > 1 ? plural(MON_ROWS_NAME(mon)) : MON_ROWS_NAME(mon))}.` });
+function MON_ROWS_NAME(id) { const m = MONSTERS.find(x => x.id === id); return m ? m.name : id; }
+const qLV = (skill, lv) => ({ t: 'lv', skill, lv, text: `Train ${SKILLS[skill].name} to level ${lv}.` });
+const qDV = i => ({ t: 'delve', i, text: `Clear the ${low(SKILLS.dungeoneering.actions[i].name)} (${SKILLS.dungeoneering.name}).` });
+const qIT = (items, text) => ({ t: 'items', items, text: text || `Hand over ${Object.entries(items).map(([id, n]) => `${fmt0(n)} ${low(ITEMS[id].name)}`).join(' and ')}.` });
+const fmt0 = n => n >= 1000 ? n.toLocaleString() : String(n);
+const qVIS = r => ({ t: 'visit', r, text: `Travel to ${MAP_REGIONS.find(x => x.id === r).name}.` });
+const NEW_QUESTS = [
+  // Millbrook Farms
+  { id: 'farm_hand', region: 'farms', name: 'A Hand on the Farm', giver: 'Farmer Wynn', story: "Wynn's back is out and the animals won't tend themselves.",
+    steps: [qK('chicken', 15), qK('cow', 10), qK('sheep', 10), qIT({ roast_chicken: 10, ball_of_wool: 10 }, 'Hand over 10 roast chicken and 10 balls of wool.')],
+    reward: { xp: { cooking: 800, crafting: 800 }, gold: 2000, items: { portent: 5 }, qp: 1 } },
+  { id: 'crows', region: 'farms', name: 'Crows in the Corn', giver: 'Farmer Wynn', after: ['farm_hand'], story: 'Rats in the grain store, crows in the field, and the harvest is late.',
+    steps: [qLV('farming', 10), qK('rat', 20), qIT({ flax: 30 }, 'Bring Wynn 30 flax for new sacks.')],
+    reward: { xp: { farming: 2500 }, gold: 3000, items: { turnip_seed: 20, flax_seed: 20 }, qp: 1 } },
+  // Greywood
+  { id: 'hound_master', region: 'greywood', name: 'The Hound Master', giver: 'Huntress Kara', after: ['goblins'], story: "The goblins have been training Greywood's hounds to hunt travellers.",
+    steps: [qLV('hunter', 15), qK('hound', 30), qIT({ rabbit_fur: 10 }, 'Bring Kara 10 rabbit furs for bait.')],
+    reward: { xp: { hunter: 4000, attack: 2000 }, gold: 5000, qp: 1 } },
+  { id: 'chapel_bells', region: 'greywood', name: 'Bells of the Sunken Chapel', giver: 'Brother Aldo', story: 'The bells of a chapel that sank into the forest floor still ring at midnight.',
+    steps: [qLV('prayer', 25), qIT({ bones: 30 }, 'Bring 30 bones to bless the ground.'), qDV(4)],
+    reward: { xp: { prayer: 8000 }, items: { holy_symbol_1: 1 }, qp: 2 } },
+  { id: 'warchief', region: 'greywood', name: 'The Goblin Warchief', giver: 'Captain Hale', after: ['hound_master'], story: 'The raids have a leader, deep in the goblin warrens.',
+    steps: [qK('goblin', 50), qDV(5)],
+    reward: { xp: { attack: 8000, strength: 8000, defence: 8000 }, gold: 20000, qp: 2 } },
+  // Saltmarsh Coast
+  { id: 'smugglers', region: 'saltmarsh', name: "Smugglers' Run", giver: 'Harbourmaster Quill', story: 'Contraband moves through a tunnel under the docks, guarded by brigands.',
+    steps: [qK('bandit', 25), qDV(1), qIT({ coins: 5000 }, 'Pay Quill 5,000 gold for the bribe that made it all possible.')],
+    reward: { xp: { thieving: 5000 }, gold: 15000, qp: 1 } },
+  { id: 'low_tide', region: 'saltmarsh', name: 'Low Tide', giver: 'Nell of the docks', after: ['folly'], story: "Nell's cousin was last seen sailing for the outer islands.",
+    steps: [qLV('sailing', 20), { t: 'stat', key: 'voyages', n: 5, text: 'Complete 5 voyages.' }, qLV('fishing', 30)],
+    reward: { xp: { sailing: 6000, fishing: 3000 }, items: { lifeward: 2 }, qp: 2 } },
+  { id: 'marsh_lights', region: 'saltmarsh', name: 'Marsh Lights', giver: 'Seer Ilva', after: ['stars'], story: 'Lights drift over the marsh at night, and the dead follow them.',
+    steps: [qK('shambler', 30), qLV('divination', 25), qDV(2)],
+    reward: { xp: { divination: 8000, prayer: 3000 }, gold: 8000, qp: 2 } },
+  // Ironpeak
+  { id: 'deep_vein', region: 'ironpeak', name: 'The Deep Vein', giver: 'Foreman Dunrik', story: 'The dwarves sealed their best mine. Dunrik wants it open again.',
+    steps: [qLV('mining', 30), qIT({ iron_ore: 100 }), qDV(3)],
+    reward: { xp: { mining: 12000, smithing: 6000 }, gold: 15000, qp: 2 } },
+  { id: 'bone_pass', region: 'ironpeak', name: 'Bones of the Pass', giver: 'Warden Sigrun', story: 'Skeletons and brutes have closed the only road through the mountains.',
+    steps: [qK('skeleton', 40), qK('brute', 20), qK('lurker', 15)],
+    reward: { xp: { attack: 10000, strength: 10000, defence: 10000, vitality: 5000 }, gold: 20000, qp: 2 } },
+  { id: 'forgemaster', region: 'ironpeak', name: "The Forgemaster's Trial", giver: 'Old Tamsin, the smith', after: ['deep_vein', 'spark'], story: 'Tamsin will only teach her secrets to someone who can keep a forge alive.',
+    steps: [qLV('smithing', 40), qIT({ cobalt_bar: 25 }), qIT({ steel_bar: 50 })],
+    reward: { xp: { smithing: 25000 }, qp: 3, perk: { speed: { smithing: .05 } }, perkText: '+5% Smithing speed' } },
+  // Trollmarch Hills
+  { id: 'troll_bridge', region: 'trollmarch', name: 'Toll of the Troll Bridge', giver: 'Ferryman Bodo', story: 'The trolls charge a toll nobody can pay, and eat whoever tries.',
+    steps: [qVIS('trollmarch'), qK('troll', 30), qIT({ coins: 10000 }, 'Pay Bodo 10,000 gold to rebuild the bridge.')],
+    reward: { xp: { strength: 25000, vitality: 10000 }, gold: 30000, qp: 2 } },
+  { id: 'ogre_feast', region: 'trollmarch', name: "An Ogre's Feast", giver: 'Grub the ogre', story: 'An unusually polite ogre will stop raiding farms if someone cooks him a proper meal.',
+    steps: [qLV('cooking', 45), qIT({ [FISH[4][0]]: 30 }, `Cook 30 ${low(ITEMS[FISH[4][0]].name)} for Grub.`), qK('ogre', 25)],
+    reward: { xp: { cooking: 20000 }, gold: 25000, qp: 2 } },
+  { id: 'barrow_watch', region: 'trollmarch', name: 'The Barrow Watch', giver: 'Brother Aldo', after: ['chapel_bells'], story: 'Grave knights rise from the Trollmarch barrows every night.',
+    steps: [qLV('prayer', 45), qK('grave_knight', 40), qDV(6)],
+    reward: { xp: { prayer: 30000 }, qp: 3, perk: { pdr: 0 }, items: { holy_symbol_3: 1 } } },
+  { id: 'stalker', region: 'trollmarch', name: 'Hunting the Stalker', giver: 'Huntress Kara', after: ['hound_master', 'troll_bridge'], story: 'Something hunts the hunters in the hills.',
+    steps: [qLV('hunter', 50), qK('stalker', 30)],
+    reward: { xp: { hunter: 30000, ranged: 15000 }, gold: 40000, qp: 2 } },
+  // Ashen Wastes
+  { id: 'ember_heart', region: 'ashen', name: 'Heart of Embers', giver: 'Pyromancer Vell', story: 'The molten halls burn hotter every year. Vell wants to know why.',
+    steps: [qLV('firemaking', 60), qK('ember_giant', 30), qDV(9)],
+    reward: { xp: { firemaking: 50000 }, gold: 60000, qp: 3 } },
+  { id: 'drake_scales', region: 'ashen', name: 'Scales of the Drake', giver: 'Tanner Mott', story: 'Ash drake scale makes the finest armour, if you can get it.',
+    steps: [qLV('crafting', 60), qK('ash_drake', 40)],
+    reward: { xp: { crafting: 50000, defence: 20000 }, gold: 50000, qp: 2 } },
+  { id: 'wraith_hunt', region: 'ashen', name: 'Whispers in the Ash', giver: 'The Hooded Stranger', after: ['pale_gate'], story: 'The wraiths over the barrows answer to someone.',
+    steps: [qLV('necromancy', 40), qK('wraith', 40), qK('barrow_lord', 20)],
+    reward: { xp: { necromancy: 40000 }, items: { greater_portent: 10 }, qp: 3 } },
+  // Frostmere
+  { id: 'frozen_keep', region: 'frostmere', name: 'The Frozen Keep', giver: 'Jarl Eirik', story: 'A keep sank beneath the frozen lake with the jarl\'s ancestors inside.',
+    steps: [qVIS('frostmere'), qK('rime_colossus', 20), qDV(7)],
+    reward: { xp: { attack: 50000, defence: 50000 }, gold: 100000, qp: 3 } },
+  { id: 'crystal_song', region: 'frostmere', name: 'Crystal Song', giver: 'Seer Ilva', after: ['marsh_lights'], story: 'The crystals under Frostmere sing in the voice of the fallen star.',
+    steps: [qLV('mining', 75), qLV('divination', 70), qDV(8)],
+    reward: { xp: { mining: 60000, divination: 60000 }, qp: 3, perk: { rare: .03 }, perkText: '+3% rare finds' } },
+  { id: 'lich_bargain', region: 'frostmere', name: "The Lich's Bargain", giver: 'The Hooded Stranger', after: ['wraith_hunt', 'frozen_keep'], story: 'A lich offers knowledge for a price. The Stranger says don\'t pay it.',
+    steps: [qLV('magic', 75), qK('lich', 30), qK('shadow_knight', 20)],
+    reward: { xp: { magic: 80000, necromancy: 40000 }, gold: 150000, qp: 3 } },
+  { id: 'wyrmbane', region: 'frostmere', name: 'Wyrmbane', giver: 'Slayer master Mira', story: 'An elder wyrm has made its nest on the ice.',
+    steps: [qLV('slayer', 80), qK('elder_wyrm', 25)],
+    reward: { xp: { slayer: 80000 }, gold: 150000, qp: 3 } },
+  // Starfall Crater
+  { id: 'star_vault', region: 'starfall', name: 'The Starfall Vault', giver: 'Seer Ilva', after: ['crystal_song'], story: 'At the heart of the crater lies a vault built around the star itself.',
+    steps: [{ t: 'total', n: 2000, text: 'Reach a total level of 2,000.' }, qDV(10)],
+    reward: { xp: { divination: 100000 }, items: { star_shard_10: 3 }, qp: 4 } },
+  { id: 'dragonfall', region: 'starfall', name: 'Dragonfall', giver: 'Slayer master Mira', after: ['wyrmbane'], story: 'The ancient dragons of the crater are waking.',
+    steps: [qK('ancient_dragon', 25)],
+    reward: { xp: { attack: 100000, strength: 100000, defence: 100000 }, gold: 300000, qp: 4 } },
+  { id: 'last_light', region: 'starfall', name: 'The Last Light', giver: 'The Hooded Stranger', after: ['hollow_crown', 'star_vault', 'dragonfall'], story: 'The Hollow King is the star\'s last guardian. End it, and the world wakes.',
+    steps: [{ t: 'total', n: 2500, text: 'Reach a total level of 2,500.' }, qK('hollow_king', 10), qDV(11)],
+    reward: { xp: { prayer: 200000, necromancy: 200000 }, gold: 1000000, qp: 6, perk: { xpAll: .03, offline: 2 }, perkText: '+3% xp in every skill, +2 offline hours' } },
+];
+for (const q of NEW_QUESTS) { if (!q.reward.perkText && q.reward.perk) delete q.reward.perk; QUESTS.push(q); QUEST[q.id] = q; QUEST_REGION[q.id] = q.region; const R = MAPR[q.region]; if (!R.quests.includes(q.id)) R.quests.push(q.id); }
+for (const q of NEW_QUESTS) for (const s of q.steps) { if (s.t === 'kill' && !MONSTERS.some(m => m.id === s.mon)) throw new Error('quest monster ' + s.mon); if (s.t === 'items') for (const i in s.items) if (!ITEMS[i]) throw new Error('quest item ' + i); }
+
+/* ======================= REGIONAL CHALLENGES =======================
+   Each region has Easy, Medium and Hard challenge tiers, each a checklist of tasks. Finish every task in a tier
+   and its reward pays out by itself: gold, items and a permanent perk themed on the region. */
+const cK = (mon, n) => ({ text: `Defeat ${n} ${low(n > 1 ? plural(MON_ROWS_NAME(mon)) : MON_ROWS_NAME(mon))}`, test: () => (S.kills[mon] || 0) >= n, prog: () => [Math.min(n, S.kills[mon] || 0), n] });
+const cL = (sk, lv) => ({ text: `Reach ${SKILLS[sk].name} level ${lv}`, test: () => lvl(S.skills[sk]) >= lv, prog: () => [Math.min(lv, lvl(S.skills[sk])), lv] });
+const cD = (i, n = 1) => ({ text: `Clear the ${low(SKILLS.dungeoneering.actions[i].name)}${n > 1 ? ` ${n} times` : ''}`, test: () => (S.delve[i] || 0) >= n, prog: () => [Math.min(n, S.delve[i] || 0), n] });
+const cQ = id => ({ text: `Complete ${QUEST[id].name}`, test: () => !!S.qdone[id], prog: () => [S.qdone[id] ? 1 : 0, 1] });
+const cS = (key, n, text) => ({ text, test: () => (S.st[key] || 0) >= n, prog: () => [Math.min(n, S.st[key] || 0), n] });
+const cT = n => ({ text: `Reach a total level of ${n.toLocaleString()}`, test: () => total() >= n, prog: () => [Math.min(n, total()), n] });
+const cV = r => ({ text: `Visit ${MAPR[r].name}`, test: () => !!S.seen[r], prog: () => [S.seen[r] ? 1 : 0, 1] });
+const CHALLENGES = {
+  farms: [
+    { tasks: [cV('farms'), cK('chicken', 25), cK('cow', 25), cK('sheep', 25)], reward: { gold: 2000, perk: { xp: { cooking: .03 } }, text: '+3% Cooking xp' } },
+    { tasks: [cQ('farm_hand'), cQ('spark'), cL('farming', 25), cL('cooking', 25)], reward: { gold: 10000, items: { portent: 10 }, perk: { grow: .03 }, text: 'Crops grow 3% faster' } },
+    { tasks: [cQ('crows'), cQ('cellar'), cD(0, 10), cL('farming', 60)], reward: { gold: 50000, perk: { grow: .05, xp: { farming: .05 } }, text: 'Crops grow 5% faster, +5% Cultivation xp' } }],
+  greywood: [
+    { tasks: [cV('greywood'), cK('goblin', 25), cK('hound', 15), cL('woodcutting', 15)], reward: { gold: 3000, perk: { xp: { woodcutting: .03 } }, text: '+3% Forestry xp' } },
+    { tasks: [cQ('woodsman'), cQ('goblins'), cL('hunter', 30), cD(4)], reward: { gold: 15000, perk: { speed: { woodcutting: .03, hunter: .03 } }, text: '+3% Forestry and Trapping speed' } },
+    { tasks: [cQ('warchief'), cQ('chapel_bells'), cD(5, 10), cL('woodcutting', 70)], reward: { gold: 75000, perk: { speed: { woodcutting: .05 }, rare: .01 }, text: '+5% Forestry speed, +1% rare finds' } }],
+  saltmarsh: [
+    { tasks: [cV('saltmarsh'), cK('bandit', 25), cK('shambler', 15), cL('fishing', 20)], reward: { gold: 4000, perk: { xp: { fishing: .03 } }, text: '+3% Fishing xp' } },
+    { tasks: [cQ('folly'), cQ('smugglers'), cD(1), cS('voyages', 10, 'Complete 10 voyages')], reward: { gold: 20000, items: { lifeward: 3 }, perk: { speed: { fishing: .03, sailing: .03 } }, text: '+3% Fishing and Seafaring speed' } },
+    { tasks: [cQ('low_tide'), cQ('marsh_lights'), cQ('gambit'), cD(2, 10)], reward: { gold: 100000, perk: { speed: { thieving: .05 }, slots: 10 }, text: '+5% Thievery speed, +10 bank slots' } }],
+  ironpeak: [
+    { tasks: [cV('ironpeak'), cK('skeleton', 25), cK('boar', 25), cL('mining', 30)], reward: { gold: 6000, perk: { xp: { mining: .03 } }, text: '+3% Mining xp' } },
+    { tasks: [cQ('stars'), cQ('deep_vein'), cK('brute', 30), cD(3)], reward: { gold: 30000, perk: { speed: { mining: .03, smithing: .03 } }, text: '+3% Mining and Smithing speed' } },
+    { tasks: [cQ('bone_pass'), cQ('forgemaster'), cD(3, 10), cL('smithing', 75)], reward: { gold: 150000, perk: { speed: { mining: .05 }, save: .02 }, text: '+5% Mining speed, 2% chance to keep materials' } }],
+  trollmarch: [
+    { tasks: [cV('trollmarch'), cK('ogre', 25), cK('troll', 25), cL('slayer', 40)], reward: { gold: 10000, perk: { xp: { slayer: .03 } }, text: '+3% Slayer xp' } },
+    { tasks: [cQ('troll_bridge'), cQ('ogre_feast'), cK('grave_knight', 50), cD(6)], reward: { gold: 50000, items: { greater_portent: 5 }, perk: { dmg: .02 }, text: '+2% combat damage' } },
+    { tasks: [cQ('barrow_watch'), cQ('stalker'), cD(6, 10), cL('hunter', 70)], reward: { gold: 200000, perk: { def: .03, speed: { hunter: .05 } }, text: '+3% defence, +5% Trapping speed' } }],
+  ashen: [
+    { tasks: [cV('ashen'), cK('wraith', 25), cK('ember_giant', 25), cL('firemaking', 60)], reward: { gold: 15000, perk: { xp: { firemaking: .03 } }, text: '+3% Pyrecraft xp' } },
+    { tasks: [cQ('pale_gate'), cQ('drake_scales'), cK('ash_drake', 50), cD(9)], reward: { gold: 80000, perk: { speed: { crafting: .03, firemaking: .03 } }, text: '+3% Crafting and Pyrecraft speed' } },
+    { tasks: [cQ('ember_heart'), cQ('wraith_hunt'), cD(9, 10), cL('crafting', 85)], reward: { gold: 300000, perk: { extra: .02, xp: { necromancy: .05 } }, text: '2% chance to make or gather twice, +5% Gravecraft xp' } }],
+  frostmere: [
+    { tasks: [cV('frostmere'), cK('rime_colossus', 25), cK('shadow_knight', 25), cL('magic', 70)], reward: { gold: 25000, perk: { xp: { magic: .03 } }, text: '+3% Magic xp' } },
+    { tasks: [cQ('frozen_keep'), cQ('wyrmbane'), cK('lich', 50), cD(7)], reward: { gold: 120000, perk: { speed: { divination: .03, magic: .03 } }, text: '+3% Starlore and Magic speed' } },
+    { tasks: [cQ('crystal_song'), cQ('lich_bargain'), cD(8, 10), cL('divination', 90)], reward: { gold: 500000, perk: { rare: .02, offline: 1 }, text: '+2% rare finds, +1 offline hour' } }],
+  starfall: [
+    { tasks: [cV('starfall'), cK('ancient_dragon', 10), cT(1500), cL('dungeoneering', 80)], reward: { gold: 50000, perk: { xp: { dungeoneering: .03 } }, text: '+3% Delving xp' } },
+    { tasks: [cQ('hollow_crown'), cQ('star_vault'), cK('hollow_king', 10), cD(10)], reward: { gold: 250000, items: { star_shard_10: 5 }, perk: { xpAll: .02 }, text: '+2% xp in every skill' } },
+    { tasks: [cQ('dragonfall'), cQ('last_light'), cD(11, 10), cT(2500)], reward: { gold: 1000000, perk: { xpAll: .03, speedAll: .03 }, text: '+3% xp and speed in every skill' } }],
+};
+const CHAL_TIERS = ['Easy', 'Medium', 'Hard'];
+ach('chal_easy', 'Exploration', 'Pathfinder', 'Finish every Easy regional challenge.', 10, () => MAP_REGIONS.every(r => S.chal && S.chal[r.id + ':0']));
+ach('chal_all', 'Exploration', 'Master of the realm', 'Finish every regional challenge.', 30, () => MAP_REGIONS.every(r => [0, 1, 2].every(t => S.chal && S.chal[r.id + ':' + t])));
