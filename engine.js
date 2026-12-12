@@ -287,9 +287,9 @@ let SP = 1;
 const refreshSpeed = () => { perkCache = {}; SP = S.act && S.act.s !== 'combat' ? speedOf(S.act.s) : 1; };
 
 /* ============ EVENTS & CORE LOOP ============ */
-let quiet = false, dirty = true, lastStop = '';
+let quiet = false, dirty = true, lastStop = '', pendingWarn = '';
 function msg(t, cls = '') {
-  if (quiet) { if (cls === 'warn') lastStop = t; return; }
+  if (quiet) { if (cls === 'warn') pendingWarn = t; return; }
   const log = document.getElementById('log'), p = document.createElement('p');
   p.textContent = t; if (cls) p.className = cls; log.appendChild(p);
   while (log.children.length > 80) log.firstChild.remove();
@@ -328,7 +328,7 @@ function start(s, a) {
   msg(`You begin ${sk.verb.toLowerCase()}: ${ac.name.toLowerCase()}.`, 'sys');
   render();
 }
-function stop(reason) { if (reason) msg(reason, 'warn'); S.act = null; S.cb.dot = null; S.cb.stun = 0; S.cb.tb = []; dirty = true; }
+function stop(reason) { if (reason) msg(reason, 'warn'); if (quiet && S.act) lastStop = reason || pendingWarn || lastStop; S.act = null; S.cb.dot = null; S.cb.stun = 0; S.cb.tb = []; dirty = true; }
 function complete(ac, s) {
   if (ac.in) for (const [id, q] of Object.entries(ac.in)) if (have(id) < q) return stop(needMsg(ac));
   const L = lvl(S.skills[s]), mult = multOf(ac, L);
@@ -469,6 +469,7 @@ function tickBuffs() {
 }
 let achT = 0, qT = 0;
 function step() {
+  pendingWarn = '';
   if (!quiet && ++achT >= 20) { achT = 0; checkAch(); }
   if (++qT >= 20) { qT = 0; questTick(); }
   if (!S.act && S.queue.length && !S.qHold) nextQueue();
