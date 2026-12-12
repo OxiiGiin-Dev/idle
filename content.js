@@ -177,6 +177,11 @@ const GATHER = {
 ORES.filter(o => o[0] !== 'coal').forEach(([k, n, i, c]) => add(k + '_spirit', `${n} stone spirit`, 'dust', c, val(i, 3), `Smelting ${low(n)} with this in your bank gives a bonus bar.`, { stack: true }));
 ORES.forEach(([k, n, i]) => act('mining', { id: oreId(k), name: k === 'coal' ? 'Coal seam' : n + ' rock', lv: TIERS[i], ticks: gt(i), xp: xpOf(i, gt(i)), out: { [oreId(k)]: 1 },
   rare: [...GEMDROP, ...(k === 'coal' ? [] : [[k + '_spirit', MINING.spirit, 1, `A ${low(n)} stone spirit drifts out of the rock!`]])], ...GATHER_FAIL, msg: `You mine some ${low(k)}.` }));
+// Copper and tin share one rock: each break gives one of each, but the rock is a quarter tougher.
+{ const ms = SKILLS.mining.actions, cu = ms.find(a => a.id === 'copper_ore'), ti = ms.findIndex(a => a.id === 'tin_ore');
+  Object.assign(cu, { name: 'Copper & tin rock', out: { copper_ore: 1, tin_ore: 1 }, dur: Math.round(GATHER_TOOL.nodeDur(0) * 1.25), xp: Math.round(cu.xp * 1.4 * 10) / 10,
+    rare: [...cu.rare, ...ms[ti].rare.filter(r => r[0] === 'tin_spirit')], msg: 'You mine some copper and tin.' });
+  ms.splice(ti, 1); }
 // Gem rocks: each break gives one rough gem, rarer gems more likely in deeper rocks
 [[18, 'Common gem rock', [70, 25, 5, 0]], [45, 'Uncommon gem rock', [45, 35, 17, 3]], [72, 'Precious gem rock', [25, 35, 30, 10]], [90, 'Starlit gem rock', [10, 25, 40, 25]]].forEach(([lv, n, w], g) => {
   const i = TIERS.findIndex(t => t >= lv);
@@ -208,11 +213,11 @@ WOODS.forEach(([k, n], i) => {
     fail: .25, failDrop: .02, failKeep: true, msg: `The ${low(logName(i))} catch and burn.` });
 });
 
-// Bonfires: pile 10 logs to light one. While it burns it fires the smithing forge and lights your way in Dungeoneering.
+// Bonfires: pile 10 logs to light one. While it burns it lights your way in Dungeoneering.
 // It's lit once; you can only relight it when less than 10% of its time is left. Better wood burns longer.
 const BONFIRE_RELIGHT = .1;
 WOODS.forEach(([k, n], i) => act('firemaking', { id: k + '_bonfire', group: 'Bonfires', name: `${n} bonfire`, lv: TIERS[i], ticks: 6, xp: xpOf(i, 6, 2.2), icon: logId(i),
-  in: { [logId(i)]: 10 }, out: {}, bonfire: (20 + 10 * i) * 100, desc: `Burns for ${20 + 10 * i} minutes. Fires the smithing forge and lights Dungeoneering. Relight once under 10% is left.`, msg: `The ${low(n)} bonfire roars to life.` }));
+  in: { [logId(i)]: 10 }, out: {}, bonfire: (20 + 10 * i) * 100, desc: `Burns for ${20 + 10 * i} minutes. Lights your way in Dungeoneering. Relight once under 10% is left.`, msg: `The ${low(n)} bonfire roars to life.` }));
 
 // Incense sticks: a log, ashes and a clean herb make sticks. Light them (from the bank, or automatically) for a 10-minute
 // bonus; lighting more of the same kind adds time, up to an hour. Each herb gives a different bonus.
@@ -247,7 +252,7 @@ PLATE.forEach(([key, nm, shape, slot, bars, st, reqSkill, group, extra]) => TOOL
   act('smithing', { id, group, name: `${n} ${nm}`, lv: TIERS[i], ticks: 3 + bars, xp: xpOf(i, 4, 1.1) * bars, in: { [k + '_bar']: bars }, out: { [id]: 1 }, msg: `You hammer out a ${low(n)} ${nm}.` });
 }));
 // Upgrades (+1 to +3): reforge a finished piece with more bars for better stats. Higher upgrades need more Smithing.
-// Smithing at a forge needs fire: a lit bonfire (Firemaking) fires the furnace, like it lights a delve.
+// The furnace burns logs stored in it: while it has logs, the metal never cools below half heat and is topped back up to white-hot.
 // Strikes: every smithing recipe needs a number of hammer strikes. A strike on white-hot metal counts in full;
 // as the metal cools each strike counts for less (down to valMin), so it takes more strikes. Reheating takes a few ticks.
 const SMITH = { heatMax: 100, drain: 2, reheat: 5, valMin: .3, upgrades: 3, reheatAt: [0, 25, 50] };
@@ -808,7 +813,7 @@ for (const k in GATHER) SKILLS[k].actions.forEach(a => { if (!a.in) for (const f
 /* ======================= SKILL UPGRADES ======================= */
 // Per-skill upgrades bought with gold and materials. Each has tiers; tier 0 means not built.
 // box: gathered items go into the skill's own storage box (no bank slots, no bank stack limit) until it is full.
-// furnace: the forge holds heat longer (slower cooling per strike) and reheats faster.
+// furnace: holds heat longer (slower cooling per strike), reheats faster, and stores more ores, bars and logs.
 const UPGRADES = {};
 const BOX_TIERS = [
   ['Crate', 5, 1000, 1000, 0, 0], ['Sturdy crate', 20, 3000, 6000, 2, 1], ['Banded chest', 35, 8000, 25000, 4, 2],
@@ -817,13 +822,15 @@ for (const k in GATHER) UPGRADES[k] = [{
   id: 'box_' + k, kind: 'box', name: 'Storage box',
   desc: `Everything you gather with ${SKILLS[k].name} goes into this box first, so it doesn't use bank slots or hit bank stack limits. When it's full, items go to the bank as normal.`,
   tiers: BOX_TIERS.map(([name, lv, cap, gold, w, b], t) => ({ name, lv, cap, mats: { coins: gold, ['plank_' + w]: 20 + 10 * t, [BARS[b][0] + '_bar']: 10 + 5 * t } })) }];
+const FURNACE_STORE = [500, 1500, 4000, 10000, 25000, 60000]; // ores, bars and logs it holds, by tier (0 = clay furnace)
+const FURNACE_LOG = .5;   // with logs stored, heat never falls below this: one log tops it back to full
 const FURNACE_TIERS = [
   ['Brick furnace', 10, .85, 5, 2000, 1], ['Stone forge', 25, .72, 4, 10000, 2], ['Iron forge', 40, .6, 4, 40000, 4],
   ['Blast furnace', 55, .5, 3, 150000, 6], ['Dragonfire forge', 70, .4, 2, 500000, 9]];
 UPGRADES.smithing = [{
   id: 'furnace', kind: 'furnace', name: 'Furnace', base: 'Clay furnace',
-  desc: 'A better furnace keeps the metal hot for more strikes before it cools, and reheats it faster.',
-  tiers: FURNACE_TIERS.map(([name, lv, drain, reheat, gold, b], t) => ({ name, lv, drain, reheat, mats: { coins: gold, [BARS[b][0] + '_bar']: 20 + 10 * t, coal: 50 * (t + 1), stone_brick: 0 } })) }];
+  desc: 'Smelted bars go into the furnace, and you can store ores and logs there too. Stored logs keep the metal hot: it never falls below half heat. A better furnace cools more slowly, reheats faster and stores more.',
+  tiers: FURNACE_TIERS.map(([name, lv, drain, reheat, gold, b], t) => ({ name, lv, drain, reheat, cap: FURNACE_STORE[t + 1], mats: { coins: gold, [BARS[b][0] + '_bar']: 20 + 10 * t, coal: 50 * (t + 1), stone_brick: 0 } })) }];
 UPGRADES.smithing[0].tiers.forEach(t => delete t.mats.stone_brick);
 
 // Endurance (Agility): a bigger stamina pool and a shorter rest when it runs out. Shared by gathering and combat.

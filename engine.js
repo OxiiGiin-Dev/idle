@@ -91,7 +91,7 @@ function merge(o) {
   for (const x in s.pets) if (!ITEMS[x] || !ITEMS[x].pet) delete s.pets[x];
   for (const x in s.ach) if (!ACHIEVEMENTS.some(a => a.id === x)) delete s.ach[x];
   if (o.boxSell && typeof o.boxSell === 'object') for (const k in o.boxSell) if (GATHER[k] && o.boxSell[k]) s.boxSell[k] = 1;
-  if (o.box && typeof o.box === 'object') for (const sk in o.box) if (GATHER[sk] && o.box[sk]) { s.box[sk] = {}; for (const k in o.box[sk]) if (ITEMS[mig(k)] && o.box[sk][k] > 0) s.box[sk][mig(k)] = Math.floor(o.box[sk][k]); }
+  if (o.box && typeof o.box === 'object') for (const sk in o.box) if ((GATHER[sk] || sk === 'smithing') && o.box[sk]) { s.box[sk] = {}; for (const k in o.box[sk]) if (ITEMS[mig(k)] && o.box[sk][k] > 0) s.box[sk][mig(k)] = Math.floor(o.box[sk][k]); }
   if (!o.starter) for (const id in STARTER_KIT) s.bank[id] = (s.bank[id] || 0) + STARTER_KIT[id];
   if ((o.kit || 0) < 2) for (const id in STARTER_KIT_2) s.bank[id] = (s.bank[id] || 0) + STARTER_KIT_2[id];
   if (o.pray && typeof o.pray === 'object') {
@@ -176,7 +176,7 @@ let lostLog = {}; const lostAt = {};
 let routeBox = null; // set while a gathering skill hands out its items
 function giveRaw(id, q) {
   if (!(q > 0)) return 0;
-  if (routeBox && id !== 'coins') { const f = boxFree(routeBox), n = Math.min(q, f); if (n > 0) { const b = S.box[routeBox] || (S.box[routeBox] = {}); b[id] = (b[id] || 0) + n; q -= n; if (!q) return n; }
+  if (routeBox && id !== 'coins' && boxAllows(routeBox, id)) { const f = boxFree(routeBox), n = Math.min(q, f); if (n > 0) { const b = S.box[routeBox] || (S.box[routeBox] = {}); b[id] = (b[id] || 0) + n; q -= n; if (!q) return n; }
     if (boxCap(routeBox) && S.boxSell[routeBox] && ITEMS[id].value) { S.bank.coins = (S.bank.coins || 0) + ITEMS[id].value * q; return n + q; } }
   const cur = S.bank[id] || 0;
   const n = !cur && id !== 'coins' && bankFull() ? 0 : Math.min(q, stackCap(id) - cur);
@@ -222,7 +222,10 @@ function buySlots() {
 const UPG = Object.fromEntries(Object.values(UPGRADES).flat().map(u => [u.id, u]));
 const upTier = id => S.up[id] || 0;
 const upCur = id => upTier(id) ? UPG[id].tiers[upTier(id) - 1] : null;
-const boxCap = sk => { const t = upCur('box_' + sk); return t ? t.cap : 0; };
+const boxCap = sk => { if (sk === 'smithing') return FURNACE_STORE[upTier('furnace')]; const t = upCur('box_' + sk); return t ? t.cap : 0; };
+const furnaceOk = id => /_ore$|^coal$|_bar$|_logs$/.test(id);
+const boxAllows = (sk, id) => sk !== 'smithing' || furnaceOk(id);
+const furnaceLogs = () => Object.keys(S.box.smithing || {}).filter(id => /_logs$/.test(id));
 const boxUsed = sk => Object.values(S.box[sk] || {}).reduce((n, q) => n + q, 0);
 const boxFree = sk => Math.max(0, boxCap(sk) - boxUsed(sk));
 const furnaceDrain = () => { const t = upCur('furnace'); return t ? t.drain : 1; };
@@ -237,6 +240,11 @@ function buyUpgrade(id) {
   for (const [m, q] of Object.entries(nx.mats)) take(m, q);
   S.up[id] = t + 1; refreshSpeed(); dirty = true;
   msg(t ? `You upgrade to the ${nx.name.toLowerCase()}!` : `You build the ${nx.name.toLowerCase()}!`, 'lvl');
+}
+function furnaceDeposit() {
+  let n = 0; const order = Object.keys(S.bank).filter(furnaceOk).sort((a, b) => (/_logs$/.test(b) ? 1 : 0) - (/_logs$/.test(a) ? 1 : 0));
+  for (const id of order) { const q = Math.min(S.bank[id] || 0, boxFree('smithing')); if (q <= 0) continue; bankRemove(id, q); const b = S.box.smithing || (S.box.smithing = {}); b[id] = (b[id] || 0) + q; n += q; }
+  msg(n ? `You store ${fmt(n)} ores, bars and logs in the furnace.` : boxFree('smithing') ? 'You have no ores, bars or logs in your bank.' : 'Your furnace storage is full. Upgrade the furnace for more room.', n ? 'sys' : 'warn');
 }
 function boxToBank(sk) {
   const b = S.box[sk] || {}; let moved = 0, left = 0;
@@ -323,7 +331,6 @@ function start(s, a) {
   if (ac.once && S.built[ac.id]) return msg('You have already built that.', 'warn');
   if (s === 'sailing' && SHIP_IDS.includes(ac.id) && ownedShips().length >= SEA.fleet(lvl(S.skills.sailing))) return msg(`Your fleet is full: you can own ${SEA.fleet(lvl(S.skills.sailing))} ship${SEA.fleet(lvl(S.skills.sailing)) > 1 ? 's' : ''} at your Sailing level (2 at 45, 3 at 81).`, 'warn');
   if (ac.needBuilt && !builtOk(ac.needBuilt)) return msg(`You need to ${findA(s, ac.needBuilt).name.toLowerCase()} first.`, 'warn');
-  if (s === 'smithing' && !bonfireLit()) return msg(`Your forge is cold. Light a bonfire with ${SKILLS.firemaking.name} first: it fires the furnace, just like it lights a delve.`, 'warn');
   if (ac.in && Object.entries(ac.in).some(([id, q]) => have(id) < q)) return msg(needMsg(ac), 'warn');
   S.act = { s, a, p: 0 }; lastTick = Date.now(); dirty = true; refreshSpeed();
   msg(`You begin ${sk.verb.toLowerCase()}: ${ac.name.toLowerCase()}.`, 'sys');
@@ -331,9 +338,14 @@ function start(s, a) {
 }
 function stop(reason) { if (reason) msg(reason, 'warn'); if (quiet && S.act) lastStop = reason || pendingWarn || lastStop; S.act = null; S.cb.dot = null; S.cb.stun = 0; S.cb.tb = []; dirty = true; }
 function complete(ac, s) {
+  if (s === 'smithing') routeBox = 'smithing';
+  try { return completeInner(ac, s); } finally { routeBox = null; }
+}
+function completeInner(ac, s) {
   if (ac.in) for (const [id, q] of Object.entries(ac.in)) if (have(id) < q) return stop(needMsg(ac));
   const L = lvl(S.skills[s]), mult = multOf(ac, L);
-  const full = outRoom(ac.out, mult, ac.in); if (full) return stop(full);
+  const toFurnace = s === 'smithing' && Object.keys(ac.out).every(furnaceOk) && boxFree('smithing') >= Object.values(ac.out).reduce((n, q) => n + maxQ(q), 0) * mult * 2;
+  const full = toFurnace ? '' : outRoom(ac.out, mult, ac.in); if (full) return stop(full);
   dirty = true;
   const failed = Math.random() < failChance(ac, L) * (1 - Math.min(.9, perk('safe', s)));
   const saved = !failed && ac.in && !ac.once && Math.random() < perk('save', s);
@@ -487,14 +499,20 @@ function step() {
   if (!ac || lvl(S.skills[a.s]) < ac.lv) return stop('You can no longer do that.');
   if (needTool(a.s)) return stop(needTool(a.s));
   if (a.s === 'smithing') {
-    if (!bonfireLit()) return stop(`Your forge is cold. Light a bonfire with ${SKILLS.firemaking.name} to fire it up.`);
     const H = S.heat;
     if (H.re > 0) { if (--H.re === 0) { H.v = SMITH.heatMax; msg('The metal glows white-hot again.', 'sys'); } dirty = true; return; }
   }
   if (ac.needBuilt && !builtOk(ac.needBuilt)) return stop(`You need to ${findA(a.s, ac.needBuilt).name.toLowerCase()} first.`);
   a.p += SP * (a.s === 'smithing' ? strikeVal() : 1);
   if (a.s === 'smithing') {
-    S.heat.v -= SMITH.drain * furnaceDrain() * (1 - .03 * ((S.bonfire && S.bonfire.t) || 0)); dirty = true;
+    S.heat.v -= SMITH.drain * furnaceDrain(); dirty = true;
+    const logs = furnaceLogs();
+    if (logs.length && S.heat.v < SMITH.heatMax * FURNACE_LOG) {
+      const id = logs.sort((x, y) => ITEMS[x].value - ITEMS[y].value)[0], b = S.box.smithing;
+      if (--b[id] <= 0) delete b[id];
+      S.heat.v = SMITH.heatMax; S.st.logsBurnt = (S.st.logsBurnt || 0) + 1;
+      if (!furnaceLogs().length) msg('Your furnace burns its last log. Store more logs to keep the heat up.', 'sys');
+    }
     if (S.heat.v <= (S.heat.at || 0)) { S.heat.v = Math.max(0, S.heat.v); S.heat.re = furnaceReheat(); msg(S.heat.v <= 0 ? 'The metal has gone cold. You put it back in the forge to reheat.' : 'You put the metal back in the forge to reheat.', 'sys'); }
   }
   if (a.p >= ac.ticks) {
@@ -575,12 +593,11 @@ function hireTick() {
     if (!w.on) continue;
     const ac = findA(w.s, w.a);
     if (!hireOk(w.s, ac)) { w.on = 0; continue; }
-    if (w.s === 'smithing' && !bonfireLit()) continue;           // the forge needs your bonfire
     w.p += hTier(w).eff * (1 + agiBonus());
     if (w.p < ac.ticks) continue;
     w.p -= ac.ticks;
     if (ac.in && Object.entries(ac.in).some(([id, q]) => have(id) < q)) { w.on = 0; stopWarn(`${w.n} ran out of ${Object.entries(ac.in).filter(([id, q]) => have(id) < q).map(([id]) => ITEMS[id].name.toLowerCase()).join(' and ')} and stopped working.`); continue; }
-    const gat = gatherAct(w.s, ac);
+    const gat = gatherAct(w.s, ac) || w.s === 'smithing';
     const room = gat && boxFree(w.s) >= Object.values(ac.out).reduce((n, q) => n + maxQ(q), 0) ? '' : outRoom(ac.out, 1, ac.in);
     if (room) { w.on = 0; stopWarn(`${w.n} stopped: ${room}`); continue; }
     const failed = !gat && Math.random() < failChance(ac, lvl(S.skills[w.s]));
@@ -1567,14 +1584,14 @@ function upgradesHtml(k) {
   const L = lvl(S.skills[k]);
   const body = list.map(u => {
     const t = upTier(u.id), cur = upCur(u.id), nx = u.tiers[t];
-    const eff = x => u.kind === 'box' ? `holds ${fmt(x.cap)} items` : u.kind === 'furnace' ? `cools ${Math.round((1 - x.drain) * 100)}% slower · reheats in ${secs(x.reheat)}` : u.kind === 'stamina' ? `+${x.stam} stamina · rest ${secs(x.rest)}` : `+${x.hours} offline hours`;
+    const eff = x => u.kind === 'box' ? `holds ${fmt(x.cap)} items` : u.kind === 'furnace' ? `cools ${Math.round((1 - x.drain) * 100)}% slower · reheats in ${secs(x.reheat)} · stores ${fmt(x.cap)}` : u.kind === 'stamina' ? `+${x.stam} stamina · rest ${secs(x.rest)}` : `+${x.hours} offline hours`;
     let h = `<div class="crew"><b class="cn">${esc(u.name)}: ${cur ? esc(cur.name) : esc(u.base || 'not built')}</b> <span class="dim">tier ${t}/${u.tiers.length}${cur ? ' · ' + eff(cur) : ''}</span><p class="dim" style="margin:2px 0">${esc(u.desc)}</p>`;
-    if (u.kind === 'box' && cur) {
-      const b = S.box[k] || {}, used = boxUsed(k), ids = Object.keys(b);
-      h += `<div class="hp"><span>Stored</span><span class="bar st"><i style="width:${Math.min(100, used / cur.cap * 100)}%"></i></span><b>${fmt(used)}/${fmt(cur.cap)}</b></div>
+    if (u.kind === 'box' && cur || u.kind === 'furnace') {
+      const b = S.box[k] || {}, used = boxUsed(k), ids = Object.keys(b), capN = boxCap(k);
+      h += `<div class="hp"><span>Stored</span><span class="bar st"><i style="width:${Math.min(100, used / capN * 100)}%"></i></span><b>${fmt(used)}/${fmt(capN)}</b></div>
         ${ids.length ? `<div class="req">${ids.map(id => `<span class="chip" data-item="${id}">${itemSvg(id)}${fmt(b[id])}</span>`).join('')}</div>
-        <div class="btns"><button class="btn" data-boxbank="${k}">Move all to bank</button><button class="btn" data-boxsell="${k}">Sell all (${fmt(ids.reduce((n, id) => n + (ITEMS[id].value || 0) * b[id], 0))} gp)</button></div>` : '<p class="dim">Empty. Items you gather land here first.</p>'}
-        <div class="row"><span>When the box is full, sell what doesn't fit instead of banking it</span><button class="tog" role="switch" data-boxauto="${k}" aria-checked="${!!S.boxSell[k]}" aria-label="Auto-sell when full"></button></div>`;
+        <div class="btns">${u.kind === 'furnace' ? '<button class="btn" data-do="fdep">Store ores, bars & logs</button>' : ''}<button class="btn" data-boxbank="${k}">Move all to bank</button><button class="btn" data-boxsell="${k}">Sell all (${fmt(ids.reduce((n, id) => n + (ITEMS[id].value || 0) * b[id], 0))} gp)</button></div>` : (u.kind === 'furnace' ? '<p class="dim">Empty. Smelted bars land here; store ores and logs too.</p><div class="btns"><button class="btn" data-do="fdep">Store ores, bars & logs</button></div>' : '<p class="dim">Empty. Items you gather land here first.</p>')}
+        ${u.kind === 'furnace' ? '' : `<div class="row"><span>When the box is full, sell what doesn't fit instead of banking it</span><button class="tog" role="switch" data-boxauto="${k}" aria-checked="${!!S.boxSell[k]}" aria-label="Auto-sell when full"></button></div>`}`;
     }
     if (nx) {
       const okLv = L >= nx.lv, okMat = Object.entries(nx.mats).every(([m, q]) => have(m) >= q);
@@ -1584,7 +1601,7 @@ function upgradesHtml(k) {
     return h + '</div>';
   }).join('');
   const sum = list.map(u => upCur(u.id) ? upCur(u.id).name : (u.base || 'no ' + u.name.toLowerCase())).join(', ');
-  return `<div class="fight upg"><button class="btn" data-do="upgui" aria-expanded="${uiUp}">${uiUp ? 'Hide' : 'Show'} upgrades <small class="dim">(${esc(sum)}${list.some(u => u.kind === 'box') && boxCap(k) ? ` · ${fmt(boxUsed(k))}/${fmt(boxCap(k))} stored` : ''})</small></button>${uiUp ? `<div class="crews">${body}</div>` : ''}</div>`;
+  return `<div class="fight upg"><button class="btn" data-do="upgui" aria-expanded="${uiUp}">${uiUp ? 'Hide' : 'Show'} upgrades <small class="dim">(${esc(sum)}${(list.some(u => u.kind === 'box') && boxCap(k) || k === 'smithing') ? ` · ${fmt(boxUsed(k))}/${fmt(boxCap(k))} stored` : ''})</small></button>${uiUp ? `<div class="crews">${body}</div>` : ''}</div>`;
 }
 function renderStage() {
   if (S.view === 'combat') return renderCombat();
@@ -1620,7 +1637,7 @@ function renderStage() {
     const H = S.heat, f = H.v / SMITH.heatMax, a = S.act && S.act.s === 'smithing' ? S.act : null, ac = a && findA('smithing', a.a), v = strikeVal();
     mu.innerHTML = `<div class="hp"><span>Forge heat</span><span class="bar heat"><i style="width:${f * 100}%"></i></span><b>${Math.round(H.v)}%</b></div>
       ${ac ? `<div class="hp"><span>Strikes</span><span class="bar st"><i style="width:${Math.min(1, a.p / ac.strikes) * 100}%"></i></span><b>${Math.floor(Math.max(0, a.p))}/${ac.strikes}</b></div>` : ''}
-      <p class="info">${!bonfireLit() ? `<span class="fail">Forge is cold: light a bonfire in ${SKILLS.firemaking.name}.</span>` : H.re ? 'Reheating the metal…' : `<span class="${v >= .8 ? 'good' : v < .55 ? 'fail' : ''}">${f >= .67 ? 'White-hot' : f >= .34 ? 'Hot' : 'Cooling'}: each strike counts ×${v.toFixed(2)}</span>${ac ? ` · about ${Math.max(0, Math.ceil((ac.strikes - a.p) / v))} more strike${Math.ceil((ac.strikes - a.p) / v) === 1 ? '' : 's'} at this heat` : ''}`}${bonfireLit() ? ` · Bonfire: ${dur(S.bonfire.left * TICK)}` : ''}</p>
+      <p class="info">${furnaceLogs().length ? `<span class="good">Burning logs (${fmt(furnaceLogs().reduce((n, id) => n + S.box.smithing[id], 0))} stored): never below half heat</span> · ` : '<span class="dim">No logs in the furnace: the metal cools and needs reheating</span> · '}${H.re ? 'Reheating the metal…' : `<span class="${v >= .8 ? 'good' : v < .55 ? 'fail' : ''}">${f >= .67 ? 'White-hot' : f >= .34 ? 'Hot' : 'Cooling'}: each strike counts ×${v.toFixed(2)}</span>${ac ? ` · about ${Math.max(0, Math.ceil((ac.strikes - a.p) / v))} more strike${Math.ceil((ac.strikes - a.p) / v) === 1 ? '' : 's'} at this heat` : ''}`}</p>
       <div class="styles" role="group" aria-label="Reheat point"><span class="dim" style="align-self:center">Reheat at</span>${SMITH.reheatAt.map(p => `<button data-reheat="${p}" aria-pressed="${(H.at || 0) === p}">${p ? p + '%' : 'Cold'}<small>${p === 0 ? 'fewest trips' : p === 25 ? 'balanced' : 'hottest strikes'}</small></button>`).join('')}${a && !H.re && f < 1 ? '<button data-do="reheat">Reheat now</button>' : ''}</div>`;
   } else if (mu) mu.remove();
   document.getElementById('acts').innerHTML = (sk.quest && !questDone(sk.quest) ? `<p class="info" style="color:var(--red)">Locked: complete the quest <b>${esc(QUEST[sk.quest].name)}</b> to learn ${sk.name}. Quests are in your Journal.</p>` : '') + upgradesHtml(k) + actionsHtml(k);
@@ -1983,6 +2000,7 @@ document.addEventListener('click', e => {
     case 'qresume': S.qHold = 0; if (!S.act) nextQueue(); save(); renderSide(true); render(); break;
     case 'qclear': S.queue = []; S.qHold = 0; save(); renderSide(true); break;
     case 'bakdl': { save(); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([enc(S)], { type: 'text/plain' })); a.download = `runestone-save-${new Date().toISOString().slice(0, 10)}.txt`; document.body.appendChild(a); a.click(); a.remove(); break; }
+    case 'fdep': furnaceDeposit(); save(); render(); break;
     case 'upgui': uiUp = !uiUp; render(); break;
     case 'potc': S.opt.autoPotC = !S.opt.autoPotC; d.setAttribute('aria-checked', S.opt.autoPotC); save(); render(); break;
     case 'pots': S.opt.autoPotS = !S.opt.autoPotS; d.setAttribute('aria-checked', S.opt.autoPotS); save(); render(); break;
