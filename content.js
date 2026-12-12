@@ -1880,3 +1880,17 @@ const GUIDE = [
   { title: 'Make a sale', text: 'Open the Market and sell something you don\'t need. Prices drift over time.', view: 'market', sel: '[data-mk]', test: () => (S.st.mkTrades || 0) >= 1, reward: { coins: 300 } },
   { title: 'Set your goals', text: 'Open Journal › Challenges. Each region has Easy, Medium and Hard tasks with permanent rewards. You\'re ready!', view: 'journal', sel: '[data-jtab="chal"]', test: () => S.guide && S.guide.sawChal, reward: { coins: 2000, portent: 5, lifeward: 1 } },
 ];
+
+/* ======================= VERSION AND CHANGELOG ======================= */
+const GAME_VERSION = '0.9.0-beta';
+const CHANGELOG = [
+  ['0.9.0-beta', [
+    'World map with eight regions: travel, regional monsters, dungeons, quests, loot and skilling bonuses.',
+    '34 quests, and Easy/Medium/Hard challenges for every region with permanent rewards.',
+    'Dungeons: random rooms, a loot box you can let grow, and bosses that no longer scale.',
+    'Bonding: six charm types and 20 new familiars (pack beasts, foragers, healers and more).',
+    'Starlore: charm weaving and portents; every recipe explains what it makes.',
+    'Combat: melee, ranged and magic defence with a combat triangle, life points, critical hits, and timers for every foe.',
+    'Chickens, cows and sheep for new players; a 12-step guide for the first hour.',
+    'Prestige resets for renown; sound effects and music; desktop layout that fits the screen.']],
+];

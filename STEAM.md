@@ -51,6 +51,10 @@ The game also keeps its normal browser save, and loads whichever of the two is n
 7. **Beta branch.** Under SteamPipe › Builds, create a branch called `beta`. Give it a password if the beta is closed, or hand out keys (Request Steam Product Keys) to testers.
 8. **Upload.** Install steamcmd, build with `npm run dist` (or download the GitHub builds into `desktop/dist/`), then run `STEAM_USER=yourlogin ./steam/upload.sh`. The build goes live on the `beta` branch.
 
+## Store page assets
+
+Ready-made placeholders are in `steam/store/`: every capsule size, the library hero, the logo, a community icon, and five 1920×1080 screenshots of real gameplay. They're drawn from the game's own art. The title uses Cardo as a stand-in for the game's IM Fell English SC font. Swap in commissioned art before a public launch if you want something richer.
+
 ## Store page assets Steam asks for
 
 | Asset | Size |

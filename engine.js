@@ -336,10 +336,12 @@ const refreshSpeed = () => { perkCache = {}; SP = S.act && S.act.s !== 'combat' 
 
 /* ============ EVENTS & CORE LOOP ============ */
 let quiet = false, dirty = true, lastStop = '', pendingWarn = '';
+let AC = null, master = null, musicBus = null, sfxBus = null, musicTimer = null, lastHit = 0;   // sound (see the audio section)
 function msg(t, cls = '') {
   if (quiet) { if (cls === 'warn') pendingWarn = t; return; }
   const log = document.getElementById('log'), p = document.createElement('p');
   p.textContent = t; if (cls) p.className = cls; log.appendChild(p);
+  if (cls === 'lvl') sfx('level'); else if (cls === 'rare') sfx('rare'); else if (cls === 'warn') sfx('warn');
   while (log.children.length > 80) log.firstChild.remove();
   log.scrollTop = log.scrollHeight;
 }
@@ -2198,6 +2200,10 @@ function renderSide(force) {
       <div class="row"><span>Keep incense burning (relight from the bank)</span><button class="tog" role="switch" data-do="autoinc" aria-checked="${!!S.opt.autoInc}" aria-label="Keep incense burning"></button></div>
       <div class="row"><span>Re-summon familiars when they fade</span><button class="tog" role="switch" data-do="autofam" aria-checked="${!!S.opt.autoFam}" aria-label="Auto re-summon"></button></div>
       <div class="row"><span>Auto-drink skilling potions</span><button class="tog" role="switch" data-do="pots" aria-checked="${!!S.opt.autoPotS}" aria-label="Auto-drink skilling potions"></button></div>
+      <div class="row"><span>Sound</span><button class="tog" role="switch" data-do="sound" aria-checked="${S.opt.sound !== 0}" aria-label="Sound"></button></div>
+      <div class="row"><span>Music volume</span><input type="range" min="0" max="100" value="${Math.round((S.opt.music ?? .5) * 100)}" data-vol="music" aria-label="Music volume"></div>
+      <div class="row"><span>Effects volume</span><input type="range" min="0" max="100" value="${Math.round((S.opt.sfx ?? .6) * 100)}" data-vol="sfx" aria-label="Effects volume"></div>
+      <div class="row"><span>Version ${esc(GAME_VERSION)}</span><button class="btn mini" data-do="changelog">What's new</button></div>
       <div class="row"><span>New-player guide</span><button class="btn mini" data-do="guidere">${S.guide.on ? 'Restart' : 'Start'} guide</button></div>
       <div class="btns"><button class="btn" data-do="save">Save now</button><button class="btn" data-do="export">Export save</button><button class="btn" data-do="import">Import save</button></div>
       <textarea id="savebox" placeholder="Export puts your save code here. Paste a code here and tap Import." aria-label="Save code"></textarea>
@@ -2377,6 +2383,7 @@ function xpDrop(sk, amt) {
   d.lastChild.textContent = '+' + fmt(amt); hero.appendChild(d); setTimeout(() => d.remove(), 1500);
 }
 function splat(n, who, kind = '') {
+  if (who === 'mon' && n > 0) sfx(kind.includes('crit') ? 'crit' : 'hit'); else if (who === 'you' && n > 0 && kind !== 'heal') sfx('hurt');
   if (quiet || (S.view !== 'combat' && S.view !== 'dungeoneering')) return;
   const hero = stageEl.querySelector('.hero'); if (!hero) return;
   const d = document.createElement('div'); d.className = `splat ${who} ${n ? 'hit' : 'miss'} ${kind}`; d.textContent = n;
@@ -2572,6 +2579,8 @@ document.addEventListener('click', e => {
     case 'binveg': binFillVeg(); save(); render(); break;
     case 'bounty': S.view = 'slayer'; render(); renderSide(true); break;
     case 'setsail': { const d = findA('sailing', S.sea.dest); if (d) start('sailing', d.id); save(); render(); break; }
+    case 'sound': S.opt.sound = S.opt.sound === 0 ? 1 : 0; audioApply(); save(); renderSide(true); break;
+    case 'changelog': changelogModal(); break;
     case 'guideshow': guideShow(); break;
     case 'guideskip': S.guide.on = 0; msg('Guide hidden. You can restart it from Options.', 'sys'); save(); render(); break;
     case 'guidere': S.guide = { i: 0, on: 1 }; msg('Guide restarted.', 'sys'); save(); render(); break;
@@ -2606,5 +2615,62 @@ setInterval(loop, 100);
 setInterval(save, 10000);
 setInterval(backup, 600000);
 requestAnimationFrame(frame);
+/* ---------- sound and music (generated with Web Audio: no audio files) ---------- */
+function audioInit() {
+  if (AC || S.opt.sound === 0) return;
+  try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+  master = AC.createGain(); master.connect(AC.destination);
+  musicBus = AC.createGain(); musicBus.connect(master); sfxBus = AC.createGain(); sfxBus.connect(master);
+  audioApply(); startMusic();
+}
+function audioApply() {
+  if (!AC) return audioInit();
+  const on = S.opt.sound !== 0; master.gain.value = on ? 1 : 0;
+  musicBus.gain.value = .16 * (S.opt.music ?? .5); sfxBus.gain.value = .5 * (S.opt.sfx ?? .6);
+  if (on && AC.state === 'suspended') AC.resume();
+}
+function tone(f, t0, d, type = 'triangle', g = .3, bus = sfxBus, slide = 0) {
+  const o = AC.createOscillator(), v = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f, t0);
+  if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, f * slide), t0 + d);
+  v.gain.setValueAtTime(0, t0); v.gain.linearRampToValueAtTime(g, t0 + .01); v.gain.exponentialRampToValueAtTime(.0001, t0 + d);
+  o.connect(v); v.connect(bus); o.start(t0); o.stop(t0 + d + .05);
+}
+function sfx(name) {
+  if (!AC || S.opt.sound === 0 || quiet || document.hidden) return;
+  const t = AC.currentTime;
+  if (name === 'hit' || name === 'hurt' || name === 'crit') { if (t - lastHit < .12) return; lastHit = t; }
+  if (name === 'level') [523, 659, 784, 1047].forEach((f, i) => tone(f, t + i * .09, .45, 'triangle', .28));
+  else if (name === 'rare') [1319, 1568, 2093, 2637].forEach((f, i) => tone(f, t + i * .06, .35, 'sine', .18));
+  else if (name === 'warn') tone(220, t, .25, 'square', .08, sfxBus, .7);
+  else if (name === 'hit') tone(140, t, .09, 'square', .07, sfxBus, .5);
+  else if (name === 'crit') { tone(180, t, .14, 'sawtooth', .1, sfxBus, .4); tone(900, t, .08, 'triangle', .08); }
+  else if (name === 'hurt') tone(90, t, .12, 'sawtooth', .07, sfxBus, .6);
+}
+// music: slow chords and a wandering pentatonic melody, in a loop that keeps changing
+const MUSIC = { beat: .6, chords: [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]], scale: [57, 60, 62, 64, 67, 69, 72, 74, 76] };
+const mtof = n => 440 * Math.pow(2, (n - 69) / 12);
+function startMusic() {
+  if (musicTimer) return; let beat = 0, next = AC.currentTime + .1, note = 4;
+  musicTimer = setInterval(() => {
+    if (!AC || S.opt.sound === 0 || (S.opt.music ?? .5) === 0) return;
+    while (next < AC.currentTime + .4) {
+      const ch = MUSIC.chords[Math.floor(beat / 8) % MUSIC.chords.length];
+      if (beat % 8 === 0) ch.forEach(n => { tone(mtof(n - 12), next, MUSIC.beat * 8, 'sine', .12, musicBus); tone(mtof(n) * 1.003, next, MUSIC.beat * 7, 'triangle', .05, musicBus); });
+      if (beat % 2 === 0 && Math.random() < .7) { note = Math.max(0, Math.min(MUSIC.scale.length - 1, note + [-2, -1, 0, 1, 1, 2][Math.floor(Math.random() * 6)])); tone(mtof(MUSIC.scale[note]), next, MUSIC.beat * 1.8, 'triangle', .1, musicBus); }
+      next += MUSIC.beat; beat++;
+    }
+  }, 150);
+}
+document.addEventListener('pointerdown', audioInit, { once: false, passive: true });
+document.addEventListener('keydown', audioInit, { passive: true });
+document.addEventListener('input', e => { const v = e.target.closest && e.target.closest('[data-vol]'); if (!v) return; S.opt[v.dataset.vol] = +v.value / 100; audioApply(); save(); });
+function changelogModal() {
+  const d = document.createElement('div'); d.className = 'modal';
+  d.innerHTML = `<div class="panel" role="dialog" aria-modal="true" aria-label="What's new"><h2>What's new</h2>${CHANGELOG.map(([v, list]) => `<h3 class="sh">${esc(v)}</h3><ul class="cl">${list.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`).join('')}<div class="btns"><button class="btn">Close</button></div></div>`;
+  d.onclick = e => { if (e.target === d || e.target.closest('button')) d.remove(); };
+  fx.appendChild(d); d.querySelector('button').focus();
+}
+if (S.opt.seenVer !== GAME_VERSION) { if (!isNew && S.opt.seenVer) setTimeout(changelogModal, 800); S.opt.seenVer = GAME_VERSION; }
+
 window.RSD = { get S() { return S; }, bossAt, offence, foeDef, buff, give, stackCap, bankSlots, usedSlots, strikeVal, ITEMS };
 }
