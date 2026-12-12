@@ -49,7 +49,7 @@ skill('defence', 'Defence', 'Fighting', 'arena', { combat: true });
 skill('vitality', 'Constitution', 'Fighting', 'arena', { combat: true, start: 10 });
 skill('ranged', 'Ranged', 'Fighting', 'arena', { combat: true });
 skill('magic', 'Magic', 'Fighting', 'arena', { combat: true });
-skill('slayer', 'Slayer', 'Hunting bounties', 'arena', { combat: true });
+skill('slayer', 'Slayer', 'Slaying', 'arena', { combat: true });
 skill('prayer', 'Prayer', 'Offering', 'shrine');
 // gathering (tool = required tool type, made by toolMaker)
 skill('woodcutting', 'Woodcutting', 'Felling', 'woods', { tool: 'axe', toolMaker: 'Smithing' });
@@ -255,7 +255,7 @@ PLATE.forEach(([key, nm, shape, slot, bars, st, reqSkill, group, extra]) => TOOL
   act('smithing', { id, group, name: `${n} ${nm}`, lv: TIERS[i], ticks: 3 + bars, xp: xpOf(i, 4, 1.1) * bars, in: { [k + '_bar']: bars }, out: { [id]: 1 }, msg: `You hammer out a ${low(n)} ${nm}.` });
 }));
 // Upgrades (+1 to +3): reforge a finished piece with more bars for better stats. Higher upgrades need more Smithing.
-// The furnace burns logs stored in it: while it has logs, the metal never cools below half heat and is topped back up to white-hot.
+// The furnace burns logs stored in it: while it has fuel, the metal stays white-hot.
 // Strikes: every smithing recipe needs a number of hammer strikes. A strike on white-hot metal counts in full;
 // as the metal cools each strike counts for less (down to valMin), so it takes more strikes. Reheating takes a few ticks.
 const SMITH = { heatMax: 100, drain: 2, reheat: 5, valMin: .3, upgrades: 3, reheatAt: [0, 25, 50] };
@@ -480,6 +480,13 @@ const BOUNTY_UNIQUES = [
   ['hulkbreaker_maul', 'Hulkbreaker maul', 'maul', '#6a7a5a', 7, 'weapon', { acc: 60, str: 76 }, { attack: 63, slayer: 63 }, { style: 'melee', speed: 6, twoHand: true }],
   ['voidstep_boots', 'Voidstep boots', 'boots', '#5a2a7a', 9, 'feet', { def: 20, racc: 15, macc: 10 }, { slayer: 81 }],
   ['tyrant_signet', "Tyrant's signet", 'ring', '#ffd84a', 11, 'ring', { acc: 12, str: 12, racc: 12, rstr: 12, macc: 12, mdmg: 6 }, { slayer: 99 }]];
+BOUNTY_UNIQUES.push(
+  ['crawler_gloves', 'Crawler-hide gloves', 'gloves', '#7a8a4a', 2, 'hands', { acc: 6, def: 8, racc: 6 }, { slayer: 18 }],
+  ['banshee_veil', 'Banshee veil', 'hood', '#d0d8e8', 4, 'head', { def: 14, macc: 12, mdmg: 2 }, { slayer: 36 }],
+  ['cockatrice_plume', 'Cockatrice plume cape', 'cape', '#c0a040', 6, 'cape', { def: 12, racc: 18, rstr: 6 }, { slayer: 54 }],
+  ['granite_maul', 'Granite maul', 'maul', '#7a7a80', 8, 'weapon', { acc: 70, str: 88 }, { attack: 72, slayer: 72 }, { style: 'melee', speed: 6, twoHand: true }],
+  ['abyssal_lash', 'Abyssal lash', 'wand', '#5a1a3a', 10, 'weapon', { acc: 98, str: 86 }, { attack: 85, slayer: 90 }, { style: 'melee', speed: 4, dtype: 'slash' }],
+  ['devourer_heart', "Devourer's heart", 'amulet', '#2a0a3a', 11, 'neck', { acc: 16, str: 14, racc: 16, rstr: 10, macc: 16, mdmg: 6, def: 16, dr: 3 }, { slayer: 96 }]);
 BOUNTY_UNIQUES.forEach(([id, n, shape, c, i, slot, stats, req, extra]) => { add(id, n, shape, c, val(i, 15), 'A trophy from a bounty target.'); wear(id, slot, stats, req, extra); });
 const BOUNTY_ROWS = [
   [1, 'bog_leech', 'Bog leech', 'critter', '#5a2a2a', 20, 10, 10, 8, 8, 6, 4, 3, [5, 25], [], [['leechtooth_charm', 1 / 128, 1]], 9],
@@ -487,7 +494,13 @@ const BOUNTY_ROWS = [
   [5, 'mirror_wraith', 'Mirror wraith', 'wraith', '#c8f0ff', 75, 48, 44, 50, 50, 60, 4, 9, [60, 220], [], [['shardglass_wand', 1 / 160, 1]], 45],
   [7, 'rot_hulk', 'Rot hulk', 'giant', '#6a7a5a', 120, 66, 70, 62, 70, 72, 5, 14, [120, 420], [], [['hulkbreaker_maul', 1 / 192, 1]], 63],
   [9, 'void_stalker', 'Void stalker', 'wraith', '#5a2a7a', 160, 84, 82, 84, 104, 112, 4, 18, [240, 800], [], [['voidstep_boots', 1 / 224, 1]], 81],
-  [11, 'hollow_tyrant', 'Hollow tyrant', 'dragon', '#2a2a2a', 260, 106, 104, 106, 130, 132, 4, 24, [700, 2000], [['wyvern_scale', 3]], [['tyrant_signet', 1 / 256, 1]], 99]];
+  [11, 'hollow_tyrant', 'Hollow tyrant', 'dragon', '#2a2a2a', 260, 106, 104, 106, 130, 132, 4, 24, [700, 2000], [['wyvern_scale', 3]], [['tyrant_signet', 1 / 256, 1]], 99],
+  [2, 'cave_crawler', 'Cave crawler', 'critter', '#7a8a4a', 30, 18, 16, 16, 14, 14, 4, 4, [10, 40], [], [['crawler_gloves', 1 / 96, 1], ['grimy_bitterwort', .15, 1], ['bait_worms', .3, [3, 6]]], 18],
+  [4, 'banshee', 'Wailing banshee', 'wraith', '#d0d8e8', 60, 38, 36, 34, 40, 38, 4, 7, [40, 140], [], [['banshee_veil', 1 / 128, 1], ['shadow_rune', .2, [3, 8]]], 36],
+  [6, 'cockatrice', 'Cockatrice', 'critter', '#c0a040', 95, 56, 54, 52, 58, 56, 4, 11, [90, 320], [], [['cockatrice_plume', 1 / 160, 1], ['griffin_feather', .2, [2, 6]]], 54],
+  [8, 'gargoyle', 'Gargoyle', 'giant', '#7a7a80', 140, 74, 76, 90, 80, 110, 5, 16, [200, 600], [], [['granite_maul', 1 / 192, 1], ['cobalt_bar', .15, [1, 3]]], 72],
+  [10, 'abyssal_horror', 'Abyssal horror', 'wraith', '#5a1a3a', 200, 96, 96, 96, 118, 120, 4, 21, [400, 1300], [], [['abyssal_lash', 1 / 224, 1], ['void_rune', .2, [5, 15]]], 90],
+  [11, 'soul_devourer', 'Soul devourer', 'dragon', '#2a0a3a', 300, 110, 110, 110, 135, 138, 4, 26, [900, 2500], [], [['devourer_heart', 1 / 300, 1]], 96]];
 const MONSTERS = [...MONSTER_ROWS, ...BOUNTY_ROWS].map(([tier, id, name, kind, color, hp, att, str, def, ab, db, speed, max, coins, always, drops, bounty]) => ({
   id, name, kind, color, tier, lv: TIERS[tier], hp, att, str, def, ab, db, speed, max, coins, bounty: bounty || 0,
   always: [[B(tier), 1], ...always], drops }));
@@ -534,7 +547,9 @@ const CROPS = [
   ...WOODS.map((w, i) => ({ id: 'tree' + i, type: 'tree', name: w[1], lv: TIERS[i], tier: i, seed: treeSeed(i), seeds: 1, prod: logId(i), yield: [12, 24], grow: 15 + 5 * i, plantXp: fb(i) * 2, harvestXp: fb(i) * .3, checkXp: fb(i) * 20 }))
 ].map(cr => Object.assign(cr, { plantXp: Math.round(cr.plantXp * 2) / 2, harvestXp: Math.round(cr.harvestXp * 2) / 2, checkXp: cr.checkXp && Math.round(cr.checkXp) }));
 const FARM = { disease: .22, diseaseDrop: .003, diseaseMin: .05, compostDisease: .4, compostYield: 1.4, binCap: 15, binRot: 5 };
-act('farming', { id: 'pick_flax', name: 'Pick wild flax', lv: 1, ticks: 4, xp: xpOf(0, 4, 1.2), out: { flax: 1 }, rare: [['flax_seed', .05, 1, 'You find a flax seed!']], msg: 'You pick some flax.' });
+add('bait_worms', 'Bait worms', 'herb', '#c07a6a', 2, 'Wriggly worms from the soil. Used up while bait or fly fishing for a chance at an extra fish.', { stack: true });
+act('farming', { id: 'pick_flax', name: 'Pick wild flax', lv: 1, ticks: 4, xp: xpOf(0, 4, 1.2), out: { flax: 1 }, rare: [['flax_seed', .05, 1, 'You find a flax seed!'], ['bait_worms', .08, 3, 'You turn up some worms in the soil.']], msg: 'You pick some flax.' });
+const WORMS = { harvest: .35, qty: [3, 8], bait: .5 }; // chance per harvest; worms found; extra-fish chance per worm used
 SKILLS.farming.extraUnlocks = [...CROPS, ...PATCHES.filter(p => p.lv > 1).map(p => ({ lv: p.lv, name: `a new ${low(PATCH_TYPES[p.type].name)}` }))];
 SKILLS.thieving.actions.forEach((a, i) => { a.rare.push([VEG[i][0] + '_seed', .25, 3]); if (i < 2) a.rare.push(['flax_seed', .35, 2]); });
 
@@ -796,6 +811,7 @@ const MONSTER_ATTRS = {
   troll: ['giant', 'regenerating'], stalker: ['beast', 'swift', 'savage'], wraith: ['spectral'], barrow_lord: ['undead', 'regenerating'], ember_giant: ['giant', 'fiery'],
   ash_drake: ['draconic', 'fiery'], shadow_knight: ['armoured', 'swift'], rime_colossus: ['giant', 'icy'], elder_wyrm: ['draconic', 'swift'], lich: ['undead', 'regenerating'],
   ancient_dragon: ['draconic', 'fiery'], hollow_king: ['undead', 'armoured', 'regenerating'],
+  cave_crawler: ['beast', 'venomous', 'regenerating'], banshee: ['spectral'], cockatrice: ['beast', 'swift'], gargoyle: ['giant', 'armoured'], abyssal_horror: ['spectral', 'swift', 'savage'], soul_devourer: ['draconic', 'undead', 'regenerating'],
   bog_leech: ['beast', 'aquatic', 'venomous', 'regenerating'], gloom_bat: ['beast', 'swift'], mirror_wraith: ['spectral'], rot_hulk: ['giant', 'venomous', 'regenerating'],
   void_stalker: ['spectral', 'swift', 'savage'], hollow_tyrant: ['draconic', 'armoured', 'fiery'],
   boss0: ['beast', 'venomous'], boss1: ['savage', 'swift'], boss2: ['undead', 'aquatic'], boss3: ['giant', 'fiery', 'armoured'], boss4: ['spectral', 'aquatic'],
@@ -849,13 +865,15 @@ for (const k in GATHER) UPGRADES[k] = [{
   desc: `Everything you gather with ${SKILLS[k].name} goes into this box first, so it doesn't use bank slots or hit bank stack limits. When it's full, items go to the bank as normal.`,
   tiers: BOX_TIERS.map(([name, lv, cap, gold, w, b], t) => ({ name, lv, cap, mats: { coins: gold, ['plank_' + w]: 20 + 10 * t, [BARS[b][0] + '_bar']: 10 + 5 * t } })) }];
 const FURNACE_STORE = [500, 1500, 4000, 10000, 25000, 60000]; // ores, bars and logs it holds, by tier (0 = clay furnace)
-const FURNACE_LOG = .5;   // with logs stored, heat never falls below this: one log tops it back to full
+// Fuel: with logs (or charcoal) stored in the furnace, the metal stays white-hot while you smith. Each log burns for a while
+// (better logs burn longer, charcoal longest); fuel is only used while you're actually smithing.
+const FURNACE_FUEL = id => id === 'charcoal' ? 300 : 100 + 40 * Math.max(0, WOODS.findIndex(w => w[0] + '_logs' === id));
 const FURNACE_TIERS = [
   ['Brick furnace', 10, .85, 5, 2000, 1], ['Stone forge', 25, .72, 4, 10000, 2], ['Iron forge', 40, .6, 4, 40000, 4],
   ['Blast furnace', 55, .5, 3, 150000, 6], ['Dragonfire forge', 70, .4, 2, 500000, 9]];
 UPGRADES.smithing = [{
   id: 'furnace', kind: 'furnace', name: 'Furnace', base: 'Clay furnace',
-  desc: 'Smelted bars go into the furnace, and you can store ores and logs there too. Stored logs or charcoal keep the metal hot: it never falls below half heat. A better furnace cools more slowly, reheats faster and stores more.',
+  desc: 'Smelted bars go into the furnace, and you can store ores and logs there too. Stored logs or charcoal keep the metal white-hot while you smith; better logs burn longer. A better furnace cools more slowly, reheats faster and stores more.',
   tiers: FURNACE_TIERS.map(([name, lv, drain, reheat, gold, b], t) => ({ name, lv, drain, reheat, cap: FURNACE_STORE[t + 1], mats: { coins: gold, [BARS[b][0] + '_bar']: 20 + 10 * t, coal: 50 * (t + 1), stone_brick: 0 } })) }];
 UPGRADES.smithing[0].tiers.forEach(t => delete t.mats.stone_brick);
 
@@ -1058,7 +1076,7 @@ FORAGE_AREAS.forEach(([k, n, lv, foes], a) => {
   // [item, weight, qty, better?]
   const finds = [[VEG[t][0], 20, [1, 3]], [VEG[t1][0], 8, [1, 2], 1], ['grimy_' + HERBS[t][0], 12, 1], ['grimy_' + HERBS[t1][0], 5, 1, 1],
     [VEG[t][0] + '_seed', 10, [1, 2]], [VEG[t1][0] + '_seed', 4, 1, 1], [HERBS[t][0] + '_seed', 6, 1], [HERBS[t1][0] + '_seed', 3, 1, 1],
-    ['flower_' + ['daisy', 'bluebell', 'moonpetal'][Math.min(2, Math.floor(a / 2))], 14, [1, 3]], ['flax', 8, [2, 5]], ['honeycomb', 6, 1],
+    ['flower_' + ['daisy', 'bluebell', 'moonpetal'][Math.min(2, Math.floor(a / 2))], 14, [1, 3]], ['flax', 8, [2, 5]], ['honeycomb', 6, 1], ['bait_worms', 8, [3, 8]],
     ...(a <= 2 ? [['mushroom', 12, [1, 3]]] : []), ...(a >= 1 ? [['berries', 10, [1, 3]]] : []), ...(a >= 3 ? [['truffle', 3, 1, 1]] : [])];
   // rare finds from other skills
   const extras = [['rough_' + GEMS[Math.min(3, Math.floor(a / 2))][0], 3, 1], ['bird_nest', 4, 1], [logId(t), 4, [2, 6]], [oreId(ORES[Math.min(ORES.length - 1, t)][0]), 3, [2, 5]], ['chest_key', 1, 1]];
@@ -1344,3 +1362,33 @@ const HIRE = {
   valueShare: .85,                                               // plus this share of the value they add per hour, so they're an xp boost, not a money printer
   skip: new Set(['attack', 'strength', 'defence', 'vitality', 'ranged', 'magic', 'prayer', 'slayer', 'dungeoneering', 'sailing']) };
 const HIRE_NAMES = ['Ada', 'Bram', 'Cora', 'Dunstan', 'Edda', 'Fenn', 'Gwyn', 'Hob', 'Ilse', 'Jory', 'Kesh', 'Lark', 'Mabel', 'Nod', 'Orrin', 'Pell', 'Quill', 'Rook', 'Sabe', 'Tam'];
+
+/* ======================= SLAYER ======================= */
+// Masters hand out tasks from their pool. Completing a task pays slayer tokens (more on every 10th and 50th task in a row).
+// Slayer creatures (the ones with a Slayer level) can only be fought while you're assigned them.
+const SLAYER_MASTERS = [
+  { id: 'wren', name: 'Old Wren', where: 'the village green', req: {}, size: [10, 25], tokens: 2, pool: ['rat', 'beetle', 'goblin', 'hound', 'bandit', 'shambler', 'bog_leech', 'cave_crawler'] },
+  { id: 'hale', name: 'Captain Hale', where: 'the road barracks', req: { cl: 20, quest: 'goblins' }, size: [15, 40], tokens: 5, pool: ['bandit', 'shambler', 'skeleton', 'boar', 'brute', 'lurker', 'bog_leech', 'gloom_bat', 'cave_crawler', 'banshee'] },
+  { id: 'mira', name: 'Sister Mira', where: 'the hill chapel', req: { cl: 40, slayer: 30 }, size: [20, 50], tokens: 8, pool: ['brute', 'lurker', 'ogre', 'grave_knight', 'troll', 'stalker', 'gloom_bat', 'banshee', 'mirror_wraith', 'cockatrice'] },
+  { id: 'warden', name: 'The Warden', where: 'the barrow gate', req: { cl: 65, slayer: 55, quest: 'pale_gate' }, size: [30, 70], tokens: 12, pool: ['troll', 'stalker', 'wraith', 'barrow_lord', 'ember_giant', 'ash_drake', 'mirror_wraith', 'rot_hulk', 'cockatrice', 'gargoyle'] },
+  { id: 'vex', name: 'Grandmaster Vex', where: 'the Hollow Deep', req: { cl: 85, slayer: 80, quest: 'hollow_crown' }, size: [40, 90], tokens: 20, pool: ['shadow_knight', 'rime_colossus', 'elder_wyrm', 'lich', 'ancient_dragon', 'hollow_king', 'rot_hulk', 'void_stalker', 'gargoyle', 'abyssal_horror', 'hollow_tyrant', 'soul_devourer'] }];
+const SLAYER_STREAK = { every10: 5, every50: 15 };     // token multipliers on every 10th / 50th task in a row
+// The token shop. kind: use (one-off action), perk (permanent), unlock (lets masters assign a creature), item.
+add('slayer_helm', 'Slayer helm', 'helm', '#3a4a3a', 2000, 'A full helm crammed with slayer tricks: +15% accuracy and damage against your task.');
+wear('slayer_helm', 'head', { def: 30, acc: 12, str: 8, racc: 12, macc: 12 }, { defence: 40, slayer: 50 });
+add('fortune_ring', 'Ring of fortune', 'ring', '#40c070', 1500, '+20% chance of drops from your slayer task.');
+wear('fortune_ring', 'ring', { acc: 4, str: 4, racc: 4, macc: 4 }, { slayer: 40 });
+const SLAYER_SHOP = [
+  { id: 'skip', name: 'Skip task', cost: 30, kind: 'use', desc: 'Drop your current task without breaking your streak.' },
+  { id: 'block', name: 'Block this creature', cost: 100, kind: 'use', desc: 'Never be assigned your current task creature again (3 blocks max).' },
+  { id: 'ext', name: 'Longer tasks', cost: 150, kind: 'perk', desc: 'Tasks are 50% longer, for more xp and tokens.' },
+  { id: 'instinct', name: 'Sharpened instincts', cost: 250, kind: 'perk', desc: '+10% Slayer xp.' },
+  { id: 'focus', name: 'Slayer focus', cost: 300, kind: 'perk', desc: '+10% accuracy and damage against your task.' },
+  { id: 'hoard', name: 'Token hoarder', cost: 400, kind: 'perk', desc: '+25% slayer tokens from tasks.' },
+  { id: 'unlock_gargoyle', name: 'Unlock gargoyles', cost: 80, kind: 'unlock', mon: 'gargoyle', desc: 'Masters may assign gargoyles.' },
+  { id: 'unlock_abyssal_horror', name: 'Unlock abyssal horrors', cost: 120, kind: 'unlock', mon: 'abyssal_horror', desc: 'Masters may assign abyssal horrors.' },
+  { id: 'unlock_soul_devourer', name: 'Unlock soul devourers', cost: 200, kind: 'unlock', mon: 'soul_devourer', desc: 'Masters may assign soul devourers.' },
+  { id: 'fortune_ring', name: 'Ring of fortune', cost: 500, kind: 'item', desc: '+20% chance of drops from your task.' },
+  { id: 'slayer_helm', name: 'Slayer helm', cost: 600, kind: 'item', desc: 'Head armour: +15% accuracy and damage against your task.' }];
+
+[[1, 2], [10, 4], [50, 8], [200, 15]].forEach(([n, p]) => ach('slay' + n, 'Combat', n === 1 ? 'First assignment' : `${n} slayer tasks`, `Complete ${n} slayer task${n > 1 ? 's' : ''}.`, p, A => (A.st.slayTasks || 0) >= n));

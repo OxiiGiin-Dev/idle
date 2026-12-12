@@ -73,13 +73,13 @@ const QMAX = 6;
 const questDone = id => !!(S && S.qdone[id]);
 // a skill can need levels in other skills before it can be trained
 const skillLock = k => { const sk = SKILLS[k]; if (sk.quest && !questDone(sk.quest)) return `complete the quest ${QUEST[sk.quest].name}`; const miss = Object.entries(sk.needs || {}).filter(([s, l]) => lvl(S.skills[s]) < l); return miss.length ? `reach level ${miss.map(([s, l]) => `${l} ${SKILLS[s].name}`).join(', ')}` : ''; };
-const fresh = () => ({ v: 15, bar: ['cleave', 'heavy_blow', 'brace'], cd: {}, inc: {}, heat: { v: 100, re: 0, at: 25 }, mine: { stam: 41, rest: 0 }, belt: { woodcutting: 'bronze_axe', mining: 'bronze_pick', farming: 'bronze_trowel', fishing: 'pine_rod', hunter: 'pine_trap', divination: 'glass_lens', archaeology: 'bronze_mattock' }, pray: { on: [], bar: [], pp: 10, god: null, adm: {}, d: {} }, bonfire: null, coll: {}, att: {}, sea: { crews: [], offers: [], offAt: 0, isl: [], found: [], dest: 'voyage0', auto: 1 }, kit: 2, built: {}, fam: null, buffs: {}, delve: {}, starter: true, bty: null, farm: { p: {}, bin: { n: 0, r: 0 }, auto: true, useC: true }, cb: { hp: 10, style: 'accurate', spell: 'wind', regen: 0, stun: 0, tb: [] }, kills: {}, skills: Object.fromEntries(ORDER.map(k => [k, startXp(k)])), bankX: 0, comp: {}, streak: 1, up: {}, box: {}, boxSell: {}, pets: {}, clog: {}, ach: {}, st: {}, quests: {}, qdone: {}, queue: [], qHold: 0, hire: [], bank: { coins: 25 }, equip: {}, act: null, view: 'woodcutting', tab: 'skills', opt: { autoBank: false, autoPotC: true, autoPotS: false, autoFam: true, autoInc: true }, t: Date.now() });
+const fresh = () => ({ v: 15, bar: ['cleave', 'heavy_blow', 'brace'], cd: {}, inc: {}, heat: { v: 100, re: 0, at: 25, fuel: 0 }, mine: { stam: 41, rest: 0 }, belt: { woodcutting: 'bronze_axe', mining: 'bronze_pick', farming: 'bronze_trowel', fishing: 'pine_rod', hunter: 'pine_trap', divination: 'glass_lens', archaeology: 'bronze_mattock' }, pray: { on: [], bar: [], pp: 10, god: null, adm: {}, d: {} }, bonfire: null, coll: {}, att: {}, sea: { crews: [], offers: [], offAt: 0, isl: [], found: [], dest: 'voyage0', auto: 1 }, kit: 2, built: {}, fam: null, buffs: {}, delve: {}, starter: true, bty: null, farm: { p: {}, bin: { n: 0, r: 0 }, auto: true, useC: true }, cb: { hp: 10, style: 'accurate', spell: 'wind', regen: 0, stun: 0, tb: [] }, kills: {}, skills: Object.fromEntries(ORDER.map(k => [k, startXp(k)])), bankX: 0, comp: {}, slay: { tokens: 0, streak: 0, tasks: 0, perks: {}, blocks: [], drops: {} }, streak: 1, up: {}, box: {}, boxSell: {}, pets: {}, clog: {}, ach: {}, st: {}, quests: {}, qdone: {}, queue: [], qHold: 0, hire: [], bank: { coins: 25 }, equip: {}, act: null, view: 'woodcutting', tab: 'skills', opt: { autoBank: false, autoPotC: true, autoPotS: false, autoFam: true, autoInc: true }, t: Date.now() });
 function merge(o) {
   const s = fresh();
   if (!o || typeof o !== 'object') return s;
   for (const k in s.skills) s.skills[k] = Math.max(startXp(k), +(o.skills && o.skills[k]) || 0);
   const mig = id => ITEM_MIGRATE[baseId(id)] || baseId(id);
-  if (o.bank && typeof o.bank === 'object') { s.bank = {}; for (const k in o.bank) if (ITEMS[mig(k)] && o.bank[k] > 0) s.bank[mig(k)] = (s.bank[mig(k)] || 0) + Math.floor(o.bank[k]); }
+  if (o.bank && typeof o.bank === 'object') { s.bank = {}; for (const k in o.bank) if (ITEMS[mig(k)] && +o.bank[k] > 0) s.bank[mig(k)] = (s.bank[mig(k)] || 0) + Math.floor(o.bank[k]); }
   // the old 28-slot pack is gone: its contents move into the bank
   if (Array.isArray(o.inv)) for (const x of o.inv) if (x && ITEMS[mig(x.id)]) s.bank[mig(x.id)] = (s.bank[mig(x.id)] || 0) + Math.max(1, Math.floor(x.q) || 1);
   s.bankX = Math.max(0, Math.floor(+o.bankX || 0));
@@ -116,7 +116,7 @@ function merge(o) {
   if (Array.isArray(o.bar)) s.bar = o.bar.filter(id => ABILITIES.some(x => x.id === id)).slice(0, ABILITY_BAR);
   s.cb.tb = []; s.cb.stun = 0;
   if (o.inc && typeof o.inc === 'object') for (const k in o.inc) if (ITEMS[k] && ITEMS[k].incense && o.inc[k] > 0) s.inc[k] = o.inc[k] | 0;
-  if (o.heat && typeof o.heat === 'object') s.heat = { v: Math.max(0, Math.min(100, +o.heat.v || 0)), re: Math.max(0, o.heat.re | 0), at: SMITH.reheatAt.includes(+o.heat.at) ? +o.heat.at : 25 };
+  if (o.heat && typeof o.heat === 'object') s.heat = { v: Math.max(0, Math.min(100, +o.heat.v || 0)), re: Math.max(0, o.heat.re | 0), fuel: Math.max(0, o.heat.fuel | 0), at: SMITH.reheatAt.includes(+o.heat.at) ? +o.heat.at : 25 };
   if (o.mine && typeof o.mine === 'object') s.mine = { stam: Math.max(0, +o.mine.stam || 0), rest: Math.max(0, o.mine.rest | 0) };
   if (o.altar && o.altar.left > 0) s.altar = { left: o.altar.left | 0, full: o.altar.full | 0 || o.altar.left | 0 };
   if (o.bonfire && o.bonfire.left > 0) s.bonfire = { t: o.bonfire.t | 0, left: o.bonfire.left | 0, full: o.bonfire.full | 0 || o.bonfire.left | 0 };
@@ -132,7 +132,13 @@ function merge(o) {
     s.sea.found = Array.isArray(o.sea.found) ? o.sea.found.filter(x => x && ISLAND_KINDS[x.k]).slice(0, SEA.keepFound) : [];
   }
   if (o.fam && ITEMS[o.fam.id] && ITEMS[o.fam.id].fam && o.fam.left > 0) s.fam = { id: o.fam.id, left: o.fam.left | 0 };
-  if (o.bty && MON[o.bty.m] && o.bty.left > 0) s.bty = { m: o.bty.m, left: o.bty.left | 0, n: o.bty.n | 0 };
+  if (o.bty && MON[o.bty.m] && o.bty.left > 0) s.bty = { m: o.bty.m, left: o.bty.left | 0, n: o.bty.n | 0, master: SLAYER_MASTERS.some(M => M.id === o.bty.master) ? o.bty.master : 'wren' };
+  if (o.slay && typeof o.slay === 'object') {
+    s.slay.tokens = Math.max(0, +o.slay.tokens || 0); s.slay.streak = Math.max(0, o.slay.streak | 0); s.slay.tasks = Math.max(0, o.slay.tasks | 0);
+    for (const k in o.slay.perks || {}) if (SLAYER_SHOP.some(x => x.id === k)) s.slay.perks[k] = 1;
+    s.slay.blocks = (o.slay.blocks || []).filter(id => MON[id]).slice(0, 3);
+    for (const m in o.slay.drops || {}) if (MON[m]) { s.slay.drops[m] = {}; for (const i in o.slay.drops[m]) if (ITEMS[i]) s.slay.drops[m][i] = +o.slay.drops[m][i] || 0; }
+  }
   if (o.act && findA(o.act.s, o.act.a)) s.act = { s: o.act.s, a: o.act.a, p: +o.act.p || 0 };
   if (s.act && s.act.s === 'sailing' && /^voyage/.test(s.act.a)) Object.assign(s.act, { ph: ['out', 'sea', 'home'].includes(o.act.ph) ? o.act.ph : null, ship: o.act.ship || null, hull: +o.act.hull || 0, hold: o.act.hold && typeof o.act.hold === 'object' ? o.act.hold : {}, hauls: +o.act.hauls || 0, legs: +o.act.legs || 0 });
   if (s.act && s.act.s === 'dungeoneering') Object.assign(s.act, { foes: Array.isArray(o.act.foes) ? o.act.foes.map(f => Object.assign(f, { cd: f.cd || {} })) : null, tgt: 0, ph: o.act.ph === 'boss' ? 'boss' : null, lit: o.act.lit ? 1 : 0, mh: +o.act.mh || 0, pt: +o.act.pt || 1, mt: +o.act.mt || 1 });
@@ -218,7 +224,7 @@ function petRoll(sk, ticks) {
 }
 // returning your own things (unequipping etc.) always fits
 const bankAdd = (id, q) => { S.bank[id] = (S.bank[id] || 0) + q; };
-function bankRemove(id, q) { const t = Math.min(q, S.bank[id] || 0); S.bank[id] -= t; if (S.bank[id] <= 0) delete S.bank[id]; return t; }
+function bankRemove(id, q) { if (!(S.bank[id] > 0)) { delete S.bank[id]; return 0; } const t = Math.min(q, S.bank[id]); S.bank[id] -= t; if (S.bank[id] <= 0) delete S.bank[id]; return t; }
 function take(id, q) {
   if (S.comp[id]) { const t = Math.min(q, S.comp[id]); S.comp[id] -= t; q -= t; if (!S.comp[id]) delete S.comp[id]; }
   q -= bankRemove(id, q);
@@ -546,19 +552,20 @@ function step() {
   if (needTool(a.s)) return stop(needTool(a.s));
   if (a.s === 'smithing') {
     const H = S.heat;
+    if ((H.fuel || 0) <= 0 && furnaceLogs().length) {                // burn the next log (cheapest first)
+      const id = furnaceLogs().sort((x, y) => ITEMS[x].value - ITEMS[y].value)[0], b = S.box.smithing;
+      if (--b[id] <= 0) delete b[id];
+      H.fuel = FURNACE_FUEL(id); S.st.logsBurnt = (S.st.logsBurnt || 0) + 1;
+      if (!furnaceLogs().length) msg('Your furnace is burning its last log. Store more logs to keep the heat up.', 'sys');
+    }
+    if (H.fuel > 0) { H.fuel--; H.v = SMITH.heatMax; H.re = 0; }
     if (H.re > 0) { if (--H.re === 0) { H.v = SMITH.heatMax; msg('The metal glows white-hot again.', 'sys'); } dirty = true; return; }
   }
   if (ac.needBuilt && !builtOk(ac.needBuilt)) return stop(`You need to ${findA(a.s, ac.needBuilt).name.toLowerCase()} first.`);
   a.p += SP * (a.s === 'smithing' ? strikeVal() : 1);
   if (a.s === 'smithing') {
-    S.heat.v -= SMITH.drain * furnaceDrain(); dirty = true;
-    const logs = furnaceLogs();
-    if (logs.length && S.heat.v < SMITH.heatMax * FURNACE_LOG) {
-      const id = logs.sort((x, y) => ITEMS[x].value - ITEMS[y].value)[0], b = S.box.smithing;
-      if (--b[id] <= 0) delete b[id];
-      S.heat.v = SMITH.heatMax; S.st.logsBurnt = (S.st.logsBurnt || 0) + 1;
-      if (!furnaceLogs().length) msg('Your furnace burns its last log. Store more logs to keep the heat up.', 'sys');
-    }
+    if (!(S.heat.fuel > 0)) S.heat.v -= SMITH.drain * furnaceDrain();
+    dirty = true;
     if (S.heat.v <= (S.heat.at || 0)) { S.heat.v = Math.max(0, S.heat.v); S.heat.re = furnaceReheat(); msg(S.heat.v <= 0 ? 'The metal has gone cold. You put it back in the forge to reheat.' : 'You put the metal back in the forge to reheat.', 'sys'); }
   }
   if (a.p >= ac.ticks) {
@@ -770,6 +777,7 @@ function harvest(pid) {
   const tw = bestTool('farming');
   let q = rollQ(cr.yield) * (s.cp ? FARM.compostYield : 1) * (1 + (tw ? ITEMS[tw].tool.bonus : 0)); q = Math.max(1, Math.round(q));
   give(cr.prod, q); delete S.farm.p[pid];
+  if (Math.random() < WORMS.harvest) { const w = rollQ(WORMS.qty); give('bait_worms', w); msg(`You dig up ${w} worms while harvesting.`, 'sys'); }
   gainXp('farming', cr.harvestXp * q + (cr.checkXp || 0)); dirty = true;
   msg(`You harvest ${q} × ${ITEMS[cr.prod].name.toLowerCase()}${cr.checkXp ? " and check the tree's health" : ''}.`, 'gain');
   return s.c;
@@ -837,6 +845,7 @@ function gatherSwing(a, ac, mult) {
     routeBox = s;
     try {
       for (const [id, q] of Object.entries(ac.out)) give(id, rollQ(q));
+      if (s === 'fishing' && (ac.spot === 'Riverbank' || ac.spot === 'Fast stream') && have('bait_worms')) { take('bait_worms', 1); if (Math.random() < WORMS.bait) { const [fid] = Object.keys(ac.out); give(fid, 1); msg(`The worm bait lands you an extra ${ITEMS[fid].name.toLowerCase()}.`, 'gain'); } }
       if (ac.loot) { const g = rollLoot(ac.loot); give(g[0], 1); msg(`You chip out a ${ITEMS[g[0]].name.toLowerCase()}.`, 'gain'); }
       if (ac.rare) for (const [id, ch, q = 1, note] of ac.rare) if (Math.random() < ch * (1 + buff('rare') + perk('rare') + ((fam() && fam().rare) || 0))) { give(id, q); msg(note || `You also find ${ITEMS[id].name.toLowerCase()}!`, 'rare'); }
       rollArtefact(ac);
@@ -1104,12 +1113,43 @@ function tickDot(target) {
 const defRoll = () => (Lv('defence') + (styleOf() === 'melee' ? { defensive: 3, balanced: 1 }[S.cb.style] || 0 : 0) + 9) * (gearStats().def + 64) * (1 + devBonus()) * (1 + buff('def') + perk('def'));
 const monDef = m => (m.def + 9) * (m.db + 64), monAcc = m => (m.att + 9) * (m.ab + 64);
 function bestFood() { for (const id of FOODS) if (have(id)) return id; return null; }
-function assignBounty() {
-  const cl = combatLv(), pool = MONSTERS.filter(m => m.lv <= cl + 8 && (!m.bounty || Lv('slayer') >= m.bounty));
-  const m = pool[Math.floor(Math.random() * pool.length)], n = 10 + Math.floor(Math.random() * 21);
-  S.bty = { m: m.id, left: n, n };
-  msg(`New bounty posted: defeat ${n} × ${m.name}.`, 'sys');
+/* ---------- Slayer ---------- */
+const MASTER = Object.fromEntries(SLAYER_MASTERS.map(M => [M.id, M]));
+const onTask = id => !!(S.bty && S.bty.m === id);
+const slayPerk = id => !!S.slay.perks[id];
+function masterLock(M) {
+  const r = M.req, miss = [];
+  if (r.cl && combatLv() < r.cl) miss.push(`combat level ${r.cl}`);
+  if (r.slayer && Lv('slayer') < r.slayer) miss.push(`${SKILLS.slayer.name} ${r.slayer}`);
+  if (r.quest && !questDone(r.quest)) miss.push(`the quest ${QUEST[r.quest].name}`);
+  return miss.join(', ');
 }
+const unlockNeeded = id => SLAYER_SHOP.find(x => x.kind === 'unlock' && x.mon === id);
+const assignable = (M, id) => { const m = MON[id]; return m && (!m.bounty || Lv('slayer') >= m.bounty) && !S.slay.blocks.includes(id) && !(unlockNeeded(id) && !slayPerk(unlockNeeded(id).id)); };
+function getTask(mid) {
+  const M = MASTER[mid]; if (!M) return;
+  if (S.bty) return msg(`You already have a task: ${S.bty.left} × ${MON[S.bty.m].name} left.`, 'warn');
+  if (masterLock(M)) return msg(`${M.name} won't give you tasks yet. You need ${masterLock(M)}.`, 'warn');
+  const pool = M.pool.filter(id => assignable(M, id)); if (!pool.length) return msg(`${M.name} has nothing for you right now.`, 'warn');
+  const id = pool[Math.floor(Math.random() * pool.length)], n = Math.round(rollQ(M.size) * (slayPerk('ext') ? 1.5 : 1));
+  S.bty = { m: id, left: n, n, master: mid }; jver++;
+  msg(`${M.name} says: "Go and slay ${n} ${MON[id].name.toLowerCase()}s."`, 'sys');
+}
+function slayShop(id) {
+  const x = SLAYER_SHOP.find(y => y.id === id); if (!x) return;
+  if ((x.kind === 'perk' || x.kind === 'unlock') && slayPerk(id)) return msg('You already have that.', 'warn');
+  if (x.kind === 'use' && !S.bty) return msg('You need a task for that.', 'warn');
+  if (id === 'block' && S.slay.blocks.length >= 3) return msg('You can only block 3 creatures.', 'warn');
+  if (S.slay.tokens < x.cost) return msg(`You need ${x.cost} slayer tokens (you have ${S.slay.tokens}).`, 'warn');
+  S.slay.tokens -= x.cost; jver++;
+  if (id === 'skip') { msg(`You drop your task (${MON[S.bty.m].name}). Your streak is safe.`, 'sys'); S.bty = null; }
+  else if (id === 'block') { S.slay.blocks.push(S.bty.m); msg(`You'll never be assigned ${MON[S.bty.m].name.toLowerCase()}s again.`, 'sys'); S.bty = null; }
+  else if (x.kind === 'item') { bankAdd(id, 1); msg(`You buy a ${x.name.toLowerCase()}. It's in your bank.`, 'sys'); }
+  else { S.slay.perks[id] = 1; msg(`Unlocked: ${x.name}. ${x.desc}`, 'lvl'); }
+  refreshSpeed();
+}
+// bonus against your current task: Slayer focus and the slayer helm
+const taskBonus = def => onTask(def.id) ? (slayPerk('focus') ? .1 : 0) + (S.equip.head && S.equip.head.id === 'slayer_helm' ? .15 : 0) : 0;
 const ABIL = Object.fromEntries(ABILITIES.map(x => [x.id, x]));
 const abilOpen = x => Lv(x.skill) >= x.lv;
 const abilStyleOk = x => !x.style || x.style === styleOf();
@@ -1128,6 +1168,7 @@ function startFight(id) {
   const o = offence(); if (!o.ok) return msg(o.why, 'warn');
   const m = MON[id];
   if (m.bounty && Lv('slayer') < m.bounty) return msg(`You need ${SKILLS.slayer.name} level ${m.bounty} to hunt the ${m.name.toLowerCase()}.`, 'warn');
+  if (m.bounty && !onTask(id)) return msg(`The ${m.name.toLowerCase()} is a slayer creature: you can only hunt it while a slayer master has assigned it to you.`, 'warn');
   S.act = { s: 'combat', a: id, pt: 1, r: 0 }; spawnPack(S.act); dirty = true; refreshSpeed();
   msg(`You attack the ${m.name.toLowerCase()}.`, 'sys'); render();
 }
@@ -1144,8 +1185,8 @@ function regen() { if (S.cb.hp < maxHp() && ++S.cb.regen >= 10) { S.cb.regen = 0
 function hitFoe(a, f, def, o, opts = {}) {
   if (f.shield > 0) { splat(0, 'mon', 'resist'); return 0; }
   const t = dmgType(o), mu = matchup(def, t), favored = GOD[S.pray.god] && def.faction === GOD[S.pray.god].enemy ? buff('favored') : 0;
-  let dmg = Math.random() < hitChance(o.A * (1 + devBonus()) * (1 + buff('acc') + buff({ melee: 'melAcc', ranged: 'rngAcc', magic: 'magAcc', necro: 'necAcc' }[o.st]) + (opts.acc || 0)) * (mu === 'weak' ? 1.15 : 1), monDef(def)) ? 1 + Math.floor(Math.random() * Math.max(1, o.max)) : 0;
-  if (dmg) dmg = Math.max(1, Math.round(dmg * (opts.mult || 1) * (mu === 'weak' ? 1.35 : mu === 'resist' ? .6 : 1) * (1 + buff({ melee: 'mel', ranged: 'rng', magic: 'mag', necro: 'nec' }[o.st]) + perk('dmg') + buff('dmg') + favored) * (Math.random() < buff('double') ? 2 : 1)));
+  let dmg = Math.random() < hitChance(o.A * (1 + devBonus()) * (1 + buff('acc') + buff({ melee: 'melAcc', ranged: 'rngAcc', magic: 'magAcc', necro: 'necAcc' }[o.st]) + taskBonus(def) + (opts.acc || 0)) * (mu === 'weak' ? 1.15 : 1), monDef(def)) ? 1 + Math.floor(Math.random() * Math.max(1, o.max)) : 0;
+  if (dmg) dmg = Math.max(1, Math.round(dmg * (opts.mult || 1) * (mu === 'weak' ? 1.35 : mu === 'resist' ? .6 : 1) * (1 + buff({ melee: 'mel', ranged: 'rng', magic: 'mag', necro: 'nec' }[o.st]) + perk('dmg') + buff('dmg') + favored + taskBonus(def)) * (Math.random() < buff('double') ? 2 : 1)));
   const pd = opts.dot ? [opts.dot, 1] : PLAYER_DOTS[t];
   if (dmg && pd && !def.immune.includes(pd[0]) && Math.random() < pd[1]) applyDot(f, pd[0], Math.round(o.max * .15));
   if (dmg && opts.stun) f.stun = Math.max(f.stun || 0, opts.stun);
@@ -1220,21 +1261,27 @@ function enemyAbility(a, f, def) {
   else if (x.k === 'shield') { f.shield = ENEMY_ABIL.shield; msg(`${nm} uses ${x.name} and can't be hurt for a moment.`, 'warn'); }
   dirty = true; return true;
 }
+function bookDrop(m, id, n) { const d = S.slay.drops[m.id] || (S.slay.drops[m.id] = {}); d[id] = (d[id] || 0) + n; }
 function kill(m) {
   S.kills[m.id] = (S.kills[m.id] || 0) + 1;
   give('coins', rollQ(m.coins));
   const buried = godKill(m, false);
-  for (const [id, q] of m.always) if (!(buried && BONE_IDS.has(id))) give(id, q);
-  const b = S.bty;
-  if (b && b.m === m.id) {
-    gainXp('slayer', m.hp);
+  for (const [id, q] of m.always) if (!(buried && BONE_IDS.has(id))) { give(id, q); bookDrop(m, id, q); }
+  const b = S.bty, task = b && b.m === m.id;
+  if (task) {
+    gainXp('slayer', m.hp * (slayPerk('instinct') ? 1.1 : 1));
     if (--b.left <= 0) {
-      const pay = b.n * m.lv * 4 + 50;
-      give('coins', pay); gainXp('slayer', Math.round(m.hp * b.n * .25));
-      msg(`Bounty complete: ${b.n} × ${m.name}! You collect ${fmt(pay)} gold.`, 'rare'); S.bty = null;
+      const M = MASTER[b.master] || SLAYER_MASTERS[0];
+      S.slay.streak++; S.slay.tasks++; S.st.slayTasks = (S.st.slayTasks || 0) + 1;
+      const mult = S.slay.streak % 50 === 0 ? SLAYER_STREAK.every50 : S.slay.streak % 10 === 0 ? SLAYER_STREAK.every10 : 1;
+      const tok = Math.round(M.tokens * mult * (slayPerk('hoard') ? 1.25 : 1));
+      S.slay.tokens += tok; gainXp('slayer', Math.round(m.hp * b.n * .25));
+      msg(`Task complete: ${b.n} × ${m.name}! ${M.name} rewards you ${tok} slayer token${tok > 1 ? 's' : ''}${mult > 1 ? ` (task streak ${S.slay.streak}: ×${mult})` : ''}. Streak: ${S.slay.streak}.`, 'rare');
+      S.bty = null; jver++;
     }
   }
-  for (const [id, ch, q] of m.drops) if (Math.random() < ch) { const n = rollQ(q); give(id, n); msg(`The ${m.name.toLowerCase()} drops ${n > 1 ? n + ' × ' : ''}${ITEMS[id].name.toLowerCase()}!`, 'rare'); }
+  const luck = task && S.equip.ring && S.equip.ring.id === 'fortune_ring' ? 1.2 : 1;
+  for (const [id, ch, q] of m.drops) if (Math.random() < ch * luck) { const n = rollQ(q); give(id, n); bookDrop(m, id, n); msg(`The ${m.name.toLowerCase()} drops ${n > 1 ? n + ' × ' : ''}${ITEMS[id].name.toLowerCase()}!`, 'rare'); }
   msg(`You defeat the ${m.name.toLowerCase()}.`, 'gain');
 }
 // One tick of a fight (combat or a Dungeoneering boss). Enemies that die are passed to onDie. Returns 'down', 'stop' or null.
@@ -1287,7 +1334,7 @@ function fightTick(a, onDie) {
 function combatTick() {
   const a = S.act, m = MON[a.a];
   if (!a.foes) spawnPack(a);
-  if (a.r > 0) { if (--a.r === 0) spawnPack(a); dirty = true; return; }
+  if (a.r > 0) { if (--a.r === 0) { if (m.bounty && !onTask(m.id)) return stop('Your slayer task is done, so you leave the lair.'); spawnPack(a); } dirty = true; return; }
   const r = fightTick(a, (f, def) => { if (!f.minion) kill(def); });
   if (r === 'down') return stop(`The ${m.name.toLowerCase()} knocks you out! You retreat and recover. Nothing was lost.`);
   if (S.act === a && !liveFoes(a).length) { a.r = 3; a.foes = []; }
@@ -1504,7 +1551,7 @@ function renderCombat() {
   else if (o.st === 'necro') ctl = `<p class="info">Fighting with ${SKILLS.necromancy.name}: shadow damage, ${SKILLS.necromancy.name} xp. Use its abilities from your action bar.</p>`;
   else ctl = `<div class="styles" role="group" aria-label="Spell">${SPELLS.filter(sp => sp.lv <= Lv('magic')).map(sp => `<button data-spell="${sp.id}" aria-pressed="${S.cb.spell === sp.id}">${esc(sp.name)}<small>max ${Math.floor(sp.max * (1 + g.mdmg / 100))} · ${Object.entries(sp.runes).map(([r, q]) => q + ' ' + ITEMS[r].name.split(' ')[0].toLowerCase()).join(' + ')}</small></button>`).join('')}</div>`;
   const f = bestFood(), bt = S.bty && MON[S.bty.m];
-  const bounty = `<div class="bin"><span class="pi">${svg(SKICON.slayer)}</span><div><b>Bounty board</b> <span class="dim">${bt ? `${esc(bt.name)}: ${S.bty.left} of ${S.bty.n} left` : 'No bounty. Take one for bonus xp and gold.'}</span>${bt ? `<span class="bar"><i style="width:${(1 - S.bty.left / S.bty.n) * 100}%"></i></span>` : ''}</div><button class="btn" data-do="bounty">${bt ? 'Skip bounty' : 'Take bounty'}</button></div>`;
+  const bounty = `<div class="bin"><span class="pi">${svg(SKICON.slayer)}</span><div><b>Slayer task</b> <span class="dim">${bt ? `${esc(bt.name)}: ${S.bty.left} of ${S.bty.n} left · ${esc(MASTER[S.bty.master].name)}` : 'No task. Visit a slayer master for one.'} · ${fmt(S.slay.tokens)} tokens</span>${bt ? `<span class="bar"><i style="width:${(1 - S.bty.left / S.bty.n) * 100}%"></i></span>` : ''}</div><button class="btn" data-view="slayer">Slayer masters</button></div>`;
   const potLine = `<p class="info">${S.opt.autoPotC ? 'Auto-drinking combat potions' : 'Combat potions: manual'} · ${POTS.filter(id => ITEMS[id].fx.kind !== 'skill' && have(id)).map(id => `<span title="${esc(ITEMS[id].name)}">${itemSvg(id)}${fmt(have(id))}</span>`).join(' ') || 'none owned'} <button class="btn mini" data-do="potc">${S.opt.autoPotC ? 'Turn off' : 'Turn on'}</button></p>`;
   const pdot = S.cb.dot ? `<p class="info" style="color:${DOTS[S.cb.dot.t].color}">You are ${DOTS[S.cb.dot.t].verb}: ${S.cb.dot.dmg} damage, ${S.cb.dot.left} more times.</p>` : '';
   document.getElementById('fight').innerHTML = bounty + fightPanel(a) + potLine + ctl +
@@ -1512,14 +1559,14 @@ function renderCombat() {
     (m ? `<button class="btn" data-do="flee">Run (${Math.round(Math.min(1, PACK.runBase + Lv('agility') * PACK.runPerAgility) * 100)}%)</button>` : '');
   const pA = o.A;
   const cl = combatLv(), monCard = mm => {
-    const on = m && m.id === mm.id, hit = Math.round(hitChance(pA * (1 + devBonus()), monDef(mm)) * 100), danger = mm.lv > cl + 12, locked = mm.bounty && Lv('slayer') < mm.bounty, wanted = S.bty && S.bty.m === mm.id;
+    const on = m && m.id === mm.id, hit = Math.round(hitChance(pA * (1 + devBonus()), monDef(mm)) * 100), danger = mm.lv > cl + 12, locked = mm.bounty && (Lv('slayer') < mm.bounty || !onTask(mm.id)), wanted = S.bty && S.bty.m === mm.id;
     return `<button class="act ${on ? 'on' : ''}" data-mon="${mm.id}" aria-pressed="${!!on}" ${locked ? 'disabled' : ''}><span class="pi">${monSvg(mm)}</span><h3 class="sh">${esc(mm.name)}</h3>
-      <span class="meta">${locked ? `<span class="lock">Requires ${SKILLS.slayer.name} ${mm.bounty}</span>` : ''}<span>Level ${mm.lv}</span><span>${mm.hp} hp</span><span>Max hit ${mm.max}</span><span class="${danger ? 'fail' : ''}">${hit}% to hit</span>${wanted ? '<span class="good">Bounty target</span>' : ''}</span>
+      <span class="meta">${locked ? `<span class="lock">${Lv('slayer') < mm.bounty ? `Requires ${SKILLS.slayer.name} ${mm.bounty}` : 'Slayer task only'}</span>` : ''}<span>Level ${mm.lv}</span><span>${mm.hp} hp</span><span>Max hit ${mm.max}</span><span class="${danger ? 'fail' : ''}">${hit}% to hit</span>${wanted ? '<span class="good">Bounty target</span>' : ''}</span>
       ${monTraits(mm, dmgType(o))}<div class="req">${mm.always.map(([id, q]) => `<span class="chip sure" data-item="${id}">${itemSvg(id)}${q > 1 ? '×' + q : ''}</span>`).join('')}<span class="chip">${itemSvg('coins')}${mm.coins[0]}–${mm.coins[1]}</span>${mm.drops.map(([id]) => `<span class="chip" data-item="${id}">${itemSvg(id)}</span>`).join('')}</div></button>`;
   };
   const regular = MONSTERS.filter(x => !x.bounty), shown = regular.filter(x => x.lv <= cl + 20 || (m && m.id === x.id)), hidden = regular.length - shown.length;
   document.getElementById('acts').innerHTML = shown.map(monCard).join('') + (hidden ? `<p class="more" style="grid-column:1/-1">${hidden} tougher monsters appear as your combat level rises.</p>` : '') +
-    `<h4 class="grp" style="grid-column:1/-1;margin:8px 0 0">Bounty targets <small class="dim">Need ${SKILLS.slayer.name} levels. Each drops a unique trophy.</small></h4>` + MONSTERS.filter(x => x.bounty).map(monCard).join('');
+    `<h4 class="grp" style="grid-column:1/-1;margin:8px 0 0">Slayer creatures <small class="dim">Only while a slayer master has assigned them. Each drops a unique trophy.</small></h4>` + MONSTERS.filter(x => x.bounty).map(monCard).join('');
 }
 function renderFarm() {
   const L = lvl(S.skills.farming), now = Date.now();
@@ -1674,6 +1721,40 @@ function renderMarket() {
       <div class="mb"><span>Sell <b>${fmt(mSellP(id, slot))}</b></span><button class="btn mini" data-msell="${id}" data-q="1" ${h ? '' : 'disabled'}>1</button><button class="btn mini" data-msell="${id}" data-q="all" ${h ? '' : 'disabled'}>All</button></div></div>`;
   }).join('')}</div>` : '<p class="dim">Nothing matches.</p>';
 }
+let shownS = '';
+function renderSlayer() {
+  if (shownView !== 'slayer') {
+    stageEl.innerHTML = `<div class="hero">${svg(SCENES.arena(null), '0 0 400 130').replace('<svg', '<svg preserveAspectRatio="xMidYMax slice"')}<div class="skh" id="skh"></div></div><div id="slay" class="fight"></div>`;
+    shownView = 'slayer'; shownS = '';
+  }
+  stageEl.classList.toggle('on', !!S.bty);
+  document.getElementById('skh').innerHTML = skillHead('slayer');
+  const key = [jver, S.slay.tokens, S.bty && S.bty.left, S.slay.streak, Lv('slayer'), combatLv(), Object.keys(S.slay.perks).length, S.slay.blocks.length, Object.keys(S.qdone).length].join('|');
+  if (key === shownS) return; shownS = key;
+  const t = S.bty, tm = t && MON[t.m];
+  const task = t ? `<div class="crew"><b class="cn">Task: ${esc(tm.name)}</b> <span class="dim">from ${esc(MASTER[t.master].name)} · ${t.left} of ${t.n} left</span>
+      <span class="bar"><i style="width:${(1 - t.left / t.n) * 100}%"></i></span>
+      <div class="btns"><button class="btn" data-sfight="${tm.id}">Fight now</button></div></div>`
+    : '<p class="info">No task. Pick a master below.</p>';
+  const masters = SLAYER_MASTERS.map(M => { const lock = masterLock(M);
+    return `<div class="crew"><b class="cn">${esc(M.name)}</b> <span class="dim">at ${esc(M.where)} · tasks of ${M.size[0]}–${M.size[1]} · ${M.tokens} tokens each</span>
+      <span class="dim">${lock ? `<span class="fail">Needs ${esc(lock)}</span>` : `Assigns: ${M.pool.filter(id => assignable(M, id)).map(id => esc(MON[id].name)).join(', ')}`}</span>
+      ${lock ? '' : `<button class="btn" data-task="${M.id}" ${t ? 'aria-disabled="true"' : ''}>Get a task</button>`}</div>`; }).join('');
+  const shop = SLAYER_SHOP.map(x => { const own = (x.kind === 'perk' || x.kind === 'unlock') && slayPerk(x.id);
+    return `<button class="pr ${own ? 'on' : ''}" data-sbuy="${x.id}" ${own ? 'disabled' : ''}><b>${esc(x.name)}</b><small>${own ? 'Owned' : `${x.cost} tokens`} · ${esc(x.desc)}</small></button>`; }).join('');
+  const bookIds = [...new Set(SLAYER_MASTERS.flatMap(M => M.pool))];
+  const book = bookIds.map(id => { const m = MON[id], items = [...new Set([...m.drops.map(d => d[0]), ...m.always.map(a => a[0])])], got = S.slay.drops[id] || {}, done = items.every(i => got[i]);
+    return `<div class="crew ${done ? 'quest done' : ''}"><b class="cn">${esc(m.name)}</b> <span class="dim">${fmt(S.kills[id] || 0)} slain · drops ${items.filter(i => got[i]).length}/${items.length}${done ? ' · <span class="good">complete</span>' : ''}${m.bounty ? ` · slayer ${m.bounty}` : ''}</span>
+      <div class="grid clog">${items.map(i => `<span class="slot ${got[i] ? '' : 'missing'}" data-item="${i}">${itemSvg(i)}${got[i] ? `<span class="q">${shortN(got[i])}</span>` : ''}</span>`).join('')}</div></div>`; }).join('');
+  document.getElementById('slay').innerHTML = `
+    <div class="bin"><span class="pi">${svg(SKICON.slayer)}</span><div><b>${fmt(S.slay.tokens)} slayer tokens</b> <span class="dim">Task streak ${S.slay.streak} · ${fmt(S.slay.tasks)} tasks done · every 10th task pays ×${SLAYER_STREAK.every10}, every 50th ×${SLAYER_STREAK.every50}</span></div></div>
+    ${task}
+    <h4 class="grp" style="margin:4px 0 0">Slayer masters</h4><div class="crews">${masters}</div>
+    <h4 class="grp" style="margin:4px 0 0">Token shop</h4><div class="prayers">${shop}</div>
+    <p class="dim">Blocked: ${S.slay.blocks.map(id => esc(MON[id].name)).join(', ') || 'none'}.</p>
+    <h4 class="grp" style="margin:4px 0 0">Slayer book <small class="dim">collect every drop from a creature to complete its page</small></h4><div class="crews">${book}</div>`;
+}
+
 let shownW = '';
 function renderWorkers() {
   const fresh = viewShell('workers', 'Workers', '', svg(SKICON.construction));
@@ -1757,6 +1838,7 @@ function renderStage() {
   if (S.view === 'market') return renderMarket();
   if (S.view === 'journal') return renderJournal();
   if (S.view === 'workers') return renderWorkers();
+  if (S.view === 'slayer') return renderSlayer();
   const k = S.view, sk = SKILLS[k], x = S.skills[k], L = lvl(x);
   const nx = L < MAXLV ? XP[L + 1] : XP[MAXLV], pv = XP[L], pct = L >= MAXLV ? 100 : (x - pv) / (nx - pv) * 100;
   stageEl.classList.toggle('on', !!(S.act && S.act.s === k));
@@ -1794,7 +1876,7 @@ function renderStage() {
     const H = S.heat, f = H.v / SMITH.heatMax, a = S.act && S.act.s === 'smithing' ? S.act : null, ac = a && findA('smithing', a.a), v = strikeVal();
     mu.innerHTML = `<div class="hp"><span>Forge heat</span><span class="bar heat"><i style="width:${f * 100}%"></i></span><b>${Math.round(H.v)}%</b></div>
       ${ac ? `<div class="hp"><span>Strikes</span><span class="bar st"><i style="width:${Math.min(1, a.p / ac.strikes) * 100}%"></i></span><b>${Math.floor(Math.max(0, a.p))}/${ac.strikes}</b></div>` : ''}
-      <p class="info">${furnaceLogs().length ? `<span class="good">Burning logs (${fmt(furnaceLogs().reduce((n, id) => n + S.box.smithing[id], 0))} stored): never below half heat</span> · ` : '<span class="dim">No logs in the furnace: the metal cools and needs reheating</span> · '}${H.re ? 'Reheating the metal…' : `<span class="${v >= .8 ? 'good' : v < .55 ? 'fail' : ''}">${f >= .67 ? 'White-hot' : f >= .34 ? 'Hot' : 'Cooling'}: each strike counts ×${v.toFixed(2)}</span>${ac ? ` · about ${Math.max(0, Math.ceil((ac.strikes - a.p) / v))} more strike${Math.ceil((ac.strikes - a.p) / v) === 1 ? '' : 's'} at this heat` : ''}`}</p>
+      <p class="info">${furnaceLogs().length || H.fuel > 0 ? `<span class="good">Fuel: ${dur(((H.fuel || 0) + furnaceLogs().reduce((n, id) => n + S.box.smithing[id] * FURNACE_FUEL(id), 0)) * TICK)} of smithing at full heat (${furnaceLogs().map(id => `${fmt(S.box.smithing[id])} ${ITEMS[id].name.toLowerCase()}`).join(', ') || 'last log burning'})</span> · ` : '<span class="dim">No logs in the furnace: the metal cools and needs reheating</span> · '}${H.re ? 'Reheating the metal…' : `<span class="${v >= .8 ? 'good' : v < .55 ? 'fail' : ''}">${f >= .67 ? 'White-hot' : f >= .34 ? 'Hot' : 'Cooling'}: each strike counts ×${v.toFixed(2)}</span>${ac ? ` · about ${Math.max(0, Math.ceil((ac.strikes - a.p) / v))} more strike${Math.ceil((ac.strikes - a.p) / v) === 1 ? '' : 's'} at this heat` : ''}`}</p>
       <div class="styles" role="group" aria-label="Reheat point"><span class="dim" style="align-self:center">Reheat at</span>${SMITH.reheatAt.map(p => `<button data-reheat="${p}" aria-pressed="${(H.at || 0) === p}">${p ? p + '%' : 'Cold'}<small>${p === 0 ? 'fewest trips' : p === 25 ? 'balanced' : 'hottest strikes'}</small></button>`).join('')}${a && !H.re && f < 1 ? '<button data-do="reheat">Reheat now</button>' : ''}</div>`;
   } else if (mu) mu.remove();
   document.getElementById('acts').innerHTML = (skillLock(k) ? `<p class="info" style="color:var(--red)">Locked: ${esc(skillLock(k))} to learn ${sk.name}.${sk.quest ? ' Quests are in your Journal.' : ''}</p>` : '') + upgradesHtml(k) + actionsHtml(k);
@@ -2062,7 +2144,7 @@ document.addEventListener('click', e => {
   const tab = t.closest('[data-tab]');
   if (tab) { S.tab = tab.dataset.tab; renderSide(true); save(); return; }
   const sk = t.closest('[data-skill]');
-  if (sk) { S.view = SKILLS[sk.dataset.skill].combat && !SKILLS[sk.dataset.skill].actions.length ? 'combat' : sk.dataset.skill; render(); save(); if (innerWidth < 900) { document.body.classList.remove('sheet'); mnavSync(); scrollTo({ top: 0 }); } return; }
+  if (sk) { S.view = sk.dataset.skill === 'slayer' ? 'slayer' : SKILLS[sk.dataset.skill].combat && !SKILLS[sk.dataset.skill].actions.length ? 'combat' : sk.dataset.skill; render(); save(); if (innerWidth < 900) { document.body.classList.remove('sheet'); mnavSync(); scrollTo({ top: 0 }); } return; }
   const act = t.closest('[data-act]');
   if (act) {
     if (uiQ) { const s = S.view, id = act.dataset.act, ac = findA(s, id); if (!ac) return;
@@ -2109,6 +2191,9 @@ document.addEventListener('click', e => {
   const h2 = t.closest('[data-hire2]'); if (h2) { hireNew(h2.dataset.hire2); save(); render(); return; }
   const hon = t.closest('[data-hon]'); if (hon) { const w = S.hire[+hon.dataset.hon]; if (w) { if (!w.on && have('coins') < Math.ceil(wageOf(w) / 60)) msg("You can't afford their wages right now.", 'warn'); else { w.on = w.on ? 0 : 1; if (w.on) msg(`${w.n} gets to work.`, 'sys'); } jver++; } save(); render(); renderSide(true); return; }
   const hf = t.closest('[data-hfire]'); if (hf) { const w = S.hire.splice(+hf.dataset.hfire, 1)[0]; if (w) msg(`You let ${w.n} go.`, 'sys'); jver++; save(); render(); renderSide(true); return; }
+  const gt = t.closest('[data-task]'); if (gt) { getTask(gt.dataset.task); save(); render(); return; }
+  const sb = t.closest('[data-sbuy]'); if (sb) { slayShop(sb.dataset.sbuy); save(); render(); return; }
+  const sf = t.closest('[data-sfight]'); if (sf) { startFight(sf.dataset.sfight); if (S.act && S.act.s === 'combat') S.view = 'combat'; save(); render(); renderSide(true); return; }
   const qs = t.closest('[data-qstart]'); if (qs) { questStart(qs.dataset.qstart); save(); render(); return; }
   const qa = t.closest('[data-qgo]'); if (qa) { questAdvance(qa.dataset.qgo); save(); render(); return; }
   const qr = t.closest('[data-qrm]'); if (qr) { S.queue.splice(+qr.dataset.qrm, 1); save(); renderSide(true); return; }
@@ -2179,7 +2264,7 @@ document.addEventListener('click', e => {
     case 'fauto': S.farm.auto = !S.farm.auto; processFarm(Date.now()); save(); render(); break;
     case 'fcomp': S.farm.useC = !S.farm.useC; save(); render(); break;
     case 'binveg': binFillVeg(); save(); render(); break;
-    case 'bounty': if (S.bty) { S.bty = null; msg('You tear down the bounty notice.', 'sys'); } else assignBounty(); save(); render(); break;
+    case 'bounty': S.view = 'slayer'; render(); renderSide(true); break;
     case 'setsail': { const d = findA('sailing', S.sea.dest); if (d) start('sailing', d.id); save(); render(); break; }
     case 'sailhome': if (atSea() && S.act.ph !== 'home') headHome(S.act, 'You give the order to head home.'); save(); render(); break;
     case 'sailauto': S.sea.auto = S.sea.auto ? 0 : 1; save(); render(); break;
