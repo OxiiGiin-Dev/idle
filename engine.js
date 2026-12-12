@@ -50,8 +50,7 @@ function perk(key, sk) {
   for (const id in S.pets) addP(ITEMS[id].pet.perk);
   for (const id in S.qdone) if (QUEST[id] && QUEST[id].reward.perk) addP(QUEST[id].reward.perk);
   const pts = achPts(); for (const r of ACH_REWARDS) if (pts >= r[0]) addP(r[1]);
-  for (const k in S.prest) addP({ xp: { [k]: S.prest[k] * PRESTIGE.xp }, speed: { [k]: S.prest[k] * PRESTIGE.speed } });
-  for (const id in S.rshop) if (RSHOP[id]) addP(RSHOP[id].perk(S.rshop[id]));
+  for (const id in S.rshop) if (RSHOP[id] && RSHOP[id].perk) addP(RSHOP[id].perk(S.rshop[id]));
   return (perkCache[ck] = v);
 }
 const offlineCap = () => (OFFLINE_BASE + perk('offline') + ((upCur('hourglass') || {}).hours || 0)) * 3600e3;
@@ -74,9 +73,9 @@ const startXp = k => SKILLS[k].start ? XP[SKILLS[k].start] : 0;
 const QMAX = 6;
 const questDone = id => !!(S && S.qdone[id]);
 // a skill can need levels in other skills before it can be trained
-const Rq = k => S.prest && S.prest[k] ? MAXLV : lvl(S.skills[k]);   // level for requirements: a prestiged skill counts as mastered
+const Rq = k => lvl(S.skills[k]);
 const skillLock = k => { const sk = SKILLS[k]; if (sk.quest && !questDone(sk.quest)) return `complete the quest ${QUEST[sk.quest].name}`; const miss = Object.entries(sk.needs || {}).filter(([s, l]) => Rq(s) < l); return miss.length ? `reach level ${miss.map(([s, l]) => `${l} ${SKILLS[s].name}`).join(', ')}` : ''; };
-const fresh = () => ({ v: 15, bar: ['cleave', 'heavy_blow', 'brace'], cd: {}, inc: {}, heat: { v: 100, re: 0, at: 25, fuel: 0 }, mine: { stam: 41, rest: 0 }, belt: { woodcutting: 'bronze_axe', mining: 'bronze_pick', farming: 'bronze_trowel', fishing: 'pine_rod', hunter: 'pine_trap', divination: 'glass_lens', archaeology: 'bronze_mattock' }, pray: { on: [], bar: [], pp: 10, god: null, adm: {}, d: {} }, bonfire: null, coll: {}, att: {}, sea: { crews: [], offers: [], offAt: 0, isl: [], found: [], dest: 'voyage0', auto: 1 }, kit: 2, built: {}, fam: null, buffs: {}, delve: {}, starter: true, bty: null, farm: { p: {}, bin: { n: 0, r: 0 }, auto: true, useC: true }, cb: { hp: 10, style: 'accurate', spell: 'wind', regen: 0, stun: 0, tb: [] }, kills: {}, skills: Object.fromEntries(ORDER.map(k => [k, startXp(k)])), bankX: 0, comp: {}, slay: { tokens: 0, streak: 0, tasks: 0, perks: {}, blocks: [], drops: {} }, prest: {}, renown: 0, rshop: {}, streak: 1, up: {}, box: {}, boxSell: {}, pets: {}, clog: {}, ach: {}, st: {}, quests: {}, qdone: {}, queue: [], qHold: 0, hire: [], bank: { coins: 25 }, equip: {}, act: null, view: 'woodcutting', tab: 'skills', opt: { autoBank: false, autoPotC: true, autoPotS: false, autoFam: true, autoInc: true }, t: Date.now() });
+const fresh = () => ({ v: 15, bar: ['cleave', 'heavy_blow', 'brace'], cd: {}, inc: {}, heat: { v: 100, re: 0, at: 25, fuel: 0 }, mine: { stam: 41, rest: 0 }, belt: { woodcutting: 'bronze_axe', mining: 'bronze_pick', farming: 'bronze_trowel', fishing: 'pine_rod', hunter: 'pine_trap', divination: 'glass_lens', archaeology: 'bronze_mattock' }, pray: { on: [], bar: [], pp: 10, god: null, adm: {}, d: {} }, bonfire: null, coll: {}, att: {}, sea: { crews: [], offers: [], offAt: 0, isl: [], found: [], dest: 'voyage0', auto: 1 }, kit: 2, built: {}, fam: null, buffs: {}, delve: {}, starter: true, bty: null, farm: { p: {}, bin: { n: 0, r: 0 }, auto: true, useC: true }, cb: { hp: 10, style: 'accurate', spell: 'wind', regen: 0, stun: 0, tb: [] }, kills: {}, skills: Object.fromEntries(ORDER.map(k => [k, startXp(k)])), bankX: 0, comp: {}, slay: { tokens: 0, streak: 0, tasks: 0, perks: {}, blocks: [], drops: {} }, prestN: 0, renown: 0, renownAll: 0, rshop: {}, streak: 1, up: {}, box: {}, boxSell: {}, pets: {}, clog: {}, ach: {}, st: {}, quests: {}, qdone: {}, queue: [], qHold: 0, hire: [], bank: { coins: 25 }, equip: {}, act: null, view: 'woodcutting', tab: 'skills', opt: { autoBank: false, autoPotC: true, autoPotS: false, autoFam: true, autoInc: true }, t: Date.now() });
 function merge(o) {
   const s = fresh();
   if (!o || typeof o !== 'object') return s;
@@ -86,7 +85,7 @@ function merge(o) {
   // the old 28-slot pack is gone: its contents move into the bank
   if (Array.isArray(o.inv)) for (const x of o.inv) if (x && ITEMS[mig(x.id)]) s.bank[mig(x.id)] = (s.bank[mig(x.id)] || 0) + Math.max(1, Math.floor(x.q) || 1);
   s.bankX = Math.max(0, Math.floor(+o.bankX || 0));
-  if (o.prest && typeof o.prest === 'object') for (const k in o.prest) if (SKILLS[k] && +o.prest[k] > 0) s.prest[k] = Math.min(PRESTIGE.max, Math.floor(o.prest[k]));
+  s.prestN = Math.max(0, Math.floor(+o.prestN || 0)); s.renownAll = Math.max(0, Math.floor(+o.renownAll || 0));
   s.renown = Math.max(0, Math.floor(+o.renown || 0));
   if (o.rshop && typeof o.rshop === 'object') for (const k in o.rshop) if (RSHOP[k] && +o.rshop[k] > 0) s.rshop[k] = Math.min(RSHOP[k].max, Math.floor(o.rshop[k]));
   s.streak = Math.min(STREAK.max, Math.max(1, +o.streak || 1));
@@ -699,20 +698,18 @@ function checkAch() {
   for (const r of ACH_REWARDS) if (before < r[0] && after >= r[0]) msg(`${r[0]} achievement points! Permanent reward: ${r[2]}.`, 'lvl');
 }
 /* ---------- prestige ---------- */
-const prestOk = k => !!SKILLS[k] && lvl(S.skills[k]) >= MAXLV && (S.prest[k] || 0) < PRESTIGE.max;
-function prestige(k) {
-  if (!prestOk(k)) return msg(`You need level ${MAXLV} ${SKILLS[k].name} to prestige it${(S.prest[k] || 0) >= PRESTIGE.max ? ' (already at the highest rank)' : ''}.`, 'warn');
-  const uses = s => s === k || (SKILLS[k].combat && (s === 'combat' || s === 'dungeoneering'));
-  if (S.act && uses(S.act.s)) stop();
-  for (const w of S.hire) if (w.s === k) { w.on = 0; w.p = 0; }
-  const r = (S.prest[k] || 0) + 1, gain = PRESTIGE.renown(r);
-  S.prest[k] = r; S.renown += gain; S.skills[k] = startXp(k);
-  if (k === 'vitality') S.cb.hp = Math.min(S.cb.hp, maxHp());
-  if (k === 'prayer') S.pray.pp = Math.min(S.pray.pp, maxPP());
-  refreshSpeed(); jver++; dirty = true;
-  msg(`You prestige ${SKILLS[k].name} to rank ${r}! It starts again from level ${lvl(S.skills[k])}, now with +${Math.round(r * PRESTIGE.xp * 100)}% xp and +${Math.round(r * PRESTIGE.speed * 100)}% speed. +${gain} renown.`, 'lvl');
+const prestOk = () => total() >= PRESTIGE.total;
+function prestige() {
+  if (!prestOk()) return msg(`You need a total level of ${PRESTIGE.total} to prestige.`, 'warn');
+  backup(true);
+  const gain = PRESTIGE.renown(total()), keep = { renown: S.renown + gain, renownAll: S.renownAll + gain, prestN: S.prestN + 1, rshop: S.rshop, ach: S.ach, clog: S.clog, pets: S.pets, opt: S.opt };
+  S = Object.assign(fresh(), keep);
+  for (const id in S.rshop) if (RSHOP[id] && RSHOP[id].start) for (const [i, q] of Object.entries(RSHOP[id].start(S.rshop[id]))) S.bank[i] = (S.bank[i] || 0) + q;
+  S.view = 'prestige';
+  reboot(`You prestige for the ${ordinal(S.prestN)} time and gain ${gain} renown. Everything starts again, but your renown bonuses carry on.`);
   checkAch();
 }
+const ordinal = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
 function buyRenown(id) {
   const x = RSHOP[id], have = S.rshop[id] || 0; if (!x || have >= x.max) return;
   const cost = renownCost(x, have); if (S.renown < cost) return msg(`You need ${cost} renown for that.`, 'warn');
@@ -1716,7 +1713,7 @@ function skillHead(k) {
   return `<span class="ico">${svg(SKICON[k])}</span><div class="txt"><h2>${sk.name}</h2>
     <div class="lv">Level <b>${L}</b><span>${fmt(Math.floor(x))} xp</span></div>
     <div class="xpbar"><i style="width:${pct.toFixed(2)}%"></i></div>
-    <small>${S.prest[k] ? `<span class="pst">${'★'.repeat(S.prest[k])}</span> ` : ''}${L >= MAXLV ? (prestOk(k) ? 'Maximum level reached · you can prestige this skill' : 'Maximum level reached') : fmt(Math.ceil(nx - x)) + ' xp to level ' + (L + 1)}${perk ? `<span class="perk">${esc(perk)}</span>` : ''}</small></div>`;
+    <small>${L >= MAXLV ? 'Maximum level reached' : fmt(Math.ceil(nx - x)) + ' xp to level ' + (L + 1)}${perk ? `<span class="perk">${esc(perk)}</span>` : ''}</small></div>`;
 }
 const uiM = { cat: 'ores', q: '' }; let uiJ = 'quests', shownM = '', shownJ = '';
 const icon = id => ITEMS[id].pet ? monSvg(ITEMS[id].pet) : itemSvg(id);
@@ -1787,17 +1784,15 @@ function renderSlayer() {
 let shownP = '';
 function renderPrestige() {
   const fresh = viewShell('prestige', 'Prestige', '', '<svg viewBox="0 0 32 32"><path d="M16 3l3.7 8.4 9.1.9-6.9 6.1 2 9-7.9-4.7-7.9 4.7 2-9-6.9-6.1 9.1-.9z" fill="#ffd23f" stroke="#000" stroke-width="1.5"/></svg>');
-  const ranks = Object.values(S.prest).reduce((a, b) => a + b, 0);
-  document.getElementById('vsub').textContent = `${fmt(S.renown)} renown · ${ranks} prestige rank${ranks === 1 ? '' : 's'}`;
-  const key = [jver, S.renown, ORDER.map(k => lvl(S.skills[k]) >= MAXLV ? 1 : 0).join('')].join('|'); if (!fresh && key === shownP) return; shownP = key;
-  document.getElementById('vtop').innerHTML = `<p class="info">At level ${MAXLV} you can prestige a skill. It goes back to its starting level, and in return it gains a rank: each rank gives that skill +${PRESTIGE.xp * 100}% xp and +${PRESTIGE.speed * 100}% speed for good, up to rank ${PRESTIGE.max}. You keep everything else: your items, quests, unlocks and capes, and the skill still counts as ${MAXLV} for wearing gear, using tools and unlocking other skills. Recipes and resources still need your real level. Each prestige also pays renown: ${PRESTIGE.renown(1)} for rank 1, ${PRESTIGE.renown(2)} for rank 2 and so on.</p>`;
-  const sk = ORDER.map(k => { const r = S.prest[k] || 0, L = lvl(S.skills[k]), ok = prestOk(k);
-    return `<div class="crew"><b class="cn">${svg(SKICON[k])} ${esc(SKILLS[k].name)}</b> <span class="dim">Level ${L} · ${r ? `<span class="pst">${'★'.repeat(r)}</span> rank ${r}` : 'no prestige yet'}${r ? ` · +${Math.round(r * PRESTIGE.xp * 100)}% xp, +${Math.round(r * PRESTIGE.speed * 100)}% speed` : ''}</span>
-      ${r >= PRESTIGE.max ? '<span class="good">Highest rank</span>' : `<button class="btn mini" data-prest="${k}" ${ok ? '' : 'aria-disabled="true"'}>${ok ? `Prestige (+${PRESTIGE.renown(r + 1)} renown)` : `Prestige at ${MAXLV}`}</button>`}</div>`; }).join('');
+  const tl = total(), ok = prestOk(), gain = PRESTIGE.renown(tl);
+  document.getElementById('vsub').textContent = `${fmt(S.renown)} renown · prestiged ${S.prestN} time${S.prestN === 1 ? '' : 's'}`;
+  const key = [jver, S.renown, tl].join('|'); if (!fresh && key === shownP) return; shownP = key;
+  document.getElementById('vtop').innerHTML = `<p class="info">Prestige starts the whole game again: skills, bank, gear, quests, house, workers and everything else go back to the start. In return you get renown, 1 for every 20 total levels, to spend in the Renown shop. Renown bonuses last forever. You keep your renown, your Renown shop bonuses, achievements, collection log, pets and options. A backup is saved first.</p>
+    <div class="crew"><b class="cn">Total level ${fmt(tl)}</b> <span class="dim">${ok ? `Prestige now for <b class="good">${gain} renown</b>.` : `Prestige unlocks at total level ${PRESTIGE.total} (${PRESTIGE.total - tl} to go). Right now it would pay ${gain} renown.`}</span>
+    <div class="btns"><button class="btn" data-prestige="1" ${ok ? '' : 'aria-disabled="true"'}>Prestige</button></div></div>`;
   const shop = RENOWN_SHOP.map(x => { const h = S.rshop[x.id] || 0, maxed = h >= x.max, cost = renownCost(x, h);
     return `<button class="pr ${h ? 'on' : ''}" data-rbuy="${x.id}" ${maxed || S.renown < cost ? 'aria-disabled="true"' : ''}><b>${esc(x.name)} ${h}/${x.max}</b><small>${h ? `Now: ${esc(x.desc(h))}. ` : ''}${maxed ? 'Maxed' : `Next: ${esc(x.desc(h + 1))} · ${cost} renown`}</small></button>`; }).join('');
-  document.getElementById('vbody').innerHTML = `<h4 class="grp" style="margin:4px 0 0">Renown shop <small class="dim">permanent bonuses for every skill</small></h4><div class="prayers">${shop}</div>
-    <h4 class="grp" style="margin:4px 0 0">Skills</h4><div class="crews">${sk}</div>`;
+  document.getElementById('vbody').innerHTML = `<h4 class="grp" style="margin:4px 0 0">Renown shop <small class="dim">bonuses that last through every prestige</small></h4><div class="prayers">${shop}</div>`;
 }
 
 let shownW = '';
@@ -1950,9 +1945,9 @@ function renderSide(force) {
   shownTab = t;
   let h = '';
   if (t === 'skills') {
-    h = `<div class="skg">${ORDER.map(k => `<button class="sk ${k === S.view || (S.view === 'combat' && SKILLS[k].combat) ? 'sel' : ''} ${S.act && (S.act.s === k || (S.act.s === 'combat' && SKILLS[k].combat)) ? 'act-now' : ''}" data-skill="${k}" aria-label="${SKILLS[k].name} level ${lvl(S.skills[k])}${S.prest[k] ? `, prestige rank ${S.prest[k]}` : ''}">${svg(SKICON[k])}${S.prest[k] ? `<i class="pstb">★${S.prest[k]}</i>` : ''}<span>${lvl(S.skills[k])}<small>${SKILLS[k].name}</small></span></button>`).join('')}
+    h = `<div class="skg">${ORDER.map(k => `<button class="sk ${k === S.view || (S.view === 'combat' && SKILLS[k].combat) ? 'sel' : ''} ${S.act && (S.act.s === k || (S.act.s === 'combat' && SKILLS[k].combat)) ? 'act-now' : ''}" data-skill="${k}" aria-label="${SKILLS[k].name} level ${lvl(S.skills[k])}">${svg(SKICON[k])}<span>${lvl(S.skills[k])}<small>${SKILLS[k].name}</small></span></button>`).join('')}
       <div class="sk total"><span>Total level: ${total()}</span></div></div>
-      <div class="btns navb"><button class="btn" data-view="market" aria-pressed="${S.view === 'market'}">Market</button><button class="btn" data-view="journal" aria-pressed="${S.view === 'journal'}">Journal <small>${achPts()} pts</small></button><button class="btn" data-view="workers" aria-pressed="${S.view === 'workers'}">Workers <small>${S.hire.filter(w => w.on).length}/${S.hire.length}</small></button><button class="btn" data-view="prestige" aria-pressed="${S.view === 'prestige'}">Prestige <small>${fmt(S.renown)}</small></button></div>
+      <div class="btns navb"><button class="btn" data-view="market" aria-pressed="${S.view === 'market'}">Market</button><button class="btn" data-view="journal" aria-pressed="${S.view === 'journal'}">Journal <small>${achPts()} pts</small></button><button class="btn" data-view="workers" aria-pressed="${S.view === 'workers'}">Workers <small>${S.hire.filter(w => w.on).length}/${S.hire.length}</small></button><button class="btn" data-view="prestige" aria-pressed="${S.view === 'prestige'}">Prestige <small>${S.prestN ? '★' + S.prestN : fmt(S.renown)}</small></button></div>
       <div class="qbox"><div class="ph"><h3>Queue <small class="dim">${S.queue.length}/${QMAX}</small></h3><button class="btn mini" data-do="qmode" aria-pressed="${uiQ}">${uiQ ? 'Done adding' : 'Add tasks'}</button></div>
       ${uiQ ? '<p class="dim">Tap any action to queue it.</p>' : ''}
       ${S.act && S.act.qn ? `<p class="info">Now: ${esc((findA(S.act.s, S.act.a) || {}).name || '')} · ${fmt(S.act.qn)} left</p>` : ''}
@@ -2236,7 +2231,7 @@ document.addEventListener('click', e => {
   if (mon) { const on = S.act && S.act.s === 'combat' && S.act.a === mon.dataset.mon; if (on) { stop(); msg('You retreat from the fight.', 'sys'); render(); } else startFight(mon.dataset.mon); save(); return; }
   const h2 = t.closest('[data-hire2]'); if (h2) { hireNew(h2.dataset.hire2); save(); render(); return; }
   const hon = t.closest('[data-hon]'); if (hon) { const w = S.hire[+hon.dataset.hon]; if (w) { if (!w.on && have('coins') < Math.ceil(wageOf(w) / 60)) msg("You can't afford their wages right now.", 'warn'); else { w.on = w.on ? 0 : 1; if (w.on) msg(`${w.n} gets to work.`, 'sys'); } jver++; } save(); render(); renderSide(true); return; }
-  const pb = t.closest('[data-prest]'); if (pb) { const k = pb.dataset.prest; if (!prestOk(k)) { prestige(k); render(); return; } const r = pb.getBoundingClientRect(); menu(r.left + r.width / 2, r.top, [[`Prestige ${SKILLS[k].name}`, `back to level ${lvl(startXp(k))}`, () => { prestige(k); renderSide(true); }]]); return; }
+  const pb = t.closest('[data-prestige]'); if (pb) { if (!prestOk()) { prestige(); render(); return; } const r = pb.getBoundingClientRect(); menu(r.left + r.width / 2, r.top, [[`Reset everything for ${PRESTIGE.renown(total())} renown`, '', () => prestige()]]); return; }
   const rb = t.closest('[data-rbuy]'); if (rb) { buyRenown(rb.dataset.rbuy); save(); render(); renderSide(true); return; }
   const hf = t.closest('[data-hfire]'); if (hf) { const w = S.hire.splice(+hf.dataset.hfire, 1)[0]; if (w) msg(`You let ${w.n} go.`, 'sys'); jver++; save(); render(); renderSide(true); return; }
   const gt = t.closest('[data-task]'); if (gt) { getTask(gt.dataset.task); save(); render(); return; }

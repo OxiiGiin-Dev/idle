@@ -1485,13 +1485,12 @@ BONES.forEach(([b], i) => {
 for (const k of ['woodcutting', 'mining']) SKILLS[k].actions.forEach(a => { if (!a.in) a.xp = Math.round(a.xp * 1.3 * 2) / 2; });
 
 /* ======================= PRESTIGE ======================= */
-// At level 99 a skill can be prestiged: it drops back to its starting level and gains a prestige rank.
-// Each rank makes that skill faster and quicker to level for good, and pays renown to spend in the Renown shop.
-// A prestiged skill still counts as 99 for gear, tools, unlocks and quests; recipes still need your real level.
-const PRESTIGE = { max: 10, xp: .1, speed: .03, renown: rank => 3 + 2 * rank };
+// Prestige resets the whole game and pays renown, spent in the Renown shop on bonuses that last through every reset.
+// Kept through a prestige: renown, the Renown shop, achievements, the collection log, pets and your options.
+const PRESTIGE = { total: 1000, renown: tl => Math.floor(tl / 20) };
 const RENOWN_SHOP = [
-  { id: 'wisdom', name: 'Wisdom of ages', max: 10, base: 4, perk: l => ({ xpAll: .02 * l }), desc: l => `+${2 * l}% xp in every skill` },
-  { id: 'haste', name: 'Quickened hands', max: 10, base: 4, perk: l => ({ speedAll: .015 * l }), desc: l => `+${(1.5 * l).toFixed(1)}% speed in every skill` },
+  { id: 'wisdom', name: 'Wisdom of ages', max: 10, base: 4, perk: l => ({ xpAll: .05 * l }), desc: l => `+${5 * l}% xp in every skill` },
+  { id: 'haste', name: 'Quickened hands', max: 10, base: 4, perk: l => ({ speedAll: .03 * l }), desc: l => `+${3 * l}% speed in every skill` },
   { id: 'thrift', name: 'Thrift', max: 5, base: 6, perk: l => ({ save: .02 * l }), desc: l => `${2 * l}% chance to keep the materials of anything you make` },
   { id: 'bounty', name: 'Bountiful hands', max: 5, base: 6, perk: l => ({ extra: .02 * l }), desc: l => `${2 * l}% chance to make or gather twice` },
   { id: 'luck', name: 'Lucky star', max: 5, base: 5, perk: l => ({ rare: .1 * l }), desc: l => `+${10 * l}% rare drops, pets and finds` },
@@ -1499,10 +1498,10 @@ const RENOWN_SHOP = [
   { id: 'rest', name: 'Long rest', max: 4, base: 5, perk: l => ({ offline: 3 * l }), desc: l => `+${3 * l}h offline progress` },
   { id: 'vault', name: 'Deep vault', max: 5, base: 3, perk: l => ({ slots: 20 * l }), desc: l => `+${20 * l} free bank slots` },
   { id: 'green', name: 'Green thumb', max: 3, base: 5, perk: l => ({ grow: .05 * l }), desc: l => `Crops grow ${5 * l}% faster` },
+  { id: 'purse', name: 'Heavy purse', max: 5, base: 3, start: l => ({ coins: 5000 * l * l }), desc: l => `Start each run with ${(5000 * l * l).toLocaleString()} gold` },
 ];
 const RSHOP = Object.fromEntries(RENOWN_SHOP.map(x => [x.id, x]));
 const renownCost = (x, have) => x.base * (have + 1);
-ach('prest1', 'Prestige', 'Born again', 'Prestige any skill.', 5, () => Object.values(S.prest).some(r => r > 0));
-ach('prest10', 'Prestige', 'Old soul', 'Reach 10 prestige ranks in total.', 10, () => Object.values(S.prest).reduce((a, b) => a + b, 0) >= 10);
-ach('prest50', 'Prestige', 'Eternal', 'Reach 50 prestige ranks in total.', 20, () => Object.values(S.prest).reduce((a, b) => a + b, 0) >= 50);
-ach('prestmax', 'Prestige', 'Beyond mastery', 'Reach the highest prestige rank in any skill.', 20, () => Object.values(S.prest).some(r => r >= PRESTIGE.max));
+ach('prest1', 'Prestige', 'Born again', 'Prestige for the first time.', 5, () => S.prestN >= 1);
+ach('prest5', 'Prestige', 'Old soul', 'Prestige 5 times.', 10, () => S.prestN >= 5);
+ach('prest10', 'Prestige', 'Eternal', 'Prestige 10 times.', 20, () => S.prestN >= 10);
