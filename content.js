@@ -916,11 +916,20 @@ BOSSES.forEach(b => b.always.push([charmOf(b.tier), 2], ['elder_charm', 1]));
    Your damage type: swords slash, mauls crush, bows pierce, spells use their rune's element.
    Weak: +35% damage and +15% accuracy. Resisted: -40% damage. Both cancel out. */
 const DMG_NAMES = { slash: 'Slash', crush: 'Crush', pierce: 'Pierce', ...Object.fromEntries(RUNES.map(([k, n]) => [k, n])) };
+/* Damage over time (modelled on RuneScape):
+   - Each effect has a base damage per hit (set by whoever applied it), hits every `every` ticks, `hits` times.
+   - Stacking: applying the same effect again adds a stack (up to DOT.maxStack), refreshes its duration and keeps the higher base.
+     Each stack past the first adds DOT.perStack of the base to every hit (Poison 3 hits 1.6x as hard as Poison 1).
+   - Every hit rolls DOT.roll (65-130% of its damage, like RS3 poison). For effects that `fade` (poison, decay), each hit since the
+     last refresh narrows that roll: the low end drops 1.5 points and the high end 3 points (65-130%, 63.5-127%, 62-124%...).
+     Bleed, burn and frostbite hit at a steady strength until they run out.
+   - A target can suffer several different effects at once. Cure potions clear every stack of every effect. */
+const DOT = { maxStack: 5, perStack: .3, roll: [.65, 1.3], fadeLo: .015, fadeHi: .03 };
 const DOTS = {
-  poison: { name: 'Poison', verb: 'poisoned', every: 3, hits: 6, color: '#3fae4a' },
+  poison: { name: 'Poison', verb: 'poisoned', every: 3, hits: 6, color: '#3fae4a', fade: true },
   burn: { name: 'Burn', verb: 'burning', every: 2, hits: 4, color: '#ff7a1a' },
   bleed: { name: 'Bleed', verb: 'bleeding', every: 2, hits: 5, color: '#b01818' },
-  decay: { name: 'Decay', verb: 'decaying', every: 3, hits: 5, color: '#9a4ad0' },
+  decay: { name: 'Decay', verb: 'decaying', every: 3, hits: 5, color: '#9a4ad0', fade: true },
   frostbite: { name: 'Frostbite', verb: 'frostbitten', every: 3, hits: 4, color: '#7ad0f0' }
 };
 const ATTRS = {
@@ -2006,6 +2015,7 @@ const GAME_VERSION = '0.9.0-beta';
 const CHANGELOG = [
   ['0.9.0-beta', [
     'Cultivation: grown crops rot if you don\'t pick them in time (clear rotten crops into the compost bin); no more auto harvest. The Cultivation worker plants and harvests for you.',
+    'Damage over time stacks (Poison 2, Bleed 3...), each stack hitting harder; poison and decay fade as they wear on. Cure potions clear every stack.',
     'Skill tooltips explain what each skill does, what your level gives you and every bonus it gets right now.',
     'Prayers on the combat screen, with quick prayers and prayer flicking (a prayer costs nothing for its first tick).',
     'Bank tabs: make up to 9 tabs, move items between them, or sort the bank into tabs automatically.',

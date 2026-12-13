@@ -402,7 +402,7 @@ function start(s, a) {
   msg(`You begin ${sk.verb.toLowerCase()}: ${ac.name.toLowerCase()}.`, 'sys');
   render();
 }
-function stop(reason) { if (reason) msg(reason, 'warn'); if (quiet && S.act) lastStop = reason || pendingWarn || lastStop; S.act = null; S.cb.dot = null; S.cb.stun = 0; S.cb.tb = []; dirty = true; }
+function stop(reason) { if (reason) msg(reason, 'warn'); if (quiet && S.act) lastStop = reason || pendingWarn || lastStop; S.act = null; S.cb.dots = {}; S.cb.stun = 0; S.cb.tb = []; dirty = true; }
 function complete(ac, s) {
   if (s === 'smithing') routeBox = 'smithing';
   try { return completeInner(ac, s); } finally { routeBox = null; }
@@ -469,7 +469,7 @@ function drink(id, auto) {
   const it = ITEMS[id], fx = it.fx; if (!fx || !have(id)) return false;
   take(id, 1); give('vial', 1);
   const i = id.split('_')[1];
-  if (fx.kind === 'cure') { S.cb.dot = null; S.cb.hp = Math.min(maxHp(), S.cb.hp + fx.heal); }
+  if (fx.kind === 'cure') { S.cb.dots = {}; S.cb.hp = Math.min(maxHp(), S.cb.hp + fx.heal); }
   else S.buffs[i] = fx.dur;
   if (!auto || fx.kind === 'cure') msg(`You drink the ${it.name.toLowerCase()}. ${fx.desc}`, 'sys');
   refreshSpeed(); dirty = true; return true;
@@ -1375,14 +1375,29 @@ function offence() {
 }
 const dmgType = o => o.st === 'necro' ? 'shadow' : o.st === 'magic' ? (o.sp ? o.sp.id : 'wind') : o.st === 'ranged' ? 'pierce' : (weapon() && weapon().dtype) || (weapon() ? 'slash' : 'crush');
 const matchup = (m, t) => m.weak.includes(t) ? 'weak' : m.resist.includes(t) ? 'resist' : '';
-function applyDot(target, type, dmg) { target.dot = { t: type, left: DOTS[type].hits, next: DOTS[type].every, dmg: Math.max(1, dmg) }; }
-// returns damage dealt this tick by a DoT on target (S.cb or a fight state)
-function tickDot(target) {
-  const d = target.dot; if (!d) return 0;
-  if (--d.next > 0) return 0;
-  d.next = DOTS[d.t].every; if (--d.left <= 0) target.dot = null;
-  return d.dmg;
+// damage over time (see DOT in content.js): target.dots = { type: { st (stacks), base, left (hits), next (ticks), n (hits since refreshed) } }
+function applyDot(target, type, dmg) {
+  const D = DOTS[type], ds = target.dots || (target.dots = {}), x = ds[type];
+  if (x) { x.st = Math.min(DOT.maxStack, x.st + 1); x.base = Math.max(x.base, dmg); x.left = D.hits; x.n = 0; }
+  else ds[type] = { st: 1, base: Math.max(1, dmg), left: D.hits, next: D.every, n: 0 };
+  return ds[type].st;
 }
+const dotPer = x => x.base * (1 + DOT.perStack * (x.st - 1));
+const dotRange = (type, x) => { const f = DOTS[type].fade ? x.n : 0; return [DOT.roll[0] - DOT.fadeLo * f, DOT.roll[1] - DOT.fadeHi * f]; };
+const dotLeft = (type, x) => DOTS[type].every * (x.left - 1) + x.next;
+// this tick's damage from every effect on target: [[type, dmg], ...]
+function tickDots(target) {
+  const ds = target.dots, out = []; if (!ds) return out;
+  for (const t in ds) {
+    const x = ds[t]; if (--x.next > 0) continue;
+    x.next = DOTS[t].every;
+    const [lo, hi] = dotRange(t, x); out.push([t, Math.max(1, Math.round(dotPer(x) * (lo + Math.random() * (hi - lo))))]);
+    x.n++; if (--x.left <= 0) delete ds[t];
+  }
+  return out;
+}
+const dotChips = ds => Object.entries(ds || {}).map(([t, x]) => { const [lo, hi] = dotRange(t, x), per = dotPer(x);
+  return `<span class="tag" style="border-color:${DOTS[t].color};color:${DOTS[t].color}" title="${DOTS[t].name}${x.st > 1 ? ` ×${x.st} stacks` : ''}: ${Math.max(1, Math.round(per * lo))}-${Math.max(1, Math.round(per * hi))} damage a hit, ${x.left} more hits${DOTS[t].fade ? ', weakening each hit' : ''}">${DOTS[t].name}${x.st > 1 ? ' ' + x.st : ''} · ${Math.round(per)} × ${x.left} · ${secs(dotLeft(t, x))}</span>`; }).join('');
 const defRoll = (vs = 'melee') => (Lv('defence') + (styleOf() === 'melee' ? { defensive: 3, balanced: 1 }[S.cb.style] || 0 : 0) + 9) * (gearStats()[{ melee: 'def', ranged: 'rdef', magic: 'mdef' }[vs] || 'def'] + 64) * (1 + devBonus()) * (1 + buff('def') + perk('def'));
 const monDef = m => (m.def + 9) * (m.db + 64), monAcc = m => (m.att + 9) * (m.ab + 64);
 function bestFood() { for (const id of FOODS) if (have(id)) return id; return null; }
@@ -1476,7 +1491,7 @@ function hitFoe(a, f, def, o, opts = {}) {
     gainXp('vitality', dealt * 4 / 3);
     const g = gearStats();
     if (g.leech || opts.lifesteal) S.cb.hp = Math.min(maxHp(), S.cb.hp + Math.floor(dealt * ((g.leech || 0) / 100 + (opts.lifesteal || 0))));
-    if (g.venom && !def.immune.includes('poison') && !f.dot && Math.random() < g.venom / 100) applyDot(f, 'poison', Math.max(1, Math.round(o.max * .15)));
+    if (g.venom && !def.immune.includes('poison') && !(f.dots && f.dots.poison) && Math.random() < g.venom / 100) applyDot(f, 'poison', Math.max(1, Math.round(o.max * .15)));
     if (Math.random() < buff('ppHit')) S.pray.pp = Math.min(maxPP(), S.pray.pp + 1);
   }
   splat(dealt, 'mon', (mu + (crit && dealt ? ' crit' : '')).trim()); dirty = true;
@@ -1533,13 +1548,13 @@ function enemyHit(a, f, def, mult = 1) {
   S.cb.hp -= dmg; splat(dmg, 'you'); dirty = true;
   if (dmg && buff('reflect')) { const r = Math.max(1, Math.round(dmg * buff('reflect'))); f.hp -= r; }
   const dt = def.dots.length && def.dots[Math.floor(Math.random() * def.dots.length)];
-  if (dmg && dt && !buffImmune(dt) && Math.random() < .25) inflict(def, dt);
+  if (dmg && dt && !buffImmune(dt) && Math.random() < .2) inflict(def, dt);
   return dmg;
 }
 function inflict(def, dt) {
   if (buffImmune(dt)) return;
-  if (!S.cb.dot || S.cb.dot.t !== dt) msg(`${def.depth != null ? def.name : 'The ' + def.name.toLowerCase()} leaves you ${DOTS[dt].verb}!`, 'fail');
-  applyDot(S.cb, dt, Math.round(def.max * .2));
+  const st = applyDot(S.cb, dt, Math.round(def.max * .2));
+  msg(st > 1 ? `${def.depth != null ? def.name : 'The ' + def.name.toLowerCase()} deepens it: ${DOTS[dt].name} ${st}!` : `${def.depth != null ? def.name : 'The ' + def.name.toLowerCase()} leaves you ${DOTS[dt].verb}!`, 'fail');
   if (S.opt.autoPotC && have('potion_0')) drink('potion_0', true);
 }
 function enemyAbility(a, f, def) {
@@ -1588,14 +1603,12 @@ function fightTick(a, onDie) {
   for (const k in S.cd) if (--S.cd[k] <= 0) delete S.cd[k];
   S.cb.tb = S.cb.tb.filter(t => --t.left > 0);
   if (buff('regen') && (a.hr = (a.hr || 0) + 1) >= 5) { a.hr = 0; if (S.cb.hp < maxHp()) { S.cb.hp = Math.min(maxHp(), S.cb.hp + buff('regen')); dirty = true; } }
-  const pdt = S.cb.dot && S.cb.dot.t, pdmg = tickDot(S.cb);
-  if (pdmg) { S.cb.hp -= pdmg; splat(pdmg, 'you', 'dot-' + pdt); dirty = true; }
+  for (const [pdt, pdmg] of tickDots(S.cb)) { S.cb.hp -= pdmg; splat(pdmg, 'you', 'dot-' + pdt); dirty = true; }
   for (const f of liveFoes(a)) {
     const def = foeDef(a, f);
     for (const k in f.cd) f.cd[k]--;
     if (f.shield > 0) f.shield--;
-    const mdt = f.dot && f.dot.t, md = tickDot(f);
-    if (md) { f.hp -= md; splat(md, 'mon', 'dot-' + mdt); dirty = true; }
+    for (const [mdt, md] of tickDots(f)) { f.hp -= md; splat(md, 'mon', 'dot-' + mdt); dirty = true; }
     if (def.regen && f.hp > 0 && f.hp < def.hp && (f.rg = (f.rg || 0) + 1) >= 5) { f.rg = 0; f.hp = Math.min(def.hp, f.hp + Math.ceil(def.hp * def.regen * (def.depth != null ? .5 : 1))); }
     if (!f.enr && def.abil && def.abil.some(x => x.k === 'enrage') && f.hp > 0 && f.hp < def.hp * .3) { f.enr = 1; msg(`${def.name} becomes enraged!`, 'warn'); }
   }
@@ -1611,14 +1624,14 @@ function fightTick(a, onDie) {
   else if (--a.pt <= 0) { a.pt = (weapon() && weapon().speed) || 4; if (!playerAttack(a)) return 'stop'; }
   if (S.opt.autoSpec !== false && wSpec() && S.cb.stun <= 0 && !(S.cd.spec > 0) && S.mine.stam >= Math.max(wSpec().stam, maxStam() * .7)) useSpecial(true);
   // deaths so far
-  for (const f of a.foes) if (f.hp <= 0 && !f.dead) { f.dead = 1; f.dot = null; onDie(f, foeDef(a, f)); }
+  for (const f of a.foes) if (f.hp <= 0 && !f.dead) { f.dead = 1; f.dots = null; onDie(f, foeDef(a, f)); }
   // enemies act
   for (const f of liveFoes(a)) {
     const def = foeDef(a, f);
     if (f.stun > 0) { f.stun--; continue; }
     if (--f.mt <= 0) { f.mt = def.speed; if (def.max > 0 && !enemyAbility(a, f, def)) enemyHit(a, f, def); }   // max hit 0: a passive animal that never fights back
   }
-  for (const f of a.foes) if (f.hp <= 0 && !f.dead) { f.dead = 1; f.dot = null; onDie(f, foeDef(a, f)); }
+  for (const f of a.foes) if (f.hp <= 0 && !f.dead) { f.dead = 1; f.dots = null; onDie(f, foeDef(a, f)); }
   // eating, lifeward, knock-out
   const worst = Math.max(0, ...liveFoes(a).map(f => foeDef(a, f).max));
   // portents (Starlore) heal you automatically when your health drops below a quarter
@@ -1628,8 +1641,8 @@ function fightTick(a, onDie) {
     if (fd) { take(fd, 1); S.cb.hp = Math.min(maxHp(), S.cb.hp + ITEMS[fd].heal); a.pt++; msg(`You eat the ${ITEMS[fd].name.toLowerCase()}.`, 'sys'); dirty = true; }
     else if (S.cb.hp > 0 && S.cb.hp <= worst) { stop("You're out of food, so you retreat to safety."); return 'stop'; }
   }
-  if (S.cb.hp <= 0 && have('lifeward')) { take('lifeward', 1); S.cb.hp = maxHp(); S.cb.dot = null; msg('Your lifeward sign shatters and pulls you back from the brink!', 'rare'); dirty = true; return null; }
-  if (S.cb.hp <= 0) { S.cb.hp = maxHp(); S.cb.dot = null; S.cb.stun = 0; return 'down'; }
+  if (S.cb.hp <= 0 && have('lifeward')) { take('lifeward', 1); S.cb.hp = maxHp(); S.cb.dots = {}; msg('Your lifeward sign shatters and pulls you back from the brink!', 'rare'); dirty = true; return null; }
+  if (S.cb.hp <= 0) { S.cb.hp = maxHp(); S.cb.dots = {}; S.cb.stun = 0; return 'down'; }
   return null;
 }
 function combatTick() {
@@ -1918,7 +1931,7 @@ function abilInfo(id) {
 function fightPanel(a) {
   const P = S.pray, M = S.mine, pb = (cls, label, cur, max) => `<div class="hp ${cls}"><span>${label}</span><span class="bar"><i style="width:${Math.max(0, cur) / Math.max(1, max) * 100}%"></i></span><b>${Math.max(0, Math.floor(cur))}/${max}</b></div>`;
   const chips = [];
-  if (S.cb.dot) chips.push(`<span class="tag" style="border-color:${DOTS[S.cb.dot.t].color};color:${DOTS[S.cb.dot.t].color}" title="${S.cb.dot.dmg} damage, ${S.cb.dot.left} more hits">${DOTS[S.cb.dot.t].name} ${S.cb.dot.dmg} × ${S.cb.dot.left} · ${secs(DOTS[S.cb.dot.t].every * (S.cb.dot.left - 1) + S.cb.dot.next)}</span>`);
+  if (S.cb.dots) { const dc = dotChips(S.cb.dots); if (dc) chips.push(dc); }
   if (S.cb.stun > 0) chips.push(`<span class="tag resist">Stunned ${secs(S.cb.stun)}</span>`);
   if (M.rest > 0 && inFight()) chips.push(`<span class="tag resist">Catching breath ${secs(M.rest)}</span>`);
   for (const t of S.cb.tb) chips.push(`<span class="tag weak">${esc(ABIL[t.id] ? ABIL[t.id].name : WSPECIALS.riposte.name)} ${secs(t.left)}</span>`);
@@ -1928,7 +1941,7 @@ function fightPanel(a) {
   if (a && a.foes) {
     const live = a.foes.map((f, i) => [f, i]).filter(([f]) => f.hp > 0);
     h += `<div class="foes">${live.map(([f, i]) => { const d = foeDef(a, f), st = [];
-      if (f.dot) st.push(`<span class="tag" style="border-color:${DOTS[f.dot.t].color};color:${DOTS[f.dot.t].color}">${DOTS[f.dot.t].name} ${f.dot.dmg} × ${f.dot.left} · ${secs(DOTS[f.dot.t].every * (f.dot.left - 1) + f.dot.next)}</span>`);
+      if (f.dots) { const dc = dotChips(f.dots); if (dc) st.push(dc); }
       if (f.stun > 0) st.push(`<span class="tag weak">Stunned ${secs(f.stun)}</span>`); if (f.shield > 0) st.push(`<span class="tag resist">Shielded ${secs(f.shield)}</span>`); if (f.enr) st.push(`<span class="tag resist">Enraged: hits ${Math.round(ENEMY_ABIL.enrage * 100)}% harder</span>`);
       const sp = (d.abil || []).filter(x => x.k !== 'enrage'), cdl = sp.length ? Math.min(...sp.map(x => Math.max(0, f.cd[x.name] || 0))) : 0, enr = (d.abil || []).some(x => x.k === 'enrage');
       const bars = `${d.max > 0 ? `<span class="fl">Next hit ${f.stun > 0 ? 'stunned' : secs(Math.max(0, f.mt))}</span><span class="bar atk"><i style="width:${(1 - Math.max(0, f.mt) / d.speed) * 100}%"></i></span>` : ''}${sp.length ? `<span class="fl">${cdl > 0 ? `Special in ${secs(cdl)}` : 'Special ready'} <i>(${esc(sp.map(x => x.name).join(', '))})</i></span><span class="bar sp"><i style="width:${(1 - cdl / ENEMY_ABIL.cd) * 100}%"></i></span>` : ''}`;
@@ -1976,7 +1989,7 @@ function renderCombat() {
   const f = bestFood(), bt = S.bty && MON[S.bty.m];
   const bounty = `<div class="bin"><span class="pi">${svg(SKICON.slayer)}</span><div><b>Slayer task</b> <span class="dim">${bt ? `${esc(bt.name)}: ${S.bty.left} of ${S.bty.n} left · ${esc(MASTER[S.bty.master].name)}` : 'No task. Visit a slayer master for one.'} · ${fmt(S.slay.tokens)} tokens</span>${bt ? `<span class="bar"><i style="width:${(1 - S.bty.left / S.bty.n) * 100}%"></i></span>` : ''}</div><button class="btn" data-view="slayer">Slayer masters</button></div>`;
   const potLine = `<p class="info">${S.opt.autoPotC ? 'Auto-drinking combat potions' : 'Combat potions: manual'} · ${POTS.filter(id => ITEMS[id].fx.kind !== 'skill' && have(id)).map(id => `<span title="${esc(ITEMS[id].name)}">${itemSvg(id)}${fmt(have(id))}</span>`).join(' ') || 'none owned'} <button class="btn mini" data-do="potc">${S.opt.autoPotC ? 'Turn off' : 'Turn on'}</button></p>`;
-  const pdot = S.cb.dot ? `<p class="info" style="color:${DOTS[S.cb.dot.t].color}">You are ${DOTS[S.cb.dot.t].verb}: ${S.cb.dot.dmg} damage, ${S.cb.dot.left} more times.</p>` : '';
+  const pdot = Object.entries(S.cb.dots || {}).map(([t, x]) => `<p class="info" style="color:${DOTS[t].color}">You are ${DOTS[t].verb}${x.st > 1 ? ` (${DOTS[t].name} ${x.st})` : ''}: about ${Math.round(dotPer(x))} damage, ${x.left} more times.</p>`).join('');
   document.getElementById('fight').innerHTML = bounty + fightPanel(a) + potLine + ctl +
     `<p class="info">${f ? `Eating: ${itemSvg(f)} ${esc(ITEMS[f].name)} (heals ${ITEMS[f].heal}) ×${fmt(have(f))}` : `No food. Cook fish with ${SKILLS.cooking.name} or grow vegetables before tougher fights.`}${m ? ` · ${m.name} kills: ${fmt(S.kills[m.id] || 0)}` : ''}</p>` +
     (m ? `<button class="btn" data-do="flee">Run (${Math.round(Math.min(1, PACK.runBase + Lv('agility') * PACK.runPerAgility) * 100)}%)</button>` : '');
@@ -2865,8 +2878,6 @@ document.addEventListener('click', e => {
     const opts = [];
     if (it.slot) opts.push([it.slot === 'weapon' ? 'Wield' : 'Wear', n, () => equipItem(id)]);
     if (canOffhand(it)) opts.push(['Wield in off-hand', n, () => equipOff(id)]);
-    opts.push(['Move to tab', n, () => setTimeout(() => { const cur = tabOf(id); menu(e.clientX, e.clientY, [...S.btabs.map((T, i) => i === cur ? null : [T.n, '', () => { moveToTab(id, i); save(); renderSide(true); }]).filter(Boolean),
-      ...(cur >= 0 ? [['No tab', '', () => { moveToTab(id, -1); save(); renderSide(true); }]] : []), ...(S.btabs.length < BTAB_MAX ? [['New tab', '', () => { moveToTab(id, 'new'); save(); renderSide(true); }]] : [])]); }, 0)]);
     if (it.loot) opts.push(['Open', n, () => openItem(id, 1)], ['Open-All', `${n} (${fmt(q)})`, () => openItem(id, S.bank[id] || 0)]);
     if (it.fx) opts.push(['Drink', n, () => drink(id)]);
     if (it.incense) opts.push(['Light', n, () => lightIncense(id, 1)], ['Light-6', `${n} (1 hour)`, () => lightIncense(id, 6)]);
@@ -2878,6 +2889,8 @@ document.addEventListener('click', e => {
     if (it.attune) for (const sl in S.equip) if (attFree(S.equip[sl].id) > 0) opts.push(['Attune to', ITEMS[S.equip[sl].id].name, () => attune(id, S.equip[sl].id)]);
     if (it.value) opts.push(['Sell-1', `${n} (${fmt(it.value)} gp)`, () => sell(id, 1)], ['Sell-All', `${n} (${fmt(it.value * q)} gp)`, () => sell(id, S.bank[id] || 0)]);
     if (id !== 'coins') opts.push(['Discard-All', `${n} (${fmt(q)}, frees a slot)`, () => { bankRemove(id, S.bank[id] || 0); msg(`You throw away your ${n.toLowerCase()}.`, 'sys'); }]);
+    opts.push(['Move to tab', n, () => setTimeout(() => { const cur = tabOf(id); menu(e.clientX, e.clientY, [...S.btabs.map((T, i) => i === cur ? null : [T.n, '', () => { moveToTab(id, i); save(); renderSide(true); }]).filter(Boolean),
+      ...(cur >= 0 ? [['No tab', '', () => { moveToTab(id, -1); save(); renderSide(true); }]] : []), ...(S.btabs.length < BTAB_MAX ? [['New tab', '', () => { moveToTab(id, 'new'); save(); renderSide(true); }]] : [])]); }, 0)]);
     opts.push(['Examine', n, () => examine(id)]);
     menu(e.clientX, e.clientY, opts);
     return;
