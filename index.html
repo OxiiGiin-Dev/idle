@@ -32,6 +32,44 @@ button{cursor:pointer}
 </style>
 </head>
 <body>
+<div id="splash" role="status" aria-label="Loading Runestone Idle" style="display:none">
+<style>
+#splash{position:fixed;inset:0;z-index:200;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 35%,#3a2e1c 0,#1a150f 55%,#0c0a07 100%);color:#e8dcc0;font-family:Georgia,'Times New Roman',serif;transition:opacity .6s ease}
+#splash.out{opacity:0;pointer-events:none}
+#splash .sp{display:grid;justify-items:center;gap:14px;padding:24px;text-align:center;width:min(460px,90vw)}
+#splash svg{width:120px;height:120px;filter:drop-shadow(0 0 18px rgba(255,170,40,.45));animation:spglow 2.4s ease-in-out infinite alternate}
+#splash h1{margin:0;font-size:clamp(40px,8vw,64px);font-weight:normal;color:#ff981f;text-shadow:3px 3px 0 #000;letter-spacing:1px}
+#splash h1 small{font-size:.38em;color:#b9a988;margin-left:8px;letter-spacing:3px;text-transform:uppercase}
+#splash .spb{width:100%;height:14px;background:#15110c;border:2px solid;border-color:#0c0a07 #5a4e3c #5a4e3c #0c0a07;border-radius:3px;overflow:hidden}
+#splash .spb i{display:block;height:100%;width:0;background:linear-gradient(#ffb84a,#c9741a);transition:width .5s ease}
+#splash .sps{font-size:15px;color:#b9a988;min-height:1.3em}
+#splash .spt{font-size:15px;color:#d8c9a4;min-height:2.6em;font-style:italic}
+@keyframes spglow{from{filter:drop-shadow(0 0 8px rgba(255,170,40,.25))}to{filter:drop-shadow(0 0 24px rgba(255,170,40,.7))}}
+@media (prefers-reduced-motion:reduce){#splash svg{animation:none}#splash,#splash .spb i{transition:none}}
+</style>
+<div class="sp">
+  <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4l22 12v24L32 60 10 40V16z" fill="#4a4034" stroke="#000" stroke-width="2.5"/><path d="M32 9l17 9.5v19L32 54 15 37.500V18.500z" fill="#6a5c48"/><path d="M26 20h9a7 7 0 0 1 2 13.700L42 44h-5l-4.500-9H30v9h-4z M30 24v7h5a3.500 3.500 0 0 0 0-7z" fill="#ffb84a" stroke="#000" stroke-width="1.2" stroke-linejoin="round"/></svg>
+  <h1>Runestone<small>idle</small></h1>
+  <div class="spb"><i id="spbar" style="width:10%"></i></div>
+  <div class="sps" id="spst">Lighting the lanterns…</div>
+  <div class="spt" id="sptip"></div>
+</div>
+<script>
+(function () {
+  var el = document.getElementById('splash'), force = /[?&]splash=1/.test(location.search);
+  if (!window.desktop && !force) { el.remove(); return; }       // the Steam and desktop build only (add ?splash=1 to preview it in a browser)
+  el.style.display = 'grid';
+  var tips = ['Progress carries on while you are away, for up to 12 hours.', 'Tap the glowing spot while gathering for a triple-strength swing.', 'Limit orders at the Market fill by themselves while you sleep.', 'A lit bonfire lights your way in Delving.', 'Workers need a Bunkhouse, and their own tools.', 'Stay on one tree to build old growth.', 'Shooting stars land in places you have visited.', 'Every furnishing you fit adds a share of its room’s bonus.'];
+  document.getElementById('sptip').textContent = tips[Math.floor(Math.random() * tips.length)];
+  var bar = document.getElementById('spbar'), st = document.getElementById('spst'), t0 = Date.now(), n = 0;
+  var steps = [['Sharpening the axes…', 30], ['Stocking the bank…', 60], ['Waking the world…', 88]];
+  window.__splashStep = function () { var s = steps[Math.min(n++, steps.length - 1)]; st.textContent = s[0]; bar.style.width = s[1] + '%'; };
+  function done() { bar.style.width = '100%'; st.textContent = 'Ready.'; setTimeout(function () { el.classList.add('out'); setTimeout(function () { el.remove(); }, 700); }, 350); }
+  window.addEventListener('load', function () { setTimeout(done, Math.max(0, 1600 - (Date.now() - t0))); });
+  setTimeout(function () { if (document.getElementById('splash')) done(); }, 15000);   // never get stuck on the loading screen
+})();
+</script>
+</div>
 
 <style>
 .top{max-width:1240px;margin:0 auto;padding:14px 16px 4px;display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap}
@@ -440,8 +478,8 @@ button.gs .q{position:absolute;left:3px;top:1px;font-size:13px;text-shadow:1px 1
 </style>
 <div id="fx"></div>
 
-<script src="art.js?v=07a2f8f4"></script>
-<script src="content.js?v=07a2f8f4"></script>
-<script src="engine.js?v=07a2f8f4"></script>
+<script src="art.js?v=07a2f8f4" onload="window.__splashStep&&__splashStep()"></script>
+<script src="content.js?v=07a2f8f4" onload="window.__splashStep&&__splashStep()"></script>
+<script src="engine.js?v=07a2f8f4" onload="window.__splashStep&&__splashStep()"></script>
 </body>
 </html>
