@@ -786,7 +786,7 @@ ROOMS.forEach(([id, n, spots, perk, what, extra], i) => {
     if (t === 2) Object.assign(inp, Object.fromEntries(Object.entries(extra).map(([k, q]) => [k, Math.max(1, Math.ceil(q / 3))])));
     ROOM_SPOTS.push({ id: sid, room: id, spot: j, tier: t });
     act('construction', { id: sid, group: n, name: `${tn} ${low(sp)}`, lv: Math.min(99, TIERS[i] + 12 * t), ticks: 20, xp: xpOf(Math.min(11, i + t), 20, 1.4), in: inp, out: {}, once: true,
-      needBuilt: t ? `${id}_${j}_${t - 1}` : id, icon: 'plank_' + w, desc: `${tn} furnishing for the ${low(n)}.`, msg: `You fit a ${low(tn)} ${low(sp)}.` });
+      needBuilt: t ? `${id}_${j}_${t - 1}` : id, icon: 'plank_' + w, desc: `${tn} furnishing for the ${low(n)}.`, msg: `You install a ${low(tn)} ${low(sp)}. The ${low(n)}'s bonus grows.` });
   }));
 });
 
@@ -799,7 +799,7 @@ act('construction', { id: 'bunkhouse', group: 'Bunkhouse', name: 'Build the bunk
   if (t === 1) inp.linen = 8 + 2 * j;
   if (t === 2) inp.steel_bar = 4 + 2 * j;
   act('construction', { id: `bunkhouse_${j}_${t}`, group: 'Bunkhouse', name: `${tn} ${low(sp)}`, lv: Math.min(99, 8 + 6 * j + 30 * t), ticks: 20, xp: xpOf(Math.min(11, w), 20, 1.4), in: inp, out: {}, once: true, bunk: true,
-    needBuilt: t ? `bunkhouse_${j}_${t - 1}` : 'bunkhouse', icon: 'plank_' + w, desc: `${tn} furnishing for the bunkhouse: +1 worker at a time.`, msg: `You fit ${tn === 'Basic' ? '' : low(tn) + ' '}${low(sp)}. One more worker can work at a time.` });
+    needBuilt: t ? `bunkhouse_${j}_${t - 1}` : 'bunkhouse', icon: 'plank_' + w, desc: `${tn} furnishing for the bunkhouse: +1 worker at a time.`, msg: `You install ${low(tn)} ${low(sp)} in the bunkhouse. One more worker can work at a time.` });
 }));
 
 /* ---------- TINKERING (invention) ----------
