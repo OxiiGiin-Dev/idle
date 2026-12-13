@@ -2276,8 +2276,12 @@ const GUIDE = [
 ];
 
 /* ======================= VERSION AND CHANGELOG ======================= */
-const GAME_VERSION = '0.21.2-beta';
+const GAME_VERSION = '0.22.0-beta';
 const CHANGELOG = [
+  ['0.22.0-beta', [
+    'Rune pouches now hold your runes. Wear one in the ammo slot, fill it from your bank (tap a rune and choose Put in rune pouch), and your spells draw from it first and save 10%, 20% or 30% of the runes they use. Runes in the pouch take no bank slots. Each pouch is upgraded from the one before it.',
+    'Quivers are worn in the ammo slot too. Equip the quiver, then equip arrows to load it: it shoots from those arrows, saves more of them, and refills itself from your bank when it runs dry. A quiver left in the bank no longer saves arrows.',
+    'Binding several runestones at once now needs a binding mould (Crafting, pottery) instead of a pouch. Everything can still be bound by hand, one at a time. If you owned a pouch you have been given the matching mould.']],
   ['0.21.2-beta', [
     'Bank: tap an item and choose Store-All to move it into the storage box of the skill that gathers it (ores, bars and charcoal can also go to the furnace). If the box is full, the log tells you and the item stays in your bank.']],
   ['0.21.1-beta', [
@@ -2422,10 +2426,12 @@ const VATS = { slots: [1, 40, 75], cap: 20, mins: i => 2 + i / 4, yield: 1.25, x
 SKILLS.herblore.extraUnlocks = (SKILLS.herblore.extraUnlocks || []).concat(VATS.slots.map(lv => ({ lv, name: lv === 1 ? 'a brewing vat' : 'another brewing vat' })));
 
 // Fletching: quivers (the best one you own saves arrows) and arrow coatings (Ranged: each shot uses one for a chance of an effect).
+const QUIVER_CAP = [500, 2000, 8000, 30000];
 const QUIVERS = [['quiver_0', 'Hide quiver', 10, .1, { rabbit_fur: 4, plank_0: 2 }, '#b08a5a'], ['quiver_1', 'Studded quiver', 35, .2, { boar_hide: 3, plank_3: 2, iron_bar: 1 }, '#8a6a4a'],
   ["quiver_2", "Ranger's quiver", 60, .3, { lynx_pelt: 3, plank_6: 2, verdite_bar: 2 }, '#3f6a3a'], ['quiver_3', 'Bottomless quiver', 85, .4, { bear_hide: 4, plank_9: 3, embersteel_bar: 2 }, '#5a3a6a']];
 QUIVERS.forEach(([id, n, lv, save, inp, c]) => {
-  add(id, n, 'quiver', c, Object.entries(inp).reduce((v, [k, q]) => v + ITEMS[k].value * q, 0), `Keep it in your bank: ${Math.round(save * 100)}% more of your arrows are saved (the best quiver you own counts).`, { quiver: save });
+  const cap = QUIVER_CAP[QUIVERS.findIndex(q => q[0] === id)];
+  add(id, n, 'quiver', c, Object.entries(inp).reduce((v, [k, q]) => v + ITEMS[k].value * q, 0), `Worn in the ammo slot. Holds ${cap.toLocaleString('en-US')} arrows of one kind, shoots from them, and saves ${Math.round(save * 100)}% more of your arrows. Refills itself from your bank when it runs dry.`, { quiver: save, cap, slot: 'ammo', stats: {}, req: { ranged: lv > 10 ? lv - 5 : 1 } });
   act('fletching', { id, group: 'Quivers', name: n, lv, ticks: 8, xp: xpOf(TIERS.findIndex(t => t >= lv), 8, 1.4), in: inp, out: { [id]: 1 }, msg: `You stitch together a ${low(n)}.` });
 });
 const COATS = {
@@ -2583,9 +2589,15 @@ COMBOS.forEach(([k, n, a, b, c]) => { const ia = RUNES.findIndex(r => r[0] === a
   SPELLS.push({ id: k, el: b, els: [b, a], name: `${n} burst`, lv, max: Math.round((2 + 2 * i) * 1.25), xp: Math.round((5 + 3 * i) * 1.4), runes: { [r]: 2 } }); });
 SPELLS.sort((x, y) => x.lv - y.lv);
 SKILLS.runecrafting.actions.forEach(a => { if (a.group === 'Runes') a.pouch = true; });
-const POUCH = { time: .5, tiers: [['rune_pouch_1', 'Small rune pouch', 15, { linen: 6 }, '#b8a080'], ['rune_pouch_2', 'Rune pouch', 45, { linen: 12, wolf_pelt: 1 }, '#8a6a9a'], ['rune_pouch_3', 'Giant rune pouch', 75, { linen: 20, basilisk_scale: 1 }, '#5a8a6a']] };
-POUCH.tiers.forEach(([id, n, lv, inp, c], j) => { add(id, n, 'chest', c, 60 * (j + 1) ** 2, `Kept in your bank: bind ${j + 2} runestones in one go (each extra one takes half the time).`);
-  act('crafting', { id, group: 'Cloth', name: n, lv, ticks: 6, xp: xpOf(TIERS.findIndex(t => t >= lv), 6, 1.3), in: inp, out: { [id]: 1 }, msg: `You stitch a ${low(n)}.` }); });
+/* Binding moulds (Crafting, pottery): kept in the bank, they let you bind several runestones in one go.
+   Rune pouches (Crafting, cloth): worn in the ammo slot. They hold your runes outside the bank (kinds x cap of each), spells draw
+   from the pouch first, and a share of the runes a spell would use is saved. Each pouch is made from the one before it. */
+const MOULD = { time: .5, tiers: [['rune_mould_1', 'Small binding mould', 15, { clay: 8 }, '#b0704a'], ['rune_mould_2', 'Binding mould', 45, { clay: 20, iron_bar: 2 }, '#8a8f96'], ['rune_mould_3', 'Giant binding mould', 75, { clay: 40, verdite_bar: 2 }, '#3f8a5a']] };
+MOULD.tiers.forEach(([id, n, lv, inp, c], j) => { add(id, n, 'chest', c, 60 * (j + 1) ** 2, `Kept in your bank: bind ${j + 2} runestones in one go (each extra one takes half the time).`);
+  act('crafting', { id, group: 'Pottery', name: n, lv, ticks: 6, xp: xpOf(TIERS.findIndex(t => t >= lv), 6, 1.3), in: inp, out: { [id]: 1 }, msg: `You shape and fire a ${low(n)}.` }); });
+const POUCH = { tiers: [['rune_pouch_1', 'Small rune pouch', 15, { linen: 6 }, '#b8a080', 3, 1000, .1], ['rune_pouch_2', 'Rune pouch', 45, { rune_pouch_1: 1, linen: 12, wolf_pelt: 1 }, '#8a6a9a', 5, 5000, .2], ['rune_pouch_3', 'Giant rune pouch', 75, { rune_pouch_2: 1, linen: 20, basilisk_scale: 1 }, '#5a8a6a', 8, 25000, .3]] };
+POUCH.tiers.forEach(([id, n, lv, inp, c, kinds, cap, sv], j) => { add(id, n, 'chest', c, 60 * (j + 1) ** 2, `Worn in the ammo slot. Holds ${kinds} kinds of rune, ${cap.toLocaleString('en-US')} of each, outside your bank. Your spells draw from it first and ${Math.round(sv * 100)}% of the runes they use are saved.${j ? ' Made from the pouch before it; what is inside stays inside.' : ''}`, { pouch: j, slot: 'ammo', stats: {}, req: { magic: lv > 15 ? lv - 5 : 1 } });
+  act('crafting', { id, group: 'Cloth', name: j ? `${n} (upgrade)` : n, lv, ticks: 6, xp: xpOf(TIERS.findIndex(t => t >= lv), 6, 1.3), in: inp, out: { [id]: 1 }, msg: `You stitch a ${low(n)}.` }); });
 /* EXCAVATION  Artefacts are dug up damaged, any number of times. Restore one with relic shards and materials from other skills,
                then give the first of each to the collectors (a full region still gives its permanent bonus). Extras can be
                sold or destroyed for Tinkering components. */
@@ -2743,7 +2755,7 @@ ITEMS.feather.value = 1;   // pheasants give six at a time
 /* ---------- bank tags (run last so every item is covered) ----------
    Tags come from an item's shape; TAG_FIX corrects items that borrow a shape from something else. */
 const TAG_FIX = [
-  [/^(cut_bait|bait_worms|feather_lure|spinner_lure|heavy_sinker|tackle_box)$/, 'Tools', 'fishing'], [/^rune_pouch_/, 'Tools', 'rune pouch'],
+  [/^(cut_bait|bait_worms|feather_lure|spinner_lure|heavy_sinker|tackle_box)$/, 'Tools', 'fishing'], [/^rune_pouch_/, 'Tools', 'rune pouch'], [/^rune_mould_/, 'Tools', 'runebinding'], [/^quiver_/, 'Tools', 'quiver'],
   [/^trophy_/, 'Creature drops', 'zz-trophy'], [/^(geode|large_geode|starlit_geode)$/, 'Gems', 'geode'],
   [/^(nails|varnish|upholstery|marble|gold_leaf|star_inlay|brick|stone_block)$/, 'Materials', 'building'],
   [/^(unfired_pot|glazed_pot|stone_bowl|grindstone|garden_wall|clay_bowl|pie_dish|clay_urn|glazed_vase)$|^stonework_/, 'Materials', 'pottery and stone'],
@@ -2804,6 +2816,7 @@ for (const id in ITEMS) {
     sinker: c => X.hook(c) + `<path d="M22 9l5 9c0 4-10 4-10 0z" fill="${c}" ${K}/>`,
     chunk: c => `<path d="M5 12l9-5 12 3 2 9-8 7-12-3z" fill="${c}" ${K}/><path d="M9 13l5 9M15 11l5 10" stroke="#fff0e0" stroke-width="1.3"/><path d="M5 12l9 2 12-4" fill="none" stroke="${shade(c, -.3)}"/>`,
     pouchbag: c => `<path d="M9 11c-5 4-6 11-3 15 3 3 17 3 20 0 3-4 2-11-3-15z" fill="${c}" ${K}/><path d="M9 11c2-3 12-3 14 0" fill="none" stroke="#000" stroke-width="3.5"/><path d="M9 11c2-3 12-3 14 0" fill="none" stroke="#e8c050" stroke-width="1.6"/><path d="M12 5l4 5 4-5z" fill="${shade(c, -.2)}" ${K}/><path d="M16 15v8M12.5 18l3.5 3 3.5-3" fill="none" stroke="#b47cff" stroke-width="1.8"/>`,
+    mould: c => `<path d="M3 10h26l-3 16H6z" fill="${c}" ${K}/><path d="M3 10h26" stroke="#000" stroke-width="3" stroke-linecap="round"/><circle cx="11" cy="18" r="3.4" fill="${shade(c, -.4)}" ${K}/><circle cx="21" cy="18" r="3.4" fill="${shade(c, -.4)}" ${K}/><path d="M11 16v4M9.5 18h3M21 16v4M19.5 18h3" stroke="#b47cff" stroke-width="1.2"/>`,
     blueprint: c => `<path d="M5 5h18l4 4v18H5z" fill="#2f5f9a" ${K}/><path d="M23 5v4h4" fill="#7ab0e0" ${K}/><path d="M9 12h10M9 17h14M9 22h8M19 20l4 4" stroke="#cfe3ff" stroke-width="1.3"/><path d="M5 20l5 2-2 5H5z" fill="#1a150f"/>`,
     scroll: c => `<path d="M8 6h16v20H8z" fill="#efe2bd" ${K}/><path d="M6 6h20M6 26h20" stroke="#000" stroke-width="4.5" stroke-linecap="round"/><path d="M6 6h20M6 26h20" stroke="#b9803a" stroke-width="2.6" stroke-linecap="round"/><circle cx="16" cy="16" r="4.5" fill="${c}" ${K}/>`,
     birdbath: c => `<path d="M5 9h22c0 5-5 7-11 7S5 14 5 9z" fill="${c}" ${K}/><ellipse cx="16" cy="9" rx="11" ry="2.5" fill="#6ab0e0" ${K}/><path d="M14 16h4l1 9h-6z" fill="${shade(c, -.15)}" ${K}/><path d="M9 25h14v3H9z" fill="${c}" ${K}/>`,
@@ -2860,7 +2873,7 @@ for (const id in ITEMS) {
     geode: X.geode('#b0203a'), large_geode: X.geode('#9a4ad0'), starlit_geode: X.geode('#e8f6ff'), cut_bait: X.chunk('#c8705a'),
     feather_lure: X.lureF('#e0c060'), spinner_lure: X.lureS('#dfe6ea'), heavy_sinker: X.sinker('#8a8a90'),
     unfired_pot: X.pot('#b08a6a'), glazed_pot: X.pot('#4a8a9a'), stone_bowl: X.bowl('#a09a8e'), clay_bowl: X.bowl('#b0704a'), pie_dish: X.dish('#c08060'),
-    rune_pouch_1: X.pouchbag('#b8a080'), rune_pouch_2: X.pouchbag('#8a6a9a'), rune_pouch_3: X.pouchbag('#5a8a6a'), blueprint_piece: X.blueprint(),
+    rune_mould_1: X.mould('#b0704a'), rune_mould_2: X.mould('#8a8f96'), rune_mould_3: X.mould('#3f8a5a'), rune_pouch_1: X.pouchbag('#b8a080'), rune_pouch_2: X.pouchbag('#8a6a9a'), rune_pouch_3: X.pouchbag('#5a8a6a'), blueprint_piece: X.blueprint(),
     stonework_0: X.birdbath('#a8a294'), stonework_1: X.statue('#a8a294'), stonework_2: X.fountain('#a8a294'),
     honeycomb: X.honeycomb('#f0c040'), honey_cake: X.cake('#e8b050'), sweet_bun: X.bun('#e8c080') };
   for (const id in ONE) set(id, ONE[id]);
