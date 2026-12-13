@@ -1098,7 +1098,7 @@ const BOX_TIERS = [
   ['Strongbox', 50, 20000, 90000, 6, 4], ['Great chest', 65, 50000, 300000, 8, 6], ['Vault', 80, 120000, 1000000, 10, 9]];
 for (const k in GATHER) UPGRADES[k] = [{
   id: 'box_' + k, kind: 'box', name: 'Storage box',
-  desc: `Everything you gather with ${SKILLS[k].name} goes into this box first, so it doesn't use bank slots or hit bank stack limits. When it's full, items go to the bank as normal.`,
+  desc: `Everything you gather with ${SKILLS[k].name} goes into this box first, so it doesn't use bank slots or hit bank stack limits. When it's full, items go to the bank as normal. Your worker can be told to fill this box or your bank, and pauses when the one you chose is full.`,
   tiers: BOX_TIERS.map(([name, lv, cap, gold, w, b], t) => ({ name, lv, cap, mats: { coins: gold, ['plank_' + w]: 20 + 10 * t, [BARS[b][0] + '_bar']: 10 + 5 * t } })) }];
 const FURNACE_STORE = [500, 1500, 4000, 10000, 25000, 60000]; // ores, bars and logs it holds, by tier (0 = clay furnace)
 const FURNACE_TIERS = [
@@ -2154,6 +2154,7 @@ const GUIDE = [
 const GAME_VERSION = '0.10.0-beta';
 const CHANGELOG = [
   ['0.10.0-beta', [
+    'Workers: choose whether each worker deposits into the skill\'s storage box (or furnace) or straight into your bank. They pause when the box is full or a bank stack hits its limit.',
     'Delving: five new room kinds (trapped corridors, locked vaults, cave-ins, shrines, camps) settled by your other skills; every boss has a signature trait and its own unique drop; a pace setting; and deeper runs after 10 clears of a ruin.',
     'Cultivation: grown crops rot if you don\'t pick them in time (clear rotten crops into the compost bin); no more auto harvest. The Cultivation worker plants and harvests for you.',
     'Trapping: a trap line. Set up to six traps, pick a style and bait, and come back to check them; your Trapping worker can mind them for you.',

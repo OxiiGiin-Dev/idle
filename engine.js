@@ -206,7 +206,7 @@ function merge(o) {
   if (o.wk && typeof o.wk === 'object') for (const sk in o.wk) if (SKILLS[sk] && wSkill(sk) && o.wk[sk]) { const w = o.wk[sk], acs = wActs(sk);
     const en = {}; if (w.en && typeof w.en === 'object') { for (const k in w.en) if (acs.some(x => x.id === k)) en[k] = 1; } else if (acs.some(x => x.id === w.a)) en[w.a] = 1;
     s.wk[sk] = { en, a: acs.some(x => x.id === w.a) ? w.a : '', on: w.on ? 1 : 0, p: Math.max(0, +w.p || 0), made: Math.max(0, +w.made || 0), sp: Math.min(WORKER.speedMax, Math.max(0, w.sp | 0)), ha: Math.min(WORKER.haulMax, Math.max(0, w.ha | 0)),
-      re: Math.min(wTiers(sk).length - 1, Math.max(0, w.re | 0)), since: +w.since || 0, tool: ITEMS[w.tool] && ITEMS[w.tool].tool && ITEMS[w.tool].tool.skill === sk ? w.tool : '', kit: {} };
+      re: Math.min(wTiers(sk).length - 1, Math.max(0, w.re | 0)), since: +w.since || 0, dep: w.dep === 'bank' ? 'bank' : '', tool: ITEMS[w.tool] && ITEMS[w.tool].tool && ITEMS[w.tool].tool.skill === sk ? w.tool : '', kit: {} };
     if (s.wk[sk].on && !Object.keys(en).length) s.wk[sk].on = 0;
     if (w.kit && typeof w.kit === 'object') for (const k in w.kit) if (ITEMS[k]) s.wk[sk].kit[k] = 1; }
   if (Array.isArray(o.btabs)) s.btabs = o.btabs.slice(0, 12).filter(T => T && Array.isArray(T.ids)).map(T => ({ n: String(T.n || 'Tab').slice(0, 16), ids: [...new Set(T.ids.map(mig).filter(id => ITEMS[id]))] }));
@@ -841,7 +841,7 @@ function wFind(s, id) { return wActs(s).find(a => a.id === id); }
 function wTierOf(lv) { return Math.max(0, TIERS.filter(t => t <= lv).length - 1); }
 function wTiers(s) { return [...new Set(wActs(s).map(a => wTierOf(a.lv)))].sort((a, b) => a - b); }
 function wName(s) { if (WORKER.names[s]) return WORKER.names[s]; const used = Object.values(WORKER.names), pool = HIRE_NAMES.filter(n => !used.includes(n)), rest = ORDER.filter(k => !WORKER.names[k] && wSkill(k)); return pool[rest.indexOf(s) % pool.length] || 'Worker'; }
-function newWorker() { return { a: '', en: {}, on: 0, p: 0, made: 0, sp: 0, ha: 0, re: 0, tool: '', kit: {} }; }
+function newWorker() { return { a: '', en: {}, on: 0, p: 0, made: 0, sp: 0, ha: 0, re: 0, tool: '', kit: {}, dep: '' }; }
 const wRate = w => WORKER.base + WORKER.speedStep * w.sp;
 const wPower = w => w.tool ? GATHER_TOOL.power(toolTier(w.tool)) : 0;
 const wNeedsTool = s => !!GATHER[s] || s === 'farming';
@@ -869,7 +869,19 @@ function wBlock(s, w, ac) {
   const why = wWhy(s, w, ac); if (why) return why;
   if (ac.crop) return '';
   if (ac.in && Object.entries(ac.in).some(([id, q]) => have(id) < q)) return `out of ${Object.entries(ac.in).filter(([id, q]) => have(id) < q).map(([id]) => ITEMS[id].name.toLowerCase()).join(' and ')}.`;
-  return boxed(s) && (boxFree(s) >= outNeed(ac) || (S.boxSell[s] && boxCap(s))) ? '' : outRoom(ac.out, 1, ac.in);
+  return wRoom(s, w, ac);
+}
+// Where a worker puts what they make: their skill's storage box (when one is built and chosen) or your bank.
+// Either way they stop when it's full: the box at its capacity (unless it's set to sell what doesn't fit), the bank at a stack limit.
+const wHasBox = s => boxed(s) && boxCap(s) > 0;
+const wToBox = (s, w) => wHasBox(s) && w.dep !== 'bank';
+const wBoxName = s => s === 'smithing' ? 'furnace' : 'storage box';
+function wRoom(s, w, ac, mult = 1) {   // '' or why there's no room for `mult` lots of this job's output
+  if (!wToBox(s, w)) return outRoom(ac.out, mult, ac.in);
+  const rest = {}; let need = ac.loot ? mult : 0;
+  for (const [id, q] of Object.entries(ac.out)) { if (boxAllows(s, id)) need += maxQ(q) * mult; else rest[id] = q; }
+  if (need && boxFree(s) < need && !S.boxSell[s]) return `the ${wBoxName(s)} is full (${fmt(boxUsed(s))}/${fmt(boxCap(s))}). Empty it, upgrade it, or switch them to your bank.`;
+  return Object.keys(rest).length ? outRoom(rest, mult, ac.in) : '';
 }
 const wOnList = (s, w) => wActs(s).filter(a => w.en[a.id]);
 // the next job after `from` (in list order) they can do right now
@@ -896,8 +908,9 @@ function wkTick() {
     const keep = ac.in && Math.random() < WORKER.thriftStep * w.ha;
     if (ac.in && !keep && !(failed && ac.failKeep)) for (const [id, q] of Object.entries(ac.in)) take(id, q);
     if (!failed) {
-      const n = !ac.in && Math.random() < WORKER.haulStep * w.ha ? 2 : 1;
-      if (boxed(s)) routeBox = s;
+      let n = !ac.in && Math.random() < WORKER.haulStep * w.ha ? 2 : 1;
+      if (n === 2 && wRoom(s, w, ac, 2)) n = 1;      // no room for the double
+      if (wToBox(s, w)) routeBox = s;
       try { for (let i = 0; i < n; i++) { for (const [id, q] of Object.entries(ac.out)) give(id, rollQ(q)); if (ac.loot) give(rollLoot(ac.loot)[0], 1); } } finally { routeBox = null; }
       w.made += n;
     } else if (ac.failOut) for (const [id, q] of Object.entries(ac.failOut)) give(id, q);
@@ -931,6 +944,7 @@ function wkDo(s, op, arg) {
   else if (op === 'a') { const a = wFind(s, arg); if (!a) return; if (w.en[arg]) delete w.en[arg]; else { const why = wWhy(s, w, a); if (why && !/^Give them/.test(why)) return msg(why, 'warn'); w.en[arg] = 1; } if (w.on && !wOnList(s, w).length) { w.on = 0; msg(`${nm} has nothing to do and takes a break.`, 'sys'); } }
   else if (op === 'all') { for (const a of wActs(s)) { const why = wWhy(s, w, a); if (!why || /^Give them/.test(why)) w.en[a.id] = 1; } }
   else if (op === 'none') { w.en = {}; if (w.on) { w.on = 0; msg(`${nm} has nothing to do and takes a break.`, 'sys'); } }
+  else if (op === 'dep') { if (arg === 'box' && !wHasBox(s)) return msg(s === 'smithing' ? 'Build a furnace with storage first.' : `Build a storage box for ${SKILLS[s].name} first (Open storage).`, 'warn'); w.dep = arg === 'bank' ? 'bank' : ''; msg(`${nm} will put everything in ${w.dep === 'bank' ? 'your bank' : `the ${wBoxName(s)}`}.`, 'sys'); }
   else if (op === 'go') { if (w.on) { w.on = 0; msg(`${nm} takes a break.`, 'sys'); } else if (wkStart(s, w)) msg(`${nm} gets to work.`, 'sys'); }
   jver++;
 }
@@ -965,6 +979,9 @@ function workerHtml(s) {
       ${tools.filter(id => !w.tool || ITEMS[id].tool.lv > ITEMS[w.tool].tool.lv).slice(0, 3).map(id => `<button class="btn mini" data-wk="tool" data-ws="${s}" data-wa="${id}" data-item="${id}">Give ${esc(ITEMS[id].name.toLowerCase())}</button>`).join('')}
       ${kits.map(id => w.kit[id] ? `<button class="btn mini" data-wk="unkit" data-ws="${s}" data-wa="${id}" data-item="${id}">Take back ${esc(ITEMS[id].name.toLowerCase())}</button>` : (S.bank[id] || 0) > 0 ? `<button class="btn mini" data-wk="kit" data-ws="${s}" data-wa="${id}" data-item="${id}">Give ${esc(ITEMS[id].name.toLowerCase())}</button>` : '').join('')}</div>
     ${wNeedsTool(s) ? `<p class="dim" style="margin:2px 0">Tool: ${w.tool ? `${esc(ITEMS[w.tool].name)}${gat ? ` (power ${wPower(w)})` : ''}` : `<span style="color:#ff9a7a">none: give them ${an(toolName)} from your bank</span>`}${kits.length ? ` · Gear: ${kits.filter(id => w.kit[id]).map(id => esc(ITEMS[id].name.toLowerCase())).join(', ') || 'none'}` : ''}</p>` : ''}
+    ${boxed(s) ? (() => { const hb = wHasBox(s), tb = wToBox(s, w), bn = wBoxName(s), Bn = bn[0].toUpperCase() + bn.slice(1);
+      return `<div class="wdep"><span class="lab">Deposit into</span><span class="styles" role="group" aria-label="Deposit into"><button data-wk="dep" data-ws="${s}" data-wa="box" aria-pressed="${tb}" ${hb ? '' : 'aria-disabled="true"'}>${Bn}<small>${hb ? `${fmt(boxUsed(s))}/${fmt(boxCap(s))}` : 'not built yet'}</small></button><button data-wk="dep" data-ws="${s}" data-wa="bank" aria-pressed="${!tb}">Bank<small>stack limit ${fmt(stackCap(Object.keys((wOnList(s, w)[0] || wActs(s)[0] || { out: {} }).out || {})[0] || 'coins'))}</small></button></span>
+        <span class="dim">${tb ? `They pause when the ${bn} is full${S.boxSell[s] ? ' (yours is set to sell what doesn\'t fit, so they keep going)' : ''}.${s === 'smithing' ? ' Anything the furnace can\'t hold goes to your bank.' : ''}` : 'They pause when a stack reaches your bank\'s limit, or the bank has no free slot.'}</span></div>`; })() : ''}
     <h5 class="wh">Upgrades</h5>
     <div class="wshop">
       ${row('Speed', `${w.sp}/${WORKER.speedMax}`, farm ? `replants ${dur(FARM.workTicks / wRate(w) * TICK)} after a harvest${w.sp < WORKER.speedMax ? ` → ${dur(FARM.workTicks / (wRate(w) + WORKER.speedStep) * TICK)}` : ''}` : `${Math.round(wRate(w) * 100)}% of your speed${w.sp < WORKER.speedMax ? ` → ${Math.round((wRate(w) + WORKER.speedStep) * 100)}%` : ''}`, w.sp < WORKER.speedMax ? WORKER.speedCost(w.sp) : null, 'sp', 1)}
@@ -1935,7 +1952,7 @@ function checkTrap(slot, at = Date.now(), wk = null) {
   const ac = findA('hunter', x.b), nm = ac.name.replace(/^\S+ /, '');
   if (x.st === 'set') return;
   if (x.st === 'caught') {
-    routeBox = 'hunter';
+    routeBox = wk && !wToBox('hunter', wk) ? null : 'hunter';
     try {
       let got = [];
       for (const [id, q] of Object.entries(ac.out)) { let n = 0; for (let i = 0; i < x.n; i++) n += rollQ(q); give(id, n); got.push(`${fmt(n)} × ${ITEMS[id].name.toLowerCase()}`); }
@@ -1947,10 +1964,11 @@ function checkTrap(slot, at = Date.now(), wk = null) {
 }
 function trapWorker() { const w = S.wk.hunter; return w && w.on && w.tool && wCap() > 0 ? w : null; }
 function processTraps(now) {
-  const w = trapWorker(), from = w ? w.since || 0 : 0;
+  let w = trapWorker(); const from = w ? w.since || 0 : 0;
   for (let slot = 0; slot < TRAPS.slots.length; slot++) for (let g = 0; g < 400; g++) {
     const x = S.trap.t[slot]; if (!x) break;
     if (x.st === 'set') { if (x.r > now) break; trapSpring(x); dirty = true; if (x.st === 'caught' && !quiet && !w) msg(`Something's in your trap (${findA('hunter', x.b).name.replace(/^\S+ /, '')}).`, 'sys'); continue; }
+    if (w && x.st === 'caught') { const why = wRoom('hunter', w, findA('hunter', x.b), x.n); if (why) { wStop('hunter', w, `no room for the catch in your traps: ${why}`); w = null; continue; } }
     if (w && Math.max(x.r, from) <= now) { checkTrap(slot, Math.max(x.r, from) + 15000, w); if (S.trap.t[slot] && S.trap.t[slot].at > now) { S.trap.t[slot].r -= S.trap.t[slot].at - now; S.trap.t[slot].at = now; } continue; }
     if (x.st === 'caught' && x.d <= now) { x.st = 'gone'; dirty = true; }
     break;
