@@ -2267,7 +2267,7 @@ function actInfo(s, ac) {
   if (gatherAct(s, ac)) { const nt = needTier(ac), ok = TOOLS.filter(id => ITEMS[id].tool.skill === s && toolTier(id) >= nt).sort((a, b) => ITEMS[a].tool.lv - ITEMS[b].tool.lv)[0];
     rows.push(`${GATHER[s].node} durability ${rockDur(ac)}; your ${SKILLS[s].tool} hits for about ${Math.round(toolPower(s) * sp)} a swing. Needs ${ok ? an(ITEMS[ok].name.toLowerCase()) : 'a tool'} or better. Uses stamina; watch for the ${GATHER[s].opp.toLowerCase()} for a triple hit.`); }
   if (ac.in) rows.push(`<span class="tl">Uses</span>${Object.entries(ac.in).map(([id, q]) => `<span class="ti ${have(id) < q ? 'no' : ''}">${iq(id, q)} <i>(${fmt(have(id))})</i></span>`).join('')}`);
-  const outs = Object.entries(ac.out || {}); if (outs.length) rows.push(`<span class="tl">Makes</span>${outs.map(([id, q]) => `<span class="ti">${iq(id, q)}</span>`).join('')}${ac.scale ? `<span class="dim">More per stone every ${ac.scale} levels</span>` : ''}`);
+  const outs = Object.entries(ac.out || {}); if (outs.length) rows.push(`<span class="tl">Makes</span>${outs.map(([id, q]) => `<span class="ti">${iq(id, q)}</span>${itemEffects(id).map(x => `<span class="ieff">${x}</span>`).join('')}${ITEMS[id].slot && !itemEffects(id).length ? `<span class="ieff dim">${esc(statText(ITEMS[id].stats)) || 'No combat stats'}${Object.keys(ITEMS[id].req || {}).length ? ` · needs ${Object.entries(ITEMS[id].req).map(([k, v]) => `${SKILLS[k].name} ${v}`).join(', ')}` : ''}</span>` : ''}`).join('')}${ac.scale ? `<span class="dim">More per stone every ${ac.scale} levels</span>` : ''}`);
   if (ac.loot) { const tot = ac.loot.reduce((n, x) => n + x[1], 0); rows.push(`<span class="tl">Gives one of</span>${ac.loot.map(([id, w]) => `<span class="ti">${iq(id, 1)} <i>${Math.round(w / tot * 100)}%</i></span>`).join('')}`); }
   if (ac.rare && ac.rare.length) rows.push(`<span class="tl">Chance of</span>${ac.rare.map(([id, ch, q = 1]) => `<span class="ti">${iq(id, q)} <i>${pct(ch)}</i></span>`).join('')}`);
   if (ac.artefact) { const ar = AREAS.find(x => x.id === ac.artefact); rows.push(`Artefact: ${esc(ar.art)} (${pct(ar.chance)} per break)${S.coll[ar.id] ? ' · found' : ''}`); }
@@ -2286,23 +2286,30 @@ for (const k of ORDER) for (const ac of SKILLS[k].actions) {
 }
 const recipeList = (l, n = 4) => l.slice(0, n).map(([k, ac]) => `${esc(ac.name)} <i>(${SKILLS[k].name} ${ac.lv})</i>`).join(', ') + (l.length > n ? `, and ${l.length - n} more` : '');
 const statText = st => Object.entries(st || {}).filter(([, v]) => v).map(([k, v]) => `+${v} ${STATN[k] || k}`).join(', ');
+// what an item does when used (shown in item tooltips and under "Makes" in recipe tooltips)
+function itemEffects(id) {
+  const it = ITEMS[id], fx = [];
+  if (it.fx) fx.push(`<span class="good">Drink: ${esc(it.fx.desc)}${it.fx.kind === 'cure' ? '' : ` (auto-drunk in ${it.fx.kind === 'skill' ? 'skilling' : it.fx.kind === 'both' ? 'fights and skilling' : 'fights'} if enabled)`}</span>`);
+  if (it.incense) fx.push(`<span class="good">Light it (tap it in your bank): ${esc(it.incense.desc)} for 10 minutes. More sticks add time, up to an hour.</span>`);
+  if (it.heal) fx.push(`<span class="good">Food: heals ${it.heal} hp (eaten automatically in fights)</span>`);
+  if (it.fam) fx.push(`<span class="good">Summon: ${esc(it.fam.name)} for 30 minutes. ${esc(it.fam.desc)}. Needs ${SKILLS.summoning.name} ${it.fam.lv}.</span>`);
+  if (BONE_IDS.has(id)) { const t = BONES.findIndex(b => b[0] === id); fx.push(`<span class="good">Bury: restores ${2 + t} prayer points. Offered automatically when you kill your god's enemies.</span>`); }
+  if (id === 'lifeward') fx.push('<span class="good">Saves you from one knock-out, fully healing you.</span>');
+  if (it.tool) { const g = GATHER[it.tool.skill]; fx.push(`<span class="good">Tool for ${SKILLS[it.tool.skill].name}: ${g ? `power ${GATHER_TOOL.power(toolTier(id))}` : `+${Math.round(it.tool.bonus * 100)}% yield`}. Needs ${SKILLS[it.tool.skill].name} ${it.tool.lv}.${S.belt[it.tool.skill] === id ? ' On your toolbelt.' : ' Put it on your toolbelt to use it.'}</span>`); }
+  if (it.loot) { const tot = it.loot.reduce((n, x) => n + x[1], 0); fx.push(`<span class="tl">Open for one of${it.key ? ` (needs a ${esc(ITEMS[it.key].name.toLowerCase())})` : ''}</span>${it.loot.map(([lid, w, q]) => `<span class="ti">${iq(lid, q)} <i>${Math.round(w / tot * 1000) / 10}%</i></span>`).join('')}`); }
+  if (BOOSTS[id]) fx.push(`<span class="good">Bonus item: used up for ${BOOSTS[id][0][1].boostXp ? 'double xp' : 'one extra product'} when you do ${recipeList(BOOSTS[id], 3)}</span>`);
+  if (it.attune) fx.push(`<span class="good">Attunement: ${esc(statText(it.attune.stats))}. Fit it into worn gear with a free slot.</span>`);
+  const pt = PORTENT.list.find(([pid]) => pid === id); if (pt) fx.push(`<span class="good">Kept in your bank: in a fight, when your health drops below ${PORTENT.at * 100}%, it breaks and heals ${pt[1] * 100}% of your health.</span>`);
+  if (CHARM_INFO[id]) fx.push(`<span class="good">${esc(CHARM_INFO[id][2])} Used in ${SKILLS.summoning.name} pouches.</span>`);
+  return fx;
+}
 function itemInfo(id) {
   const it = ITEMS[id]; if (!it) return '';
   const rows = [`<b>${esc(it.name)}</b><span class="dim">${it.value ? `Sells for ${fmt(it.value)} gp` : 'Cannot be sold'}${id === 'coins' ? '' : ` · stack limit ${fmt(stackCap(id))}`}${have(id) ? ` · you have ${fmt(have(id))}` : ''}</span>`];
   if (it.ex && !it.fx && !it.incense && !it.fam && !it.attune) rows.push(esc(it.ex));
   if (MARKET_SET.has(id)) rows.push(`<span class="dim">Market: buy ${fmt(mBuyP(id))} · sell ${fmt(mSellP(id))}</span>`);
   if (CLOG_IDS.has(id)) rows.push(`<span class="dim">Collection log: ${S.clog[id] ? `found ${fmt(S.clog[id])}` : 'not found yet'}</span>`);
-  // effects and uses
-  if (it.fx) rows.push(`<span class="good">Drink: ${esc(it.fx.desc)}${it.fx.kind === 'cure' ? '' : ` (auto-drunk in ${it.fx.kind === 'skill' ? 'skilling' : it.fx.kind === 'both' ? 'fights and skilling' : 'fights'} if enabled)`}</span>`);
-  if (it.incense) rows.push(`<span class="good">Light: ${esc(it.incense.desc)} for 10 minutes</span>`);
-  if (it.heal) rows.push(`<span class="good">Food: heals ${it.heal} hp (eaten automatically in fights)</span>`);
-  if (it.fam) rows.push(`<span class="good">Summon: ${esc(it.fam.name)} for 30 minutes. ${esc(it.fam.desc)}. Needs ${SKILLS.summoning.name} ${it.fam.lv}.</span>`);
-  if (BONE_IDS.has(id)) { const t = BONES.findIndex(b => b[0] === id); rows.push(`<span class="good">Bury: restores ${2 + t} prayer points. Offered automatically when you kill your god's enemies.</span>`); }
-  if (id === 'lifeward') rows.push('<span class="good">Saves you from one knock-out, fully healing you.</span>');
-  if (it.tool) { const g = GATHER[it.tool.skill]; rows.push(`<span class="good">Tool for ${SKILLS[it.tool.skill].name}: ${g ? `power ${GATHER_TOOL.power(toolTier(id))}` : `+${Math.round(it.tool.bonus * 100)}% yield`}. Needs ${SKILLS[it.tool.skill].name} ${it.tool.lv}.${S.belt[it.tool.skill] === id ? ' On your toolbelt.' : ' Put it on your toolbelt to use it.'}</span>`); }
-  if (it.loot) { const tot = it.loot.reduce((n, x) => n + x[1], 0); rows.push(`<span class="tl">Open for one of${it.key ? ` (needs a ${esc(ITEMS[it.key].name.toLowerCase())})` : ''}</span>${it.loot.map(([lid, w, q]) => `<span class="ti">${iq(lid, q)} <i>${Math.round(w / tot * 1000) / 10}%</i></span>`).join('')}`); }
-  if (BOOSTS[id]) rows.push(`<span class="good">Bonus item: used up for ${BOOSTS[id][0][1].boostXp ? 'double xp' : 'one extra product'} when you do ${recipeList(BOOSTS[id], 3)}</span>`);
-  if (it.attune) rows.push(`<span class="good">Attunement: ${esc(statText(it.attune.stats))}. Fit it into worn gear with a free slot.</span>`);
+  rows.push(...itemEffects(id));
   if (it.salv) rows.push(`<span class="dim">Destroy for ${esc(ITEMS[it.salv].name.toLowerCase())} (Tinkering)</span>`);
   // gear
   if (it.slot) {
