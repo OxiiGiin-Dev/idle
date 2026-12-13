@@ -2276,8 +2276,11 @@ const GUIDE = [
 ];
 
 /* ======================= VERSION AND CHANGELOG ======================= */
-const GAME_VERSION = '0.24.1-beta';
+const GAME_VERSION = '0.25.0-beta';
 const CHANGELOG = [
+  ['0.25.0-beta', [
+    'Gear sets: save a melee, a ranged and a magic loadout on the Gear tab and switch between them in one tap. Each set remembers your worn gear, the arrows in your quiver, your ability bar and (for magic) your spell.',
+    'The fight screen has the same three buttons, so you can change sets in the middle of a battle. Changing over costs about a second before your next attack.']],
   ['0.24.1-beta', [
     'Expert kit items only give their bonuses while worn or held: outfit pieces in their gear slots, the expert tool in your weapon hand, the off-hand in the shield slot. The Expert kit tab has a Wear kit button that puts on everything you own for that skill.']],
   ['0.24.0-beta', [

@@ -146,7 +146,7 @@ const questDone = id => !!(S && S.qdone[id]);
 // a skill can need levels in other skills before it can be trained
 const Rq = k => lvl(S.skills[k]);
 const skillLock = k => { const sk = SKILLS[k]; if (sk.quest && !questDone(sk.quest)) return `complete the quest ${QUEST[sk.quest].name}`; const miss = Object.entries(sk.needs || {}).filter(([s, l]) => Rq(s) < l); return miss.length ? `reach level ${miss.map(([s, l]) => `${l} ${SKILLS[s].name}`).join(', ')}` : ''; };
-const fresh = () => ({ v: 15, autoOff: {}, rp: {}, qv: null, mig22: 1, kit: { th: {}, x: {}, fd: {} }, bar: ['cleave', 'heavy_blow', 'brace'], cd: {}, inc: {}, heat: { v: 100, re: 0, at: 35 }, mine: { stam: 41, rest: 0 }, belt: { woodcutting: 'bronze_axe', mining: 'bronze_pick', farming: 'bronze_trowel', fishing: 'pine_rod', hunter: 'pine_trap', divination: 'glass_lens', archaeology: 'bronze_mattock' }, pray: { on: [], bar: [], quick: [], fl: {}, pp: 10, god: null, adm: {}, d: {} }, bonfire: null, coll: {}, att: {}, sea: { crews: [], offers: [], offAt: 0, isl: [], found: [], dest: 'voyage0', auto: 1, order: 'haul', fit: {}, runs: {}, legends: {}, dmg: {}, crumbs: 0 }, kit: 2, built: {}, fams: [], trap: { style: 'cage', bait: 'none', bait2: 'none', t: {} }, buffs: {}, delve: {}, starter: true, bty: null, farm: { p: {}, bin: { n: 0, r: 0, k: 'compost' }, auto: true, useC: true }, cb: { hp: 10, style: 'accurate', spell: 'wind', regen: 0, stun: 0, tb: [] }, kills: {}, skills: Object.fromEntries(ORDER.map(k => [k, startXp(k)])), bankX: 0, comp: {}, slay: { tokens: 0, streak: 0, tasks: 0, perks: {}, blocks: [], drops: {}, prefs: [], mk: {}, hard: 0, auto: 1, sup: 0 }, potcfg: {}, bp: { done: {}, have: [], res: null }, exped: null, wind: { n: 0, laps: 0, t: 0 }, cour: { job: null, rep: 0, done: {} }, regi: { cur: 'speed', laps: { speed: 0, endurance: 0, balance: 0 } }, agm: {}, agElite: {}, race: { day: 0, place: 0, time: 0, medals: [0, 0, 0] }, furn: [], furnAuto: 1, hunt: { trail: 0 }, wanted: {}, fence: { day: 0, used: 0 }, bond: {}, mk: { pos: {}, lim: {}, orders: [], watch: [], pl: 0, tax: 0, last: 0 }, star: { loc: '', i: 0, left: 0, until: 0, next: Date.now() + 600000 }, starshop: {}, tackle: { lure: '' }, mounted: {}, trophy: {}, aqua: [null, null, null], kiln: [], kilnAuto: 1, stoke: 0, div: { mode: 'both' }, cons: {}, chart: null, wc: { tech: {}, grove: { id: '', n: 0 }, anc: null, sel: '' }, foodcfg: {}, foodOpt: { at: 0, order: 'big' }, vat: [], vatAuto: 1, dv: { pace: 'steady', deep: {} }, dbox: { items: {}, streak: 0, auto: 'loot' }, guide: { i: 0, on: 1 }, tkit: {}, wk: {}, btabs: [], btab: 0, loc: 'farms', trav: null, seen: { farms: 1 }, chal: {}, prestN: 0, prestBest: 0, renown: 0, renownAll: 0, rshop: {}, streak: 1, up: {}, box: {}, boxSell: {}, pets: {}, clog: {}, ach: {}, st: {}, quests: {}, qdone: {}, queue: [], qHold: 0, hire: [], bank: { coins: 25 }, equip: {}, act: null, view: 'woodcutting', tab: 'skills', opt: { autoBank: false, autoPotC: true, autoPotS: false, autoFam: true, autoInc: true }, t: Date.now() });
+const fresh = () => ({ v: 15, autoOff: {}, rp: {}, qv: null, mig22: 1, kit: { th: {}, x: {}, fd: {} }, sets: {}, bar: ['cleave', 'heavy_blow', 'brace'], cd: {}, inc: {}, heat: { v: 100, re: 0, at: 35 }, mine: { stam: 41, rest: 0 }, belt: { woodcutting: 'bronze_axe', mining: 'bronze_pick', farming: 'bronze_trowel', fishing: 'pine_rod', hunter: 'pine_trap', divination: 'glass_lens', archaeology: 'bronze_mattock' }, pray: { on: [], bar: [], quick: [], fl: {}, pp: 10, god: null, adm: {}, d: {} }, bonfire: null, coll: {}, att: {}, sea: { crews: [], offers: [], offAt: 0, isl: [], found: [], dest: 'voyage0', auto: 1, order: 'haul', fit: {}, runs: {}, legends: {}, dmg: {}, crumbs: 0 }, kit: 2, built: {}, fams: [], trap: { style: 'cage', bait: 'none', bait2: 'none', t: {} }, buffs: {}, delve: {}, starter: true, bty: null, farm: { p: {}, bin: { n: 0, r: 0, k: 'compost' }, auto: true, useC: true }, cb: { hp: 10, style: 'accurate', spell: 'wind', regen: 0, stun: 0, tb: [] }, kills: {}, skills: Object.fromEntries(ORDER.map(k => [k, startXp(k)])), bankX: 0, comp: {}, slay: { tokens: 0, streak: 0, tasks: 0, perks: {}, blocks: [], drops: {}, prefs: [], mk: {}, hard: 0, auto: 1, sup: 0 }, potcfg: {}, bp: { done: {}, have: [], res: null }, exped: null, wind: { n: 0, laps: 0, t: 0 }, cour: { job: null, rep: 0, done: {} }, regi: { cur: 'speed', laps: { speed: 0, endurance: 0, balance: 0 } }, agm: {}, agElite: {}, race: { day: 0, place: 0, time: 0, medals: [0, 0, 0] }, furn: [], furnAuto: 1, hunt: { trail: 0 }, wanted: {}, fence: { day: 0, used: 0 }, bond: {}, mk: { pos: {}, lim: {}, orders: [], watch: [], pl: 0, tax: 0, last: 0 }, star: { loc: '', i: 0, left: 0, until: 0, next: Date.now() + 600000 }, starshop: {}, tackle: { lure: '' }, mounted: {}, trophy: {}, aqua: [null, null, null], kiln: [], kilnAuto: 1, stoke: 0, div: { mode: 'both' }, cons: {}, chart: null, wc: { tech: {}, grove: { id: '', n: 0 }, anc: null, sel: '' }, foodcfg: {}, foodOpt: { at: 0, order: 'big' }, vat: [], vatAuto: 1, dv: { pace: 'steady', deep: {} }, dbox: { items: {}, streak: 0, auto: 'loot' }, guide: { i: 0, on: 1 }, tkit: {}, wk: {}, btabs: [], btab: 0, loc: 'farms', trav: null, seen: { farms: 1 }, chal: {}, prestN: 0, prestBest: 0, renown: 0, renownAll: 0, rshop: {}, streak: 1, up: {}, box: {}, boxSell: {}, pets: {}, clog: {}, ach: {}, st: {}, quests: {}, qdone: {}, queue: [], qHold: 0, hire: [], bank: { coins: 25 }, equip: {}, act: null, view: 'woodcutting', tab: 'skills', opt: { autoBank: false, autoPotC: true, autoPotS: false, autoFam: true, autoInc: true }, t: Date.now() });
 function merge(o) {
   const s = fresh();
   if (!o || typeof o !== 'object') return s;
@@ -196,6 +196,9 @@ function merge(o) {
   s.rp = {}; if (o.rp && typeof o.rp === 'object') for (const k in o.rp) if (ITEMS[k] && ITEMS[k].shape === 'rune' && o.rp[k] > 0) s.rp[k] = Math.floor(o.rp[k]);
   s.qv = o.qv && ITEMS[o.qv.id] && ITEMS[o.qv.id].slot === 'ammo' && ITEMS[o.qv.id].stats.rstr != null && o.qv.q > 0 ? { id: o.qv.id, q: Math.floor(o.qv.q) } : null;
   s.mig22 = o.mig22 ? 1 : 0;
+  s.sets = {}; if (o.sets && typeof o.sets === 'object') for (const k of ['melee', 'ranged', 'magic']) { const T = o.sets[k]; if (!T || typeof T.eq !== 'object') continue;
+    const eq = {}; for (const sl in T.eq) if (GEAR.includes(sl) && sl && ITEMS[T.eq[sl]] && ITEMS[T.eq[sl]].slot) eq[sl] = T.eq[sl];
+    s.sets[k] = { eq, qv: ITEMS[T.qv] ? T.qv : null, spell: typeof T.spell === 'string' ? T.spell : null, bar: Array.isArray(T.bar) ? T.bar.filter(id => ABILITIES.some(x => x.id === id)).slice(0, ABILITY_BAR) : null }; }
   s.kit = { th: {}, x: {}, fd: {} };
   if (o.kit && typeof o.kit === 'object') for (const k in KITS) { const cap = kitCap(k); let spent = 0;
     if (o.kit.own && o.kit.own[k]) for (const p in o.kit.own[k]) { const id = kitId(k, p); if (ITEMS[id] && !s.bank[id]) { s.bank[id] = 1; spent += XKIT[p] ? XKIT[p].th : XKIT.pieces.find(q => q[0] === p)[4]; } }   // 0.23 kits were flags: make them items
@@ -2156,6 +2159,44 @@ function quiverLoad(id) {
   bankRemove(id, n); S.qv = { id, q: cur + n };
   msg(`You load ${fmt(n)} ${nm}s into your ${Q.name.toLowerCase()} (${fmt(S.qv.q)}/${fmt(Q.cap)}).`, 'sys');
 }
+/* ---------- gear sets: one saved loadout each for melee, ranged and magic ---------- */
+const GSETS = [['melee', 'Melee', 'sword'], ['ranged', 'Ranged', 'bow'], ['magic', 'Magic', 'wand']];
+const setOn = k => { const T = S.sets[k]; if (!T) return false; const sl = GEAR.filter(Boolean); return sl.every(x => (S.equip[x] ? S.equip[x].id : undefined) === T.eq[x]) && (!T.qv || !quiverWorn() || (S.qv && S.qv.id === T.qv)); };
+function setSave(k) {
+  const eq = {}; for (const sl in S.equip) eq[sl] = S.equip[sl].id;
+  if (!Object.keys(eq).length) return msg('You are not wearing anything to save.', 'warn');
+  S.sets[k] = { eq, qv: quiverWorn() && S.qv ? S.qv.id : null, spell: k === 'magic' ? S.cb.spell : null, bar: [...S.bar] };
+  msg(`Saved what you are wearing as your ${k} set (${Object.keys(eq).length} items, with your ability bar${k === 'magic' && SPELL[S.cb.spell] ? ' and spell' : ''}).`, 'sys');
+}
+function setEquip(k) {
+  const T = S.sets[k], nm = GSETS.find(g => g[0] === k)[1]; if (!T) return msg(`You have not saved a ${nm.toLowerCase()} set yet. Wear the gear, then save it on the Gear tab.`, 'warn');
+  if (setOn(k)) return msg(`Your ${nm.toLowerCase()} set is already on.`, 'sys');
+  const was = quiet, miss = []; quiet = true;
+  try {
+    for (const sl of GEAR.filter(Boolean)) { const cur = S.equip[sl]; if (cur && cur.id !== T.eq[sl]) unequip(sl); }
+    for (const sl of ['weapon', ...GEAR.filter(x => x && x !== 'weapon')]) { const want = T.eq[sl]; if (!want || S.equip[sl]) continue;
+      if (S.bank[want] > 0) { if (sl === 'shield' && ITEMS[want].slot === 'weapon') equipOff(want); else equipItem(want); }
+      if (!S.equip[sl] || S.equip[sl].id !== want) miss.push(ITEMS[want].name + (S.bank[want] > 0 ? ` (${reqFail(ITEMS[want]) ? 'level too low' : "can't be worn with the rest"})` : '')); }
+    if (T.qv && quiverWorn() && (!S.qv || S.qv.id !== T.qv)) { quiverLoad(T.qv); if (!S.qv || S.qv.id !== T.qv) miss.push(ITEMS[T.qv].name + 's'); }
+  } finally { quiet = was; pendingWarn = ''; }
+  if (T.spell && SPELL[T.spell] && Lv('magic') >= SPELL[T.spell].lv) S.cb.spell = T.spell;
+  if (T.bar) S.bar = T.bar.filter(id => ABIL[id]);
+  if (S.act && S.act.foes) S.act.pt = Math.max(S.act.pt || 0, 2);   // a moment to change over in a fight
+  refreshSpeed(); sfx('equip');
+  msg(miss.length ? `${nm} set on, but you are missing: ${miss.join(', ')}.` : `${nm} set on.`, miss.length ? 'warn' : 'sys');
+}
+const setBarHtml = () => `<div class="gsets"><span class="sl">Gear set</span>${GSETS.map(([k, n, sh]) => { const T = S.sets[k], on = T && setOn(k);
+  return `<button class="btn mini ${on ? 'on' : ''}" data-do="setwear" data-k="${k}" aria-pressed="${!!on}" ${T ? '' : 'aria-disabled="true" title="Save this set on the Gear tab first"'}>${svg(SHAPE[sh]('#c8ccd4'))}${n}${T ? '' : ' <small>not saved</small>'}</button>`; }).join('')}</div>`;
+let uiSet = 'melee';
+function setTabHtml() {
+  const T = S.sets[uiSet], nm = GSETS.find(g => g[0] === uiSet)[1], on = T && setOn(uiSet), worn = Object.keys(S.equip).length;
+  return `<div class="ph" style="margin-top:10px"><h3>Gear sets</h3></div>
+    <div class="cbtabs" role="tablist">${GSETS.map(([k, n]) => `<button role="tab" data-do="settab" data-k="${k}" aria-selected="${uiSet === k}" class="${uiSet === k ? 'on' : ''}">${n}${S.sets[k] && setOn(k) ? ' <small>on</small>' : S.sets[k] ? '' : ' <small>empty</small>'}</button>`).join('')}</div>
+    ${T ? `<div class="grid comp">${GEAR.filter(x => T.eq[x]).map(x => `<span class="slot ${have(T.eq[x]) || (S.equip[x] && S.equip[x].id === T.eq[x]) ? '' : 'missing'}" data-item="${T.eq[x]}" aria-label="${x}: ${esc(ITEMS[T.eq[x]].name)}">${itemSvg(T.eq[x])}</span>`).join('')}${T.qv ? `<span class="slot" data-item="${T.qv}">${itemSvg(T.qv)}</span>` : ''}</div>
+      <p class="empty">${Object.keys(T.eq).length} items${T.spell && SPELL[T.spell] ? ` · casts ${esc(SPELL[T.spell].name)}` : ''}${T.bar ? ` · ability bar: ${T.bar.filter(id => ABIL[id]).map(id => esc(ABIL[id].name)).join(', ') || 'empty'}` : ''}</p>` : `<p class="empty">No ${nm.toLowerCase()} set saved. Put on the gear you fight with in ${nm.toLowerCase()}, set up your ability bar, then save it here.</p>`}
+    <div class="btns"><button class="btn" data-do="setwear" data-k="${uiSet}" ${T && !on ? '' : 'aria-disabled="true"'}>${on ? 'Wearing it now' : `Put on ${nm.toLowerCase()} set`}</button><button class="btn" data-do="setsave" data-k="${uiSet}" ${worn ? '' : 'aria-disabled="true"'}>${T ? 'Replace with what I am wearing' : 'Save what I am wearing'}</button></div>
+    <p class="empty">Putting on a set takes off anything that is not part of it. You can also switch sets from the fight screen.</p>`;
+}
 function quiverEmpty() { if (!S.qv) return; bankAdd(S.qv.id, S.qv.q); S.qv = null; msg('You empty your quiver into your bank.', 'sys'); }
 function equipItem(id) {
   if (ITEMS[id] && ITEMS[id].style === 'necro' && !questDone('pale_gate')) return msg(`You need to complete the quest ${QUEST.pale_gate.name} to wield that.`, 'warn');
@@ -3531,6 +3572,7 @@ function fightPanel(a, extra = '') {
   if (a && a.foes && cbFeed.length) h += `<div class="feed" aria-live="off">${cbFeed.slice(-4).map(x => `<span class="${x.cls}">${esc(x.t)}${x.n > 1 ? ` ×${x.n}` : ''}</span>`).join('')}</div>`;
   let emptyShown = false; const opt = uiCb.tab === 'opt';
   h += `<div class="cbtabs" role="tablist"><button role="tab" data-do="cbtab" data-k="battle" aria-selected="${!opt}" class="${opt ? '' : 'on'}">Battle</button><button role="tab" data-do="cbtab" data-k="opt" aria-selected="${opt}" class="${opt ? 'on' : ''}">Options <small>abilities · prayers · food · potions</small></button></div>`;
+  if (!opt) h += setBarHtml();
   if (!opt) { const st = styleOf(), R = STYLE_RES[st], tg = a && a.foes ? target(a) : null, v = resNow(st, tg);
     if (R) h += `<div class="sres" title="${st === 'melee' ? 'Builds when you land hits and when you are hit. +1% melee damage per 10. Decimate spends it.' : st === 'ranged' ? 'Marks sit on an enemy: +3% ranged damage each. Deadshot spends them.' : 'Builds with each spell that lands. +2% magic damage each. Unleash spends it.'}"><span class="sl">${R.name}</span>${R.max > 5 ? `<span class="bar"><i style="width:${v / R.max * 100}%;background:${R.color}"></i></span>` : `<span class="pipsr">${Array.from({ length: R.max }, (_, i) => `<i class="${i < v ? 'on' : ''}" style="--c:${R.color}"></i>`).join('')}</span>`}<b>${Math.floor(v)}/${R.max}</b><span class="dim sb">+${Math.round(v * R.dmg * 100)}% damage${st === 'ranged' ? ' on target' : ''}</span>
       <span class="pgrp"><span class="dim">Auto-fire abilities</span><button class="tog mini" role="switch" data-do="autoab" aria-checked="${S.opt.autoAb !== false}" title="Uses the abilities on your bar for you, taking turns from left to right, one every ${secs(AUTO_AB.gap)}. Heals, guards and finishers jump the queue when they are ready. Works offline. Tapping an ability yourself has no wait." aria-label="Auto-fire abilities"></button></span></div>`; }
@@ -4240,6 +4282,7 @@ function renderSide(force) {
     const gs = gearStats();
     h = `<div class="ph"><h3>Worn equipment</h3></div><div class="gear">${GEAR.map(g => !g ? '<div class="gs x"></div>' : `<button class="gs" data-slot="${g}" aria-label="${g}${S.equip[g] ? ': ' + esc(ITEMS[S.equip[g].id].name) : ' slot, empty'}">${S.equip[g] ? itemSvg(S.equip[g].id) + (ATTUNE_SLOTS(ITEMS[S.equip[g].id]) ? `<span class="pips">${Array.from({ length: ATTUNE_SLOTS(ITEMS[S.equip[g].id]) }, (_, i) => `<i class="${(S.att[S.equip[g].id] || [])[i] ? 'on' : ''}"></i>`).join('')}</span>` : '') + (S.equip[g].q > 1 ? `<span class="q" style="color:${stackTxt(S.equip[g].q)[1]}">${stackTxt(S.equip[g].q)[0]}</span>` : g === 'ammo' && quiverWorn() && S.qv ? `<span class="q" style="color:${stackTxt(S.qv.q)[1]}">${stackTxt(S.qv.q)[0]}</span>` : '') : g}</button>`).join('')}</div>${quiverWorn() ? `<p class="info">${esc(quiverWorn().name)}: ${S.qv ? `${itemSvg(S.qv.id)} ${esc(ITEMS[S.qv.id].name)} ×${fmt(S.qv.q)} of ${fmt(quiverWorn().cap)}` : 'empty. Equip arrows from your bank to load it.'}</p>` : pouchBest() ? `<p class="info">${rpLine()}. Tap a rune in your bank to put it in.</p>` : ''}
       ${[['Accuracy', ['acc', 'racc', 'macc', 'nacc'], 1], ['Damage', ['str', 'rstr', 'mdmg', 'ndmg'], 1], ['Defence', ['def', 'rdef', 'mdef'], 1], ['Other', ['hp', 'crit', 'pdr', 'dr', 'leech', 'venom', 'spd', 'xpb'], 0]].map(([h, ks, all]) => { const rows = ks.filter(k => (all || gs[k]) && (ORDER.includes('necromancy') || (k !== 'nacc' && k !== 'ndmg'))); return rows.length ? `<h4 class="sth">${h}</h4><div class="stats st2">${rows.map(k => `<span title="${STATN[k]}">${all ? { acc: 'Melee', racc: 'Ranged', macc: 'Magic', nacc: 'Necromancy', str: 'Melee', rstr: 'Ranged', mdmg: 'Magic %', ndmg: 'Necromancy', def: 'Melee', rdef: 'Ranged', mdef: 'Magic' }[k] : STATN[k]}</span><b>${gs[k]}</b>`).join('')}</div>` : ''; }).join('')}
+      ${setTabHtml()}
       <div class="ph" style="margin-top:10px"><h3>Toolbelt</h3></div>
       <div class="belt">${BELT.map(([sk, n]) => `<button class="gs" data-belt="${sk}" aria-label="${n}">${S.belt[sk] ? itemSvg(S.belt[sk]) : n}</button>`).join('')}${KIT.map(id => `<button class="gs ${S.tkit[id] ? '' : 'emp'}" data-kit="${id}" aria-label="${esc(ITEMS[id].name)}${S.tkit[id] ? '' : ' (empty)'}">${itemSvg(id)}</button>`).join('')}</div><p class="empty">Tap gear in your bank to wear it. Dots show attunement slots: build attunements in Tinkering, then tap one and choose Attune to. Gathering tools only work from your toolbelt: tap a tool in your bank and choose Put on toolbelt. Fishing gear gets its own spots too: tools on the belt take no bank space.</p>
       <div class="ph" style="margin-top:10px"><h3>Component pouch</h3></div>
@@ -4890,6 +4933,9 @@ document.addEventListener('click', e => {
     case 'foodbag': uiFood = !uiFood; render(); break;
     case 'help': S.opt.help = S.opt.help === false; document.body.classList.toggle('nohelp', S.opt.help === false); shownView = null; shownTab = ''; save(); render(); renderSide(true); break;
     case 'timers': timersModal(); break;
+    case 'settab': uiSet = d.dataset.k; renderSide(true); break;
+    case 'setsave': setSave(d.dataset.k); save(); renderSide(true); render(); break;
+    case 'setwear': setEquip(d.dataset.k); save(); renderSide(true); render(); break;
     case 'kitwear': kitWear(d.dataset.k); save(); render(); renderSide(true); break;
     case 'kitmake': kitMake(d.dataset.k, d.dataset.p); save(); render(); renderSide(true); break;
     case 'cbtab': uiCb.tab = d.dataset.k; render(); break;
