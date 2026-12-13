@@ -929,12 +929,21 @@ const ATTUNE = [
   ['swift', 'Swift', { timber_splinter: 1, arcane_thread: .5 }, i => ({ spd: 1 + Math.floor(i / 2) }), '% skilling speed'],
   ['scholar', 'Scholar', { arcane_thread: 1, gem_dust: .5 }, i => ({ xpb: 1 + Math.floor(i / 3) }), '% xp in every skill']];
 const RANKS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
+// 0.18: a family must be unlocked by researching its blueprint (Mk I: ranks I-IV, Mk II: V-VIII, Mk III: IX-XII). Rank I is built from
+// components; every later rank is an upgrade of the one before, as in Smithing.
 ATTUNE.forEach(([key, n, comp, stat, what]) => TIERS.forEach((lv, i) => {
-  const id = `att_${key}_${i}`, st = stat(i), q = 10 + 15 * i;
+  const id = `att_${key}_${i}`, st = stat(i), q = i ? 15 * i : 10;
   add(id, `${n} attunement ${RANKS[i]}`, 'gizmo', STAR_COL[i], val(i, 4), `Attune it to worn gear: ${Object.entries(st).map(([k, v]) => `+${v} ${k}`).join(', ')}.`, { attune: { key, stats: st, lv } });
-  act('invention', { id, group: `${n} (${what})`, name: `${n} attunement ${RANKS[i]}`, lv, ticks: 8, xp: xpOf(i, 8, 1.6),
-    in: Object.fromEntries(Object.entries(comp).map(([c, m]) => [c, Math.max(1, Math.round(q * m))])), out: { [id]: 1 }, msg: `You build a ${low(n)} attunement.` });
+  act('invention', { id, group: `${n} (${what})`, name: i ? `Upgrade to ${n} ${RANKS[i]}` : `${n} attunement ${RANKS[i]}`, lv, ticks: 8, xp: xpOf(i, 8, 1.6), att: { key, i },
+    in: Object.assign(i ? { [`att_${key}_${i - 1}`]: 1 } : {}, Object.fromEntries(Object.entries(comp).map(([c, m]) => [c, Math.max(1, Math.round(q * m))]))), out: { [id]: 1 }, msg: i ? `You rework it into a ${low(n)} attunement ${RANKS[i]}.` : `You build a ${low(n)} attunement.` });
 }));
+const BP = { piece: 3000, kill: 1 / 80, boss: 1 / 6, need: n => 3 + Math.floor(n / 2), mk: i => Math.floor(i / 4) + 1, hours: [.5, 2, 6], names: ['Mk I', 'Mk II', 'Mk III'] };
+add('blueprint_piece', 'Blueprint fragment', 'sign', '#7ab0e0', 0, 'A torn corner of an old schematic. Found now and then while skilling, and on rare kills. Piece them together at a drafting table (Tinkering).', { stack: true });
+[['bp_table', 'Drafting table', 1, { plank_0: 6, linen: 2 }, 'Piece blueprint fragments together into a blueprint.'], ['bp_bench', 'Research bench', 5, { plank_0: 8, glass: 2 }, 'Research a blueprint to unlock its attunement. Takes time.'],
+  ['bp_forge', 'Tinker’s forge', 20, { plank_2: 8, iron_bar: 4 }, 'Upgrade attunements to higher ranks.']].forEach(([id, n, lv, inp, d]) =>
+  act('invention', { id, group: 'Workstations', name: n, lv, ticks: 20, xp: xpOf(TIERS.findIndex(t => t >= lv), 20, 1.3), in: inp, out: {}, once: true, icon: Object.keys(inp)[0], desc: d, msg: `You build the ${low(n)}.` }));
+{ const ia = SKILLS.invention.actions, ws = ia.filter(a => a.group === 'Workstations'); SKILLS.invention.actions = [...ws, ...ia.filter(a => a.group !== 'Workstations')]; }
+
 // what each kind of item breaks down into (set after all items exist, see end of file)
 const ATTUNE_SLOTS = it => !it.slot ? 0 : it.slot === 'weapon' ? (it.twoHand ? 2 : 1) : ({ body: 2, legs: 2, shield: 1, head: 1, hands: 1, feet: 1 }[it.slot] || 0);
 
@@ -1301,7 +1310,7 @@ ITEM_MIGRATE.parts = 'metal_frag';
 const CROP_MIGRATE = { potato: 'turnip', onion: 'leek', cabbage: 'kale', tomato: 'beetroot', sweetcorn: 'squash', strawberry: 'sunberry', watermelon: 'honeymelon', pumpkin: 'gourd' };
 
 // Display order in the skills panel
-const SKILL_ORDER = ['attack', 'strength', 'defence', 'vitality', 'ranged', 'magic', 'necromancy', 'prayer', 'slayer', 'summoning',
+const SKILL_ORDER = ['attack', 'strength', 'defence', 'vitality', 'ranged', 'magic', 'prayer', 'slayer', 'summoning',
   'woodcutting', 'mining', 'fishing', 'hunter', 'farming', 'thieving', 'agility', 'dungeoneering', 'divination', 'archaeology', 'sailing',
   'firemaking', 'cooking', 'smithing', 'fletching', 'crafting', 'herblore', 'runecrafting', 'construction', 'invention'];
 const GEAR = ['', 'head', '', 'cape', 'neck', 'ammo', 'weapon', 'body', 'shield', '', 'legs', '', 'hands', 'feet', 'ring'];
@@ -1697,7 +1706,7 @@ const PET_ROWS = {
   archaeology: ['Dusty', 'critter', '#b89a6a'], sailing: ['Gull', 'critter', '#e8e8f0'], firemaking: ['Cinder', 'dragon', '#e05a1a'],
   cooking: ['Crumb', 'critter', '#d8a050'], smithing: ['Anvil', 'giant', '#606878'], fletching: ['Quill', 'critter', '#a0c060'],
   crafting: ['Thimble', 'humanoid', '#c070a0'], herblore: ['Toadstool', 'critter', '#6a9a3a'], runecrafting: ['Runelet', 'wraith', '#7a5ae0'],
-  construction: ['Nailbiter', 'humanoid', '#a07040'], invention: ['Cogsworth', 'giant', '#c0a040'], prayer: ['Halo', 'wraith', '#ffffff'], necromancy: ['Bonelet', 'undead', '#d8d4c0'] };
+  construction: ['Nailbiter', 'humanoid', '#a07040'], invention: ['Cogsworth', 'giant', '#c0a040'], prayer: ['Halo', 'wraith', '#ffffff'] };
 for (const k in PET_ROWS) { const [n, kind, color] = PET_ROWS[k]; PETS.push({ id: 'pet_' + k, name: n, kind, color, skill: k, perk: { xp: { [k]: .03 } }, desc: `+3% ${SKILLS[k].name} xp` }); }
 BOSSES.forEach((b, i) => PETS.push({ id: 'pet_boss' + i, name: `Little ${b.name.replace(/^The /, '')}`, kind: b.kind, color: b.color, boss: i, perk: { dmg: .01 }, desc: '+1% damage' }));
 PETS.forEach(p => add(p.id, p.name, 'charm', p.color, 0, `A pet. ${p.desc}.`, { pet: p }));
@@ -2171,7 +2180,7 @@ for (const q of NEW_QUESTS) for (const s of q.steps) { if (s.t === 'kill' && !MO
 const cK = (mon, n) => ({ text: `Defeat ${n} ${low(n > 1 ? plural(MON_ROWS_NAME(mon)) : MON_ROWS_NAME(mon))}`, test: () => (S.kills[mon] || 0) >= n, prog: () => [Math.min(n, S.kills[mon] || 0), n] });
 const cL = (sk, lv) => ({ text: `Reach ${SKILLS[sk].name} level ${lv}`, test: () => lvl(S.skills[sk]) >= lv, prog: () => [Math.min(lv, lvl(S.skills[sk])), lv] });
 const cD = (i, n = 1) => ({ text: `Clear the ${low(SKILLS.dungeoneering.actions[i].name)}${n > 1 ? ` ${n} times` : ''}`, test: () => (S.delve[i] || 0) >= n, prog: () => [Math.min(n, S.delve[i] || 0), n] });
-const cQ = id => ({ text: `Complete ${QUEST[id].name}`, test: () => !!S.qdone[id], prog: () => [S.qdone[id] ? 1 : 0, 1] });
+const cQ = id => ({ q: id, text: `Complete ${QUEST[id].name}`, test: () => !!S.qdone[id], prog: () => [S.qdone[id] ? 1 : 0, 1] });
 const cS = (key, n, text) => ({ text, test: () => (S.st[key] || 0) >= n, prog: () => [Math.min(n, S.st[key] || 0), n] });
 const cT = n => ({ text: `Reach a total level of ${n.toLocaleString()}`, test: () => total() >= n, prog: () => [Math.min(n, total()), n] });
 const cV = r => ({ text: `Visit ${MAPR[r].name}`, test: () => !!S.seen[r], prog: () => [S.seen[r] ? 1 : 0, 1] });
@@ -2249,8 +2258,13 @@ const GUIDE = [
 ];
 
 /* ======================= VERSION AND CHANGELOG ======================= */
-const GAME_VERSION = '0.17.0-beta';
+const GAME_VERSION = '0.18.0-beta';
 const CHANGELOG = [
+  ['0.18.0-beta', [
+    'Tinkering rework: blueprints. Blueprint fragments turn up while skilling and on rare kills. Piece them together at a drafting table for a random blueprint, then research it (it takes time) to unlock that attunement.',
+    'Attunements are now built at rank I and upgraded rank by rank, like Smithing. Mk I blueprints open ranks I to IV, Mk II ranks V to VIII, Mk III ranks IX to XII. Three workstations to build in Tinkering.',
+    'Attunement families you already owned stay unlocked.',
+    'Necromancy and its unlock quest are shelved until after 1.0. It no longer shows or counts toward total level.']],
   ['0.17.0-beta', [
     'Athletics rework. Expeditions: send a runner to a region you know for its finds, xp and the odd new region, in real time.',
     'Second wind: laps build charges; spend one to sprint every non-combat skill (+20% speed for 3 minutes).',
@@ -2570,6 +2584,7 @@ SKILLS.summoning.actions.forEach(a => { if (Object.keys(a.out || {}).some(id => 
  ['race1', 'Skills', 'First past the post', 'Win the daily race.', 4, () => ((S.race || {}).medals || [0])[0] >= 1],
  ['exped1', 'Skills', 'There and back', 'Complete an expedition.', 2, () => (S.st.expeds || 0) >= 1],
  ['elite1', 'Skills', 'Sure-footed', 'Master a course and unlock its elite version.', 3, () => Object.values(S.agm || {}).some(n => n >= 6000)],
+ ['bp1', 'Skills', 'Back to the drawing board', 'Research a blueprint.', 3, () => Object.keys((S.bp || {}).done || {}).length >= 1],
  ['prize1', 'Skills', 'Blue ribbon', 'Grow a prize-winning harvest.', 3, () => (S.st.prize || 0) >= 1],
  ['tele1', 'Exploration', 'Blink', 'Teleport for the first time.', 2, () => (S.st.teles || 0) >= 1],
  ['superior1', 'Combat', 'A cut above', 'Slay a superior creature.', 3, () => (S.slay.sup || 0) >= 1],
@@ -2659,6 +2674,23 @@ const ATH = {
   regi: { speed: { name: 'Speed', per: .02, desc: 'travel 2% quicker a level' }, endurance: { name: 'Endurance', per: 2, desc: '+2 stamina a level, and another wind charge at levels 5 and 10' }, balance: { name: 'Balance', per: .005, desc: 'take 0.5% less damage a level' }, laps: 250, max: 10 },
   mast: { at: [100, 400, 1200, 3000, 6000], safe: .1, elite: { xp: 1.25, fail: 2, rare: 2 } },
   race: { laps: 3, prize: [10, 6, 4], top10: 2, rest: 1, xp: 12 } };
+
+/* ---------- Necromancy is shelved until after 1.0 ----------
+   The skill is out of the skill list (so it is not shown, trained or counted). Its unlock quest, prayers and abilities are removed,
+   and anything that asked for it (quest steps, challenge tasks, a boss requirement, rewards) no longer does. Its items stay defined
+   so old saves holding them still load. */
+{ const cut = arr => { for (let i = arr.length - 1; i >= 0; i--) if (JSON.stringify(arr[i]).includes('necro') || JSON.stringify(arr[i]).includes('"nec"') || JSON.stringify(arr[i]).includes('necAcc')) arr.splice(i, 1); };
+  cut(PRAYERS); cut(ABILITIES);
+  for (let i = QUESTS.length - 1; i >= 0; i--) { const q = QUESTS[i];
+    if (q.id === 'pale_gate') { QUESTS.splice(i, 1); delete QUEST[q.id]; delete QUEST_REGION[q.id]; continue; }
+    if (q.after) q.after = q.after.filter(x => x !== 'pale_gate');
+    q.steps = q.steps.filter(st => st.skill !== 'necromancy');
+    if (q.reward.xp) delete q.reward.xp.necromancy; if (q.reward.unlock === 'necromancy') delete q.reward.unlock;
+    if (q.reward.items) for (const k of Object.keys(q.reward.items)) if (/deathguard|_plasm/.test(k)) delete q.reward.items[k]; }
+  MAP_REGIONS.forEach(r => { r.quests = r.quests.filter(q => q !== 'pale_gate'); if (r.skills) delete r.skills.necromancy; });
+  for (const r in CHALLENGES) for (const T of CHALLENGES[r]) { T.tasks = T.tasks.filter(t => t.q !== 'pale_gate'); const x = T.reward.perk && T.reward.perk.xp; if (x && x.necromancy) { delete x.necromancy; T.reward.text = T.reward.text.replace(/,? ?\+\d+% Necromancy xp/, '').replace(/^, /, ''); } }
+  for (const b of SLAYER_MASTERS) if (b.req && b.req.quest === 'pale_gate') delete b.req.quest;
+  for (let i = MARKET_IDS.length - 1; i >= 0; i--) if (/_plasm$/.test(MARKET_IDS[i])) MARKET_IDS.splice(i, 1); }
 
 /* ---------- gold balance (Dec 2026 audit) ----------
    Market materials can be bought for as little as 1.035x their value, so anything made from them must not sell for much more
