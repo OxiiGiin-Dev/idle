@@ -2511,7 +2511,7 @@ function upgradesHtml(k) {
     return h + '</div>';
   }).join('');
   const sum = list.map(u => upCur(u.id) ? upCur(u.id).name : (u.base || 'no ' + u.name.toLowerCase())).join(', ');
-  return `<div class="fight upg ${uiUp ? '' : 'shut'}"><button class="btn" data-do="upgui" aria-expanded="${uiUp}">${uiUp ? 'Hide' : 'Show'} upgrades <small class="dim">(${esc(sum)}${(list.some(u => u.kind === 'box') && boxCap(k) || k === 'smithing') ? ` · ${fmt(boxUsed(k))}/${fmt(boxCap(k))} stored` : ''})</small></button>${uiUp ? `<div class="crews">${body}</div>` : ''}</div>`;
+  return `<div class="fight upg ${uiUp ? '' : 'shut'}"><button class="btn" data-do="upgui" aria-expanded="${uiUp}">${list.some(u => u.kind === 'box') ? (uiUp ? 'Close storage' : 'Open storage') : list.some(u => u.kind === 'furnace') ? (uiUp ? 'Close furnace' : 'Open furnace') : (uiUp ? 'Hide upgrades' : 'Show upgrades')} <small class="dim">(${esc(sum)}${(list.some(u => u.kind === 'box') && boxCap(k) || k === 'smithing') ? ` · ${fmt(boxUsed(k))}/${fmt(boxCap(k))} stored` : ''})</small></button>${uiUp ? `<div class="crews">${body}</div>` : ''}</div>`;
 }
 function renderStage() {
   if (S.view === 'combat') return renderCombat();
