@@ -41,6 +41,7 @@ function buffSources() {
   for (const t of S.cb.tb || []) out.push(t.b);
   const rb = S.act && S.act.s === 'dungeoneering' && S.act.run && S.act.run.bless; if (rb && DELVE.bless[rb.k]) out.push({ [DELVE.bless[rb.k].stat]: rb.v * DELVE.bless[rb.k].mult });
   const g = GOD[S.pray.god]; if (g) g.boons.forEach((b, i) => { if ((S.pray.adm[g.id] || 0) >= GOD_THRESHOLDS[i]) out.push(b); });
+  for (const k in S.pray.adm) if (GOD_BLESS[k] && S.pray.adm[k] >= GOD_BLESS.at) out.push(GOD_BLESS[k][0]);   // lasting blessings
   return out;
 }
 const buff = k => buffSources().reduce((v, b) => v + (typeof b[k] === 'number' ? b[k] : 0), 0);
@@ -102,11 +103,13 @@ const offlineCap = () => (OFFLINE_BASE + perk('offline') + ((upCur('hourglass') 
 // ---- familiars ----
 // Familiars: S.fams holds the ones you have out. Slots come with Invocation level (FAM_SLOTS in content.js): 1, then 2, then 3.
 const famDefs = () => S.fams.map(x => ITEMS[x.id].fam);
+const famEach = () => S.fams.map(x => [ITEMS[x.id].fam, x.emp > 0 ? SCROLL.mult : 1]);   // [familiar, strength]: a burning scroll makes it half as strong again
+const bondLv = id => { const h = (S.bond[id] || 0) / BOND.hour; let n = 0; while (n < BOND.max && h >= (n + 1) * (n + 2) / 2) n++; return n; };
 const famSlots = () => FAM_SLOTS.filter(lv => lvl(S.skills.summoning) >= lv).length;
-const famSpeed = s => famDefs().reduce((n, f) => n + (f.skill === s ? f.speed || 0 : 0), 0);
+const famSpeed = s => famEach().reduce((n, [f, m]) => n + (f.skill === s ? (f.speed || 0) * m : 0), 0);
 const regionBonus = s => { const R = !S.trav && MAPR[S.loc]; return (R && R.skills[s]) || 0; };   // while you're in a region that suits the skill
-const famFx = k => famDefs().reduce((n, f) => n + (typeof f[k] === 'number' ? f[k] : 0), 0);
-const famXp = sk => famDefs().reduce((n, f) => n + (f.xpSkill === sk ? f.xp || 0 : 0), 0);
+const famFx = k => famEach().reduce((n, [f, m]) => n + (typeof f[k] === 'number' ? f[k] * m : 0), 0);
+const famXp = sk => famEach().reduce((n, [f, m]) => n + (f.xpSkill === sk ? (f.xp || 0) * m : 0), 0);
 const buffImmune = t => Object.keys(S.buffs).some(i => ((ITEMS['potion_' + i].fx.buff || {}).immune || []).includes(t));
 const TOOLS = Object.keys(ITEMS).filter(id => ITEMS[id].tool);
 const findA = (s, a) => SKILLS[s] && SKILLS[s].actions.find(x => x.id === a);
@@ -125,7 +128,7 @@ const questDone = id => !!(S && S.qdone[id]);
 // a skill can need levels in other skills before it can be trained
 const Rq = k => lvl(S.skills[k]);
 const skillLock = k => { const sk = SKILLS[k]; if (sk.quest && !questDone(sk.quest)) return `complete the quest ${QUEST[sk.quest].name}`; const miss = Object.entries(sk.needs || {}).filter(([s, l]) => Rq(s) < l); return miss.length ? `reach level ${miss.map(([s, l]) => `${l} ${SKILLS[s].name}`).join(', ')}` : ''; };
-const fresh = () => ({ v: 15, bar: ['cleave', 'heavy_blow', 'brace'], cd: {}, inc: {}, heat: { v: 100, re: 0, at: 35 }, mine: { stam: 41, rest: 0 }, belt: { woodcutting: 'bronze_axe', mining: 'bronze_pick', farming: 'bronze_trowel', fishing: 'pine_rod', hunter: 'pine_trap', divination: 'glass_lens', archaeology: 'bronze_mattock' }, pray: { on: [], bar: [], quick: [], fl: {}, pp: 10, god: null, adm: {}, d: {} }, bonfire: null, coll: {}, att: {}, sea: { crews: [], offers: [], offAt: 0, isl: [], found: [], dest: 'voyage0', auto: 1, order: 'haul', fit: {}, runs: {}, legends: {}, dmg: {}, crumbs: 0 }, kit: 2, built: {}, fams: [], trap: { style: 'cage', bait: 'none', t: {} }, buffs: {}, delve: {}, starter: true, bty: null, farm: { p: {}, bin: { n: 0, r: 0, k: 'compost' }, auto: true, useC: true }, cb: { hp: 10, style: 'accurate', spell: 'wind', regen: 0, stun: 0, tb: [] }, kills: {}, skills: Object.fromEntries(ORDER.map(k => [k, startXp(k)])), bankX: 0, comp: {}, slay: { tokens: 0, streak: 0, tasks: 0, perks: {}, blocks: [], drops: {}, prefs: [], mk: {}, hard: 0, auto: 1, sup: 0 }, potcfg: {}, mk: { pos: {}, lim: {}, orders: [], pl: 0, tax: 0, last: 0 }, star: { loc: '', i: 0, left: 0, until: 0, next: Date.now() + 600000 }, starshop: {}, tackle: { lure: '' }, mounted: {}, trophy: {}, aqua: [null, null, null], kiln: [], kilnAuto: 1, stoke: 0, div: { mode: 'both' }, cons: {}, chart: null, wc: { tech: {}, grove: { id: '', n: 0 }, anc: null, sel: '' }, foodcfg: {}, foodOpt: { at: 0, order: 'big' }, vat: [], vatAuto: 1, dv: { pace: 'steady', deep: {} }, dbox: { items: {}, streak: 0, auto: 'loot' }, guide: { i: 0, on: 1 }, tkit: {}, wk: {}, btabs: [], btab: 0, loc: 'farms', trav: null, seen: { farms: 1 }, chal: {}, prestN: 0, prestBest: 0, renown: 0, renownAll: 0, rshop: {}, streak: 1, up: {}, box: {}, boxSell: {}, pets: {}, clog: {}, ach: {}, st: {}, quests: {}, qdone: {}, queue: [], qHold: 0, hire: [], bank: { coins: 25 }, equip: {}, act: null, view: 'woodcutting', tab: 'skills', opt: { autoBank: false, autoPotC: true, autoPotS: false, autoFam: true, autoInc: true }, t: Date.now() });
+const fresh = () => ({ v: 15, bar: ['cleave', 'heavy_blow', 'brace'], cd: {}, inc: {}, heat: { v: 100, re: 0, at: 35 }, mine: { stam: 41, rest: 0 }, belt: { woodcutting: 'bronze_axe', mining: 'bronze_pick', farming: 'bronze_trowel', fishing: 'pine_rod', hunter: 'pine_trap', divination: 'glass_lens', archaeology: 'bronze_mattock' }, pray: { on: [], bar: [], quick: [], fl: {}, pp: 10, god: null, adm: {}, d: {} }, bonfire: null, coll: {}, att: {}, sea: { crews: [], offers: [], offAt: 0, isl: [], found: [], dest: 'voyage0', auto: 1, order: 'haul', fit: {}, runs: {}, legends: {}, dmg: {}, crumbs: 0 }, kit: 2, built: {}, fams: [], trap: { style: 'cage', bait: 'none', bait2: 'none', t: {} }, buffs: {}, delve: {}, starter: true, bty: null, farm: { p: {}, bin: { n: 0, r: 0, k: 'compost' }, auto: true, useC: true }, cb: { hp: 10, style: 'accurate', spell: 'wind', regen: 0, stun: 0, tb: [] }, kills: {}, skills: Object.fromEntries(ORDER.map(k => [k, startXp(k)])), bankX: 0, comp: {}, slay: { tokens: 0, streak: 0, tasks: 0, perks: {}, blocks: [], drops: {}, prefs: [], mk: {}, hard: 0, auto: 1, sup: 0 }, potcfg: {}, furn: [], furnAuto: 1, hunt: { trail: 0 }, wanted: {}, fence: { day: 0, used: 0 }, bond: {}, mk: { pos: {}, lim: {}, orders: [], pl: 0, tax: 0, last: 0 }, star: { loc: '', i: 0, left: 0, until: 0, next: Date.now() + 600000 }, starshop: {}, tackle: { lure: '' }, mounted: {}, trophy: {}, aqua: [null, null, null], kiln: [], kilnAuto: 1, stoke: 0, div: { mode: 'both' }, cons: {}, chart: null, wc: { tech: {}, grove: { id: '', n: 0 }, anc: null, sel: '' }, foodcfg: {}, foodOpt: { at: 0, order: 'big' }, vat: [], vatAuto: 1, dv: { pace: 'steady', deep: {} }, dbox: { items: {}, streak: 0, auto: 'loot' }, guide: { i: 0, on: 1 }, tkit: {}, wk: {}, btabs: [], btab: 0, loc: 'farms', trav: null, seen: { farms: 1 }, chal: {}, prestN: 0, prestBest: 0, renown: 0, renownAll: 0, rshop: {}, streak: 1, up: {}, box: {}, boxSell: {}, pets: {}, clog: {}, ach: {}, st: {}, quests: {}, qdone: {}, queue: [], qHold: 0, hire: [], bank: { coins: 25 }, equip: {}, act: null, view: 'woodcutting', tab: 'skills', opt: { autoBank: false, autoPotC: true, autoPotS: false, autoFam: true, autoInc: true }, t: Date.now() });
 function merge(o) {
   const s = fresh();
   if (!o || typeof o !== 'object') return s;
@@ -250,6 +253,13 @@ function merge(o) {
   if (o.opt && typeof o.opt === 'object') Object.assign(s.opt, o.opt);
   if (Array.isArray(o.vat)) s.vat = o.vat.slice(0, VATS.slots.length).map(v => v && SKILLS.herblore.actions.some(a => a.id === v.a && a.group === 'Potions') && v.n > 0 ? { a: v.a, n: Math.min(VATS.cap, v.n | 0), at: +v.at || Date.now(), r: +v.r || Date.now() } : null);
   s.vatAuto = o.vatAuto === 0 ? 0 : 1;
+  if (Array.isArray(o.furn)) s.furn = o.furn.slice(0, FURNACE.slots.length).map(v => v && findA('smithing', v.a) && v.n > 0 ? { a: v.a, n: v.n | 0, at: +v.at || Date.now(), r: +v.r || Date.now() } : null);
+  s.furnAuto = o.furnAuto === 0 ? 0 : 1;
+  if (o.hunt) s.hunt.trail = Math.max(0, o.hunt.trail | 0);
+  for (const k in o.wanted || {}) if (MAPR[k]) s.wanted[k] = Math.max(0, Math.min(100, +o.wanted[k] || 0));
+  if (o.fence) s.fence = { day: o.fence.day | 0, used: Math.max(0, +o.fence.used || 0) };
+  for (const k in o.bond || {}) if (ITEMS[k] && ITEMS[k].fam) s.bond[k] = Math.max(0, +o.bond[k] || 0);
+  if (o.trap && TRAPS.baits[o.trap.bait2]) s.trap.bait2 = o.trap.bait2;
   if (o.mk && typeof o.mk === 'object') { const M = s.mk;
     for (const k in o.mk.pos || {}) { const P = o.mk.pos[k]; if (ITEMS[k] && P && P.q > 0) M.pos[k] = { q: P.q | 0, cost: +P.cost || 0 }; }
     for (const k in o.mk.lim || {}) { const L = o.mk.lim[k]; if (ITEMS[k] && Array.isArray(L)) M.lim[k] = [+L[0] || 0, L[1] | 0]; }
@@ -557,6 +567,7 @@ function start(s, a) {
   if (ac.bonfire && bonfireLit() && S.bonfire.left + ac.bonfire > BONFIRE_MAX) return msg(`Your bonfire is already stacked high (${dur(S.bonfire.left * TICK)} left, up to ${dur(BONFIRE_MAX * TICK)}).`, 'warn');
   if (ac && ac.star && starKey !== S.star.loc + '|' + (S.star.i | 0)) starSync();
   if (ac.star && !starOn()) return msg('There is no fallen star to mine right now. Watch the Shooting star tab.', 'warn');
+  if (ac.pyre && !bonfireLit()) return msg(`Cremating needs a lit bonfire. Light one with ${SKILLS.firemaking.name} first.`, 'warn');
   if (ac.stoke && !bonfireLit()) return msg('Light a bonfire first, then stoke it.', 'warn');
   if (ac.stoke && S.stoke + ac.stoke > STOKE.max) return msg(`The bonfire is already burning hot (${dur(S.stoke * TICK)} left, up to ${dur(STOKE.max * TICK)}).`, 'warn');
   if (ac.needFire && !bonfireLit()) return msg(`It's pitch black down there. Light a bonfire with ${SKILLS.firemaking.name} first.`, 'warn');
@@ -574,6 +585,9 @@ function complete(ac, s) {
   if (s === 'smithing') routeBox = 'smithing';
   try { return completeInner(ac, s); } finally { routeBox = null; }
 }
+const mwNext = id => { const m = /_p(\d)$/.exec(id); if (m) return +m[1] < SMITH.upgrades ? id.replace(/_p\d$/, '_p' + (+m[1] + 1)) : null; return ITEMS[id + '_p1'] ? id + '_p1' : null; };
+const heatOf = (loc = S.loc) => S.wanted[loc] || 0;
+const heatLoot = (v = heatOf()) => v < THIEF.cold ? THIEF.bonus : v <= THIEF.hot ? 1 : Math.max(THIEF.floor, 1 - (v - THIEF.hot) / 100 * (1 - THIEF.floor) * 2);
 const perfectChance = (ac, L) => Math.max(0, Math.min(PERFECT.max, PERFECT.base + PERFECT.perLv * (L - ac.lv)));
 function completeInner(ac, s) {
   if (ac.in) for (const [id, q] of Object.entries(ac.in)) if (have(id) < q) return stop(needMsg(ac));
@@ -582,6 +596,7 @@ function completeInner(ac, s) {
   const toFurnace = s === 'smithing' && Object.keys(ac.out).every(furnaceOk) && boxFree('smithing') >= Object.values(ac.out).reduce((n, q) => n + maxQ(q), 0) * mult * 2;
   const full = toFurnace ? '' : outRoom(ac.out, mult, ac.in); if (full) return stop(full);
   dirty = true;
+  if (ac.pyre && !bonfireLit()) return stop('Your bonfire has gone out.');
   const failed = Math.random() < failChance(ac, L) * (1 - Math.min(.9, perk('safe', s)));
   const saved = !failed && ac.in && !ac.once && Math.random() < perk('save', s);
   if (ac.in && !saved && !(failed && ac.failKeep)) for (const [id, q] of Object.entries(ac.in)) take(id, q * PB);
@@ -598,8 +613,11 @@ function completeInner(ac, s) {
     take(id, 1); giveRaw('coins', Math.max(1, Math.floor(ITEMS[id].value * ac.alch)));
   }
   const twice = !ac.once && Object.keys(ac.out).length && Math.random() < perk('extra', s);
-  for (const [id, q] of Object.entries(ac.out)) {
+  const heatM = s === 'thieving' && !ac.heist ? heatLoot() : 1;
+  for (let [id, q] of Object.entries(ac.out)) {
     let n = rollQ(q) * mult * (twice ? 2 : 1);
+    if (heatM !== 1) n = id === 'coins' ? Math.max(1, Math.round(n * heatM)) : heatM < 1 ? (Math.random() < heatM ? n : 0) : n + (Math.random() < heatM - 1 ? 1 : 0);
+    if (s === 'smithing' && mwNext(id) && Math.random() < Math.min(SMITH2.mw.max, SMITH2.mw.base + SMITH2.mw.perLv * Math.max(0, L - ac.lv))) { id = mwNext(id); S.st.master = (S.st.master || 0) + 1; if (!quiet) msg(`A masterwork strike! It comes out as ${an(ITEMS[id].name.toLowerCase())}.`, 'rare'); }
     if (ac.perfect && id !== ac.perfect) { let p = 0; const ch = perfectChance(ac, L); for (let i = 0; i < n; i++) if (Math.random() < ch) p++;
       if (p) { give(ac.perfect, p); n -= p; S.st.perfect = (S.st.perfect || 0) + p; if (!quiet) msg(`Perfect! ${ITEMS[ac.perfect].name}${p > 1 ? ` ×${p}` : ''}.`, 'rare'); } }
     if (ac.flawless) { let p = 0; const ch = Math.min(GEMCUT.max, GEMCUT.base + GEMCUT.perLv * (L - ac.lv)); for (let i = 0; i < n; i++) if (Math.random() < ch) p++;
@@ -621,6 +639,8 @@ function completeInner(ac, s) {
   if (queueDone()) return;
   if (ac.once) { S.built[ac.id] = 1; refreshSpeed(); stop(); }
   if (ac.pp) S.pray.pp = Math.min(maxPP(), S.pray.pp + ac.pp);
+  if (ac.favor) godFavor(ac.favor);
+  if (s === 'thieving' && !ac.heist) S.wanted[S.loc] = Math.min(100, (S.wanted[S.loc] || 0) + THIEF.rise);
   if (ac.stoke) { S.stoke = Math.min(STOKE.max, S.stoke + ac.stoke); if (S.stoke + ac.stoke > STOKE.max || !bonfireLit()) stop(); }
   if (ac.bonfire) {   // adding logs to a lit fire keeps it burning: the time stacks, up to BONFIRE_MAX
     const t = TIERS.indexOf(ac.lv), lit = bonfireLit(), add = Math.round(ac.bonfire * (S.stoke > 0 && lit ? STOKE.mult : 1));   // a stoked fire makes logs last longer
@@ -674,28 +694,30 @@ function processStar(now) {
   }
 }
 const hotSpot = () => { const L = [...new Set(Object.values(SPOTS).map(x => x[0]))]; return L[(Math.floor(Date.now() / (HOT.mins * 60000)) * 7 + 3) % L.length]; };
-/* ---------- Pyrecraft kiln (see KILN in content.js): the same idea as the Apothecary vats ---------- */
-const kilnSlots = () => KILN.slots.filter(lv => lvl(S.skills.firemaking) >= lv).length;
-const kilnActs = () => SKILLS.firemaking.actions.filter(a => KILN.groups.includes(a.group) && a.in && lvl(S.skills.firemaking) >= a.lv);
-const kilnMax = ac => Math.min(KILN.cap, ...Object.entries(ac.in).map(([id, q]) => Math.floor(have(id) / q)));
-const kilnMs = (ac, n) => n * KILN.mins(tierOfLv(ac.lv)) * 60000;
-function kilnFill(i, aid, at = Date.now()) {
-  const ac = findA('firemaking', aid); if (!ac || i >= kilnSlots()) return false;
-  const n = kilnMax(ac); if (n < 1) return false;
+/* ---------- Real-time batches: the Pyrecraft kiln and the Smithing blast furnace (see KILN and FURNACE in content.js), like the Apothecary vats ---------- */
+const BATCH = { kiln: { C: KILN, skill: 'firemaking', key: 'kiln', auto: 'kilnAuto', stat: 'kilns', noun: 'kiln', Noun: 'Kiln', verb: 'Fire', load: 'firings', takes: 'logs or kindling (charcoal), sand (glass), clay (bricks) and unfired pots' },
+  furnace: { C: FURNACE, skill: 'smithing', key: 'furn', auto: 'furnAuto', stat: 'furnaces', noun: 'furnace', Noun: 'Furnace', verb: 'Smelt', load: 'bars', takes: 'ore, and coal for the harder metals' } };
+const bSlots = B => B.C.slots.filter(lv => lvl(S.skills[B.skill]) >= lv).length;
+const bActs = B => SKILLS[B.skill].actions.filter(a => B.C.groups.includes(a.group) && a.in && !a.guild && lvl(S.skills[B.skill]) >= a.lv);
+const bMax = (B, ac) => Math.min(B.C.cap, ...Object.entries(ac.in).map(([id, q]) => Math.floor(have(id) / q)));
+const bMs = (B, ac, n) => n * B.C.mins(tierOfLv(ac.lv)) * 60000;
+function bFill(B, i, aid, at = Date.now()) {
+  const ac = findA(B.skill, aid); if (!ac || i >= bSlots(B)) return false;
+  const n = bMax(B, ac); if (n < 1) return false;
   for (const [id, q] of Object.entries(ac.in)) take(id, q * n);
-  S.kiln[i] = { a: aid, n, at, r: at + kilnMs(ac, n) }; dirty = true; return true;
+  S[B.key][i] = { a: aid, n, at, r: at + bMs(B, ac, n) }; dirty = true; return true;
 }
-function kilnCollect(i, at = Date.now(), quietly) {
-  const v = S.kiln[i]; if (!v || v.r > at) return;
-  const ac = findA('firemaking', v.a), [pid, pq] = Object.entries(ac.out)[0], got = Math.floor(maxQ(pq) * v.n * KILN.yield + Math.random());
-  give(pid, got); gainXp('firemaking', ac.xp * v.n * KILN.xp); S.st.kilns = (S.st.kilns || 0) + 1;
-  if (!quietly && !quiet) msg(`Your kiln is done: ${fmt(got)} ${ITEMS[pid].name.toLowerCase()} from ${v.n} firings.`, 'gain');
-  S.kiln[i] = null;
-  if (S.kilnAuto && !kilnFill(i, v.a, v.r) && !quiet) msg(`Nothing left to load another kiln of ${ITEMS[pid].name.toLowerCase()}.`, 'sys');
+function bCollect(B, i, at = Date.now(), quietly) {
+  const v = S[B.key][i]; if (!v || v.r > at) return;
+  const ac = findA(B.skill, v.a), [pid, pq] = Object.entries(ac.out)[0], got = Math.floor(maxQ(pq) * v.n * B.C.yield + Math.random());
+  give(pid, got); gainXp(B.skill, ac.xp * v.n * B.C.xp); S.st[B.stat] = (S.st[B.stat] || 0) + 1;
+  if (!quietly && !quiet) msg(`Your ${B.noun} is done: ${fmt(got)} ${ITEMS[pid].name.toLowerCase()} from ${v.n} ${B.load}.`, 'gain');
+  S[B.key][i] = null;
+  if (S[B.auto] && !bFill(B, i, v.a, v.r) && !quiet) msg(`Nothing left to load another ${B.noun} of ${ITEMS[pid].name.toLowerCase()}.`, 'sys');
   dirty = true;
 }
 function processKiln(now) {
-  for (let i = 0; i < KILN.slots.length; i++) for (let g = 0; g < 200; g++) { const v = S.kiln[i]; if (!v || v.r > now) break; if (!S.kilnAuto) break; kilnCollect(i, now, true); if (!S.kiln[i]) break; }
+  for (const B of Object.values(BATCH)) for (let i = 0; i < B.C.slots.length; i++) for (let g = 0; g < 200; g++) { const v = S[B.key][i]; if (!v || v.r > now) break; if (!S[B.auto]) break; bCollect(B, i, now, true); if (!S[B.key][i]) break; }
   if (S.chart && S.chart.r <= now) { const i = S.chart.i; S.cons[i] = 1; S.chart = null; msg(`You finish charting ${CONS[i][0]}. Permanent bonus: ${CONS[i][2]}.`, 'lvl'); refreshSpeed(); jver++; dirty = true; }
 }
 function drink(id, auto) {
@@ -714,24 +736,24 @@ function potUseful(b, a) {
   if (keys.some(k => ['acc', 'def', 'dr', 'xp', 'speed'].includes(k) || (k === 'mel' && st === 'melee') || (k === 'rng' && st === 'ranged') || (k === 'mag' && st === 'magic'))) return true;
   return (b.immune || []).some(t => m.dots.includes(t));
 }
-const famTime = () => Math.round(3000 * (1 + perk('fam')));
+const famTime = id => Math.round(3000 * (1 + perk('fam') + (id ? bondLv(id) * BOND.time : 0)));
 // sacrifice another pouch of the familiar you have out to renew its time (up to twice the normal time banked)
 function renewFamiliar(id) {
   const x = S.fams.find(y => y.id === id); if (!x) return;
-  const f = ITEMS[id].fam, cap = famTime() * 2;
+  const f = ITEMS[id].fam, cap = famTime(id) * 2;
   if (!have(id)) return msg(`You need another ${ITEMS[id].name.toLowerCase()} to renew your ${f.name.toLowerCase()}.`, 'warn');
-  if (x.left > cap - famTime() * .25) return msg(`Your ${f.name.toLowerCase()} already has plenty of time left.`, 'warn');
-  take(id, 1); x.left = Math.min(cap, x.left + famTime()); x.full = Math.max(x.full || 0, x.left);
+  if (x.left > cap - famTime(id) * .25) return msg(`Your ${f.name.toLowerCase()} already has plenty of time left.`, 'warn');
+  take(id, 1); x.left = Math.min(cap, x.left + famTime(id)); x.full = Math.max(x.full || 0, x.left);
   gainXp('summoning', f.sxp * .5); msg(`You sacrifice a pouch: your ${f.name.toLowerCase()} stays for ${dur(x.left * TICK)}.`, 'gain'); dirty = true;
 }
 function dismissFamiliar(id) { const x = S.fams.find(y => y.id === id); if (!x) return; S.fams = S.fams.filter(y => y !== x); msg(`You send your ${ITEMS[id].fam.name.toLowerCase()} back to the spirit realm.`, 'sys'); refreshSpeed(); dirty = true; }
 const famKind = f => /drake|wyrm|dragon|serpent|phoenix/i.test(f.name) ? 'dragon' : /wisp|wraith|ghost|shade|sprite|spectre|phantom/i.test(f.name) ? 'wraith' : /golem|titan|giant|ogre|colossus|bear/i.test(f.name) ? 'giant' : /skelet|bone|zombie|lich/i.test(f.name) ? 'undead' : /imp|minion|guard|knight|squire|man\b/i.test(f.name) ? 'humanoid' : 'critter';
 function partyHtml() {
   const me = `<span class="pface" title="You">${svg(MONART.humanoid('#d8b48a'), '0 0 64 64')}<small>You</small></span>`, slots = famSlots();
-  return `<div class="party">${me}${S.fams.map(x => { const id = x.id, f = ITEMS[id].fam, full = Math.max(x.full || famTime(), x.left);
+  return `<div class="party">${me}${S.fams.map(x => { const id = x.id, f = ITEMS[id].fam, full = Math.max(x.full || famTime(id), x.left);
     return `<div class="pfam"><span class="pface fam" data-item="${id}">${famSvg(f.name, ITEMS[id].color)}<small>${esc(f.name)}</small></span>
       <div class="pfi"><div class="hp fm"><span class="bar"><i style="width:${x.left / full * 100}%"></i></span><b>${dur(x.left * TICK)}</b></div><small class="dim">${esc(f.desc)}</small>
-      <span class="btns" style="margin:2px 0 0"><button class="btn mini" data-famrenew="${id}" ${have(id) ? '' : 'aria-disabled="true"'} title="Sacrifice another ${esc(ITEMS[id].name.toLowerCase())} to add ${dur(famTime() * TICK)}">Renew <small>${fmt(have(id))}</small></button><button class="btn mini" data-famdismiss="${id}">Dismiss</button></span></div></div>`; }).join('')}
+      <span class="btns" style="margin:2px 0 0">${x.emp > 0 ? `<small class="good">Empowered ${dur(x.emp * TICK)}</small>` : ''}${bondLv(id) ? `<small class="dim">Bond ${bondLv(id)}</small>` : ''}<button class="btn mini" data-famrenew="${id}" ${have(id) ? '' : 'aria-disabled="true"'} title="Sacrifice another ${esc(ITEMS[id].name.toLowerCase())} to add ${dur(famTime(id) * TICK)}">Renew <small>${fmt(have(id))}</small></button><button class="btn mini" data-famdismiss="${id}">Dismiss</button></span></div></div>`; }).join('')}
     <small class="dim pslots">Familiars ${S.fams.length}/${slots}${slots < FAM_SLOTS.length ? ` · next slot at ${SKILLS.summoning.name} ${FAM_SLOTS[slots]}` : ''}</small></div>`;
 }
 function summon(id, auto) {
@@ -739,7 +761,7 @@ function summon(id, auto) {
   if (Lv('summoning') < f.lv) return msg(`You need ${SKILLS.summoning.name} level ${f.lv} to summon a ${f.name.toLowerCase()}.`, 'warn'), false;
   if (S.fams.some(x => x.id === id)) return auto ? false : (renewFamiliar(id), false);
   if (S.fams.length >= famSlots()) return msg(`You can only have ${famSlots()} familiar${famSlots() > 1 ? 's' : ''} out at once${famSlots() < FAM_SLOTS.length ? ` (another slot opens at ${SKILLS.summoning.name} ${FAM_SLOTS[famSlots()]})` : ''}. Dismiss one first, on the Combat screen.`, 'warn'), false;
-  take(id, 1); S.fams.push({ id, left: famTime(), full: famTime(), fg: 0, pt: 0, ht: 0, st: 0 });
+  take(id, 1); S.fams.push({ id, left: famTime(id), full: famTime(id), fg: 0, pt: 0, ht: 0, st: 0, emp: 0 });
   gainXp('summoning', f.sxp); if (!auto) msg(`You summon a ${f.name.toLowerCase()}. ${f.desc}.`, 'sys');
   refreshSpeed(); dirty = true; return true;
 }
@@ -825,6 +847,11 @@ function bury(id, n) {
   msg(`You bury ${n > 1 ? n + ' ' : 'the '}${ITEMS[id].name.toLowerCase()} and restore your prayer points.`, 'sys');
 }
 // gods: killing your god's sworn enemies auto-buries their bones for Prayer xp and admiration
+function godFavor(n) {       // offerings and cremations please the god you follow
+  const g = GOD[S.pray.god]; if (!g || !(n > 0)) return; const before = S.pray.adm[g.id] || 0; S.pray.adm[g.id] = before + n;
+  GOD_THRESHOLDS.forEach((t, i) => { if (before < t && before + n >= t) { msg(`${g.short}'s admiration grows! New boon: ${boonText(g.boons[i])}.`, 'lvl'); refreshSpeed(); } });
+  if (before < GOD_BLESS.at && before + n >= GOD_BLESS.at) { msg(`${g.short} gives you a lasting blessing: ${GOD_BLESS[g.id][1]}, kept even if you follow another god.`, 'lvl'); refreshSpeed(); jver++; }
+}
 function godKill(m, boss) {
   const g = GOD[S.pray.god]; if (!g || m.faction !== g.enemy) return false;
   const before = S.pray.adm[g.id] || 0, gain = (m.tier + 1) * (boss ? 5 : 1);
@@ -858,9 +885,12 @@ function tickBuffs() {
   for (const id in S.inc) if (--S.inc[id] <= 0) { delete S.inc[id]; refreshSpeed(); dirty = true; if (S.opt.autoInc && have(id)) lightIncense(id, 1, true); else msg(`Your ${ITEMS[id].name.toLowerCase()} burns out.`, 'sys'); }
   if (!inFight() && !(S.act && (findA(S.act.s, S.act.a) || {}).stam) && S.mine.stam < maxStam()) { S.mine.stam = Math.min(maxStam(), S.mine.stam + 2); S.mine.rest = 0; }
   if (S.stoke > 0) S.stoke--;
+  for (const k in S.wanted) { if (k === S.loc && S.act && S.act.s === 'thieving') continue; if ((S.wanted[k] -= THIEF.cool) <= 0) delete S.wanted[k]; }
   if (S.bonfire && --S.bonfire.left <= 0) { S.bonfire = null; S.stoke = 0; msg('Your bonfire burns down to embers.', 'sys'); dirty = true; }
   for (const x of [...S.fams]) {   // familiar abilities that work over time
     const f = ITEMS[x.id].fam;
+    { const b0 = bondLv(x.id); S.bond[x.id] = (S.bond[x.id] || 0) + 1; if (bondLv(x.id) > b0) { msg(`Your bond with the ${f.name.toLowerCase()} deepens (level ${b0 + 1}): it stays ${((b0 + 1) * BOND.time * 100).toFixed(1)}% longer.`, 'rare'); jver++; } }
+    if (x.emp > 0) { if (--x.emp === 0) refreshSpeed(); } else if (S.opt.autoScroll !== false && have('scroll_' + x.id) > 0) { take('scroll_' + x.id, 1); x.emp = SCROLL.ticks; refreshSpeed(); dirty = true; }
     if (f.forage && ++x.fg >= f.forage.every) { x.fg = 0; const [id, q] = f.forage.pool[Math.floor(Math.random() * f.forage.pool.length)]; if (give(id, q) > 0) msg(`Your ${f.name.toLowerCase()} brings you ${q > 1 ? q + ' × ' : ''}${ITEMS[id].name.toLowerCase()}.`, 'gain'); }
     if (f.pray && S.pray.pp < maxPP() && ++x.pt >= f.pray) { x.pt = 0; S.pray.pp = Math.min(maxPP(), S.pray.pp + 1); dirty = true; }
     if (f.heal && inFight() && S.cb.hp > 0 && S.cb.hp < maxHp() && ++x.ht >= 10) { x.ht = 0; S.cb.hp = Math.min(maxHp(), S.cb.hp + f.heal); splat(f.heal, 'you', 'heal'); dirty = true; }
@@ -1516,6 +1546,11 @@ function bigFind(s, tapped) {
   gainXp(s, ac.xp * D.big.xp * m); if (s === 'woodcutting') S.st.ancient = (S.st.ancient || 0) + 1; S.st['big_' + s] = (S.st['big_' + s] || 0) + 1;
   msg(D.text.done(tapped, n), 'rare'); dirty = true; jver++;
 }
+function huntTrail(ac, n) {      // every catch follows the trail a little further; at its end you run the quarry down
+  S.hunt.trail += n; if (S.hunt.trail < HUNT.trail) return; S.hunt.trail -= HUNT.trail;
+  const [hid, hq] = Object.entries(ac.out)[0]; give(hid, maxQ(hq) * HUNT.big); gainXp('hunter', ac.xp * HUNT.bigXp); S.st.trails = (S.st.trails || 0) + 1;
+  msg(`The trail ends: you run your quarry to ground for ${HUNT.big}× the usual haul.`, 'rare'); jver++;
+}
 function gatherSwing(a, ac, mult) {
   const s = a.s, L = lvl(S.skills[s]), dur = rockDur(ac);
   if (a.hp == null) a.hp = dur;
@@ -1535,6 +1570,9 @@ function gatherSwing(a, ac, mult) {
       const LU = s === 'fishing' && ac.fish != null && LURES[S.tackle.lure] && hasKit('tackle_box') && have(S.tackle.lure) > 0 ? LURES[S.tackle.lure] : null;
       if (LU) { take(S.tackle.lure, 1); if (LU.second && Math.random() < LU.second) give(Object.keys(ac.out)[0], 1); }
       if (s === 'fishing' && ac.fish != null && Math.random() < TROPHY.ch * (LU && LU.trophy || 1) * (ac.guild ? GUILD.rare : 1)) { const k = FISH[ac.fish][0]; give('trophy_' + k, 1); S.trophy[k] = (S.trophy[k] || 0) + 1; msg(`A monster of a ${FISH[ac.fish][1].toLowerCase()}: a trophy fish!`, 'rare'); jver++; }
+      if (s === 'hunter' && !ac.in) { const H = HUNT.prime, [hid, hq] = Object.entries(ac.out)[0];
+        if (Math.random() < Math.min(H.max, H.base + H.perLv * Math.max(0, L - ac.lv))) { give(hid, rollQ(hq)); if (Math.random() < H.pristine) { give('pristine_pelt', 1); msg('A prime catch, and the pelt is pristine!', 'rare'); } else if (!quiet) msg('A prime catch: twice the haul.', 'gain'); }
+        huntTrail(ac, 1); }
       if (ac.star && --S.star.left <= 0) { routeBox = null; gainXp(s, ac.xp); starEnd(true); return; }
       if (famFx('haul') && Math.random() < famFx('haul')) { const [hid, hq] = Object.entries(OUT)[0] || []; if (hid) { give(hid, rollQ(hq)); if (!quiet) msg(`Your familiar hauls an extra ${ITEMS[hid].name.toLowerCase()}.`, 'gain'); } }
       if (s === 'fishing' && (ac.spot === 'Riverbank' || ac.spot === 'Fast stream') && (have('cut_bait') || have('bait_worms'))) { const cb = have('cut_bait') > 0; take(cb ? 'cut_bait' : 'bait_worms', 1); if (Math.random() < (cb ? CUT_BAIT : WORMS.bait)) { const [fid] = Object.keys(ac.out); give(fid, 1); msg(`The worm bait lands you an extra ${ITEMS[fid].name.toLowerCase()}.`, 'gain'); } }
@@ -2414,17 +2452,18 @@ function setTrap(slot, bid, at = Date.now(), wk = null) {
   const ac = findA('hunter', bid); if (!ac || slot >= trapSlots()) return false;
   const why = trapWhy(ac); if (why) { if (!wk) msg(why, 'warn'); return false; }
   const style = S.trap.style, bk = S.trap.bait, bi = baitItem(bk), bait = bi ? bk : 'none'; if (bi) take(bi, 1);
-  const B = TRAPS.baits[bait], mins = TRAPS.wait(nodeTier(ac)) * TRAPS.styles[style].wait * (B.wait || 1);
-  S.trap.t[slot] = { b: bid, at, r: at + mins * 60000, d: 0, st: 'set', style, bait, n: 0 };
+  const bk2 = lvl(S.skills.hunter) >= HUNT.bait2 && S.trap.bait2 !== bk ? S.trap.bait2 : 'none', bi2 = baitItem(bk2), bait2 = bi2 ? bk2 : 'none'; if (bi2) take(bi2, 1);
+  const B = TRAPS.baits[bait], B2 = TRAPS.baits[bait2], mins = TRAPS.wait(nodeTier(ac)) * TRAPS.styles[style].wait * (B.wait || 1) * (B2.wait || 1);
+  S.trap.t[slot] = { b: bid, at, r: at + mins * 60000, d: 0, st: 'set', style, bait, bait2, n: 0 };
   if (!wk) msg(`You set a ${TRAPS.styles[style].name.toLowerCase()} for ${ac.name.replace(/^\S+ /, '')}${bi ? `, baited with ${ITEMS[bi].name.toLowerCase()}` : bk !== 'none' ? ' (no bait left)' : ''}.`, 'sys');
   dirty = true; return true;
 }
 // what a set trap turns into when its wait is over
 function trapSpring(x) {
-  const ac = findA('hunter', x.b), B = TRAPS.baits[x.bait], C = TRAPS.chance, L = lvl(S.skills.hunter);
-  if (Math.random() >= Math.min(C.max, C.base + Math.max(0, L - ac.lv) * C.perLv + (B.chance || 0))) { x.st = 'empty'; return; }
-  const mins = (x.r - x.at) / 60000;
-  x.n = Math.max(1, Math.round(mins * TRAPS.haul * TRAPS.styles[x.style].haul / (TRAPS.styles[x.style].wait * (B.wait || 1)) * (B.haul || 1))) * (B.double && Math.random() < B.double ? 2 : 1);
+  const ac = findA('hunter', x.b), B = TRAPS.baits[x.bait], B2 = TRAPS.baits[x.bait2] || TRAPS.baits.none, C = TRAPS.chance, L = lvl(S.skills.hunter);
+  if (Math.random() >= Math.min(C.max, C.base + Math.max(0, L - ac.lv) * C.perLv + (B.chance || 0) + (B2.chance || 0))) { x.st = 'empty'; return; }
+  const mins = (x.r - x.at) / 60000, dbl = (B.double || 0) + (B2.double || 0);
+  x.n = Math.max(1, Math.round(mins * TRAPS.haul * TRAPS.styles[x.style].haul / (TRAPS.styles[x.style].wait * (B.wait || 1) * (B2.wait || 1)) * (B.haul || 1) * (B2.haul || 1))) * (dbl && Math.random() < dbl ? 2 : 1);
   x.st = 'caught'; x.d = x.r + TRAPS.keep * 60000;
 }
 function checkTrap(slot, at = Date.now(), wk = null) {
@@ -2437,7 +2476,7 @@ function checkTrap(slot, at = Date.now(), wk = null) {
       let got = [];
       for (const [id, q] of Object.entries(ac.out)) { let n = 0; for (let i = 0; i < x.n; i++) n += rollQ(q); give(id, n); got.push(`${fmt(n)} × ${ITEMS[id].name.toLowerCase()}`); }
       if (!wk && ac.rare) for (const [id, ch, q = 1, note] of ac.rare) if (Math.random() < Math.min(.9, ch * x.n * (1 + buff('rare') + perk('rare') + famFx('rare')))) { give(id, q); msg(note || `You also find ${ITEMS[id].name.toLowerCase()}!`, 'rare'); }
-      if (wk) wk.made += x.n; else { gainXp('hunter', XPH(nodeTier(ac)) * TRAPS.xpShare / (60 * TRAPS.haul) * x.n); S.st.traps = (S.st.traps || 0) + 1; sfx('skill', 'hunter'); msg(`Your trap held ${nm}: ${got.join(', ')}.`, 'gain'); }
+      if (wk) wk.made += x.n; else { huntTrail(ac, x.n); gainXp('hunter', XPH(nodeTier(ac)) * TRAPS.xpShare / (60 * TRAPS.haul) * x.n); S.st.traps = (S.st.traps || 0) + 1; sfx('skill', 'hunter'); msg(`Your trap held ${nm}: ${got.join(', ')}.`, 'gain'); }
     } finally { routeBox = null; }
   } else if (!wk) msg(x.st === 'gone' ? `The ${nm} in this trap got away before you came back.` : `This trap is empty: the ${nm} didn't take it.`, 'sys');
   delete S.trap.t[slot]; setTrap(slot, x.b, at, wk); dirty = true;
@@ -2487,19 +2526,26 @@ function vatHtml() {
       return `<button class="act patch trap ${done ? 'caught' : ''}" data-vat="${i}" ${locked ? 'disabled' : ''}><span class="pi">${pid ? itemSvg(pid) : svg(SKICON.herblore)}</span><h3 class="sh">Vat ${i + 1}</h3><span class="meta">${line}</span>${v && !done ? `<span class="prog"><i style="width:${(f * 100).toFixed(1)}%"></i></span>` : ''}</button>`; }).join('')}</div>
     ${nxt ? `<p class="more">Another vat at ${SKILLS.herblore.name} ${nxt}.</p>` : ''}`;
 }
-const SPECT = { firemaking: 'Kiln', fishing: 'Tackle', archaeology: 'Collectors', divination: 'Constellations' };
-const SPECH = { Kiln: () => kilnHtml(), Tackle: () => tackleHtml(), Collectors: () => collectorsHtml(), Constellations: () => consHtml(), 'Shooting star': () => starHtml() };
+const SPECT = { smithing: 'Blast furnace', thieving: 'Fence', firemaking: 'Kiln', fishing: 'Tackle', archaeology: 'Collectors', divination: 'Constellations' };
+const SPECH = { Kiln: () => batchHtml(BATCH.kiln), 'Blast furnace': () => batchHtml(BATCH.furnace), Fence: () => fenceHtml(), Tackle: () => tackleHtml(), Collectors: () => collectorsHtml(), Constellations: () => consHtml(), 'Shooting star': () => starHtml() };
 const tile = (attr, icon, name, lines, cls = '', prog = null, off = false) => `<button class="act patch trap ${cls}" ${attr} ${off ? 'disabled' : ''}><span class="pi">${icon}</span><h3 class="sh">${esc(name)}</h3><span class="meta">${lines}</span>${prog != null ? `<span class="prog"><i style="width:${(prog * 100).toFixed(1)}%"></i></span>` : ''}</button>`;
-function kilnHtml() {
-  const n = kilnSlots(), now = Date.now(), nxt = KILN.slots[n], P = SKILLS.firemaking.name;
-  if (!n) return `<p class="info">The kiln opens at ${P} ${KILN.slots[0]}. It fires charcoal, glass, bricks and pots in real time while you do other things.</p>`;
-  return `<p class="info">Load the kiln with up to ${KILN.cap} firings of charcoal, glass, bricks or pots. It works in real time, even while you train something else or are away, and gives ${Math.round((KILN.yield - 1) * 100)}% more than firing by hand, for half the xp.${bonfireLit() ? ` Bonfire: ${S.stoke > 0 ? `burning hot for ${dur(S.stoke * TICK)} (logs last half as long again)` : 'lit, not stoked'}.` : ''}</p>
-    <div class="row"><span>Keep firing <small class="dim">when a kiln is done, collect it and reload it with the same thing</small></span><button class="tog" role="switch" data-do="kilnauto" aria-checked="${!!S.kilnAuto}" aria-label="Keep firing"></button></div>
-    <div class="acts">${KILN.slots.map((lv, i) => { const v = S.kiln[i], locked = i >= n, ac = v && findA('firemaking', v.a), pid = ac && Object.keys(ac.out)[0];
+function batchHtml(B) {
+  const n = bSlots(B), now = Date.now(), nxt = B.C.slots[n], P = SKILLS[B.skill].name, kiln = B.key === 'kiln';
+  if (!n) return `<p class="info">The ${B.noun} opens at ${P} ${B.C.slots[0]}. It works in real time while you do other things.</p>`;
+  return `<p class="info">Load the ${B.noun} with up to ${B.C.cap} ${B.load}${kiln ? ' of charcoal, glass, bricks or pots' : ''}. It works in real time, even while you train something else or are away, and gives ${Math.round((B.C.yield - 1) * 100)}% more than doing it by hand, for half the xp.${kiln && bonfireLit() ? ` Bonfire: ${S.stoke > 0 ? `burning hot for ${dur(S.stoke * TICK)} (logs last half as long again)` : 'lit, not stoked'}.` : ''}</p>
+    <div class="row"><span>Keep going <small class="dim">when a ${B.noun} is done, collect it and reload it with the same thing</small></span><button class="tog" role="switch" data-do="batchauto" data-b="${kiln ? 'kiln' : 'furnace'}" aria-checked="${!!S[B.auto]}" aria-label="Keep going"></button></div>
+    <div class="acts">${B.C.slots.map((lv, i) => { const v = S[B.key][i], locked = i >= n, ac = v && findA(B.skill, v.a), pid = ac && Object.keys(ac.out)[0];
       const f = v ? Math.min(1, (now - v.at) / Math.max(1, v.r - v.at)) : 0, done = v && v.r <= now;
       const line = locked ? `<span class="lock">Unlocks at ${P} ${lv}</span>` : !v ? '<span>Empty. Tap to load.</span>' : done ? `<span class="good">Ready: ${esc(ITEMS[pid].name.toLowerCase())}. Tap to collect.</span>` : `<span>${v.n} × ${esc(ac.name.toLowerCase())}</span><span class="dim">ready in ${dur(v.r - now)}</span>`;
-      return tile(`data-kiln="${i}"`, pid ? itemSvg(pid) : svg(SKICON.firemaking), `Kiln ${i + 1}`, line, done ? 'caught' : '', v && !done ? f : null, locked); }).join('')}</div>
-    ${nxt ? `<p class="more">Another kiln at ${P} ${nxt}.</p>` : ''}`;
+      return tile(`data-batch="${kiln ? 'kiln' : 'furnace'}" data-i="${i}"`, pid ? itemSvg(pid) : svg(SKICON[B.skill]), `${B.Noun} ${i + 1}`, line, done ? 'caught' : '', v && !done ? f : null, locked); }).join('')}</div>
+    ${nxt ? `<p class="more">Another ${B.noun} at ${P} ${nxt}.</p>` : ''}`;
+}
+function fenceHtml() {
+  const day = Math.floor(Date.now() / 864e5); if (S.fence.day !== day) S.fence = { day, used: 0 };
+  const lim = THIEF.daily(lvl(S.skills.thieving)), left = Math.max(0, lim - S.fence.used), own = STOLEN.filter(id => (S.bank[id] || 0) > 0);
+  return `<p class="info">The fence pays ${Math.round((THIEF.fence - 1) * 100)}% over value for the kind of goods that fall off stalls and out of pockets, no questions asked. She only has so much gold a day: <b>${fmt(left)}</b> of ${fmt(lim)} left today (it grows with your ${SKILLS.thieving.name} level).</p>
+    ${own.length ? `<div class="acts">${own.map(id => { const p = Math.round(ITEMS[id].value * THIEF.fence), q = Math.min(S.bank[id], Math.floor(left / p));
+      return tile(`data-fence="${id}"`, itemSvg(id), ITEMS[id].name, `<span>${fmt(S.bank[id])} held · she pays ${fmt(p)} each</span><span class="${q ? 'good' : 'lock'}">${q ? `Tap to sell ${fmt(q)} for ${fmt(q * p)} gold` : 'She is out of gold for today'}</span>`, '', null, !q); }).join('')}</div>` : '<p class="dim">You have nothing she wants. Steal from stalls and pockets first.</p>'}`;
 }
 function starHtml() {
   const st = S.star, on = starOn(), now = Date.now(), dust = have('stardust');
@@ -2561,6 +2607,8 @@ function trapLineHtml() {
   return `<p class="info">Set traps and leave them: they work in real time, even while you train something else or are away. A catch waits ${dur(TRAPS.keep * 60000)} before it gets away. Checking a trap empties and resets it.${w ? ` <span class="good">${esc(wName('hunter'))} is minding your traps.</span>` : wSkill('hunter') ? ' Your Trapping worker minds them while working (no xp).' : ''}</p>
     <div class="styles" role="group" aria-label="Trap style"><span class="dim" style="align-self:center">Style</span>${opt(TRAPS.styles, T.style, 'trapstyle', (k, v) => v.desc)}</div>
     <div class="styles" role="group" aria-label="Bait"><span class="dim" style="align-self:center">Bait</span>${opt(TRAPS.baits, T.bait, 'trapbait', (k, v) => k === 'none' ? 'nothing used' : `${v.desc.replace(/ \(.*/, '')} · ${baitItem(k) ? fmt(have(baitItem(k))) + ' ' + ITEMS[baitItem(k)].name.toLowerCase() : 'none owned'}`)}</div>
+    ${lvl(S.skills.hunter) >= HUNT.bait2 ? `<div class="styles" role="group" aria-label="Second bait"><span class="dim" style="align-self:center">Second bait</span>${opt(TRAPS.baits, T.bait2 || 'none', 'trapbait2', (k, v) => k === 'none' ? 'nothing used' : k === T.bait ? 'already your first bait' : v.desc.replace(/ \(.*/, ''))}</div>` : `<p class="more">A second bait on every trap at ${SKILLS.hunter.name} ${HUNT.bait2}.</p>`}
+    <p class="dim" style="margin:0">Trail: ${S.hunt.trail}/${HUNT.trail} catches. At the end you run your quarry down for ${HUNT.big}× the haul.</p>
     <div class="acts">${Array.from({ length: n }, (_, i) => { const x = T.t[i], ac = x && findA('hunter', x.b), id = ac && Object.keys(ac.out)[0], nm = ac && ac.name.replace(/^\S+ /, '');
       let line, f = 0;
       if (!x) line = '<span>Empty. Tap to set a trap.</span>';
@@ -2846,6 +2894,8 @@ const qtxt = (v, m = 1) => Array.isArray(v) ? `${v[0] * m}–${v[1] * m}` : v * 
 const stageEl = document.getElementById('stage'), paneEl = document.getElementById('pane');
 let shownTab = null, shownView = null;
 
+// Upgrades: each item shows one card, its next upgrade (the highest one you hold the item for; +1 if you hold none)
+function upgShow(a) { const base = a.id.replace(/_p\d$/, ''), inOf = u => u === 1 ? base : `${base}_p${u - 1}`; let cur = 1; for (let u = SMITH.upgrades; u >= 1; u--) if (have(inOf(u)) > 0) { cur = u; break; } return a.upg === cur; }
 function card(s, ac) {
   const L = lvl(S.skills[s]), built = ac.once && S.built[ac.id], needB = ac.needBuilt && !builtOk(ac.needBuilt), locked = L < ac.lv || built || needB, on = S.act && S.act.s === s && S.act.a === ac.id;
   const sp = speedOf(s), sec = (gatherAct(s, ac) && toolPower(s) ? rockDur(ac) / (toolPower(s) * (1 + Math.max(0, L - ac.lv) * .005) * ((dTx(s, ac) || {}).speed || 1)) : s === 'smithing' ? ac.ticks / strikeVal() : ac.obs ? ac.ticks * (1 - AGI.cut * agiShortcuts(ac)) : ac.ticks) * TICK / 1000 / sp, mult = multOf(ac, Math.max(L, ac.lv));
@@ -2879,6 +2929,9 @@ function card(s, ac) {
   }
   if (s === 'fishing' && !locked && ac.spot && ac.spot === hotSpot()) extra += `<span class="wk good">Hot spot: +${Math.round(HOT.bonus * 100)}% speed</span>`;
   if (ac.pouch && !locked && pouchN() > 1) extra += `<span class="wk good">Pouch: binds ${pouchN()} at a time</span>`;
+  if (s === 'thieving' && !ac.heist && !locked) { const v = heatOf(), m = heatLoot(v); extra += `<span class="wk ${m > 1 ? 'good' : m < 1 ? 'rs' : ''}">Heat here ${Math.round(v)}% · loot ${m > 1 ? '+' : ''}${Math.round((m - 1) * 100)}%</span>`; }
+  if (s === 'summoning' && !locked && ITEMS[Object.keys(ac.out)[0]] && ITEMS[Object.keys(ac.out)[0]].fam && bondLv(Object.keys(ac.out)[0])) extra += `<span class="wk good">Bond ${bondLv(Object.keys(ac.out)[0])}: stays ${(bondLv(Object.keys(ac.out)[0]) * BOND.time * 100).toFixed(1)}% longer</span>`;
+  if (s === 'smithing' && !locked && Object.keys(ac.out).length === 1 && mwNext(Object.keys(ac.out)[0])) extra += `<span class="wk">Masterwork ${(Math.min(SMITH2.mw.max, SMITH2.mw.base + SMITH2.mw.perLv * Math.max(0, L - ac.lv)) * 100).toFixed(0)}%</span>`;
   if (ac.star && starOn()) extra += `<span class="wk">${here(S.star.loc) ? '' : `In ${esc(MAPR[S.star.loc].name)} · `}${fmt(S.star.left)} breaks left</span>`;
   { const D = dep(s, ac); if (D && !locked) { const t = dTech(s, ac), st = S[D.key]; if (t !== D.def || st.grove.id === ac.id) { const o = dOut(s, ac); extra += `<span class="wk" style="color:${t === D.def ? 'var(--ink)' : '#9fe39f'}">${D.tech[t].name}${t === D.def || !D.tech[t].out ? '' : `: makes ${Object.entries(o).map(([id, q]) => `${q} ${ITEMS[id].name.toLowerCase()}`).join(', ')}`}${st.grove.id === ac.id ? ` · ${D.text.streak.toLowerCase()} ${Math.round(dStreak(s, ac) * 100)}%` : ''}</span>`; } } }
   if (ac.perfect && !locked) extra += `<span class="wk">${itemSvg(ac.perfect)} ${Math.round(perfectChance(ac, L) * 100)}% chance each comes out perfect (heals ${ITEMS[ac.perfect].heal})</span>`;
@@ -2940,7 +2993,7 @@ function actionsHtml(k) {
     if (g === 'Trap line') return trapLineHtml();
     if (g === 'Vats') return vatHtml();
     if (SPECH[g]) return SPECH[g]();
-    const list = sk.actions.filter(a => (a.group || '') === g), shown = [], later = [];
+    const list = sk.actions.filter(a => (a.group || '') === g && (!a.upg || upgShow(a))), shown = [], later = [];
     if (list[0].guild && L < GUILD.lv) return `<h4 class="grp">${esc(g)}</h4><p class="more">Guild members only: opens at level ${GUILD.lv} ${sk.name}. Same resources with ${GUILD.rare}× rare-find chances and +${Math.round((GUILD.xp - 1) * 100)}% xp. Hired workers can't work here.</p>`;
     const roomA = k === 'construction' && list.find(a => a.roomPerk || a.id === 'bunkhouse');
     for (const a of list) { if (roomA && S.built[a.id]) continue; if (L >= a.lv || !shown.some(x => x.lv > L)) shown.push(a); else later.push(a.lv); }   // built rooms and furnishings are hidden
@@ -3214,7 +3267,7 @@ function renderPrayer() {
       return `<div class="crew" style="border-color:${sworn ? g.color : ''}"><b class="cn" style="color:${g.color}">${esc(g.name)}</b>
         <span class="dim">Sworn enemies: ${FACTIONS[g.enemy]}</span>
         <span class="hp"><span>Admiration</span><span class="bar"><i style="width:${Math.min(100, ad / GOD_THRESHOLDS[3] * 100)}%;background:${g.color}"></i></span><b>${fmt(ad)}</b></span>
-        <span class="traits">${g.boons.map((b, i) => `<span class="tag ${ad >= GOD_THRESHOLDS[i] ? 'weak' : ''}">${fmt(GOD_THRESHOLDS[i])}: ${esc(boonText(b))}</span>`).join('')}</span>
+        <span class="traits">${g.boons.map((b, i) => `<span class="tag ${ad >= GOD_THRESHOLDS[i] ? 'weak' : ''}">${fmt(GOD_THRESHOLDS[i])}: ${esc(boonText(b))}</span>`).join('')}<span class="tag ${ad >= GOD_BLESS.at ? 'weak' : ''}">${fmt(GOD_BLESS.at)}: lasting blessing, ${GOD_BLESS[g.id][1]}</span></span>
         ${sworn ? '<span class="good">Your god</span>' : `<button class="btn" data-god="${g.id}">Pledge</button>`}</div>`;
     }).join('')}</div>`);
   document.getElementById('acts').innerHTML = actionsHtml('prayer');
@@ -4188,13 +4241,18 @@ document.addEventListener('click', e => {
     menu(e.clientX, e.clientY, S.sea.isl.map((isl, i) => ['Release', `${isl.name} (${ISLAND_KINDS[isl.k].kind.toLowerCase()}, tier ${isl.t + 1})`, () => claimIsland(fi, i)]));
     msg(`You already own ${SEA.maxIslands} islands. Pick one to release for ${S.sea.found[fi].name}.`, 'sys'); return;
   }
-  const klb = t.closest('[data-kiln]');
-  if (klb) { const i = +klb.dataset.kiln, v = S.kiln[i];
-    if (v && v.r <= Date.now()) { kilnCollect(i); save(); render(); return; }
-    if (v) { const ac = findA('firemaking', v.a); menu(e.clientX, e.clientY, [['Empty the kiln', `get the materials back (${v.n} × ${ac.name.toLowerCase()})`, () => { for (const [id, q] of Object.entries(ac.in)) give(id, q * v.n); S.kiln[i] = null; msg('You rake out the kiln.', 'sys'); save(); render(); }]]); return; }
-    const opts = kilnActs().filter(ac => kilnMax(ac) > 0).reverse().map(ac => ['Fire', `${kilnMax(ac)} × ${ac.name} (${dur(kilnMs(ac, kilnMax(ac)))})`, () => { kilnFill(i, ac.id); msg(`You load kiln ${i + 1}.`, 'sys'); save(); render(); }]);
-    if (!opts.length) msg('You have nothing to fire. The kiln takes logs or kindling (charcoal), sand (glass), clay (bricks) and unfired pots.', 'warn'); else menu(e.clientX, e.clientY, opts);
+  const klb = t.closest('[data-batch]');
+  if (klb) { const B = BATCH[klb.dataset.batch], i = +klb.dataset.i, v = B && S[B.key][i]; if (!B) return;
+    if (v && v.r <= Date.now()) { bCollect(B, i); save(); render(); return; }
+    if (v) { const ac = findA(B.skill, v.a); menu(e.clientX, e.clientY, [[`Empty the ${B.noun}`, `get the materials back (${v.n} × ${ac.name.toLowerCase()})`, () => { for (const [id, q] of Object.entries(ac.in)) give(id, q * v.n); S[B.key][i] = null; msg(`You rake out the ${B.noun}.`, 'sys'); save(); render(); }]]); return; }
+    const opts = bActs(B).filter(ac => bMax(B, ac) > 0).reverse().map(ac => [B.verb, `${bMax(B, ac)} × ${ac.name} (${dur(bMs(B, ac, bMax(B, ac)))})`, () => { bFill(B, i, ac.id); msg(`You load ${B.noun} ${i + 1}.`, 'sys'); save(); render(); }]);
+    if (!opts.length) msg(`You have nothing to load. The ${B.noun} takes ${B.takes}.`, 'warn'); else menu(e.clientX, e.clientY, opts);
     return; }
+  const fnb = t.closest('[data-fence]');
+  if (fnb) { const id = fnb.dataset.fence, day = Math.floor(Date.now() / 864e5); if (S.fence.day !== day) S.fence = { day, used: 0 };
+    const p = Math.round(ITEMS[id].value * THIEF.fence), q = STOLEN.includes(id) ? Math.min(S.bank[id] || 0, Math.floor((THIEF.daily(lvl(S.skills.thieving)) - S.fence.used) / p)) : 0;
+    if (q > 0) { take(id, q); giveRaw('coins', q * p); S.fence.used += q * p; sfx('coin'); msg(`The fence takes ${fmt(q)} × ${ITEMS[id].name} for ${fmt(q * p)} gold.`, 'gain'); } else msg('The fence has no more gold for you today.', 'warn');
+    save(); render(); return; }
   const sbb = t.closest('[data-starbuy]');
   if (sbb) { const k = sbb.dataset.starbuy;
     if (k === 'geode') { if (have('stardust') < STAR.geode) msg(`A large geode costs ${STAR.geode} stardust.`, 'warn'); else { take('stardust', STAR.geode); give('large_geode', 1); msg('You trade stardust for a large geode.', 'gain'); } }
@@ -4228,6 +4286,7 @@ document.addEventListener('click', e => {
     if (!opts.length) msg('You have no potion ingredients. Make infusions and gather the secondary ingredient first.', 'warn'); else menu(e.clientX, e.clientY, opts);
     return; }
   const tst = t.closest('[data-trapstyle]'); if (tst) { S.trap.style = tst.dataset.trapstyle; save(); render(); return; }
+  const tb2 = t.closest('[data-trapbait2]'); if (tb2) { if (TRAPS.baits[tb2.dataset.trapbait2]) S.trap.bait2 = tb2.dataset.trapbait2; save(); render(); return; }
   const tbt = t.closest('[data-trapbait]'); if (tbt) { S.trap.bait = tbt.dataset.trapbait; save(); render(); return; }
   const trp = t.closest('[data-trap]'); if (trp) { const slot = +trp.dataset.trap, x = S.trap.t[slot], go = f => () => { f(); save(); render(); };
     if (x && x.st !== 'set') { checkTrap(slot); save(); render(); return; }
@@ -4388,7 +4447,7 @@ document.addEventListener('click', e => {
     case 'book': uiBook = !uiBook; render(); break;
     case 'potbag': uiPots = !uiPots; render(); break;
     case 'foodbag': uiFood = !uiFood; render(); break;
-    case 'kilnauto': S.kilnAuto = S.kilnAuto ? 0 : 1; save(); render(); break;
+    case 'batchauto': { const B = BATCH[d.dataset.b]; if (B) S[B.auto] = S[B.auto] ? 0 : 1; save(); render(); break; }
     case 'vatauto': S.vatAuto = S.vatAuto ? 0 : 1; save(); render(); break;
     case 'autotele': S.opt.autoTele = !S.opt.autoTele; msg(S.opt.autoTele ? 'Auto-teleport on: you teleport instead of walking whenever you have the runes.' : 'Auto-teleport off.', 'sys'); jver++; save(); render(); break;
     case 'closemodal': d.closest('.modal').remove(); break;

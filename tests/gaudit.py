@@ -13,7 +13,7 @@ with sync_playwright() as p:
           for(const id of Object.keys(I).filter(id=>I[id].tool)){const it=I[id],s=it.tool.skill; if(it.tool.lv<=L&&(!S.belt[s]||I[S.belt[s]].tool.lv<it.tool.lv)) {S.belt[s]=id; S.bank[id]=1;}}
           const avg=q=>Array.isArray(q)?(q[0]+q[1])/2:q;
           for(const k of %s) for(const a of SKILLS[k].actions){ if(a.lv>L||a.lv<L-28||a.once||a.guild||a.star) continue; const h=RSD.card(k,a); const m=h.match(/>([\\d.]+)s</); if(!m) continue; const sec=+m[1];
-            let ov=0; for(const [id,q] of Object.entries(a.out||{})) ov+=I[id].value*avg(q)*(id==='coins'?1:1);
+            let ov=0; for(const [id,q] of Object.entries(a.out||{})) ov+=(id==='coins'?1:I[id].value)*avg(q);
             if(a.loot){const tot=a.loot.reduce((n,x)=>n+x[1],0); ov+=a.loot.reduce((n,x)=>n+I[x[0]].value*x[1]/tot*avg(x[2]||1),0);}
             let rv=0; for(const [id,ch,q] of (a.rare||[])) rv+=I[id].value*ch*avg(q||1);
             let iv=0; for(const [id,q] of Object.entries(a.in||{})) iv+=(id==='coins'?1:I[id].value)*q;

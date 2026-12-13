@@ -43,7 +43,7 @@ with sync_playwright() as p:
     pg.reload(); pg.wait_for_timeout(1000); print('reload', pg.evaluate("JSON.stringify([RSD.S.tackle,RSD.S.mounted,RSD.S.aqua])")); pg.close()
     # --- kiln
     pg=page(seed(view='firemaking',bank={'coins':1000,'clay':200,'sand':50,'ashes':50,'pine_logs':100,'charcoal':50},bonfire={'t':0,'left':5000,'full':5000}))
-    tab(pg,'Kiln'); pg.click('[data-kiln="0"]'); pg.wait_for_timeout(150); print('kiln menu', pg.eval_on_selector_all('.menu button','e=>e.map(x=>x.textContent)')); pg.click('.menu button >> text=Fire bricks'); pg.wait_for_timeout(150)
+    tab(pg,'Kiln'); pg.click('[data-batch=kiln][data-i="0"]'); pg.wait_for_timeout(150); print('kiln menu', pg.eval_on_selector_all('.menu button','e=>e.map(x=>x.textContent)')); pg.click('.menu button >> text=Fire bricks'); pg.wait_for_timeout(150)
     print('kiln', pg.evaluate("JSON.stringify([RSD.S.kiln.map(v=>v&&[v.a,v.n,Math.round((v.r-v.at)/60000)]),RSD.S.bank.clay])")); pg.screenshot(path='/tmp/dv/kiln.png')
     tab(pg,'Bonfires'); pg.click('[data-act=stoke]'); pg.wait_for_timeout(3500); print('stoke', pg.evaluate("JSON.stringify([RSD.S.stoke,RSD.S.bank.charcoal])"), log(pg,1)); pg.close()
     pg=page(seed(hours=3,view='firemaking',kiln=[{'a':'brick','n':40,'at':now-3*3600000,'r':now-3*3600000+40*60000}],bank={'coins':1000,'clay':500})); print('kiln offline 3h [brick,clay]', q(pg,['brick','clay'],",S.st.kilns,S.kiln[0]&&S.kiln[0].n")); pg.close()

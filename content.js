@@ -2249,8 +2249,17 @@ const GUIDE = [
 ];
 
 /* ======================= VERSION AND CHANGELOG ======================= */
-const GAME_VERSION = '0.15.0-beta';
+const GAME_VERSION = '0.16.0-beta';
 const CHANGELOG = [
+  ['0.16.0-beta', [
+    'Smithing: one Upgrades list that shows each item\'s next upgrade; a blast furnace that smelts in real time; masterwork strikes that make gear come out a tier better. Smithing xp is about a fifth lower.',
+    'Smithing: building supplies, fishing gear, gauntlets and studded armour now take hammer strikes like every other recipe.',
+    'Pyrecraft: kindling makes 1 charcoal from 5 (was 3 from 10), so it no longer beats pine logs.',
+    'Trapping: catches grouped by method, prime catches, a trail that ends in a big haul, and a second bait on the trap line at level 50.',
+    'Pickpocketing coins are cut sharply: it was paying about seven times what gathering earns at the same level, and now pays about twice.',
+    'Thievery: 30% more xp, heat that builds where you steal (cool streets pay more, hot streets less), and a fence who pays 30% over value up to a daily limit.',
+    'Invocation: scrolls that empower a familiar, and a bond with each familiar that lengthens its stay.',
+    'Prayer: cremate bones on your bonfire, offerings raise your god\'s admiration, and each god has a lasting blessing at 6,000.']],
   ['0.15.0-beta', [
     'High scores: a top-ten table overall and for every skill, with gold, silver and bronze for the first three places. Find it under Scores. Until a score server is connected it is filled with sample rivals to race.',
     'The desktop version opens with a loading screen.',
@@ -2410,7 +2419,7 @@ add('leaves', 'Leaves', 'herb', '#6a9a3a', 1, 'A pile of fallen leaves. They rot
 add('sticks', 'Coppiced sticks', 'shaft', '#a07a4a', 1, 'Straight young poles from coppicing. Fletching turns them into arrow shafts.', { stack: true });
 SKILLS.woodcutting.actions.forEach(a => { const i = WOODS.findIndex((w, j) => a.out && a.out[logId(j)]); if (i >= 0) a.tree = i; });
 SKILLS.woodcutting.actions = SKILLS.woodcutting.actions.filter(a => !/^(g_)?resin\d+$/.test(a.id));   // tapping is now a technique on every tree
-act('firemaking', { id: 'kindling_charcoal', group: 'Charcoal', name: 'Burn kindling into charcoal', lv: 1, ticks: 4, xp: xpOf(0, 4, 1), in: { kindling: 10 }, out: { charcoal: 3 }, msg: 'The kindling smoulders down into charcoal.' });
+act('firemaking', { id: 'kindling_charcoal', group: 'Charcoal', name: 'Burn kindling into charcoal', lv: 1, ticks: 4, xp: xpOf(0, 4, 1), in: { kindling: 5 }, out: { charcoal: 1 }, msg: 'The kindling smoulders down into charcoal.' });
 act('fletching', { id: 'stick_shafts', group: 'Arrows', name: 'Shafts from sticks', lv: 1, ticks: 2, xp: xpOf(0, 2, .9), in: { sticks: 2 }, out: { arrow_shaft: 10 }, msg: 'You trim the sticks into shafts.' });
 { const fa = SKILLS.fletching.actions, j = fa.findIndex(a => a.id === 'stick_shafts'), x = fa.splice(j, 1)[0]; fa.splice(fa.findIndex(a => a.id === 'shafts') + 1, 0, x); }
 { const fm = SKILLS.firemaking.actions, j = fm.findIndex(a => a.id === 'kindling_charcoal'), x = fm.splice(j, 1)[0]; fm.splice(fm.findIndex(a => a.group === 'Charcoal'), 0, x); }
@@ -2549,6 +2558,10 @@ SKILLS.summoning.actions.forEach(a => { if (Object.keys(a.out || {}).some(id => 
  ['collector1', 'Skills', 'Curator', 'Give a restored artefact to the collectors.', 2, () => (S.st.donated || 0) >= 1],
  ['cons1', 'Skills', 'First light', 'Chart a constellation.', 3, () => Object.keys(S.cons || {}).length >= 1],
  ['flawless1', 'Skills', 'Not a scratch', 'Cut a flawless gem.', 2, () => (S.st.flawless || 0) >= 1],
+ ['master1', 'Skills', 'Masterwork', 'Land a masterwork strike at the anvil.', 2, () => (S.st.master || 0) >= 1],
+ ['trail1', 'Skills', 'Run to ground', 'Follow a trail to its end.', 2, () => (S.st.trails || 0) >= 1],
+ ['bond5', 'Skills', 'Old friends', 'Reach bond level 5 with a familiar.', 4, () => Object.values(S.bond || {}).some(t => t >= 15 * 6000)],
+ ['bless1', 'Skills', 'Blessed', 'Earn a god\'s lasting blessing.', 5, () => Object.values((S.pray || {}).adm || {}).some(v => v >= 6000)],
  ['prize1', 'Skills', 'Blue ribbon', 'Grow a prize-winning harvest.', 3, () => (S.st.prize || 0) >= 1],
  ['tele1', 'Exploration', 'Blink', 'Teleport for the first time.', 2, () => (S.st.teles || 0) >= 1],
  ['superior1', 'Combat', 'A cut above', 'Slay a superior creature.', 3, () => (S.slay.sup || 0) >= 1],
@@ -2588,6 +2601,41 @@ for (const id in ITEMS) {
   else cat = 'Materials';
   it.tags = [cat, sub];
 }
+
+/* ======================= 0.16: Smithing, Trapping, Thievery, Invocation, Prayer =======================
+   SMITHING   One Upgrades list (each item shows its next upgrade). A blast furnace smelts batches in real time. A masterwork
+              strike can make gear come out one tier better. Smithing xp is trimmed by about a fifth. */
+const SMITH2 = { xp: .78, mw: { base: .03, perLv: .004, max: .2 } };
+const FURNACE = { slots: [15, 50, 85], cap: 40, mins: i => 1 + i / 4, yield: 1.1, xp: .5, groups: ['Smelting'] };
+// recipes added after the forge was set up (building supplies, fishing gear, gauntlets, studded armour) had no strike count: give them one like the rest
+SKILLS.smithing.actions.forEach(a => { if (!a.once && !a.strikes) { a.ticks = Math.round(a.ticks * 1.4); a.strikes = a.ticks; } });
+SKILLS.smithing.actions.forEach(a => { a.xp = Math.max(.5, Math.round(a.xp * SMITH2.xp * 2) / 2); const m = /^Upgrades \+(\d)$/.exec(a.group || ''); if (m) { a.upg = +m[1]; a.group = 'Upgrades'; } });
+/* TRAPPING   Catches are grouped by method. A prime catch gives a second pelt (and sometimes a pristine one). Every catch adds to
+              a trail; at the end of it you run the quarry down for a big haul. The trap line takes a second bait at level 50. */
+const HUNT = { prime: { base: .05, perLv: .005, max: .25, pristine: .02 }, trail: 60, big: 8, bigXp: 8, bait2: 50 };
+SKILLS.hunter.actions.forEach(a => { if (a.guild || a.in) return; const w = a.name.split(' ')[0]; a.group = ({ Snare: 'Snares', Net: 'Nets', Track: 'Tracking', Lure: 'Lures', Smoke: 'Smoking' })[w] || (w.endsWith('trap') ? 'Traps' : w + 's'); });
+/* THIEVERY   More xp. Stealing in one region raises the heat there: cool streets pay a little more, hot streets pay less, and heat
+              fades when you work elsewhere. A fence pays over the odds for stolen goods, up to a daily limit. */
+const THIEF = { xp: 1.3, rise: .06, cool: 100 / 6000, cold: 25, hot: 50, bonus: 1.15, floor: .7, fence: 1.3, daily: L => 500 + 150 * L };
+SKILLS.thieving.actions.forEach(a => { if (a.group === 'Pickpocketing' || a.group === 'Market stalls' || (a.guild && !a.heist)) a.xp = Math.round(a.xp * THIEF.xp * 2) / 2; });
+// Pickpocketing paid about five times what gathering earns at the same level (coins never went through the gold audit, which
+// priced them wrongly). Coins are now about 0.4x a tier's base value; with seeds, keys and gems that lands at about twice gathering.
+SKILLS.thieving.actions.forEach(a => { if (!a.out || !a.out.coins || a.heist) return; let i = 0; TIERS.forEach((t, j) => { if (t <= (a.guild ? SKILLS.thieving.actions.find(x => 'g_' + x.id === a.id).lv : a.lv)) i = j; }); const c = Math.max(2, Math.round(val(i) * .4)); a.out = Object.assign({}, a.out, { coins: [c, Math.round(c * 1.5)] }); });
+const STOLEN = [...new Set(SKILLS.thieving.actions.flatMap(a => [...Object.keys(a.out || {}), ...(a.rare || []).map(r => r[0]), ...(a.loot || []).map(r => r[0])]))].filter(id => id !== 'coins' && ITEMS[id] && !ITEMS[id].loot && id !== 'chest_key');
+/* INVOCATION Scrolls (made from a pouch) empower a familiar: half as strong again while one burns. Each familiar has a bond that
+              grows the longer it is out and lengthens its stay. */
+const SCROLL = { n: 8, ticks: 300, mult: 1.5 };
+const BOND = { hour: 6000, max: 10, time: .025 };   // level n after n(n+1)/2 hours out; +2.5% time a level
+Object.keys(ITEMS).filter(id => ITEMS[id].fam).forEach(id => { const f = ITEMS[id].fam, sid = 'scroll_' + id, i = TIERS.findIndex(t => t >= f.lv);
+  add(sid, `${f.name} scroll`, 'sign', ITEMS[id].color, Math.max(1, Math.round(ITEMS[id].value / SCROLL.n)), `Burns for 3 minutes while your ${low(f.name)} is out, making it half as strong again. Used by itself.`, { stack: true, scroll: id });
+  act('summoning', { id: sid, group: 'Scrolls', name: `${f.name} scrolls`, lv: f.lv, ticks: 3, xp: xpOf(Math.max(0, i), 3, .8), in: { [id]: 1 }, out: { [sid]: SCROLL.n }, msg: `You tear the pouch into ${SCROLL.n} scrolls.` }); });
+/* PRAYER     Bones can be cremated on your bonfire (no altar needed, less xp, leaves ashes to offer). Offerings and cremations now
+              raise your god's admiration. At 6,000 admiration a god gives a blessing you keep even if you follow another. */
+const PYRE = { xp: .7 };
+BONES.forEach(([b], i) => act('prayer', { id: 'cremate_' + b, group: 'Pyre', name: `Cremate ${low(ITEMS[b].name)}`, lv: TIERS[i], ticks: 3, xp: Math.round(xpOf(i, 3, 1.8) * PYRE.xp * 2) / 2, in: { [b]: 1 }, out: { ashes: 1 }, icon: b, pyre: true, favor: i + 1,
+  desc: 'Needs a lit bonfire. Leaves ashes you can offer at the altar.', msg: 'The bones burn down to ash on your bonfire.' }));
+SKILLS.prayer.actions.forEach(a => { if (a.offering && !a.favor) { const i = BONES.findIndex(b => a.in && a.in[b[0]]); a.favor = i >= 0 ? i + 1 : 1; } });
+const GOD_BLESS = { at: 6000, solenne: [{ def: .02 }, '+2% defence'], varrok: [{ dmg: .02 }, '+2% damage'], sylvara: [{ speed: .02 }, '+2% skilling speed'], mordaine: [{ acc: .02 }, '+2% accuracy'] };
 
 /* ---------- gold balance (Dec 2026 audit) ----------
    Market materials can be bought for as little as 1.035x their value, so anything made from them must not sell for much more
