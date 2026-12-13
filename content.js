@@ -840,31 +840,59 @@ FURN.forEach((n, i) => {
 // perk keys: speed {skill: x}, xp {skill: x}, xpAll, grow, dmg, def, fam, offline (hours),
 // save {skill: x} (chance to keep the materials), extra {skill: x} (chance of a second product), safe {skill: x} (fewer failures).
 // Values are the full (Grand) bonus.
+// Bonuses were trimmed in 0.14 (none above 25%), every room has 4 spots, and furnishings come in 5 tiers. A 7th entry gives a
+// room its own plank tier and level (rooms without one use their place in the list).
 const ROOMS = [
-  ['hearth', 'Kitchen', ['Stove', 'Larder', 'Sink'], { speed: { cooking: .12 }, safe: { cooking: .5 } }, 'Cooking speed, half as many burns', { bronze_bar: 5 }],
-  ['workshop', 'Workshop', ['Workbench', 'Tool rack', 'Lathe'], { speed: { fletching: .1, crafting: .1 }, extra: { fletching: .1, crafting: .1 } }, 'Fletching and Crafting speed, chance of a second product', { iron_bar: 8 }],
-  ['smithy', 'Smithy', ['Anvil', 'Bellows', 'Quench tub'], { speed: { smithing: .12 }, save: { smithing: .1 } }, 'Smithing speed, chance to save your bars', { steel_bar: 10 }],
-  ['chapel', 'Chapel', ['Altar', 'Pews', 'Stained window'], { xp: { prayer: .18 } }, 'Prayer xp', { silver_bar: 10, garnet: 1 }],
-  ['study', 'Study', ['Desk', 'Bookcase', 'Rune lectern'], { speed: { runecrafting: .1, herblore: .1 }, extra: { runecrafting: .12 }, save: { herblore: .12 } }, 'Runebinding and Apothecary speed, extra runes, chance to save ingredients', { linen: 30 }],
-  ['greenhouse', 'Greenhouse', ['Planters', 'Glass roof', 'Water barrel'], { grow: .18 }, 'faster crop growth', { glass: 40 }],
-  ['trophy_hall', 'Trophy hall', ['Mounted head', 'Weapon rack', 'Banner'], { dmg: .06 }, 'damage in all combat', { verdite_bar: 12 }],
-  ['armoury', 'Armoury', ['Armour stand', 'Shield wall', 'Whetstone'], { def: .06 }, 'defence', { duskiron_bar: 12 }],
-  ['menagerie', 'Menagerie', ['Pet bed', 'Feeding trough', 'Spirit perch'], { fam: .6 }, 'familiar duration', { azurite_bar: 12, starlight_8: 50 }],
-  ['observatory', 'Observatory', ['Telescope', 'Star chart', 'Orrery'], { speed: { divination: .18 }, save: { invention: .15 } }, 'Starlore speed, chance to save Tinkering materials', { glass: 60, amethyst: 1 }],
-  ['vault_room', 'Strongroom', ['Vault door', 'Coffers', 'Lock wheel'], { offline: 6 }, 'extra offline hours', { lunarite_bar: 15 }],
-  ['throne_room', 'Throne room', ['Throne', 'Carpet', 'Chandelier'], { xpAll: .04 }, 'xp in every skill', { celestium_bar: 15, starstone: 1 }]];
-const ROOM_TIERS = ['Basic', 'Fine', 'Grand'];
+  ['hearth', 'Kitchen', ['Stove', 'Larder', 'Sink', 'Spice rack'], { speed: { cooking: .08 }, safe: { cooking: .25 } }, 'Cooking speed, a quarter fewer burns', { bronze_bar: 5 }],
+  ['workshop', 'Workshop', ['Workbench', 'Tool rack', 'Lathe', 'Vice'], { speed: { fletching: .07, crafting: .07 }, extra: { fletching: .06, crafting: .06 } }, 'Fletching and Crafting speed, chance of a second product', { iron_bar: 8 }],
+  ['smithy', 'Smithy', ['Anvil', 'Bellows', 'Quench tub', 'Tool chest'], { speed: { smithing: .08 }, save: { smithing: .06 } }, 'Smithing speed, chance to save your bars', { steel_bar: 10 }],
+  ['chapel', 'Chapel', ['Altar', 'Pews', 'Stained window', 'Font'], { xp: { prayer: .12 } }, 'Prayer xp', { silver_bar: 10, garnet: 1 }],
+  ['study', 'Study', ['Desk', 'Bookcase', 'Rune lectern', 'Globe'], { speed: { runecrafting: .07, herblore: .07 }, extra: { runecrafting: .08 }, save: { herblore: .08 } }, 'Runebinding and Apothecary speed, extra runes, chance to save ingredients', { linen: 30 }],
+  ['greenhouse', 'Greenhouse', ['Planters', 'Glass roof', 'Water barrel', 'Potting bench'], { grow: .12 }, 'faster crop growth', { glass: 40 }],
+  ['trophy_hall', 'Trophy hall', ['Mounted head', 'Weapon rack', 'Banner', 'Display case'], { dmg: .04 }, 'damage in all combat', { verdite_bar: 12 }],
+  ['armoury', 'Armoury', ['Armour stand', 'Shield wall', 'Whetstone', 'Training dummy'], { def: .04 }, 'defence', { duskiron_bar: 12 }],
+  ['menagerie', 'Menagerie', ['Pet bed', 'Feeding trough', 'Spirit perch', 'Aviary'], { fam: .25 }, 'familiar duration', { azurite_bar: 12, starlight_8: 50 }],
+  ['observatory', 'Observatory', ['Telescope', 'Star chart', 'Orrery', 'Sextant'], { speed: { divination: .12 }, save: { invention: .1 } }, 'Starlore speed, chance to save Tinkering materials', { glass: 60, amethyst: 1 }],
+  ['vault_room', 'Strongroom', ['Vault door', 'Coffers', 'Lock wheel', 'Ledger'], { offline: 4 }, 'extra offline hours', { lunarite_bar: 15 }],
+  ['throne_room', 'Throne room', ['Throne', 'Carpet', 'Chandelier', 'Dais'], { xpAll: .03 }, 'xp in every skill', { celestium_bar: 15, starstone: 1 }],
+  ['lumber_yard', 'Lumber yard', ['Saw pit', 'Log rack', 'Drying shed', 'Chopping block'], { speed: { woodcutting: .06, construction: .06 } }, 'Woodcutting and Building speed', { bronze_bar: 6 }, { i: 0, lv: 5 }],
+  ['masons_yard', "Mason's yard", ['Stone saw', 'Block hoist', 'Chisel bench', 'Rubble cart'], { speed: { mining: .06 }, xp: { mining: .04 } }, 'Mining speed and xp', { stone_block: 30 }, { i: 1, lv: 14 }],
+  ['boathouse', 'Boathouse', ['Net loft', 'Slipway', 'Bait cellar', 'Rope walk'], { speed: { fishing: .06, sailing: .06 } }, 'Fishing and Seafaring speed', { linen: 30 }, { i: 2, lv: 23 }],
+  ['stillroom', 'Stillroom', ['Drying racks', 'Copper still', 'Herb press', 'Vial shelf'], { xp: { herblore: .06 }, extra: { herblore: .05 } }, 'Apothecary xp, chance of a second potion', { glass: 30 }, { i: 3, lv: 32 }],
+  ['stable', 'Stable', ['Stalls', 'Tack wall', 'Hay loft', 'Farrier’s corner'], { speed: { agility: .08, hunter: .06 } }, 'Athletics and Trapping speed', { steel_bar: 10 }, { i: 4, lv: 41 }],
+  ['counting_house', 'Counting house', ['Ledger desk', 'Coin scales', 'Strongbox', 'Abacus'], { speed: { thieving: .06 }, xp: { thieving: .05 } }, 'Thievery speed and xp', { gold_bar: 8 }, { i: 5, lv: 50 }],
+  ['war_room', 'War room', ['Map table', 'Bounty board', 'Trophy case', 'Drill yard'], { xp: { slayer: .08, dungeoneering: .06 } }, 'Slayer and Delving xp', { verdite_bar: 10 }, { i: 6, lv: 59 }],
+  ['rune_gallery', 'Rune gallery', ['Rune racks', 'Focus stone', 'Scribe’s desk', 'Warding circle'], { xp: { magic: .06, summoning: .06 } }, 'Magic and Invocation xp', { amethyst: 2 }, { i: 7, lv: 68 }]];
+const ROOM_TIERS = ['Basic', 'Fine', 'Grand', 'Royal', 'Mythic'];
+// Furnishing materials made by other skills: nails and gold leaf (Smithing), varnish (Apothecary), upholstery and star inlay (Crafting), marble (Mining).
+add('nails', 'Nails', 'arrow', '#9097a0', 1, 'A handful of nails. Every furnishing needs them.', { stack: true });
+add('varnish', 'Varnish', 'vial', '#c8862a', 12, 'Resin varnish for fine furniture.', { stack: true });
+add('upholstery', 'Upholstery', 'fur', '#8a3a4a', 30, 'Stuffed, stitched cloth for grand furnishings.', { stack: true });
+add('marble', 'Marble block', 'ore', '#e8e6e0', 30, 'Polished stone for royal furnishings.', { stack: true });
+add('gold_leaf', 'Gold leaf', 'bar', '#f0cc50', 20, 'Gold beaten paper-thin, for gilding.', { stack: true });
+add('star_inlay', 'Star inlay', 'gem', '#d0a0ff', 400, 'Starlight sealed in glass, set into mythic furnishings.', { stack: true });
+act('smithing', { id: 'nails_bronze', group: 'Building supplies', name: 'Bronze nails', lv: 1, ticks: 4, xp: xpOf(0, 4, 1), in: { bronze_bar: 1 }, out: { nails: 10 }, icon: 'nails', msg: 'You cut a handful of nails.' });
+act('smithing', { id: 'nails_iron', group: 'Building supplies', name: 'Iron nails', lv: 12, ticks: 4, xp: xpOf(1, 4, 1), in: { iron_bar: 1 }, out: { nails: 20 }, icon: 'nails', msg: 'You cut a heap of nails.' });
+act('smithing', { id: 'gold_leaf', group: 'Building supplies', name: 'Gold leaf', lv: 50, ticks: 5, xp: xpOf(5, 5, 1.1), in: { gold_bar: 1 }, out: { gold_leaf: 4 }, msg: 'You beat the gold into leaf.' });
+act('herblore', { id: 'varnish', group: 'Workshop supplies', name: 'Varnish', lv: 12, ticks: 4, xp: xpOf(1, 4, 1), in: { resin: 2, ashes: 1 }, out: { varnish: 1 }, msg: 'You boil up a pot of varnish.' });
+act('crafting', { id: 'upholstery', group: 'Cloth', name: 'Upholstery', lv: 25, ticks: 5, xp: xpOf(2, 5, 1.1), in: { linen: 3, feather: 10 }, out: { upholstery: 1 }, msg: 'You stuff and stitch a panel of upholstery.' });
+act('crafting', { id: 'star_inlay', group: 'Gems & trinkets', name: 'Star inlay', lv: 70, ticks: 6, xp: xpOf(7, 6, 1.3), in: { starlight_8: 20, glass: 2 }, out: { star_inlay: 1 }, msg: 'You seal starlight into an inlay.' });
+act('mining', { id: 'marble', group: 'Rocks', name: 'Marble quarry', lv: 45, ticks: gt(5), xp: xpOf(5, gt(5), .9), out: { marble: 1 }, msg: 'You cut a block of marble.' });
 const ROOM_SPOTS = [];
-ROOMS.forEach(([id, n, spots, perk, what, extra], i) => {
-  act('construction', { id, group: n, name: `Build the ${low(n)}`, lv: TIERS[i], ticks: 30, xp: xpOf(i, 30, 1.3), in: { ['plank_' + i]: 10 + 4 * i }, out: {}, once: true, roomPerk: perk, icon: 'plank_' + i,
-    desc: `Every furnishing you fit adds a share of its bonus (${what}): 3 spots, each in Basic, Fine and Grand.`, msg: `The ${low(n)} is built! Now furnish it.` });
+ROOMS.forEach(([id, n, spots, perk, what, extra, own], idx) => {
+  const i = own ? own.i : idx, lv0 = own ? own.lv : TIERS[idx];
+  act('construction', { id, group: n, name: `Build the ${low(n)}`, lv: lv0, ticks: 30, xp: xpOf(i, 30, 1.3), in: { ['plank_' + i]: 10 + 4 * i, nails: 20 + 10 * i }, out: {}, once: true, roomPerk: perk, icon: 'plank_' + i,
+    desc: `Every furnishing you fit adds a share of its bonus (${what}): ${spots.length} spots, each in ${ROOM_TIERS.length} tiers from Basic to Mythic.`, msg: `The ${low(n)} is built! Now furnish it.` });
   spots.forEach((sp, j) => ROOM_TIERS.forEach((tn, t) => {
-    const sid = `${id}_${j}_${t}`, w = Math.min(11, i + 3 * t);
-    const inp = { ['plank_' + w]: 6 + 2 * i + 4 * t };
-    if (t === 1) inp.linen = 5 + 2 * i;
-    if (t === 2) Object.assign(inp, Object.fromEntries(Object.entries(extra).map(([k, q]) => [k, Math.max(1, Math.ceil(q / 3))])));
+    const sid = `${id}_${j}_${t}`, w = Math.min(11, i + 2 * t);
+    const inp = { ['plank_' + w]: 6 + 2 * i + 3 * t, nails: 10 + 4 * i + 5 * t };
+    if (t >= 1) inp.varnish = 2 + i;
+    if (t >= 2) inp.upholstery = 1 + Math.floor(i / 2);
+    if (t === 2 || t === 4) for (const [k, q] of Object.entries(extra)) inp[k] = (inp[k] || 0) + Math.max(1, Math.ceil(q / 3));
+    if (t >= 3) { inp.marble = 2 + Math.floor(i / 2); inp.gold_leaf = 1 + Math.floor(i / 3); }
+    if (t === 4) inp.star_inlay = 1;
     ROOM_SPOTS.push({ id: sid, room: id, spot: j, tier: t });
-    act('construction', { id: sid, group: n, name: `${tn} ${low(sp)}`, lv: Math.min(99, TIERS[i] + 12 * t), ticks: 20, xp: xpOf(Math.min(11, i + t), 20, 1.4), in: inp, out: {}, once: true,
+    act('construction', { id: sid, group: n, name: `${tn} ${low(sp)}`, lv: Math.min(99, lv0 + 8 * t), ticks: 20, xp: xpOf(Math.min(11, i + t), 20, 1.4), in: inp, out: {}, once: true,
       needBuilt: t ? `${id}_${j}_${t - 1}` : id, icon: 'plank_' + w, desc: `${tn} furnishing for the ${low(n)}.`, msg: `You install a ${low(tn)} ${low(sp)}. The ${low(n)}'s bonus grows.` });
   }));
 });
@@ -873,7 +901,7 @@ ROOMS.forEach(([id, n, spots, perk, what, extra], i) => {
 act('construction', { id: 'bucket', group: 'Sawing', name: 'Wooden buckets', lv: 1, ticks: 3, xp: xpOf(0, 3, .8), in: { plank_0: 1 }, out: { bucket: 2 }, msg: 'You cooper two wooden buckets.' });
 act('construction', { id: 'bunkhouse', group: 'Bunkhouse', name: 'Build the bunkhouse', lv: 1, ticks: 30, xp: xpOf(0, 30, 1.3), in: { plank_0: 12 }, out: {}, once: true, bunk: true, icon: 'plank_0',
   desc: 'Workers need somewhere to live: building it lets 1 worker work at a time, and each furnishing adds 1 more.', msg: 'The bunkhouse is built! Your workers have somewhere to sleep.' });
-['Bunk beds', 'Lockers', 'Mess table'].forEach((sp, j) => ROOM_TIERS.forEach((tn, t) => {
+['Bunk beds', 'Lockers', 'Mess table'].forEach((sp, j) => ROOM_TIERS.slice(0, 3).forEach((tn, t) => {
   const w = Math.min(11, 3 * t + j + 1), inp = { ['plank_' + w]: 8 + 4 * t + 2 * j };
   if (t === 1) inp.linen = 8 + 2 * j;
   if (t === 2) inp.steel_bar = 4 + 2 * j;
@@ -1721,9 +1749,13 @@ const ACH_REWARDS = [
   [150, { rare: .03 }, '+3% rare finds'], [200, { xpAll: .02 }, '+2% xp in every skill'], [250, { slots: 20 }, '+20 bank slots'], [320, { offline: 2 }, '+2 offline hours']];
 
 /* ======================= MARKET ======================= */
-// Prices drift every 30 minutes around each item's value (same for everyone at the same time, and while offline).
-// Buying always costs more than the bank's instant sell price, so there's no free money; selling at a good moment beats the bank.
-const MARKET = { period: 30 * 60000, lo: .9, hi: 1.6, buy: 1.15, sell: .92, uniq: new Set([...CLOG_IDS, ...PETS.map(p => p.id)]) };
+// The exchange: prices move every 10 minutes between 1x and 1.7x an item's value (the same for everyone, and while you are away),
+// on a slow swing of a few hours, a faster wobble and some noise. Every 6 hours the news moves one whole category up or down.
+// Both buying and selling pay a 2% tax. The bank's instant price (1x value) is the floor, so the market never beats itself.
+// Each item has a buy limit per 4 hours (about 50,000 gold's worth), so trading rewards timing rather than bulk.
+// Limit orders (6 slots) fill by themselves when the price crosses them, even while you are away.
+const MARKET = { period: 10 * 60000, lo: 1, hi: 1.7, tax: .02, slots: 6, limGold: 50000, limMin: 10, limMax: 10000, limWin: 4 * 3600e3, news: 36, newsAmt: .2, chart: 36,
+  uniq: new Set([...CLOG_IDS, ...PETS.map(p => p.id)]) };
 const MARKET_CATS = [
   ['ores', 'Ores & bars', it => ['ore', 'bar', 'coal'].includes(it.shape) || / ore$| bar$|^Coal$/.test(it.name)],
   ['wood', 'Logs & planks', it => / logs$| plank$/.test(it.name)],
@@ -2217,8 +2249,14 @@ const GUIDE = [
 ];
 
 /* ======================= VERSION AND CHANGELOG ======================= */
-const GAME_VERSION = '0.13.1-beta';
+const GAME_VERSION = '0.14.0-beta';
 const CHANGELOG = [
+  ['0.14.0-beta', [
+    'Market rework: a live exchange with price charts, market news that moves whole categories, your holdings with profit and loss, and limit orders that fill while you are away.',
+    'Every trade now opens a ticket to confirm (amount, price, tax, total) and tells you plainly whether it went through. Buying and selling both pay a 2% tax, and each item has a buy limit every 4 hours.',
+    'Magic: burst spells strike with both of their elements, so they hit a weakness to either one.',
+    'Building: 8 new rooms, a fourth spot in every room, and five furnishing tiers (Basic to Mythic). Furnishings need new materials: nails and gold leaf (Smithing), varnish (Apothecary), upholstery and star inlay (Crafting), marble (Mining).',
+    'Room bonuses are smaller and none goes above 25%. As before, rooms and their bonuses are lost when you prestige.']],
   ['0.13.1-beta', [
     'Gold balance: things made from market materials (furniture, arrow coatings, lures, lenses, fishing gear, some potions) now sell for their materials plus a fair wage, so buying, making and selling no longer prints money. Gathering your own materials still pays for both steps.',
     'Feathers are worth 1 gold each (pheasants were earning several times what other trapping did).']],
@@ -2462,7 +2500,7 @@ const COMBOS = [['mist', 'Mist', 'wind', 'tide', '#b8d8f0'], ['dust', 'Dust', 'w
 COMBOS.forEach(([k, n, a, b, c]) => { const ia = RUNES.findIndex(r => r[0] === a), ib = RUNES.findIndex(r => r[0] === b), i = Math.max(ia, ib), lv = Math.min(99, TIERS[i] + 5), r = k + '_rune';
   add(r, n + ' rune', 'rune', c, Math.round((val(ia, .7) + val(ib, .7)) * 1.3), `A combination rune of ${low(RUNES[ia][1])} and ${low(RUNES[ib][1])}. Powers the ${low(n)} burst spell.`, { stack: true });
   act('runecrafting', { id: k, group: 'Combination runes', name: `${n} runes`, lv, ticks: 3, xp: xpOf(i, 3, 1.6), in: { [a + '_rune']: 1, [b + '_rune']: 1 }, out: { [r]: 1 }, pouch: true, msg: `You bind ${low(RUNES[ia][1])} and ${low(RUNES[ib][1])} into ${low(n)} runes.` });
-  SPELLS.push({ id: k, el: b, name: `${n} burst`, lv, max: Math.round((2 + 2 * i) * 1.45), xp: Math.round((5 + 3 * i) * 1.4), runes: { [r]: 2 } }); });
+  SPELLS.push({ id: k, el: b, els: [b, a], name: `${n} burst`, lv, max: Math.round((2 + 2 * i) * 1.25), xp: Math.round((5 + 3 * i) * 1.4), runes: { [r]: 2 } }); });
 SPELLS.sort((x, y) => x.lv - y.lv);
 SKILLS.runecrafting.actions.forEach(a => { if (a.group === 'Runes') a.pouch = true; });
 const POUCH = { time: .5, tiers: [['rune_pouch_1', 'Small rune pouch', 15, { linen: 6 }, '#b8a080'], ['rune_pouch_2', 'Rune pouch', 45, { linen: 12, wolf_pelt: 1 }, '#8a6a9a'], ['rune_pouch_3', 'Giant rune pouch', 75, { linen: 20, basilisk_scale: 1 }, '#5a8a6a']] };
@@ -2552,7 +2590,7 @@ for (const id in ITEMS) {
    than its materials plus a fair wage for the time it takes, or buying, making and selling prints money. The wage is what
    gathering earns at that level (about 800 x a tier's base value an hour). Recipes gated by drops (artefacts, charms, uniques)
    are left alone. Gathering your own materials still earns both the gathering and the making. */
-const GOLD_BAL = { wage: 800, buy: 1.035, flawless: 1.8, flawed: .25 };
+const GOLD_BAL = { wage: 800, buy: 1.02, flawless: 1.8, flawed: .25 };
 ITEMS.feather.value = 1;   // pheasants give six at a time
 { const tierOf = lv => { let i = 0; TIERS.forEach((t, j) => { if (t <= lv) i = j; }); return i; };
   for (let pass = 0; pass < 8; pass++) { const cap = {}; let changed = false;

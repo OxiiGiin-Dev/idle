@@ -125,7 +125,7 @@ const questDone = id => !!(S && S.qdone[id]);
 // a skill can need levels in other skills before it can be trained
 const Rq = k => lvl(S.skills[k]);
 const skillLock = k => { const sk = SKILLS[k]; if (sk.quest && !questDone(sk.quest)) return `complete the quest ${QUEST[sk.quest].name}`; const miss = Object.entries(sk.needs || {}).filter(([s, l]) => Rq(s) < l); return miss.length ? `reach level ${miss.map(([s, l]) => `${l} ${SKILLS[s].name}`).join(', ')}` : ''; };
-const fresh = () => ({ v: 15, bar: ['cleave', 'heavy_blow', 'brace'], cd: {}, inc: {}, heat: { v: 100, re: 0, at: 35 }, mine: { stam: 41, rest: 0 }, belt: { woodcutting: 'bronze_axe', mining: 'bronze_pick', farming: 'bronze_trowel', fishing: 'pine_rod', hunter: 'pine_trap', divination: 'glass_lens', archaeology: 'bronze_mattock' }, pray: { on: [], bar: [], quick: [], fl: {}, pp: 10, god: null, adm: {}, d: {} }, bonfire: null, coll: {}, att: {}, sea: { crews: [], offers: [], offAt: 0, isl: [], found: [], dest: 'voyage0', auto: 1, order: 'haul', fit: {}, runs: {}, legends: {}, dmg: {}, crumbs: 0 }, kit: 2, built: {}, fams: [], trap: { style: 'cage', bait: 'none', t: {} }, buffs: {}, delve: {}, starter: true, bty: null, farm: { p: {}, bin: { n: 0, r: 0, k: 'compost' }, auto: true, useC: true }, cb: { hp: 10, style: 'accurate', spell: 'wind', regen: 0, stun: 0, tb: [] }, kills: {}, skills: Object.fromEntries(ORDER.map(k => [k, startXp(k)])), bankX: 0, comp: {}, slay: { tokens: 0, streak: 0, tasks: 0, perks: {}, blocks: [], drops: {}, prefs: [], mk: {}, hard: 0, auto: 1, sup: 0 }, potcfg: {}, star: { loc: '', i: 0, left: 0, until: 0, next: Date.now() + 600000 }, starshop: {}, tackle: { lure: '' }, mounted: {}, trophy: {}, aqua: [null, null, null], kiln: [], kilnAuto: 1, stoke: 0, div: { mode: 'both' }, cons: {}, chart: null, wc: { tech: {}, grove: { id: '', n: 0 }, anc: null, sel: '' }, foodcfg: {}, foodOpt: { at: 0, order: 'big' }, vat: [], vatAuto: 1, dv: { pace: 'steady', deep: {} }, dbox: { items: {}, streak: 0, auto: 'loot' }, guide: { i: 0, on: 1 }, tkit: {}, wk: {}, btabs: [], btab: 0, loc: 'farms', trav: null, seen: { farms: 1 }, chal: {}, prestN: 0, prestBest: 0, renown: 0, renownAll: 0, rshop: {}, streak: 1, up: {}, box: {}, boxSell: {}, pets: {}, clog: {}, ach: {}, st: {}, quests: {}, qdone: {}, queue: [], qHold: 0, hire: [], bank: { coins: 25 }, equip: {}, act: null, view: 'woodcutting', tab: 'skills', opt: { autoBank: false, autoPotC: true, autoPotS: false, autoFam: true, autoInc: true }, t: Date.now() });
+const fresh = () => ({ v: 15, bar: ['cleave', 'heavy_blow', 'brace'], cd: {}, inc: {}, heat: { v: 100, re: 0, at: 35 }, mine: { stam: 41, rest: 0 }, belt: { woodcutting: 'bronze_axe', mining: 'bronze_pick', farming: 'bronze_trowel', fishing: 'pine_rod', hunter: 'pine_trap', divination: 'glass_lens', archaeology: 'bronze_mattock' }, pray: { on: [], bar: [], quick: [], fl: {}, pp: 10, god: null, adm: {}, d: {} }, bonfire: null, coll: {}, att: {}, sea: { crews: [], offers: [], offAt: 0, isl: [], found: [], dest: 'voyage0', auto: 1, order: 'haul', fit: {}, runs: {}, legends: {}, dmg: {}, crumbs: 0 }, kit: 2, built: {}, fams: [], trap: { style: 'cage', bait: 'none', t: {} }, buffs: {}, delve: {}, starter: true, bty: null, farm: { p: {}, bin: { n: 0, r: 0, k: 'compost' }, auto: true, useC: true }, cb: { hp: 10, style: 'accurate', spell: 'wind', regen: 0, stun: 0, tb: [] }, kills: {}, skills: Object.fromEntries(ORDER.map(k => [k, startXp(k)])), bankX: 0, comp: {}, slay: { tokens: 0, streak: 0, tasks: 0, perks: {}, blocks: [], drops: {}, prefs: [], mk: {}, hard: 0, auto: 1, sup: 0 }, potcfg: {}, mk: { pos: {}, lim: {}, orders: [], pl: 0, tax: 0, last: 0 }, star: { loc: '', i: 0, left: 0, until: 0, next: Date.now() + 600000 }, starshop: {}, tackle: { lure: '' }, mounted: {}, trophy: {}, aqua: [null, null, null], kiln: [], kilnAuto: 1, stoke: 0, div: { mode: 'both' }, cons: {}, chart: null, wc: { tech: {}, grove: { id: '', n: 0 }, anc: null, sel: '' }, foodcfg: {}, foodOpt: { at: 0, order: 'big' }, vat: [], vatAuto: 1, dv: { pace: 'steady', deep: {} }, dbox: { items: {}, streak: 0, auto: 'loot' }, guide: { i: 0, on: 1 }, tkit: {}, wk: {}, btabs: [], btab: 0, loc: 'farms', trav: null, seen: { farms: 1 }, chal: {}, prestN: 0, prestBest: 0, renown: 0, renownAll: 0, rshop: {}, streak: 1, up: {}, box: {}, boxSell: {}, pets: {}, clog: {}, ach: {}, st: {}, quests: {}, qdone: {}, queue: [], qHold: 0, hire: [], bank: { coins: 25 }, equip: {}, act: null, view: 'woodcutting', tab: 'skills', opt: { autoBank: false, autoPotC: true, autoPotS: false, autoFam: true, autoInc: true }, t: Date.now() });
 function merge(o) {
   const s = fresh();
   if (!o || typeof o !== 'object') return s;
@@ -250,6 +250,11 @@ function merge(o) {
   if (o.opt && typeof o.opt === 'object') Object.assign(s.opt, o.opt);
   if (Array.isArray(o.vat)) s.vat = o.vat.slice(0, VATS.slots.length).map(v => v && SKILLS.herblore.actions.some(a => a.id === v.a && a.group === 'Potions') && v.n > 0 ? { a: v.a, n: Math.min(VATS.cap, v.n | 0), at: +v.at || Date.now(), r: +v.r || Date.now() } : null);
   s.vatAuto = o.vatAuto === 0 ? 0 : 1;
+  if (o.mk && typeof o.mk === 'object') { const M = s.mk;
+    for (const k in o.mk.pos || {}) { const P = o.mk.pos[k]; if (ITEMS[k] && P && P.q > 0) M.pos[k] = { q: P.q | 0, cost: +P.cost || 0 }; }
+    for (const k in o.mk.lim || {}) { const L = o.mk.lim[k]; if (ITEMS[k] && Array.isArray(L)) M.lim[k] = [+L[0] || 0, L[1] | 0]; }
+    if (Array.isArray(o.mk.orders)) M.orders = o.mk.orders.filter(x => x && ITEMS[x.id] && MARKET_SET.has(x.id) && (x.side === 'buy' || x.side === 'sell') && x.q > 0 && x.px > 0).slice(0, MARKET.slots).map(x => ({ side: x.side, id: x.id, q: x.q | 0, px: x.px | 0, at: +x.at || 0, ...(x.side === 'buy' ? { hold: +x.hold || 0 } : {}), ...(x.fp > 0 ? { fp: x.fp | 0 } : {}) }));
+    M.pl = +o.mk.pl || 0; M.tax = +o.mk.tax || 0; M.last = o.mk.last | 0; }
   if (o.star && typeof o.star === 'object') s.star = { loc: MAPR[o.star.loc] ? o.star.loc : '', i: Math.max(0, Math.min(11, o.star.i | 0)), left: Math.max(0, o.star.left | 0), until: +o.star.until || 0, next: +o.star.next || 0 };
   for (const k in o.starshop || {}) if (STAR.shop[k]) s.starshop[k] = Math.max(0, Math.min(STAR.shop[k].max, o.starshop[k] | 0));
   if (o.tackle && LURES[o.tackle.lure]) s.tackle.lure = o.tackle.lure;
@@ -1228,23 +1233,72 @@ function regionLoot(add) { const R = MAPR[S.loc]; if (R) for (const [id, ch, q] 
 /* ---------- market ---------- */
 const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return ((h >>> 0) % 100000) / 100000; };
 const mSlot = (t = Date.now()) => Math.floor(t / MARKET.period);
+const mCatMap = {}; const mCat = id => mCatMap[id] || (mCatMap[id] = MARKET_CATS.find(([, , f]) => f(ITEMS[id]))[0]);
+// the news: every MARKET.news slots one category (or none) is pushed up or down
+function mNews(slot = mSlot()) { const w = Math.floor(slot / MARKET.news), k = Math.floor(hash('news' + w) * (MARKET_CATS.length + 1)), c = MARKET_CATS[k];
+  return c && c[0] !== 'other' ? { cat: c[0], name: c[1], dir: hash('dir' + w) > .5 ? 1 : -1, left: ((w + 1) * MARKET.news - slot) * MARKET.period - Date.now() % MARKET.period } : null; }
 function mMult(id, slot = mSlot()) {
-  const ph = hash(id) * Math.PI * 2, w = .5 + .5 * Math.sin(slot / (6 + hash(id + 'p') * 10) * Math.PI * 2 + ph), n = hash(id + ':' + slot);
-  return MARKET.lo + (MARKET.hi - MARKET.lo) * Math.min(1, Math.max(0, .75 * w + .25 * n));
+  const ph = hash(id) * Math.PI * 2, long = Math.sin(slot / (18 + hash(id + 'p') * 30) * Math.PI * 2 + ph), short = Math.sin(slot / (5 + hash(id + 'q') * 6) * Math.PI * 2 + ph * 1.7), n = hash(id + ':' + slot) * 2 - 1;
+  const nw = mNews(slot), w = .5 + .5 * (.6 * long + .25 * short + .15 * n) + (nw && nw.cat === mCat(id) ? nw.dir * MARKET.newsAmt : 0);
+  return MARKET.lo + (MARKET.hi - MARKET.lo) * Math.min(1, Math.max(0, w));
 }
-const mBuyP = (id, slot) => Math.max(1, Math.ceil(ITEMS[id].value * mMult(id, slot) * MARKET.buy));
-const mSellP = (id, slot) => Math.max(1, Math.floor(ITEMS[id].value * mMult(id, slot) * MARKET.sell));
+const mPrice = (id, slot) => Math.max(1, Math.round(ITEMS[id].value * mMult(id, slot)));
+const mTax = gold => Math.ceil(gold * MARKET.tax);
+const mBuyP = (id, slot) => mPrice(id, slot), mSellP = (id, slot) => mPrice(id, slot);
+const mLimit = id => Math.max(MARKET.limMin, Math.min(MARKET.limMax, Math.round(MARKET.limGold / ITEMS[id].value)));
+function mLimLeft(id) { const L = S.mk.lim[id]; if (L && Date.now() - L[0] >= MARKET.limWin) delete S.mk.lim[id]; return mLimit(id) - ((S.mk.lim[id] || [0, 0])[1]); }
+const mLimReset = id => S.mk.lim[id] ? Math.max(0, S.mk.lim[id][0] + MARKET.limWin - Date.now()) : 0;
+function mLimUse(id, q) { if (!S.mk.lim[id]) S.mk.lim[id] = [Date.now(), 0]; S.mk.lim[id][1] += q; }
+function mPosBuy(id, q, cost) { const P = S.mk.pos[id] || (S.mk.pos[id] = { q: 0, cost: 0 }); P.q += q; P.cost += cost; }
+function mPosSell(id, q, got) { const P = S.mk.pos[id]; if (!P || P.q <= 0) return; const k = Math.min(q, P.q), basis = P.cost * k / P.q; S.mk.pl += Math.round(got * k / q - basis); P.q -= k; P.cost -= basis; if (P.q <= 0) delete S.mk.pos[id]; }
+// every trade returns { ok, text } so the ticket can say plainly what happened
 function mBuy(id, q) {
-  const p = mBuyP(id); q = Math.min(q, Math.floor(have('coins') / p), stackCap(id) - (S.bank[id] || 0));
-  if (q <= 0) return msg(have('coins') < p ? `You need ${fmt(p)} gold to buy that.` : noRoom(id) || "You can't hold any more of that.", 'warn');
-  if (!S.bank[id] && bankFull()) return msg(noRoom(id), 'warn');
-  take('coins', p * q); giveRaw(id, q); S.st.mkTrades = (S.st.mkTrades || 0) + 1; mver++;
-  msg(`You buy ${fmt(q)} × ${ITEMS[id].name} for ${fmt(p * q)} gold.`, 'sys');
+  q = Math.floor(q); if (!(q > 0)) return { ok: false, text: 'Enter how many to buy.' };
+  const p = mPrice(id), sub = p * q, cost = sub + mTax(sub);
+  if (q > mLimLeft(id)) return { ok: false, text: mLimLeft(id) > 0 ? `Only ${fmt(mLimLeft(id))} more ${ITEMS[id].name.toLowerCase()} can be bought for now (the buy limit resets in ${dur(mLimReset(id))}).` : `You have hit the buy limit for ${ITEMS[id].name.toLowerCase()}. It resets in ${dur(mLimReset(id))}.` };
+  if (have('coins') < cost) return { ok: false, text: `Not enough gold: this costs ${fmt(cost)} and you have ${fmt(have('coins'))}.` };
+  if (stackCap(id) - (S.bank[id] || 0) < q || (!S.bank[id] && bankFull())) return { ok: false, text: noRoom(id) || "Your bank can't hold that many." };
+  take('coins', cost); giveRaw(id, q); mLimUse(id, q); mPosBuy(id, q, cost); S.mk.tax += cost - sub; S.st.mkTrades = (S.st.mkTrades || 0) + 1; mver++;
+  const text = `Bought ${fmt(q)} × ${ITEMS[id].name} at ${fmt(p)} each: ${fmt(cost)} gold (${fmt(cost - sub)} tax).`; msg(text, 'sys'); sfx('coin'); return { ok: true, text };
 }
 function mSell(id, q) {
-  q = Math.min(q, have(id)); if (q <= 0) return;
-  const p = mSellP(id); take(id, q); giveRaw('coins', p * q); S.st.mkTrades = (S.st.mkTrades || 0) + 1; S.st.mkEarned = (S.st.mkEarned || 0) + p * q; mver++;
-  msg(`You sell ${fmt(q)} × ${ITEMS[id].name} at the market for ${fmt(p * q)} gold.`, 'sys');
+  q = Math.floor(q); if (!(q > 0)) return { ok: false, text: 'Enter how many to sell.' };
+  if ((S.bank[id] || 0) < q) return { ok: false, text: `You only have ${fmt(S.bank[id] || 0)} ${ITEMS[id].name.toLowerCase()} in your bank.` };
+  const p = mPrice(id), sub = p * q, got = sub - mTax(sub);
+  take(id, q); giveRaw('coins', got); mPosSell(id, q, got); S.mk.tax += sub - got; S.st.mkTrades = (S.st.mkTrades || 0) + 1; S.st.mkEarned = (S.st.mkEarned || 0) + got; mver++;
+  const text = `Sold ${fmt(q)} × ${ITEMS[id].name} at ${fmt(p)} each: ${fmt(got)} gold after ${fmt(sub - got)} tax.`; msg(text, 'sys'); sfx('coin'); return { ok: true, text };
+}
+function mOrder(side, id, q, px) {
+  q = Math.floor(q); px = Math.floor(px); if (!(q > 0) || !(px > 0)) return { ok: false, text: 'Enter an amount and a price.' };
+  if (S.mk.orders.length >= MARKET.slots) return { ok: false, text: `All ${MARKET.slots} order slots are in use. Collect or cancel one first.` };
+  if (side === 'buy') {
+    const sub = px * q, cost = sub + mTax(sub);
+    if (q > mLimLeft(id)) return { ok: false, text: `That is over the buy limit: ${fmt(Math.max(0, mLimLeft(id)))} left (resets in ${dur(mLimReset(id))}).` };
+    if (have('coins') < cost) return { ok: false, text: `Not enough gold: the order needs ${fmt(cost)} set aside and you have ${fmt(have('coins'))}.` };
+    take('coins', cost); mLimUse(id, q); S.mk.orders.push({ side, id, q, px, hold: cost, at: Date.now() });
+  } else {
+    if ((S.bank[id] || 0) < q) return { ok: false, text: `You only have ${fmt(S.bank[id] || 0)} ${ITEMS[id].name.toLowerCase()} in your bank.` };
+    take(id, q); S.mk.orders.push({ side, id, q, px, at: Date.now() });
+  }
+  mver++; const text = `Order placed: ${side} ${fmt(q)} × ${ITEMS[id].name} when the price is ${side === 'buy' ? 'at or below' : 'at or above'} ${fmt(px)}. It fills by itself; collect it from the Orders tab.`; msg(text, 'sys'); return { ok: true, text };
+}
+function mCancel(i) { const o = S.mk.orders[i]; if (!o || o.fp) return; if (o.side === 'buy') giveRaw('coins', o.hold); else giveRaw(o.id, o.q); S.mk.orders.splice(i, 1); mver++; msg('Order cancelled: everything set aside is back in your bank.', 'sys'); }
+function mCollect(i) {
+  const o = S.mk.orders[i]; if (!o || !o.fp) return;
+  if (o.side === 'buy') {
+    if (stackCap(o.id) - (S.bank[o.id] || 0) < o.q || (!S.bank[o.id] && bankFull())) return msg(noRoom(o.id) || 'Your bank has no room to collect that.', 'warn');
+    const sub = o.fp * o.q, cost = sub + mTax(sub); giveRaw(o.id, o.q); if (o.hold > cost) giveRaw('coins', o.hold - cost); mPosBuy(o.id, o.q, cost); S.mk.tax += cost - sub;
+    msg(`Collected ${fmt(o.q)} × ${ITEMS[o.id].name}, bought at ${fmt(o.fp)} each${o.hold > cost ? ` (${fmt(o.hold - cost)} gold back)` : ''}.`, 'gain');
+  } else { const sub = o.fp * o.q, got = sub - mTax(sub); giveRaw('coins', got); mPosSell(o.id, o.q, got); S.mk.tax += sub - got; S.st.mkEarned = (S.st.mkEarned || 0) + got; msg(`Collected ${fmt(got)} gold for ${fmt(o.q)} × ${ITEMS[o.id].name}, sold at ${fmt(o.fp)} each.`, 'gain'); }
+  S.st.mkTrades = (S.st.mkTrades || 0) + 1; S.mk.orders.splice(i, 1); mver++; sfx('coin');
+}
+function processMarket(now) {
+  const cur = mSlot(now), M = S.mk; if (!M.last || M.last > cur) M.last = cur;
+  if (M.last === cur) return;
+  const open = M.orders.filter(o => !o.fp);
+  if (open.length) for (let sl = Math.max(M.last + 1, cur - 1008); sl <= cur; sl++) for (const o of open) { if (o.fp) continue; const p = mPrice(o.id, sl);
+    if (o.side === 'buy' ? p <= o.px : p >= o.px) { o.fp = p; mver++; dirty = true; if (!quiet) msg(`Your order to ${o.side} ${fmt(o.q)} × ${ITEMS[o.id].name} has filled at ${fmt(p)} each. Collect it at the Market.`, 'rare'); } }
+  M.last = cur;
 }
 function catchUp(ms) {
   if (ms < TICK) return null;
@@ -1928,7 +1982,7 @@ function offence() {
   return { st, A: (Lv('attack') + (s === 'accurate' ? 3 : s === 'balanced' ? 1 : 0) + 8) * (g.acc + 64), max: Math.floor(.5 + (Lv('strength') + (s === 'aggressive' ? 3 : s === 'balanced' ? 1 : 0) + 8) * (g.str + 64) / 640),
     xp: s === 'aggressive' ? 'strength' : s === 'defensive' ? 'defence' : s === 'balanced' ? 'balanced' : 'attack', ok: true };
 }
-const dmgType = o => o.st === 'necro' ? 'shadow' : o.st === 'magic' ? (o.sp ? o.sp.el || o.sp.id : 'wind') : o.st === 'ranged' ? 'pierce' : (weapon() && weapon().dtype) || (weapon() ? 'slash' : 'crush');
+const dmgType = (o, def) => o.st === 'necro' ? 'shadow' : o.st === 'magic' ? (o.sp ? (o.sp.els && def ? o.sp.els.find(e => def.weak.includes(e)) || o.sp.els.find(e => !def.resist.includes(e)) || o.sp.el : o.sp.el || o.sp.id) : 'wind') : o.st === 'ranged' ? 'pierce' : (weapon() && weapon().dtype) || (weapon() ? 'slash' : 'crush');
 const matchup = (m, t) => m.weak.includes(t) ? 'weak' : m.resist.includes(t) ? 'resist' : '';
 // damage over time (see DOT in content.js): target.dots = { type: { st (stacks), base, left (hits), next (ticks), n (hits since refreshed) } }
 function applyDot(target, type, dmg) {
@@ -2090,7 +2144,7 @@ function hitFoe(a, f, def, o, opts = {}) {
   let crit = false;
   const wc = wClass(), armour = 1 - Math.min(.6, (wc.pen || 0) + (f.sund || 0));
   const tr = def.trait || null, tAcc = tr && ((tr.k === 'evasive' && ((weapon() && weapon().speed) || 4) >= tr.speed) || (tr.k === 'aloft' && o.st === 'melee' && !wc.reach)) ? tr.acc : 1;
-  const t = dmgType(o), mu = matchup(def, t), favored = GOD[S.pray.god] && def.faction === GOD[S.pray.god].enemy ? buff('favored') : 0;
+  const t = dmgType(o, def), mu = matchup(def, t), favored = GOD[S.pray.god] && def.faction === GOD[S.pray.god].enemy ? buff('favored') : 0;
   let dmg = Math.random() < hitChance(o.A * (1 + devBonus()) * (1 + buff('acc') + buff({ melee: 'melAcc', ranged: 'rngAcc', magic: 'magAcc', necro: 'necAcc' }[o.st]) + taskBonus(def) + (opts.acc || 0)) * (mu === 'weak' ? 1.15 : 1) * tAcc, monDef(def) * armour) ? 1 + Math.floor(Math.random() * Math.max(1, o.max)) : 0;
   if (dmg) dmg = Math.max(1, Math.round(dmg * (opts.mult || 1) * (1 + (wc.dmg || 0)) * (mu === 'weak' ? 1.35 : mu === 'resist' ? .6 : 1) * (1 + buff({ melee: 'mel', ranged: 'rng', magic: 'mag', necro: 'nec' }[o.st]) + perk('dmg') + buff('dmg') + favored + taskBonus(def)) * (Math.random() < buff('double') ? 2 : 1) * (crit = Math.random() < (gearStats().crit + (wc.crit || 0)) / 100, crit ? CRIT.mult : 1)));
   if (dmg && tr && tr.k === 'plated') dmg = Math.max(1, dmg - platedFlat(def));
@@ -2775,7 +2829,7 @@ let lastFarmPaint = 0;
 function loop() {
   const now = Date.now(), n = Math.floor((now - lastTick) / TICK);
   if (n <= 0) return;
-  processFarm(now); processTraps(now); processSea(now); processVats(now); processKiln(now); if (n < 100) processStar(now);
+  processFarm(now); processTraps(now); processSea(now); processVats(now); processKiln(now); processMarket(now); if (n < 100) processStar(now);
   if ((S.view === 'workers' || S.view === 'market' || S.view === 'farming' || S.view === 'sailing' || S.view === 'dungeoneering' || S.view === 'prayer' || S.view === 'smithing' || S.view === 'thieving' || S.view === 'agility' || isGather(S.view) || Object.keys(S.inc).length || S.pray.on.length || S.bonfire || S.fams.length || Object.keys(S.buffs).length) && now - lastFarmPaint > 1000) { lastFarmPaint = now; dirty = true; }
   if (n > 100) { const r = catchUp(n * TICK); lastTick = now; if (r) awayModal(r, 'While the tab slept'); }
   else { for (let i = 0; i < n; i++) step(); lastTick += n * TICK; }
@@ -3231,7 +3285,7 @@ function skillHead(k) {
     <div class="xpbar"><i style="width:${pct.toFixed(2)}%"></i></div>
     <small>${L >= MAXLV ? 'Maximum level reached' : fmt(Math.ceil(nx - x)) + ' xp to level ' + (L + 1)}${perk ? `<span class="perk">${esc(perk)}</span>` : ''}</small></div>`;
 }
-const uiM = { cat: 'ores', q: '' }; let uiJ = 'quests', shownM = '', shownJ = '';
+const uiM = { cat: 'ores', q: '', tab: 'ex' }; let uiJ = 'quests', shownM = '', shownJ = '';
 const icon = id => ITEMS[id].pet ? monSvg(ITEMS[id].pet) : itemSvg(id);
 function viewShell(key, title, sub, svgIcon) {
   stageEl.classList.toggle('on', false);
@@ -3242,26 +3296,88 @@ function viewShell(key, title, sub, svgIcon) {
   }
   return false;
 }
+function mSpark(id, slot) {
+  const N = MARKET.chart, pts = []; for (let k = N - 1; k >= 0; k--) pts.push(mMult(id, slot - k));
+  const up = pts[N - 1] >= pts[N - 7], sp = MARKET.hi - MARKET.lo;
+  return `<svg class="spark" viewBox="0 0 ${N - 1} 20" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="${up ? '#7ad67a' : '#e0705a'}" stroke-width="1.6" vector-effect="non-scaling-stroke" points="${pts.map((m, i) => `${i},${(19 - (m - MARKET.lo) / sp * 18).toFixed(1)}`).join(' ')}"/></svg>`;
+}
+const mChg = (id, slot) => { const a = mPrice(id, slot), b = mPrice(id, slot - 6); return (a - b) / b * 100; };
+const chgHtml = c => `<span class="${c > .5 ? 'good' : c < -.5 ? 'fail' : 'dim'}">${c > .5 ? '▲' : c < -.5 ? '▼' : '•'} ${Math.abs(c).toFixed(1)}%</span>`;
 function renderMarket() {
   const fresh = viewShell('market', 'Market', '', itemSvg('coins'));
-  const slot = mSlot(), left = MARKET.period - (Date.now() % MARKET.period);
-  document.getElementById('vsub').textContent = `Prices change in ${dur(left)} · you have ${fmt(have('coins'))} gold`;
+  const slot = mSlot(), left = MARKET.period - (Date.now() % MARKET.period), nw = mNews(slot), T = Math.round(MARKET.tax * 100);
+  document.getElementById('vsub').textContent = `Prices move in ${dur(left)} · you have ${fmt(have('coins'))} gold`;
   if (fresh) {
-    document.getElementById('vtop').innerHTML = `<p class="info">Prices drift every 30 minutes. Buy low, sell high: market sales can beat the bank's fixed price, and buying always costs a bit more than the bank pays.</p>
-      <div class="styles" role="group" aria-label="Category">${MARKET_CATS.map(([id, n]) => `<button data-mcat="${id}" aria-pressed="${uiM.cat === id}">${n}</button>`).join('')}</div>
-      <input class="search" id="mq" type="search" placeholder="Search the market" aria-label="Search the market" value="${esc(uiM.q)}">`;
+    document.getElementById('vtop').innerHTML = `<div id="mnews"></div>
+      <div class="styles" role="tablist" aria-label="Market">${[['ex', 'Exchange'], ['hold', 'Holdings'], ['orders', 'Orders']].map(([k, n]) => `<button role="tab" data-mtab="${k}" aria-pressed="${uiM.tab === k}">${n}<small id="mt_${k}"></small></button>`).join('')}</div>
+      <div id="mfilter"><div class="styles" role="group" aria-label="Category">${MARKET_CATS.map(([id, n]) => `<button data-mcat="${id}" aria-pressed="${uiM.cat === id}">${n}</button>`).join('')}</div>
+      <input class="search" id="mq" type="search" placeholder="Search the market" aria-label="Search the market" value="${esc(uiM.q)}"></div>`;
     document.getElementById('mq').addEventListener('input', ev => { uiM.q = ev.target.value.trim().toLowerCase(); mver++; render(); });
   }
-  const key = [slot, mver, uiM.cat, uiM.q].join('|'); if (key === shownM) return; shownM = key;
+  const key = [slot, mver, uiM.cat, uiM.q, uiM.tab].join('|'); if (key === shownM) return; shownM = key;
+  document.getElementById('mnews').innerHTML = `<p class="info" style="margin:0 0 6px"><b>Market news:</b> ${nw ? `${nw.dir > 0 ? 'a shortage has pushed' : 'a glut has dragged'} <b>${esc(nw.name.toLowerCase())}</b> ${nw.dir > 0 ? 'up' : 'down'} for another ${dur(nw.left)}.` : 'a quiet day on the exchange.'} <span class="dim">Prices move every 10 minutes between 1× and ${MARKET.hi}× an item's value. Buying and selling both pay ${T}% tax. Tap Buy or Sell to open a ticket; nothing happens until you confirm.</span></p>`;
   document.querySelectorAll('[data-mcat]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mcat === uiM.cat));
-  const catOf = id => MARKET_CATS.find(([, , f]) => f(ITEMS[id]))[0];
-  const ids = MARKET_IDS.filter(id => uiM.q ? ITEMS[id].name.toLowerCase().includes(uiM.q) : catOf(id) === uiM.cat).sort((a, b) => ITEMS[a].value - ITEMS[b].value).slice(0, 80);
-  document.getElementById('vbody').innerHTML = ids.length ? `<div class="mrows">${ids.map(id => {
-    const m = mMult(id, slot), pm = mMult(id, slot - 1), tr = m > pm + .02 ? '<span class="good">▲</span>' : m < pm - .02 ? '<span class="fail">▼</span>' : '<span class="dim">•</span>', h = have(id);
-    return `<div class="mrow"><span class="pi" data-item="${id}">${itemSvg(id)}</span><div class="mn"><b>${esc(ITEMS[id].name)}</b><small class="dim">${tr} ${Math.round(m * 100)}% of value · bank pays ${fmt(ITEMS[id].value)} · you have ${fmt(h)}</small></div>
-      <div class="mb"><span>Buy <b>${fmt(mBuyP(id, slot))}</b></span>${[1, 10, 100].map(q => `<button class="btn mini" data-mbuy="${id}" data-q="${q}">${q}</button>`).join('')}</div>
-      <div class="mb"><span>Sell <b>${fmt(mSellP(id, slot))}</b></span><button class="btn mini" data-msell="${id}" data-q="1" ${h ? '' : 'disabled'}>1</button><button class="btn mini" data-msell="${id}" data-q="all" ${h ? '' : 'disabled'}>All</button></div></div>`;
-  }).join('')}</div>` : '<p class="dim">Nothing matches.</p>';
+  document.querySelectorAll('[data-mtab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mtab === uiM.tab));
+  document.getElementById('mfilter').style.display = uiM.tab === 'ex' ? '' : 'none';
+  const filled = S.mk.orders.filter(o => o.fp).length;
+  document.getElementById('mt_orders').textContent = S.mk.orders.length ? `${S.mk.orders.length}/${MARKET.slots}${filled ? ` · ${filled} filled` : ''}` : 'none open';
+  document.getElementById('mt_hold').textContent = `${Object.keys(S.mk.pos).length} items`; document.getElementById('mt_ex').textContent = 'buy and sell';
+  const row = (id, sub, right) => { const p = mPrice(id, slot);
+    return `<div class="mrow"><span class="pi" data-item="${id}">${itemSvg(id)}</span><div class="mn"><b>${esc(ITEMS[id].name)}</b><small class="dim">${sub}</small></div>
+      <div class="mpx"><b>${fmt(p)}</b><small>${chgHtml(mChg(id, slot))} <span class="dim">1h</span></small></div>${mSpark(id, slot)}
+      <div class="mb">${right}</div></div>`; };
+  const tradeBtns = id => `<button class="btn mini" data-mbuy="${id}">Buy</button><button class="btn mini" data-msell="${id}" ${S.bank[id] ? '' : 'disabled'}>Sell</button>`;
+  let html = '';
+  if (uiM.tab === 'ex') {
+    const ids = MARKET_IDS.filter(id => uiM.q ? ITEMS[id].name.toLowerCase().includes(uiM.q) : mCat(id) === uiM.cat).sort((a, b) => ITEMS[a].value - ITEMS[b].value).slice(0, 80);
+    html = ids.length ? `<div class="mrows">${ids.map(id => { const m = mMult(id, slot);
+      return row(id, `${Math.round(m * 100)}% of value · bank pays ${fmt(ITEMS[id].value)} · you have ${fmt(have(id))}`, tradeBtns(id)); }).join('')}</div>` : '<p class="dim">Nothing matches.</p>';
+  } else if (uiM.tab === 'hold') {
+    const ids = Object.keys(S.mk.pos); let worth = 0, basis = 0;
+    const rows = ids.map(id => { const P = S.mk.pos[id], q = Math.min(P.q, have(id)), avg = P.cost / P.q, p = mPrice(id, slot), net = p * q - mTax(p * q), pl = net - avg * q; worth += net; basis += avg * q;
+      return row(id, `${fmt(q)} held · paid ${fmt(Math.round(avg * 10) / 10)} each · <span class="${pl >= 0 ? 'good' : 'fail'}">${pl >= 0 ? 'up' : 'down'} ${fmt(Math.abs(Math.round(pl)))} gold (${basis ? (pl / (avg * q || 1) * 100).toFixed(1) : 0}%) if sold now</span>`, tradeBtns(id)); }).join('');
+    html = `<p class="info" style="margin:0 0 6px">What you have bought on the exchange and still hold. Sold so far: <b class="${S.mk.pl >= 0 ? 'good' : 'fail'}">${S.mk.pl >= 0 ? '+' : '−'}${fmt(Math.abs(S.mk.pl))} gold</b> profit after tax. Tax paid in all: ${fmt(S.mk.tax)} gold.${ids.length ? ` Holdings are worth ${fmt(worth)} gold after tax (you paid ${fmt(Math.round(basis))}).` : ''}</p>${ids.length ? `<div class="mrows">${rows}</div>` : '<p class="dim">You hold nothing bought on the exchange. Buy something while it is cheap and sell it when the price climbs.</p>'}`;
+  } else {
+    html = `<p class="info" style="margin:0 0 6px">Limit orders wait for your price and fill by themselves, even while you are away. Gold or items are set aside when you place one. ${S.mk.orders.length}/${MARKET.slots} slots in use. Place one from any Buy or Sell ticket.</p>` + (S.mk.orders.length ? `<div class="mrows">${S.mk.orders.map((o, i) =>
+      row(o.id, `${o.side === 'buy' ? 'Buy' : 'Sell'} ${fmt(o.q)} at ${o.side === 'buy' ? '≤' : '≥'} ${fmt(o.px)} · ${o.fp ? `<span class="good">filled at ${fmt(o.fp)}</span>` : 'waiting'}`, o.fp ? `<button class="btn mini" data-mcollect="${i}">Collect</button>` : `<button class="btn mini" data-mcancel="${i}">Cancel</button>`)).join('')}</div>` : '<p class="dim">No orders open.</p>');
+  }
+  document.getElementById('vbody').innerHTML = html;
+}
+// The trade ticket: nothing is bought or sold until Confirm, and the result is shown in the ticket.
+function tradeModal(id, side0) {
+  if (!MARKET_SET.has(id)) return;
+  const st = { side: side0, type: 'now', q: 1, px: mPrice(id), res: null }, it = ITEMS[id], d = document.createElement('div'); d.className = 'modal';
+  const maxQ = () => st.side === 'buy' ? Math.max(0, Math.min(mLimLeft(id), Math.floor(have('coins') / ((st.type === 'now' ? mPrice(id) : Math.max(1, st.px)) * (1 + MARKET.tax))), stackCap(id) - (S.bank[id] || 0))) : (S.bank[id] || 0);
+  const sum = () => { const px = st.type === 'now' ? mPrice(id) : Math.max(0, Math.floor(st.px) || 0), q = Math.max(0, Math.floor(st.q) || 0), sub = px * q, tax = sub ? mTax(sub) : 0;
+    return `<div class="row"><span>${fmt(q)} × ${fmt(px)} gold</span><b>${fmt(sub)}</b></div><div class="row"><span>Tax (${Math.round(MARKET.tax * 100)}%)</span><b>${st.side === 'buy' ? '+' : '−'}${fmt(tax)}</b></div>
+      <div class="row"><span>${st.side === 'buy' ? (st.type === 'now' ? 'You pay' : 'Set aside now') : (st.type === 'now' ? 'You receive' : 'You receive when it fills')}</span><b class="${st.side === 'buy' ? '' : 'good'}">${fmt(st.side === 'buy' ? sub + tax : sub - tax)} gold</b></div>
+      ${st.type === 'limit' ? `<p class="dim" style="margin:4px 0 0">${st.side === 'buy' ? `Fills when the price drops to ${fmt(px)} or lower (now ${fmt(mPrice(id))}). If it fills cheaper you get the difference back.` : `Fills when the price reaches ${fmt(px)} or higher (now ${fmt(mPrice(id))}). The items are set aside until then.`}</p>` : ''}`; };
+  const draw = () => {
+    if (st.res) { d.innerHTML = `<div class="panel tkt" role="dialog" aria-modal="true" aria-label="Trade result"><h2>${st.res.ok ? 'Done' : 'Not done'}</h2><p class="${st.res.ok ? 'good' : 'fail'}" style="font-size:17px">${esc(st.res.text)}</p><p class="dim">You have ${fmt(have('coins'))} gold and ${fmt(have(id))} ${esc(it.name.toLowerCase())}.</p><div class="btns"><button class="btn" data-tk="again">Trade again</button><button class="btn" data-tk="close">Close</button></div></div>`; d.querySelector('[data-tk=close]').focus(); return; }
+    const P = S.mk.pos[id];
+    d.innerHTML = `<div class="panel tkt" role="dialog" aria-modal="true" aria-label="Trade ${esc(it.name)}"><h2><span class="pi">${itemSvg(id)}</span> ${esc(it.name)}</h2>
+      <p style="margin:0">Price now <b>${fmt(mPrice(id))}</b> ${chgHtml(mChg(id, mSlot()))} <span class="dim">in the last hour · bank pays ${fmt(it.value)}</span></p>
+      <p class="dim" style="margin:0">You have ${fmt(have(id))}${P ? ` (bought ${fmt(P.q)} at ${fmt(Math.round(P.cost / P.q * 10) / 10)} each)` : ''} and ${fmt(have('coins'))} gold. Buy limit left: ${fmt(Math.max(0, mLimLeft(id)))} of ${fmt(mLimit(id))}${mLimReset(id) ? `, resets in ${dur(mLimReset(id))}` : ' every 4 hours'}.</p>
+      <div class="styles" role="group" aria-label="Buy or sell"><button data-tk="buy" aria-pressed="${st.side === 'buy'}">Buy</button><button data-tk="sell" aria-pressed="${st.side === 'sell'}">Sell</button></div>
+      <div class="styles" role="group" aria-label="Order type"><button data-tk="now" aria-pressed="${st.type === 'now'}">At the price now</button><button data-tk="limit" aria-pressed="${st.type === 'limit'}">Limit order<small>wait for my price</small></button></div>
+      <label class="row"><span>How many</span><input id="tkq" type="number" min="1" inputmode="numeric" value="${st.q}"></label>
+      <div class="btns">${[1, 10, 100, 1000].map(n => `<button class="btn mini" data-tkq="${n}">${fmt(n)}</button>`).join('')}<button class="btn mini" data-tkq="max">Max</button></div>
+      ${st.type === 'limit' ? `<label class="row"><span>My price each</span><input id="tkp" type="number" min="1" inputmode="numeric" value="${st.px}"></label>` : ''}
+      <div id="tksum">${sum()}</div>
+      <div class="btns"><button class="btn" data-tk="go">${st.type === 'limit' ? 'Place order' : st.side === 'buy' ? 'Confirm: buy' : 'Confirm: sell'}</button><button class="btn" data-tk="close">Cancel</button></div></div>`;
+    const qi = d.querySelector('#tkq'), pi = d.querySelector('#tkp');
+    qi.oninput = () => { st.q = +qi.value; d.querySelector('#tksum').innerHTML = sum(); };
+    if (pi) pi.oninput = () => { st.px = +pi.value; d.querySelector('#tksum').innerHTML = sum(); };
+  };
+  d.onclick = e => { e.stopPropagation(); const b = e.target.closest('[data-tk],[data-tkq]'); if (e.target === d) { d.remove(); return; } if (!b) return;
+    if (b.dataset.tkq) { st.q = b.dataset.tkq === 'max' ? Math.max(1, maxQ()) : +b.dataset.tkq; draw(); return; }
+    const k = b.dataset.tk;
+    if (k === 'close') { d.remove(); return; }
+    if (k === 'again') { st.res = null; st.px = mPrice(id); draw(); return; }
+    if (k === 'buy' || k === 'sell') { st.side = k; draw(); return; }
+    if (k === 'now' || k === 'limit') { st.type = k; draw(); return; }
+    if (k === 'go') { st.res = st.type === 'limit' ? mOrder(st.side, id, st.q, st.px) : st.side === 'buy' ? mBuy(id, st.q) : mSell(id, st.q); save(); render(); draw(); } };
+  fx.appendChild(d); draw();
 }
 let shownS = '';
 function renderSlayer() {
@@ -3752,7 +3868,7 @@ function itemInfo(id) {
   const it = ITEMS[id]; if (!it) return '';
   const rows = [`<b>${esc(it.name)}</b><span class="dim">${it.value ? `Sells for ${fmt(it.value)} gp` : 'Cannot be sold'}${id === 'coins' ? '' : ` · stack limit ${fmt(stackCap(id))}`}${have(id) ? ` · you have ${fmt(have(id))}` : ''}</span>`];
   if (it.ex && !it.fx && !it.incense && !it.fam && !it.attune && !it.tool) rows.push(esc(it.ex));
-  if (MARKET_SET.has(id)) rows.push(`<span class="dim">Market: buy ${fmt(mBuyP(id))} · sell ${fmt(mSellP(id))}</span>`);
+  if (MARKET_SET.has(id)) rows.push(`<span class="dim">Market price ${fmt(mPrice(id))} (${Math.round(MARKET.tax * 100)}% tax each way)</span>`);
   if (CLOG_IDS.has(id)) rows.push(`<span class="dim">Collection log: ${S.clog[id] ? `found ${fmt(S.clog[id])}` : 'not found yet'}</span>`);
   rows.push(...itemEffects(id));
   if (it.salv) rows.push(`<span class="dim">Destroy for ${esc(ITEMS[it.salv].name.toLowerCase())} (Tinkering)</span>`);
@@ -4102,8 +4218,11 @@ document.addEventListener('click', e => {
   const bkl = t.closest('[data-bakload]'); if (bkl) { const b = backups()[+bkl.dataset.bakload]; if (b) { S = merge(dec(b.d)); reboot('Backup restored.'); } return; }
   const sh = t.closest('[data-sheet]'); if (sh) { const x = sh.dataset.sheet, open = document.body.classList.contains('sheet'); if (open && S.tab === x) document.body.classList.remove('sheet'); else { S.tab = x; renderSide(true); document.body.classList.add('sheet'); } mnavSync(); return; }
   const vw = t.closest('[data-view]'); if (vw) { stageEl.scrollTop = 0; S.view = vw.dataset.view; render(); renderSide(true); save(); if (innerWidth < 900) { document.body.classList.remove('sheet'); mnavSync(); scrollTo({ top: 0 }); } return; }
-  const mb = t.closest('[data-mbuy]'); if (mb) { mBuy(mb.dataset.mbuy, +mb.dataset.q); save(); render(); return; }
-  const ms = t.closest('[data-msell]'); if (ms) { mSell(ms.dataset.msell, ms.dataset.q === 'all' ? have(ms.dataset.msell) : +ms.dataset.q); save(); render(); return; }
+  const mb = t.closest('[data-mbuy]'); if (mb) { tradeModal(mb.dataset.mbuy, 'buy'); return; }
+  const ms = t.closest('[data-msell]'); if (ms) { tradeModal(ms.dataset.msell, 'sell'); return; }
+  const mtb2 = t.closest('[data-mtab]'); if (mtb2) { uiM.tab = mtb2.dataset.mtab; mver++; render(); return; }
+  const mcl = t.closest('[data-mcollect]'); if (mcl) { mCollect(+mcl.dataset.mcollect); save(); render(); return; }
+  const mcn = t.closest('[data-mcancel]'); if (mcn) { mCancel(+mcn.dataset.mcancel); save(); render(); return; }
   const mc = t.closest('[data-mcat]'); if (mc) { uiM.cat = mc.dataset.mcat; mver++; render(); return; }
   const jt = t.closest('[data-jtab]'); if (jt) { uiJ = jt.dataset.jtab; if (uiJ === 'chal') S.guide.sawChal = 1; jver++; render(); return; }
   const ug = t.closest('[data-upg]'); if (ug) { buyUpgrade(ug.dataset.upg); save(); render(); return; }
