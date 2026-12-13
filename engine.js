@@ -38,6 +38,32 @@ function roomTier(id) {
   const spots = [...new Set(ROOM_SPOTS.filter(x => x.room === id).map(x => x.spot))];
   return Math.min(...spots.map(j => { let t = 0; ROOM_SPOTS.forEach(x => { if (x.room === id && x.spot === j && S.built[x.id]) t = Math.max(t, x.tier + 1); }); return t; }));
 }
+// Every furnishing adds an equal share of its room's bonus (3 spots x Basic/Fine/Grand = ninths), so a fully Grand room gives it all.
+const roomFurn = id => ROOM_SPOTS.filter(x => x.room === id);
+const roomFrac = id => S.built[id] ? roomFurn(id).filter(x => S.built[x.id]).length / roomFurn(id).length : 0;
+const furnRoom = a => (ROOM_SPOTS.find(x => x.id === a.id) || {}).room || (a.bunk && a.id !== 'bunkhouse' ? 'bunkhouse' : null);
+// a room perk scaled by `sc`, in words
+function roomPerkText(perk, sc) {
+  const pc = v => { const x = v * sc * 100; return (x >= 10 || Math.abs(x - Math.round(x)) < .05 ? Math.round(x) : x.toFixed(1)) + '%'; }, out = [];
+  const per = (o, f) => Object.entries(o).forEach(([s, v]) => out.push(f(SKILLS[s].name, pc(v))));
+  if (perk.speed) per(perk.speed, (n, p) => `+${p} ${n} speed`);
+  if (perk.xp) per(perk.xp, (n, p) => `+${p} ${n} xp`);
+  if (perk.save) per(perk.save, (n, p) => `${p} chance to keep ${n} materials`);
+  if (perk.extra) per(perk.extra, (n, p) => `${p} chance of a second ${n} product`);
+  if (perk.safe) per(perk.safe, (n, p) => `${p} fewer ${n} failures`);
+  if (perk.xpAll) out.push(`+${pc(perk.xpAll)} xp in every skill`);
+  if (perk.grow) out.push(`crops grow ${pc(perk.grow)} faster`);
+  if (perk.dmg) out.push(`+${pc(perk.dmg)} damage`);
+  if (perk.def) out.push(`+${pc(perk.def)} defence`);
+  if (perk.fam) out.push(`familiars last ${pc(perk.fam)} longer`);
+  if (perk.offline) out.push(`+${(perk.offline * sc).toFixed(sc < 1 ? 1 : 0).replace(/\.0$/, '')} offline hours${sc < 1 ? ' (whole hours count)' : ''}`);
+  return out.join(', ');
+}
+function removeRoom(id) {
+  const ac = findA('construction', id); if (!ac || !S.built[id]) return;
+  delete S.built[id]; for (const a of SKILLS.construction.actions) if (furnRoom(a) === id) delete S.built[a.id];
+  msg(`You tear down the ${ac.group.toLowerCase()}. Its furnishings are gone with it.`, 'warn'); refreshSpeed(); jver++; dirty = true;
+}
 const collDone = c => c.areas.every(id => S.coll[id]);
 let perkCache = {};
 const ACH = Object.fromEntries(ACHIEVEMENTS.map(a => [a.id, a]));
@@ -45,7 +71,7 @@ const achPts = () => Object.keys(S.ach).reduce((n, id) => n + (ACH[id] ? ACH[id]
 function perk(key, sk) {
   const ck = key + '|' + sk; if (ck in perkCache) return perkCache[ck];
   let v = 0; const addP = p => { if (p[key] != null) v += typeof p[key] === 'object' ? (p[key][sk] || 0) : p[key]; };
-  for (const a of ROOM_ACTS) { const t = roomTier(a.id); if (t) { const sc = t / ROOM_TIERS.length; addP(JSON.parse(JSON.stringify(a.roomPerk), (k, v) => typeof v === 'number' ? (k === 'offline' ? Math.round(v * sc) : v * sc) : v)); } }
+  for (const a of ROOM_ACTS) { const sc = roomFrac(a.id); if (sc) { addP(JSON.parse(JSON.stringify(a.roomPerk), (k, v) => typeof v === 'number' ? (k === 'offline' ? Math.round(v * sc) : v * sc) : v)); } }
   for (const c of COLLECTIONS) if (collDone(c)) addP(c.perk);
   for (const id in S.pets) addP(ITEMS[id].pet.perk);
   for (const id in S.qdone) if (QUEST[id] && QUEST[id].reward.perk) addP(QUEST[id].reward.perk);
@@ -1937,7 +1963,9 @@ function card(s, ac) {
     const E = SEA.enemyPower(ac.tier) * 1.05, wc = winChance(seaPower(), E);
     extra += `<span class="wk" style="color:var(--ink)">Encounter ${Math.round(encounterChance(ac.tier) * 100)}% · win ${Math.round(wc * 100)}%${wc < .5 ? ` · flee ${Math.round(Math.min(1, fleeChance()) * 100)}%` : ''}</span>`;
   }
-  if (ac.roomPerk) { const t = roomTier(ac.id); extra += `<span class="wk" style="color:${t ? '#9fe39f' : 'var(--ink)'}">${S.built[ac.id] ? (t ? `${ROOM_TIERS[t - 1]} room: bonus active (${t}/${ROOM_TIERS.length} strength)` : 'Furnish every spot to activate the bonus') : ''}</span>`; }
+  if (ac.roomPerk) extra += `<span class="wk">Fully furnished: ${esc(roomPerkText(ac.roomPerk, 1))}</span>`;
+  { const fr = s === 'construction' && furnRoom(ac), ra = fr && findA('construction', fr);
+    if (ra) extra += `<span class="wk" style="color:#9fe39f">${ra.roomPerk ? esc(roomPerkText(ra.roomPerk, 1 / roomFurn(fr).length)) : '+1 worker working at a time'}</span>`; }
   if (gatherAct(s, ac)) { const weak = !locked && toolTooWeak(s, ac); extra += `<span class="wk" style="color:${weak ? '#ff9a7a' : 'var(--ink)'}">${GATHER[s].node} durability ${rockDur(ac)}${on && S.act.hp != null ? ` · ${Math.ceil(S.act.hp)} left` : ''} · ${weak ? `needs ${esc((TOOLS.filter(id => ITEMS[id].tool.skill === s && toolTier(id) >= needTier(ac)).sort((a, b) => ITEMS[a].tool.lv - ITEMS[b].tool.lv).map(id => ITEMS[id].name.toLowerCase())[0] || 'a better tool'))}+` : `your hits ~${Math.round(toolPower(s) * SP)}`}</span>`; }
   if (s === 'archaeology' && ac.artefact) {
     const ar = AREAS.find(x => x.id === ac.artefact), got = S.coll[ar.id];
@@ -1988,7 +2016,17 @@ function actionsHtml(k) {
     if (g === 'Worker') return workerHtml(k);
     const list = sk.actions.filter(a => (a.group || '') === g), shown = [], later = [];
     if (list[0].guild && L < GUILD.lv) return `<h4 class="grp">${esc(g)}</h4><p class="more">Guild members only: opens at level ${GUILD.lv} ${sk.name}. Same resources with ${GUILD.rare}× rare-find chances and +${Math.round((GUILD.xp - 1) * 100)}% xp. Hired workers can't work here.</p>`;
-    for (const a of list) { if (L >= a.lv || !shown.some(x => x.lv > L)) shown.push(a); else later.push(a.lv); }
+    const roomA = k === 'construction' && list.find(a => a.roomPerk || a.id === 'bunkhouse');
+    for (const a of list) { if (roomA && S.built[a.id]) continue; if (L >= a.lv || !shown.some(x => x.lv > L)) shown.push(a); else later.push(a.lv); }   // built rooms and furnishings are hidden
+    if (roomA && S.built[roomA.id]) {
+      const all = list.filter(a => furnRoom(a) === roomA.id), done = all.filter(a => S.built[a.id]), per = roomA.roomPerk ? roomPerkText(roomA.roomPerk, 1 / all.length) : '+1 worker working at a time';
+      const now = roomA.roomPerk ? (done.length ? roomPerkText(roomA.roomPerk, done.length / all.length) : 'nothing yet') : `${wCap()} worker${wCap() === 1 ? '' : 's'} at a time`;
+      return `<div class="roomsum"><div><b>${esc(g)}</b> <span class="dim">built · ${done.length}/${all.length} furnishings</span><br><span class="good">Bonus now: ${esc(now)}</span><br><small class="dim">Each furnishing adds: ${esc(per)}. ${ROOM_TIERS.map((tn, t) => `${tn}: ${all.filter(a => a.id.endsWith('_' + t) && S.built[a.id]).length}/${all.filter(a => a.id.endsWith('_' + t)).length}`).join(' · ')}</small></div>
+        <button class="btn mini" data-rmroom="${roomA.id}">Remove room</button></div>` +
+        (shown.length ? `<div class="acts">${shown.map(a => card(k, a)).join('')}</div>` : '<p class="more">Fully furnished. Remove the room if you want to build it again.</p>') +
+        (later.length ? `<p class="more">${later.length} more unlock at level${later.length > 1 ? 's' : ''} ${[...new Set(later)].join(', ')}.</p>` : '');
+    }
+    if (!shown.length && !later.length) return '<p class="more">Nothing left to build here.</p>';
     const col = k === 'archaeology' && COLLECTIONS.find(c => c.name === g);
     const sub = list[0].guild ? ` <small class="dim">Guild: ${GUILD.rare}× rare finds, +${Math.round((GUILD.xp - 1) * 100)}% xp, no workers</small>` : col ? ` <small class="dim">${col.areas.filter(id => S.coll[id]).length}/${col.areas.length} artefacts · ${collDone(col) ? 'Complete: ' : 'Completing grants '}${esc(col.desc)}</small>` : '';
     return (g && (!tabs || sub) ? `<h4 class="grp">${tabs ? '' : esc(g)}${sub}</h4>` : '') + `<div class="acts">${shown.map(a => card(k, a)).join('')}</div>` +
@@ -2972,6 +3010,7 @@ document.addEventListener('click', e => {
   const pr = t.closest('[data-prayer]'); if (pr) { togglePrayer(pr.dataset.prayer); save(); render(); return; }
   const frn = t.closest('[data-famrenew]'); if (frn) { renewFamiliar(frn.dataset.famrenew); save(); render(); return; }
   const fdm = t.closest('[data-famdismiss]'); if (fdm) { dismissFamiliar(fdm.dataset.famdismiss); save(); render(); return; }
+  const rmr = t.closest('[data-rmroom]'); if (rmr) { if (rmr.dataset.armed && Date.now() - rmr.dataset.armed < 4000) { removeRoom(rmr.dataset.rmroom); save(); render(); } else { rmr.dataset.armed = Date.now(); rmr.textContent = 'Tap again: destroys its furnishings'; } return; }
   const cpr = t.closest('[data-cpray]'); if (cpr) { flickPrayer(cpr.dataset.cpray); dirty = true; render(); return; }
   const gd = t.closest('[data-god]'); if (gd) { S.pray.god = gd.dataset.god; msg(`You pledge yourself to ${GOD[S.pray.god].name}.`, 'lvl'); save(); render(); return; }
   const shp = t.closest('[data-ship]'); if (shp) { S.sea.ship = shp.dataset.ship; refreshSpeed(); save(); render(); return; }

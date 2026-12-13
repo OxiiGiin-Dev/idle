@@ -756,8 +756,8 @@ FURN.forEach((n, i) => {
   add(id, `${wn} ${low(n)}`, 'furniture', WOODS[i][2], val(i, 2 * p), 'Fine furniture. Merchants pay well.');
   act('construction', { id, group: 'Furniture', name: `${wn} ${low(n)}`, lv: TIERS[i], ticks: 5, xp: xpOf(i, 5, 1.15), in: { ['plank_' + i]: p }, out: { [id]: 1 }, msg: `You build a ${low(wn)} ${low(n)}.` });
 });
-// Rooms: build the room once, then furnish each of its 3 hotspots. A room's bonus only works once every hotspot is
-// furnished; upgrading all hotspots to Fine (tier 2) or Grand (tier 3) raises the bonus. Higher tiers need more levels.
+// Rooms: build the room once, then furnish each of its 3 hotspots (Basic, then Fine, then Grand).
+// Every furnishing fitted adds an equal share (a ninth) of the bonus, so a fully Grand room gives all of it. Higher tiers need more levels.
 // perk keys: speed {skill: x}, xp {skill: x}, xpAll, grow, dmg, def, fam, offline (hours),
 // save {skill: x} (chance to keep the materials), extra {skill: x} (chance of a second product), safe {skill: x} (fewer failures).
 // Values are the full (Grand) bonus.
@@ -778,7 +778,7 @@ const ROOM_TIERS = ['Basic', 'Fine', 'Grand'];
 const ROOM_SPOTS = [];
 ROOMS.forEach(([id, n, spots, perk, what, extra], i) => {
   act('construction', { id, group: n, name: `Build the ${low(n)}`, lv: TIERS[i], ticks: 30, xp: xpOf(i, 30, 1.3), in: { ['plank_' + i]: 10 + 4 * i }, out: {}, once: true, roomPerk: perk, icon: 'plank_' + i,
-    desc: `Furnish all ${spots.length} spots to unlock its bonus (${what}). Fine and Grand furnishings raise it.`, msg: `The ${low(n)} is built! Now furnish it.` });
+    desc: `Every furnishing you fit adds a share of its bonus (${what}): 3 spots, each in Basic, Fine and Grand.`, msg: `The ${low(n)} is built! Now furnish it.` });
   spots.forEach((sp, j) => ROOM_TIERS.forEach((tn, t) => {
     const sid = `${id}_${j}_${t}`, w = Math.min(11, i + 3 * t);
     const inp = { ['plank_' + w]: 6 + 2 * i + 4 * t };
@@ -2045,6 +2045,7 @@ const GAME_VERSION = '0.10.0-beta';
 const CHANGELOG = [
   ['0.10.0-beta', [
     'Cultivation: grown crops rot if you don\'t pick them in time (clear rotten crops into the compost bin); no more auto harvest. The Cultivation worker plants and harvests for you.',
+    'Building: every furnishing adds its own share of the room bonus (shown on each one); built furnishings are hidden, and rooms can be removed.',
     'Level-up banners list what you just unlocked. Back buttons on Market, Journal, Workers, Map, Prestige and Slayer pages.',
     'Bank: Auto-organize files every item into tabs and sorts them.',
     'Familiars appear beside you in combat with a timer; sacrifice a matching pouch to renew one. One familiar at a time, two from Invocation 50 and three from 90.',
