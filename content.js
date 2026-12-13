@@ -2258,8 +2258,11 @@ const GUIDE = [
 ];
 
 /* ======================= VERSION AND CHANGELOG ======================= */
-const GAME_VERSION = '0.18.0-beta';
+const GAME_VERSION = '0.18.1-beta';
 const CHANGELOG = [
+  ['0.18.1-beta', [
+    'Stardust: two new things to buy. Brighter stars raises how high the star bonus can climb (to ×2.5 over ten ranks); Lingering light raises how low it can fall (to ×1.25 over five).',
+    'Fixed: a fallen star no longer keeps being mined after its timer ends.']],
   ['0.18.0-beta', [
     'Tinkering rework: blueprints. Blueprint fragments turn up while skilling and on rare kills. Piece them together at a drafting table for a random blueprint, then research it (it takes time) to unlock that attunement.',
     'Attunements are now built at rank I and upgraded rank by rank, like Smithing. Mk I blueprints open ranks I to IV, Mk II ranks V to VIII, Mk III ranks IX to XII. Three workstations to build in Tinkering.',
@@ -2472,7 +2475,10 @@ const STAR = { every: 75, life: 45, size: [250, 450],   // minutes between stars
   shop: {
     keen: { name: 'Keen edge', max: 5, cost: n => 120 * (n + 1), perk: n => ({ speed: { mining: .02 * n } }), desc: '+2% Mining speed a rank' },
     lore: { name: 'Star-touched', max: 5, cost: n => 120 * (n + 1), perk: n => ({ xp: { mining: .02 * n } }), desc: '+2% Mining xp a rank' },
-    eye: { name: "Prospector's eye", max: 5, cost: n => 200 * (n + 1), perk: n => ({ rare: .01 * n }), desc: '+1% rare finds a rank' } },
+    eye: { name: "Prospector's eye", max: 5, cost: n => 200 * (n + 1), perk: n => ({ rare: .01 * n }), desc: '+1% rare finds a rank' },
+    // the star bonus (tapping the glowing spot while gathering): raise how high it can go, and how low it can fall
+    peak: { name: 'Brighter stars', max: 10, cost: n => 400 * (n + 1), perk: () => ({}), peak: .1, desc: 'Star bonus can climb 0.1 higher a rank (×1.5 up to ×2.5)' },
+    floor: { name: 'Lingering light', max: 5, cost: n => 600 * (n + 1), perk: () => ({}), floor: .05, desc: 'Raises the lowest the star bonus can fall by 0.05 a rank (to ×1.25), even if you never tap' } },
   geode: 60 };   // stardust for a large geode
 add('stardust', 'Stardust', 'dust', '#ffe9a0', 6, 'Glittering dust from a fallen star. Spend it at the Shooting star tab in Mining.', { stack: true });
 act('mining', { id: 'fallen_star', group: 'Shooting star', name: 'Fallen star', lv: 1, ticks: gt(0), xp: xpOf(0, gt(0), 1.3), out: { stardust: [1, 2] }, star: true, icon: 'stardust', msg: 'You chip stardust from the fallen star.' });

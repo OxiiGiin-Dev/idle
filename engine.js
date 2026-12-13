@@ -142,7 +142,7 @@ function merge(o) {
   s.prestN = Math.max(0, Math.floor(+o.prestN || 0)); s.renownAll = Math.max(0, Math.floor(+o.renownAll || 0)); s.prestBest = Math.max(0, Math.floor(+o.prestBest || 0)) || (s.prestN ? PRESTIGE.total : 0);
   s.renown = Math.max(0, Math.floor(+o.renown || 0));
   if (o.rshop && typeof o.rshop === 'object') for (const k in o.rshop) if (RSHOP[k] && +o.rshop[k] > 0) s.rshop[k] = Math.min(RSHOP[k].max, Math.floor(o.rshop[k]));
-  s.streak = Math.min(STREAK.max, Math.max(1, +o.streak || 1));
+  s.streak = Math.min(STREAK.max + 1, Math.max(1, +o.streak || 1));
   if (o.comp && typeof o.comp === 'object') for (const k in o.comp) if (+o.comp[k] > 0 && COMPONENTS.some(c => c[0] === k)) s.comp[k] = Math.floor(o.comp[k]);
   for (const [k] of COMPONENTS) if (s.bank[k]) { s.comp[k] = (s.comp[k] || 0) + s.bank[k]; delete s.bank[k]; }   // components moved out of the bank
   if (o.up && typeof o.up === 'object') for (const sk in UPGRADES) for (const u of UPGRADES[sk]) { const t = Math.floor(+o.up[u.id] || 0); if (t > 0) s.up[u.id] = Math.min(u.tiers.length, t); }
@@ -371,6 +371,10 @@ function gainPet(id) {
 }
 // blueprint fragments turn up while skilling (about one every half hour of work) and on rare kills
 function bpRoll(ch) { if (Math.random() < ch * (1 + perk('rare'))) { giveRaw('blueprint_piece', 1); msg('You find a blueprint fragment!', 'rare'); jver++; } }
+// star bonus limits: stardust upgrades raise the ceiling and the floor
+const starMax = () => Math.round((STREAK.max + (S.starshop.peak || 0) * STAR.shop.peak.peak) * 100) / 100;
+const starMin = () => Math.round((1 + (S.starshop.floor || 0) * STAR.shop.floor.floor) * 100) / 100;
+const starNow = () => Math.min(starMax(), Math.max(starMin(), S.streak || 1));
 function petRoll(sk, ticks) {
   if (sk !== 'combat') bpRoll(ticks / BP.piece);
   const id = 'pet_' + sk; if (!ITEMS[id] || S.pets[id]) return;
@@ -554,7 +558,7 @@ function msg(t, cls = '') {
 function gainXp(sk, amt) {
   const b = lvl(S.skills[sk]);
   amt *= 1 + buff('xp') + perk('xp', sk) + perk('xpAll') + gearStats().xpb / 100 + (S.equip.cape && ITEMS[S.equip.cape.id].capeSkill === sk ? SKILLCAPE.xp : 0) + famXp(sk) + regionBonus(sk);
-  if (S.streak > 1 && S.act && S.act.s === sk && GATHER[sk]) amt *= S.streak;
+  if (S.act && S.act.s === sk && GATHER[sk]) amt *= starNow();
   S.skills[sk] = Math.min(XPCAP, S.skills[sk] + amt);
   const a = lvl(S.skills[sk]);
   if (a > b) refreshSpeed();
@@ -1618,7 +1622,7 @@ function gatherTick(a) {
   if (needTool(a.s)) return stop(needTool(a.s));
   if (toolTooWeak(a.s, ac)) return stop(toolTooWeak(a.s, ac));
   if (ac.needItem && !hasKit(ac.needItem)) return stop(`You no longer have a ${ITEMS[ac.needItem].name.toLowerCase()}.`);
-  if (a.rk > 0 && --a.rk === 0) { dirty = true; if (S.streak > 1) { S.streak = Math.max(1, Math.round((S.streak - STREAK.miss) * 100) / 100); msg(`You missed the ${GATHER[a.s].opp.toLowerCase()}. Star bonus down to ×${S.streak.toFixed(2)} xp.`, 'sys'); } }
+  if (a.rk > 0 && --a.rk === 0) { dirty = true; if (starNow() > starMin()) { S.streak = Math.max(starMin(), Math.round((starNow() - STREAK.miss) * 100) / 100); msg(`You missed the ${GATHER[a.s].opp.toLowerCase()}. Star bonus down to ×${S.streak.toFixed(2)} xp.`, 'sys'); } }
   if (!a.rk && Math.random() < MINING.rockChance) { a.rk = MINING.rockTicks; dirty = true; }
   if (ac.star && starKey !== S.star.loc + '|' + (S.star.i | 0)) starSync();
   if (ac.star && S.star.loc && (simNow || Date.now()) >= S.star.until) { starEnd(false); return; }   // its time is up (simNow: the clock while catching up on time away)
@@ -1628,8 +1632,8 @@ function gatherTick(a) {
 }
 function hitRocker() {
   const a = S.act; if (!a || !gatherAct(a.s, findA(a.s, a.a)) || !a.rk) return;
-  a.rk = 0; S.streak = Math.min(STREAK.max, Math.round(((S.streak || 1) + STREAK.step) * 100) / 100);
-  gatherSwing(a, findA(a.s, a.a), MINING.rockMult); msg(`${GATHER[a.s].hit} Star bonus ×${S.streak.toFixed(2)} xp${S.streak >= STREAK.max ? ' (max)' : ''}.`, 'rare'); render();
+  a.rk = 0; S.streak = Math.min(starMax(), Math.round((starNow() + STREAK.step) * 100) / 100);
+  gatherSwing(a, findA(a.s, a.a), MINING.rockMult); msg(`${GATHER[a.s].hit} Star bonus ×${S.streak.toFixed(2)} xp${S.streak >= starMax() ? ' (max)' : ''}.`, 'rare'); render();
 }
 
 /* ============ SEAFARING: crews, battles, islands ============ */
@@ -3840,8 +3844,8 @@ function renderStage() {
     if (!mu) { mu = document.createElement('div'); mu.id = 'mineui'; mu.className = 'fight'; document.getElementById('acts').before(mu); }
     const a = S.act && S.act.s === k && gatherAct(k, findA(k, S.act.a)) ? S.act : null, M = S.mine;
     mu.classList.add('gath');
-    mu.innerHTML = `<div class="hp" title="Tap the ${GATHER[k].icon} when it appears: +${STREAK.step} xp multiplier each time, up to ×${STREAK.max}. Each one you miss takes off ${STREAK.miss}."><span>Star bonus</span><span class="bar heat"><i style="width:${(S.streak - 1) / (STREAK.max - 1) * 100}%"></i></span><b>×${S.streak.toFixed(2)}</b></div>
-      <p class="dim gi" style="margin:0">Tap the ${GATHER[k].icon} when it appears: +${STREAK.step} xp multiplier each time, up to ×${STREAK.max}. Each one you miss takes off ${STREAK.miss}.</p>${DEP[k] ? depthPanel(k) : ''}${k === 'divination' ? divPanel() : ''}${k === 'fishing' ? hotPanel() : ''}`;
+    mu.innerHTML = `<div class="hp" title="Tap the ${GATHER[k].icon} when it appears: +${STREAK.step} xp multiplier each time, up to ×${starMax()}. Each one you miss takes off ${STREAK.miss}${starMin() > 1 ? `, never below ×${starMin()}` : ''}."><span>Star bonus</span><span class="bar heat"><i style="width:${(starNow() - 1) / (starMax() - 1) * 100}%"></i></span><b>×${starNow().toFixed(2)} <small class="dim">of ×${starMax()}</small></b></div>
+      <p class="dim gi" style="margin:0">Tap the ${GATHER[k].icon} when it appears: +${STREAK.step} xp multiplier each time, up to ×${starMax()}. Each one you miss takes off ${STREAK.miss}${starMin() > 1 ? `, never below ×${starMin()}` : ''}.</p>${DEP[k] ? depthPanel(k) : ''}${k === 'divination' ? divPanel() : ''}${k === 'fishing' ? hotPanel() : ''}`;
     const hero = stageEl.querySelector('.hero'); let rb = document.getElementById('rocker');
     if (a && a.rk) { if (!rb) { rb = document.createElement('button'); rb.id = 'rocker'; rb.className = 'rocker'; rb.dataset.do = 'rocker'; rb.setAttribute('aria-label', GATHER[k].opp); rb.title = GATHER[k].opp; rb.textContent = GATHER[k].icon; hero.appendChild(rb); } }
     else if (rb) rb.remove();
