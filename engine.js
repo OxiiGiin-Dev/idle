@@ -18,6 +18,14 @@ const baseId = id => String(id).split('~')[0];
 const PRAYER = Object.fromEntries(PRAYERS.map(p => [p.id, p])), GOD = Object.fromEntries(GODS.map(g => [g.id, g]));
 // ---- potion buffs ----
 const POTS = Object.keys(ITEMS).filter(id => ITEMS[id].fx);
+// The potion bag: for each potion, when it's drunk for you. c: in fights (0 never, 1 always, 2 bosses and slayer tasks only);
+// s: while skilling (0/1); keep: never drink the last N. The two switches in Options turn all auto-drinking on or off.
+const POT_KEEP = [0, 1, 5, 10, 25, 50];
+const potCfg = id => Object.assign({ c: 1, s: 1, keep: 0 }, S.potcfg[id]);
+const potKinds = id => { const k = ITEMS[id].fx.kind; return { c: k === 'combat' || k === 'both' || k === 'cure', s: k === 'skill' || k === 'both' }; };
+const bigFight = a => !!a && ((a.s === 'dungeoneering' && a.ph === 'boss') || (a.s === 'combat' && (onTask(a.a) || !!MON[a.a].bounty)));
+const potFight = (id, a) => { const c = potCfg(id); return !!S.opt.autoPotC && have(id) > c.keep && (c.c === 1 || (c.c === 2 && bigFight(a))); };
+const potSkill = id => { const c = potCfg(id); return !!S.opt.autoPotS && have(id) > c.keep && c.s === 1; };
 // all temporary and conditional bonuses: potions, active prayers, god boons, gear set bonuses
 function buffSources() {
   const out = [];
@@ -108,7 +116,7 @@ const questDone = id => !!(S && S.qdone[id]);
 // a skill can need levels in other skills before it can be trained
 const Rq = k => lvl(S.skills[k]);
 const skillLock = k => { const sk = SKILLS[k]; if (sk.quest && !questDone(sk.quest)) return `complete the quest ${QUEST[sk.quest].name}`; const miss = Object.entries(sk.needs || {}).filter(([s, l]) => Rq(s) < l); return miss.length ? `reach level ${miss.map(([s, l]) => `${l} ${SKILLS[s].name}`).join(', ')}` : ''; };
-const fresh = () => ({ v: 15, bar: ['cleave', 'heavy_blow', 'brace'], cd: {}, inc: {}, heat: { v: 100, re: 0, at: 35 }, mine: { stam: 41, rest: 0 }, belt: { woodcutting: 'bronze_axe', mining: 'bronze_pick', farming: 'bronze_trowel', fishing: 'pine_rod', hunter: 'pine_trap', divination: 'glass_lens', archaeology: 'bronze_mattock' }, pray: { on: [], bar: [], quick: [], fl: {}, pp: 10, god: null, adm: {}, d: {} }, bonfire: null, coll: {}, att: {}, sea: { crews: [], offers: [], offAt: 0, isl: [], found: [], dest: 'voyage0', auto: 1, order: 'haul', fit: {}, runs: {}, legends: {}, dmg: {}, crumbs: 0 }, kit: 2, built: {}, fams: [], trap: { style: 'cage', bait: 'none', t: {} }, buffs: {}, delve: {}, starter: true, bty: null, farm: { p: {}, bin: { n: 0, r: 0, k: 'compost' }, auto: true, useC: true }, cb: { hp: 10, style: 'accurate', spell: 'wind', regen: 0, stun: 0, tb: [] }, kills: {}, skills: Object.fromEntries(ORDER.map(k => [k, startXp(k)])), bankX: 0, comp: {}, slay: { tokens: 0, streak: 0, tasks: 0, perks: {}, blocks: [], drops: {}, prefs: [], mk: {}, hard: 0, auto: 1, sup: 0 }, dv: { pace: 'steady', deep: {} }, dbox: { items: {}, streak: 0, auto: 'loot' }, guide: { i: 0, on: 1 }, tkit: {}, wk: {}, btabs: [], btab: 0, loc: 'farms', trav: null, seen: { farms: 1 }, chal: {}, prestN: 0, prestBest: 0, renown: 0, renownAll: 0, rshop: {}, streak: 1, up: {}, box: {}, boxSell: {}, pets: {}, clog: {}, ach: {}, st: {}, quests: {}, qdone: {}, queue: [], qHold: 0, hire: [], bank: { coins: 25 }, equip: {}, act: null, view: 'woodcutting', tab: 'skills', opt: { autoBank: false, autoPotC: true, autoPotS: false, autoFam: true, autoInc: true }, t: Date.now() });
+const fresh = () => ({ v: 15, bar: ['cleave', 'heavy_blow', 'brace'], cd: {}, inc: {}, heat: { v: 100, re: 0, at: 35 }, mine: { stam: 41, rest: 0 }, belt: { woodcutting: 'bronze_axe', mining: 'bronze_pick', farming: 'bronze_trowel', fishing: 'pine_rod', hunter: 'pine_trap', divination: 'glass_lens', archaeology: 'bronze_mattock' }, pray: { on: [], bar: [], quick: [], fl: {}, pp: 10, god: null, adm: {}, d: {} }, bonfire: null, coll: {}, att: {}, sea: { crews: [], offers: [], offAt: 0, isl: [], found: [], dest: 'voyage0', auto: 1, order: 'haul', fit: {}, runs: {}, legends: {}, dmg: {}, crumbs: 0 }, kit: 2, built: {}, fams: [], trap: { style: 'cage', bait: 'none', t: {} }, buffs: {}, delve: {}, starter: true, bty: null, farm: { p: {}, bin: { n: 0, r: 0, k: 'compost' }, auto: true, useC: true }, cb: { hp: 10, style: 'accurate', spell: 'wind', regen: 0, stun: 0, tb: [] }, kills: {}, skills: Object.fromEntries(ORDER.map(k => [k, startXp(k)])), bankX: 0, comp: {}, slay: { tokens: 0, streak: 0, tasks: 0, perks: {}, blocks: [], drops: {}, prefs: [], mk: {}, hard: 0, auto: 1, sup: 0 }, potcfg: {}, dv: { pace: 'steady', deep: {} }, dbox: { items: {}, streak: 0, auto: 'loot' }, guide: { i: 0, on: 1 }, tkit: {}, wk: {}, btabs: [], btab: 0, loc: 'farms', trav: null, seen: { farms: 1 }, chal: {}, prestN: 0, prestBest: 0, renown: 0, renownAll: 0, rshop: {}, streak: 1, up: {}, box: {}, boxSell: {}, pets: {}, clog: {}, ach: {}, st: {}, quests: {}, qdone: {}, queue: [], qHold: 0, hire: [], bank: { coins: 25 }, equip: {}, act: null, view: 'woodcutting', tab: 'skills', opt: { autoBank: false, autoPotC: true, autoPotS: false, autoFam: true, autoInc: true }, t: Date.now() });
 function merge(o) {
   const s = fresh();
   if (!o || typeof o !== 'object') return s;
@@ -230,6 +238,7 @@ function merge(o) {
   if (ITEMS[o.alch]) s.alch = o.alch;
   if (['skills', 'bank', 'gear', 'options'].includes(o.tab)) s.tab = o.tab;
   if (o.opt && typeof o.opt === 'object') Object.assign(s.opt, o.opt);
+  if (o.potcfg && typeof o.potcfg === 'object') for (const id of POTS) { const c = o.potcfg[id]; if (c && typeof c === 'object') s.potcfg[id] = { c: [0, 1, 2].includes(c.c) ? c.c : 1, s: c.s === 0 ? 0 : 1, keep: POT_KEEP.includes(c.keep) ? c.keep : 0 }; }
   if (o.equip && typeof o.equip === 'object') for (const sl in o.equip) {
     const v0 = typeof o.equip[sl] === 'string' ? { id: o.equip[sl], q: 1 } : o.equip[sl], v = v0 && { id: mig(v0.id), q: v0.q };
     if (v && ITEMS[v.id] && (ITEMS[v.id].slot === sl || (sl === 'shield' && ITEMS[v.id].slot === 'weapon' && (WCLASS[ITEMS[v.id].wclass] || {}).off))) s.equip[sl] = { id: v.id, q: Math.max(1, v.q | 0) };
@@ -612,7 +621,7 @@ const famKind = f => /drake|wyrm|dragon|serpent|phoenix/i.test(f.name) ? 'dragon
 function partyHtml() {
   const me = `<span class="pface" title="You">${svg(MONART.humanoid('#d8b48a'), '0 0 64 64')}<small>You</small></span>`, slots = famSlots();
   return `<div class="party">${me}${S.fams.map(x => { const id = x.id, f = ITEMS[id].fam, full = Math.max(x.full || famTime(), x.left);
-    return `<div class="pfam"><span class="pface fam" data-item="${id}">${svg(MONART[famKind(f)](ITEMS[id].color), '0 0 64 64')}<small>${esc(f.name)}</small></span>
+    return `<div class="pfam"><span class="pface fam" data-item="${id}">${famSvg(f.name, ITEMS[id].color)}<small>${esc(f.name)}</small></span>
       <div class="pfi"><div class="hp fm"><span class="bar"><i style="width:${x.left / full * 100}%"></i></span><b>${dur(x.left * TICK)}</b></div><small class="dim">${esc(f.desc)}</small>
       <span class="btns" style="margin:2px 0 0"><button class="btn mini" data-famrenew="${id}" ${have(id) ? '' : 'aria-disabled="true"'} title="Sacrifice another ${esc(ITEMS[id].name.toLowerCase())} to add ${dur(famTime() * TICK)}">Renew <small>${fmt(have(id))}</small></button><button class="btn mini" data-famdismiss="${id}">Dismiss</button></span></div></div>`; }).join('')}
     <small class="dim pslots">Familiars ${S.fams.length}/${slots}${slots < FAM_SLOTS.length ? ` · next slot at ${SKILLS.summoning.name} ${FAM_SLOTS[slots]}` : ''}</small></div>`;
@@ -746,8 +755,8 @@ function tickBuffs() {
   for (const id of POTS) {
     const fx = ITEMS[id].fx, i = id.split('_')[1];
     if (fx.kind === 'cure' || S.buffs[i] || !have(id)) continue;
-    if ((fx.kind === 'combat' || fx.kind === 'both') && fighting && S.opt.autoPotC && potUseful(fx.buff, a)) drink(id, true);
-    else if ((fx.kind === 'skill' || fx.kind === 'both') && !fighting && S.opt.autoPotS) drink(id, true);
+    if ((fx.kind === 'combat' || fx.kind === 'both') && fighting && potFight(id, a) && potUseful(fx.buff, a)) drink(id, true);
+    else if ((fx.kind === 'skill' || fx.kind === 'both') && !fighting && potSkill(id)) drink(id, true);
   }
 }
 let achT = 0, qT = 0;
@@ -1972,7 +1981,7 @@ function inflict(def, dt) {
   if (buffImmune(dt)) return;
   const st = applyDot(S.cb, dt, Math.round(def.max * .2));
   msg(st > 1 ? `${def.depth != null ? def.name : 'The ' + def.name.toLowerCase()} deepens it: ${DOTS[dt].name} ${st}!` : `${def.depth != null ? def.name : 'The ' + def.name.toLowerCase()} leaves you ${DOTS[dt].verb}!`, 'fail');
-  if (S.opt.autoPotC && have('potion_0')) drink('potion_0', true);
+  if (potFight('potion_0', S.act)) drink('potion_0', true);
 }
 function enemyAbility(a, f, def) {
   if (!def.abil || !def.abil.length || Math.random() >= ENEMY_ABIL.chance) return false;
@@ -2089,7 +2098,7 @@ const chilled = tr => !(S.bonfire && S.bonfire.left > tr.fire);
 function traitNow(def) {
   const tr = def.trait, o = offence(), wc = wClass(), sp = (weapon() && weapon().speed) || 4;
   switch (tr.k) {
-    case 'plague': return [have('potion_0') > 0 && S.opt.autoPotC, have('potion_0') > 0 ? (S.opt.autoPotC ? `${fmt(have('potion_0'))} cure potions ready` : 'You have cure potions, but auto-cure is off in Options') : 'You have no cure potions'];
+    case 'plague': { const cc = potCfg('potion_0'), on = !!S.opt.autoPotC && cc.c > 0 && have('potion_0') > cc.keep; return [on, have('potion_0') > 0 ? (on ? `${fmt(have('potion_0'))} cure potions ready` : 'You have cure potions, but they are switched off in your potion bag') : 'You have no cure potions']; }
     case 'evasive': return [sp < tr.speed, sp < tr.speed ? 'Your weapon is quick enough' : 'Your weapon is too slow: 30% less accurate'];
     case 'mend': { const t = dmgType(o), pd = wc.bleed && t === 'slash' ? 'bleed' : (PLAYER_DOTS[t] || [])[0], ok = pd && !def.immune.includes(pd); return [!!ok, ok ? `Your attacks can cause ${DOTS[pd].name.toLowerCase()}` : 'Your attacks cause nothing that stops it']; }
     case 'plated': { const fl = platedFlat(def), ok = o.max >= fl * 4; return [ok, `Each hit loses ${fl} damage (your max hit is ${o.max})`]; }
@@ -2487,8 +2496,10 @@ function card(s, ac) {
   const L = lvl(S.skills[s]), built = ac.once && S.built[ac.id], needB = ac.needBuilt && !builtOk(ac.needBuilt), locked = L < ac.lv || built || needB, on = S.act && S.act.s === s && S.act.a === ac.id;
   const sp = speedOf(s), sec = (gatherAct(s, ac) && toolPower(s) ? rockDur(ac) / (toolPower(s) * (1 + Math.max(0, L - ac.lv) * .005)) : s === 'smithing' ? ac.ticks / strikeVal() : ac.obs ? ac.ticks * (1 - AGI.cut * agiShortcuts(ac)) : ac.ticks) * TICK / 1000 / sp, mult = multOf(ac, Math.max(L, ac.lv));
   const prodId = ac.icon || Object.keys(ac.out)[0], pic = prodId ? itemSvg(prodId) : svg(SKICON[s]);
-  const outs = Object.entries(ac.out).filter(([id, q]) => q !== 1 || mult > 1).map(([id, q]) => `<span class="chip" data-item="${id}">${itemSvg(id)}×${qtxt(q, mult)}</span>`).join('');
-  const ins = ac.rat ? `<span class="chip ${rationPts() < ac.rat ? 'no' : ''}" title="What your rations are worth / needed per haul">${itemSvg('rations')}${fmt(rationPts())}/${ac.rat}</span>` : ac.in ? Object.entries(ac.in).map(([id, q]) => `<span class="chip ${have(id) < q ? 'no' : ''}" data-item="${id}">${itemSvg(id)}${fmt(have(id))}/${q}</span>`).join('') : '';
+  // recipes read "x + y = z": what goes in (with how many you have / need), then what comes out
+  const hasIn = !ac.rat && ac.in && Object.keys(ac.in).length > 0, OP = t => `<i class="op" aria-hidden="true">${t}</i>`;
+  const outs = Object.entries(ac.out).filter(([id, q]) => hasIn || q !== 1 || mult > 1).map(([id, q]) => `<span class="chip out" data-item="${id}" title="Makes ${esc(ITEMS[id].name)}">${itemSvg(id)}×${qtxt(q, mult)}</span>`).join(hasIn ? OP('+') : '');
+  const ins = ac.rat ? `<span class="chip ${rationPts() < ac.rat ? 'no' : ''}" title="What your rations are worth / needed per haul">${itemSvg('rations')}${fmt(rationPts())}/${ac.rat}</span>` : hasIn ? Object.entries(ac.in).map(([id, q]) => `<span class="chip ${have(id) < q ? 'no' : ''}" data-item="${id}" title="${esc(ITEMS[id].name)}: you have ${fmt(have(id))}, needs ${q}">${itemSvg(id)}${fmt(have(id))}/${q}</span>`).join(OP('+')) : '';
   const fc = failChance(ac, Math.max(L, ac.lv));
   if (s === 'sailing' && SHIP_IDS && SHIP_IDS.includes(ac.id) && !built && ownedShips().length >= SEA.fleet(L)) return `<button class="act" disabled><span class="pi">${itemSvg(ac.icon)}</span><h3 class="sh">${esc(ac.name)}</h3><span class="meta"><span class="lock">Fleet full (${SEA.fleet(L)} at your level; 2 at 45, 3 at 81)</span></span></button>`;
   let extra = ac.desc ? `<span class="wk" style="color:var(--ink)">${esc(ac.desc)}</span>` : '';
@@ -2501,6 +2512,15 @@ function card(s, ac) {
   if (s === 'sailing' && ac.tier != null && !locked) {
     const E = SEA.enemyPower(ac.tier) * 1.05, wc = winChance(seaPower(), E);
     extra += `<span class="wk" style="color:var(--ink)">Encounter ${Math.round(encounterChance(ac.tier) * 100)}% · win ${Math.round(wc * 100)}%${wc < .5 ? ` · flee ${Math.round(Math.min(1, fleeChance()) * 100)}%` : ''}</span>`;
+  }
+  if (ac.forage && !locked) {   // what you can find here, with the odds at your level
+    const F = ac.forage, w = list => list.map(([id, wt, q, b]) => [id, wt * (b ? 1 + L / FORAGE.better : 1), q]), pc = v => v >= 9.95 ? Math.round(v) + '%' : v >= .95 ? v.toFixed(1).replace(/\.0$/, '') + '%' : v.toFixed(2).replace(/0$/, '') + '%';
+    const fw = w(F.finds), ft = fw.reduce((n, x) => n + x[1], 0), ew = w(F.extras), et = ew.reduce((n, x) => n + x[1], 0), keep = 1 - FORAGE.encounter, xc = Math.min(1, FORAGE.extra * (1 + L / 50) * (1 + buff('rare') + perk('rare')));
+    const chip = ([id, wt, q], share) => `<span class="chip" data-item="${id}" title="${esc(ITEMS[id].name)}${Array.isArray(q) ? ` (${q[0]}–${q[1]} at a time)` : ''}">${itemSvg(id)}${pc(share * 100)}</span>`;
+    extra = `<span class="wk" style="color:var(--ink)">Each search: ${Math.round(FORAGE.encounter * 100)}% chance of a fight (${F.foes.map(f => MON[f].name.toLowerCase()).join(', ')}), otherwise one find:</span>
+      <span class="req loot">${fw.sort((a, b) => b[1] - a[1]).map(x => chip(x, keep * x[1] / ft)).join('')}</span>
+      <span class="wk" style="color:var(--ink)">Rare extras (${pc(keep * xc * 100)} of searches turn one up as well):</span>
+      <span class="req loot">${ew.sort((a, b) => b[1] - a[1]).map(x => chip(x, keep * xc * x[1] / et)).join('')}</span>`;
   }
   if (ac.obs) { const sc = agiShortcuts(ac), nx = AGI.shortcuts[sc]; extra += `<span class="wk">${agiObs(ac).length} obstacles${sc ? ` · ${sc} shortcut${sc > 1 ? 's' : ''}` : ''}${nx != null && ac.lv + nx <= MAXLV && !locked ? ` · shortcut at ${ac.lv + nx}` : ''}</span>`; }
   if (ac.roomPerk) extra += `<span class="wk">Fully furnished: ${esc(roomPerkText(ac.roomPerk, 1))}</span>`;
@@ -2520,7 +2540,7 @@ function card(s, ac) {
   return `<button class="act ${on ? 'on' : ''}" data-act="${esc(ac.id)}" ${locked ? 'disabled' : ''} aria-pressed="${on}">
     <span class="pi">${pic}</span><h3 class="sh">${esc(ac.name)}</h3>
     <span class="meta">${s === 'dungeoneering' && !locked ? '<span>Explore</span>' : ''}${built ? '<span class="good">Built</span>' : needB && L >= ac.lv ? `<span class="lock">Needs: ${esc(findA(s, ac.needBuilt).name)}</span>` : locked ? `<span class="lock">Requires level ${ac.lv}</span>` : `${ac.strikes ? `<span>${ac.strikes} strikes</span>` : ''}${ac.heist ? `<span>Heist</span><span class="dim">about ${fmt(Math.round(XPH(ac.heist.tier) / 1000))}k xp/h</span>` : `<span>${sec.toFixed(1)}s</span><span>${fmt(ac.xp)} xp</span>${ac.once ? '<span class="dim">one-off</span>' : `<span>${fmt(Math.round(3600 / sec * ac.xp * (1 - fc)))} xp/h</span>`}`}${fc > 0 ? `<span class="fail">${Math.round(fc * 100)}% ${gatherAct(s, ac) ? 'miss' : 'fail'}</span>` : ''}`}</span>
-    ${ins || outs ? `<div class="req">${ins}${outs}</div>` : ''}${extra}${on && !(S.act.ph === 'boss') ? '<span class="prog"><i id="pbar"></i></span>' : ''}</button>`;
+    ${ins || outs ? `<div class="req">${ins}${hasIn && outs ? `<span class="eq">${OP('=')}${outs}</span>` : outs}</div>` : ''}${extra}${on && !(S.act.ph === 'boss') ? '<span class="prog"><i id="pbar"></i></span>' : ''}</button>`;
 }
 // Turns a run of <h4 class="grp"> sections into tabs showing one section at a time. Anything before the first heading stays visible.
 function tabbed(key, html, pref) {
@@ -2627,7 +2647,19 @@ function monTraits(mm, t) {
   return `<span class="traits"><span class="tag atk-${mm.atk || 'melee'}" title="Attacks with ${mm.atk || 'melee'}: your ${mm.atk || 'melee'} defence counts against it">${{ melee: '⚔ Melee', ranged: '➶ Ranged', magic: '✦ Magic' }[mm.atk || 'melee']}</span>${mm.attrs.map(k => `<span class="tag">${ATTRS[k].name}</span>`).join('')}${mm.dots.map(d => `<span class="tag" style="border-color:${DOTS[d].color}">Inflicts ${DOTS[d].name.toLowerCase()}</span>`).join('')}${mu ? `<span class="tag ${mu}">${mu === 'weak' ? 'Weak to your ' : 'Resists your '}${DMG_NAMES[t].toLowerCase()}</span>` : ''}</span>` +
     `${mm.weak.length ? `<span class="wk"><b>Weak:</b> ${names(mm.weak)}</span>` : ''}${mm.resist.length ? `<span class="wk rs"><b>Resists:</b> ${names(mm.resist)}</span>` : ''}`;
 }
-let uiBook = false;
+let uiBook = false, uiPots = false;
+function potBagHtml() {
+  const a = S.act, own = POTS.filter(id => have(id) > 0 || S.potcfg[id] || S.buffs[id.split('_')[1]]);
+  const line = `<div class="ph"><b>Potion bag</b><span class="dim">${own.filter(id => have(id) > 0).map(id => `<span title="${esc(ITEMS[id].name)}">${itemSvg(id)}${fmt(have(id))}</span>`).join(' ') || 'no potions (brew them with ' + SKILLS.herblore.name + ')'}</span><button class="btn mini" data-do="potbag" aria-expanded="${uiPots}">${uiPots ? 'Close' : 'Open'}</button>
+    <span class="pgrp"><span class="dim">Drink for me in fights</span><button class="tog mini" role="switch" data-do="potc" aria-checked="${!!S.opt.autoPotC}" aria-label="Auto-drink potions in fights"></button></span><span class="pgrp"><span class="dim">while skilling</span><button class="tog mini" role="switch" data-do="pots" aria-checked="${!!S.opt.autoPotS}" aria-label="Auto-drink potions while skilling"></button></span></div>`;
+  if (!uiPots) return `<div class="potbag">${line}</div>`;
+  const CL = ['Never', 'Always', 'Bosses and tasks'];
+  const rows = own.map(id => { const it = ITEMS[id], fx = it.fx, c = potCfg(id), k = potKinds(id), left = S.buffs[id.split('_')[1]];
+    return `<div class="potrow"><span data-item="${id}">${itemSvg(id)}</span><span class="pn"><span>${esc(it.name)} <span class="dim">×${fmt(have(id))}</span>${left ? ` <span class="good">active ${dur(left * TICK)}</span>` : ''}</span><small>${esc(fx.desc)}</small></span>
+      <span class="pset">${k.c ? `<button class="btn mini ${c.c ? 'on' : ''}" data-potset="c" data-pot="${id}" title="${fx.kind === 'cure' ? 'When it is drunk if something is eating at you' : 'When it is drunk in a fight'}. Bosses and tasks: only against Delving bosses, your slayer task and slayer creatures.">${fx.kind === 'cure' ? 'Cure' : 'Fights'}: ${CL[c.c]}</button>` : ''}${k.s ? `<button class="btn mini ${c.s ? 'on' : ''}" data-potset="s" data-pot="${id}" title="Whether it is drunk while you train a skill">Skilling: ${c.s ? 'Always' : 'Never'}</button>` : ''}<button class="btn mini ${c.keep ? 'on' : ''}" data-potset="keep" data-pot="${id}" title="Never drink the last few: they are saved for when you drink one yourself">Keep ${c.keep}</button><button class="btn mini" data-potdrink="${id}" ${have(id) > 0 ? '' : 'aria-disabled="true"'}>Drink</button></span></div>`; }).join('');
+  return `<div class="potbag">${line}${rows || '<p class="dim" style="margin:0">Nothing to set up yet. Potions you own appear here.</p>'}
+    <p class="dim" style="margin:0">Tap a setting to change it. Combat potions are only drunk when they would help in the fight you are in, and never while one of the same kind is still working.</p></div>`;
+}
 const secs = t => (t * TICK / 1000).toFixed(1) + 's';
 const clock = t => { const s = Math.floor(t * TICK / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 function abilInfo(id) {
@@ -2701,7 +2733,7 @@ function renderCombat() {
   else ctl = `<div class="styles" role="group" aria-label="Spell">${SPELLS.filter(sp => sp.lv <= Lv('magic')).map(sp => `<button data-spell="${sp.id}" aria-pressed="${S.cb.spell === sp.id}">${esc(sp.name)}<small>max ${Math.floor(sp.max * (1 + g.mdmg / 100))} · ${Object.entries(sp.runes).map(([r, q]) => q + ' ' + ITEMS[r].name.split(' ')[0].toLowerCase()).join(' + ')}</small></button>`).join('')}</div>`;
   const f = bestFood(), bt = S.bty && (tkBoss(S.bty) || MON[S.bty.m]);
   const bounty = `<div class="bin"><span class="pi">${svg(SKICON.slayer)}</span><div><b>Slayer task</b> <span class="dim">${bt ? `${esc(bt.name)}: ${S.bty.left} of ${S.bty.n} left · ${esc(MASTER[S.bty.master].name)}` : 'No task. Visit a slayer master for one.'} · ${fmt(S.slay.tokens)} tokens</span>${bt ? `<span class="bar"><i style="width:${(1 - S.bty.left / S.bty.n) * 100}%"></i></span>` : ''}</div><button class="btn" data-view="slayer">Slayer masters</button></div>`;
-  const potLine = `<p class="info">${S.opt.autoPotC ? 'Auto-drinking combat potions' : 'Combat potions: manual'} · ${POTS.filter(id => ITEMS[id].fx.kind !== 'skill' && have(id)).map(id => `<span title="${esc(ITEMS[id].name)}">${itemSvg(id)}${fmt(have(id))}</span>`).join(' ') || 'none owned'} <button class="btn mini" data-do="potc">${S.opt.autoPotC ? 'Turn off' : 'Turn on'}</button></p>`;
+  const potLine = potBagHtml();
   const pdot = Object.entries(S.cb.dots || {}).map(([t, x]) => `<p class="info" style="color:${DOTS[t].color}">You are ${DOTS[t].verb}${x.st > 1 ? ` (${DOTS[t].name} ${x.st})` : ''}: about ${Math.round(dotPer(x))} damage, ${x.left} more times.</p>`).join('');
   document.getElementById('fight').innerHTML = bounty + fightPanel(a) + potLine + ctl +
     `<p class="info">${f ? `Eating: ${itemSvg(f)} ${esc(ITEMS[f].name)} (heals ${ITEMS[f].heal}) ×${fmt(have(f))}` : `No food. Cook fish with ${SKILLS.cooking.name} or grow vegetables before tougher fights.`}${m ? ` · ${m.name} kills: ${fmt(S.kills[m.id] || 0)}` : ''}</p>` +
@@ -3599,6 +3631,11 @@ document.addEventListener('click', e => {
   const gd = t.closest('[data-god]'); if (gd) { S.pray.god = gd.dataset.god; msg(`You pledge yourself to ${GOD[S.pray.god].name}.`, 'lvl'); save(); render(); return; }
   const shp = t.closest('[data-ship]'); if (shp) { S.sea.ship = shp.dataset.ship; processFleet(Date.now()); refreshSpeed(); save(); render(); return; }
   const rpb = t.closest('[data-repair]'); if (rpb) { if (atSea() && S.act.ship === rpb.dataset.repair) msg('That ship is still on its way home.', 'warn'); else repairShip(rpb.dataset.repair); save(); render(); return; }
+  const pst = t.closest('[data-potset]');
+  if (pst) { const id = pst.dataset.pot, k = pst.dataset.potset; if (ITEMS[id] && ITEMS[id].fx) { const c = potCfg(id);
+      if (k === 'c') c.c = c.c === 1 ? 2 : c.c === 2 ? 0 : 1; else if (k === 's') c.s = c.s ? 0 : 1; else if (k === 'keep') c.keep = POT_KEEP[(POT_KEEP.indexOf(c.keep) + 1) % POT_KEEP.length];
+      S.potcfg[id] = c; } save(); render(); return; }
+  const pdk = t.closest('[data-potdrink]'); if (pdk) { if (pdk.getAttribute('aria-disabled') !== 'true') drink(pdk.dataset.potdrink); save(); render(); return; }
   const sor = t.closest('[data-seaorder]'); if (sor) { if (SEA.orders[sor.dataset.seaorder]) S.sea.order = sor.dataset.seaorder; save(); render(); return; }
   const fitb = t.closest('[data-fit]'); if (fitb) { buyFit(fitb.dataset.fs, fitb.dataset.fit); save(); render(); return; }
   const opb = t.closest('[data-outpost]'); if (opb) { buildOutpost(+opb.dataset.outpost); save(); render(); return; }
@@ -3776,6 +3813,7 @@ document.addEventListener('click', e => {
     case 'qpsave': if (S.pray.on.length) { S.pray.quick = [...S.pray.on]; msg(`Quick prayers set: ${S.pray.quick.map(id => PRAYER[id].name).join(', ')}.`, 'sys'); } save(); render(); break;
     case 'autospec': S.opt.autoSpec = S.opt.autoSpec === false; save(); render(); break;
     case 'book': uiBook = !uiBook; render(); break;
+    case 'potbag': uiPots = !uiPots; render(); break;
     case 'closemodal': d.closest('.modal').remove(); break;
   }
 });
