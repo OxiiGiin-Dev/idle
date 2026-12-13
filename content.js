@@ -2276,8 +2276,12 @@ const GUIDE = [
 ];
 
 /* ======================= VERSION AND CHANGELOG ======================= */
-const GAME_VERSION = '0.22.0-beta';
+const GAME_VERSION = '0.23.0-beta';
 const CHANGELOG = [
+  ['0.23.0-beta', [
+    'Expert kits: every non-combat skill has a new Expert kit tab. Training a skill slowly earns its own threads (about 20 an hour). Spend them, with gold and linen, on a five-piece outfit: +1% xp a piece, with set bonuses at 3, 4 and 5 pieces.',
+    'Expert tools for the sixteen gathering and production skills (level 75): big builds that need threads, 500,000 gold and materials from other skills. Eight of them have an off-hand partner (level 85) that adds a set effect when you own both.',
+    'Kit pieces are not bank items. Once made they are yours for good and work whenever you train that skill, alongside the tool on your belt.']],
   ['0.22.0-beta', [
     'Rune pouches now hold your runes. Wear one in the ammo slot, fill it from your bank (tap a rune and choose Put in rune pouch), and your spells draw from it first and save 10%, 20% or 30% of the runes they use. Runes in the pouch take no bank slots. Each pouch is upgraded from the one before it.',
     'Quivers are worn in the ammo slot too. Equip the quiver, then equip arrows to load it: it shoots from those arrows, saves more of them, and refills itself from your bank when it runs dry. A quiver left in the bank no longer saves arrows.',
@@ -2751,6 +2755,39 @@ ITEMS.feather.value = 1;   // pheasants give six at a time
       cap[id] = Math.max(cap[id] || 0, (cost * GOLD_BAL.buy + GOLD_BAL.wage * val(tierOf(a.lv)) * Math.max(1, a.ticks) * .6 / 3600) / n); } }
     for (const id in cap) { const c = Math.max(1, Math.floor(cap[id])); if (ITEMS[id].value > c) { ITEMS[id].value = c; changed = true; } }
     if (!changed) break; } }
+
+/* ======================= EXPERT KITS =======================
+   Long-term goals for every non-combat skill. Training a skill slowly earns its own threads (XKIT.perHour an hour at any level).
+   Threads, gold and materials from other skills make:
+     an outfit of five pieces (head, hands, feet, legs, body): +1% xp each, with set bonuses at 3, 4 and 5 pieces;
+     an expert tool (gathering and production skills) with its own bonuses, on top of the tool on your belt;
+     for some skills an off-hand item, which adds a set effect when you own both.
+   Nothing here is an item: once made it is yours for good and works whenever you train that skill. Bonuses use the normal perk
+   keys (speed, xp, extra = chance of double output, save = chance to keep materials, safe = fewer failures, grow). */
+const XKIT = { perHour: 20,
+  pieces: [['head', 'hat', 'hood', 20, 150, 25000, 30], ['hands', 'gloves', 'gloves', 30, 150, 25000, 30], ['feet', 'boots', 'boots', 40, 150, 25000, 30], ['legs', 'trousers', 'chaps', 50, 250, 50000, 50], ['body', 'jacket', 'body', 60, 300, 75000, 60]],   // slot, noun, shape, level, threads, gold, linen
+  pieceXp: .01, set3: { speed: .03 }, set5: { xp: .05 },
+  set4: { gather: { extra: .05 }, make: { save: .05 }, thieving: { safe: .05 }, farming: { grow: .05 }, other: { xp: .03 } },
+  tool: { lv: 75, th: 500, gold: 500000 }, off: { lv: 85, th: 300, gold: 300000 } };
+const KITS = {
+  woodcutting: { who: 'Lumberjack', c: '#5a8a3a', cat: 'gather', tool: ['Heartwood greataxe', 'hatchet', { speed: .08, extra: .08 }, { embersteel_bar: 120, linen: 200, potion_7: 20 }], off: ['Splitting wedge', 'arrowheads', { extra: .04 }, { azurite_bar: 60, plank_7: 60 }], pair: ['Clean split', { xp: .06 }] },
+  mining: { who: 'Prospector', c: '#a07a4a', cat: 'gather', tool: ['Deepvein pick', 'pickaxe', { speed: .08, extra: .08 }, { plank_8: 150, amethyst: 40, storm_rune: 1500 }], off: ["Miner's lantern", 'torch', { xp: .04 }, { glass: 150, azurite_bar: 60 }], pair: ['Seam sight', { extra: .06 }] },
+  fishing: { who: 'Angler', c: '#3a7ab0', cat: 'gather', tool: ['Tidecaller rod', 'rod', { speed: .08, extra: .08 }, { plank_8: 120, linen: 250, embersteel_bar: 60 }], off: ['Woven creel', 'chest', { xp: .04 }, { linen: 150, plank_7: 60 }], pair: ['Full creel', { extra: .06 }] },
+  hunter: { who: 'Trapper', c: '#8a6a3a', cat: 'gather', tool: ["Master's snare kit", 'trap', { speed: .1, extra: .08 }, { plank_7: 120, azurite_bar: 100, linen: 150 }] },
+  farming: { who: 'Farmer', c: '#7aa83a', cat: 'farming', tool: ['Verdant trowel', 'trowel', { grow: .1, xp: .08 }, { embersteel_bar: 80, plank_7: 100, potion_6: 25 }] },
+  divination: { who: 'Stargazer', c: '#7a6ad0', cat: 'gather', tool: ['Brass astrolabe', 'lens', { speed: .08, xp: .08 }, { glass: 300, azurite_bar: 80, starstone: 15 }] },
+  archaeology: { who: 'Excavator', c: '#b09060', cat: 'gather', tool: ["Curator's brush", 'pickaxe', { speed: .1, xp: .06 }, { embersteel_bar: 100, plank_8: 80, linen: 200 }] },
+  firemaking: { who: 'Pyromancer', c: '#e0602a', cat: 'make', tool: ['Ever-ember tinderbox', 'torch', { speed: .1, xp: .08 }, { embersteel_bar: 100, glass: 200, storm_rune: 1000 }] },
+  cooking: { who: 'Chef', c: '#e8e0d0', cat: 'make', tool: ["Chef's cleaver", 'dagger', { speed: .08, safe: .25 }, { embersteel_bar: 100, plank_7: 80, amethyst: 30 }], off: ['Seasoning pouch', 'pouch', { extra: .04 }, { linen: 150, potion_5: 20 }], pair: ['Mise en place', { save: .08 }] },
+  smithing: { who: 'Blacksmith', c: '#6a6a72', cat: 'make', tool: ["Mastersmith's hammer", 'warhammer', { speed: .08, save: .06 }, { plank_8: 150, charcoal: 1500, amethyst: 40 }], off: ['Tempering tongs', 'key', { xp: .04 }, { plank_7: 60, glass: 100 }], pair: ['Perfect heat', { extra: .06 }] },
+  fletching: { who: 'Fletcher', c: '#6a9a5a', cat: 'make', tool: ["Fletcher's knife", 'dagger', { speed: .1, extra: .06 }, { embersteel_bar: 100, linen: 200, amethyst: 25 }] },
+  crafting: { who: 'Artisan', c: '#c05a8a', cat: 'make', tool: ["Artisan's needle", 'spear', { speed: .08, save: .06 }, { azurite_bar: 100, plank_7: 100, storm_rune: 1000 }], off: ['Silver thimble', 'ring', { xp: .04 }, { glass: 100, plank_7: 60 }], pair: ['Fine stitch', { extra: .06 }] },
+  herblore: { who: 'Apothecary', c: '#3aa86a', cat: 'make', tool: ["Alchemist's pestle", 'mace', { speed: .08, save: .08 }, { glass: 300, amethyst: 40, plank_7: 80 }], off: ['Crystal mortar', 'vial', { extra: .04 }, { glass: 200, azurite_bar: 40 }], pair: ['Fine grind', { xp: .06 }] },
+  runecrafting: { who: 'Runebinder', c: '#b47cff', cat: 'make', tool: ["Runebinder's chisel", 'dagger', { speed: .08, extra: .08 }, { embersteel_bar: 80, starstone: 15, glass: 200 }], off: ['Focus stone', 'orb', { xp: .04 }, { amethyst: 20, glass: 100 }], pair: ['Deep focus', { save: .08 }] },
+  construction: { who: 'Builder', c: '#c8a05a', cat: 'make', tool: ["Master's mallet", 'maul', { speed: .1, save: .08 }, { embersteel_bar: 150, linen: 200, amethyst: 30 }] },
+  invention: { who: 'Tinkerer', c: '#d0a030', cat: 'make', tool: ["Tinkerer's spanner", 'key', { speed: .1, save: .06 }, { embersteel_bar: 120, glass: 250, starstone: 20 }] },
+  summoning: { who: 'Invoker', c: '#4ab0c8', cat: 'make' }, thieving: { who: 'Rogue', c: '#4a4a5a', cat: 'thieving' }, agility: { who: 'Runner', c: '#e08a3a', cat: 'other' }, sailing: { who: 'Mariner', c: '#2a5a9a', cat: 'other' } };
+for (const k in KITS) { const K2 = KITS[k]; if (!SKILLS[k]) { delete KITS[k]; continue; } for (const part of [K2.tool, K2.off]) if (part) for (const id in part[3]) if (!ITEMS[id]) throw new Error('KITS ' + k + ': no item ' + id); }
 
 /* ---------- bank tags (run last so every item is covered) ----------
    Tags come from an item's shape; TAG_FIX corrects items that borrow a shape from something else. */
