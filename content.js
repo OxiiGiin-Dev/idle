@@ -665,6 +665,17 @@ ROOMS.forEach(([id, n, spots, perk, what, extra], i) => {
   }));
 });
 
+// Bunkhouse: houses your workers. Built: +1 worker at a time; each furnishing (3 spots x Basic/Fine/Grand) adds +1 more (see WORKER.capBase).
+act('construction', { id: 'bunkhouse', group: 'Bunkhouse', name: 'Build the bunkhouse', lv: 5, ticks: 30, xp: xpOf(0, 30, 1.3), in: { plank_0: 12 }, out: {}, once: true, bunk: true, icon: 'plank_0',
+  desc: 'Room for your workers: +1 worker at a time once built, and +1 more for each furnishing.', msg: 'The bunkhouse is built! Your workers have somewhere to sleep.' });
+['Bunk beds', 'Lockers', 'Mess table'].forEach((sp, j) => ROOM_TIERS.forEach((tn, t) => {
+  const w = Math.min(11, 3 * t + j + 1), inp = { ['plank_' + w]: 8 + 4 * t + 2 * j };
+  if (t === 1) inp.linen = 8 + 2 * j;
+  if (t === 2) inp.steel_bar = 4 + 2 * j;
+  act('construction', { id: `bunkhouse_${j}_${t}`, group: 'Bunkhouse', name: `${tn} ${low(sp)}`, lv: Math.min(99, 8 + 6 * j + 30 * t), ticks: 20, xp: xpOf(Math.min(11, w), 20, 1.4), in: inp, out: {}, once: true, bunk: true,
+    needBuilt: t ? `bunkhouse_${j}_${t - 1}` : 'bunkhouse', icon: 'plank_' + w, desc: `${tn} furnishing for the bunkhouse: +1 worker at a time.`, msg: `You fit ${tn === 'Basic' ? '' : low(tn) + ' '}${low(sp)}. One more worker can work at a time.` });
+}));
+
 /* ---------- TINKERING (invention) ----------
    Only trained by destroying items (Salvage) and building attunements. Destroyed items give components that match
    what they're made of. Attunements go into slots on gear: one-handed weapons, shields, head, hands and feet have 1
@@ -1425,25 +1436,17 @@ const MARKET_CATS = [
   ['other', 'Other', () => true]];
 const MARKET_IDS = Object.keys(ITEMS).filter(id => { const it = ITEMS[id]; return it.value > 0 && !it.slot && !it.tool && !it.pet && !it.loot && !MARKET.uniq.has(id) && id !== 'coins' && !it.attune; });
 
-/* ======================= HIRED WORKERS ======================= */
-// Workers train a skill alongside you (wages: a base by level and tier, plus most of the value they produce). Each works one action at a fraction of your speed, uses materials from your bank,
-// puts what they make in your bank (or that skill's storage box) and earns you the xp. They're paid gold every minute;
-// when you can't pay, they all stop until you resume them. More worker slots open with total level.
-const HIRE = {
-  slots: [[0, 1], [300, 2], [750, 3], [1500, 4]],              // [total level, slots]
-  tiers: [{ id: 'apprentice', name: 'Apprentice', total: 0, eff: .4, pay: 1 },
-    { id: 'journeyman', name: 'Journeyman', total: 500, eff: .65, pay: 2.2 },
-    { id: 'master', name: 'Master', total: 1200, eff: .9, pay: 4.5 }],
-  wage: lv => 60 + 12 * lv,                                      // base gold per hour (x the tier's pay), by the action's level
-  valueShare: .85,                                               // plus this share of the value they add per hour, so they're an xp boost, not a money printer
-  skip: new Set(['attack', 'strength', 'defence', 'vitality', 'ranged', 'magic', 'prayer', 'slayer', 'dungeoneering', 'sailing']) };
-/* ======================= GATHERING WORKERS ======================= */
-// Each gathering skill has its own worker, hired from that skill's Worker tab. They gather slower than you, earn no xp and never find rare drops.
-// They need their own tool (and their own fishing gear for spots that need it), given from your bank; the tool sets their power and which nodes they can work, same rule as yours.
-// Their upgrade shop: Speed (faster), Haul (chance of a double) and Reach (the next resource up; they start on the first one only).
+/* ======================= WORKERS ======================= */
+// Every non-combat skill has its own worker, hired from that skill's Worker tab. They work slower than you, earn no xp, never find rare drops and take no wages.
+// Gathering workers need their own tool (and their own fishing gear for spots that need it), given from your bank; the tool sets their power and which
+// nodes they can work, same rule as yours. Crafting workers use materials from your bank.
+// Upgrade shop: Speed (faster), Haul (gathering: chance of a double) or Thrift (crafting: chance to keep the materials), and Reach (the next tier of work:
+// they start on the first tier only, e.g. pine). How many work at once is set by the Bunkhouse (Building): capBase, +1 once built, +1 per furnishing.
 const WORKER = {
   names: { woodcutting: 'Bram', mining: 'Dunstan', fishing: 'Lark', hunter: 'Rook', divination: 'Ilse', archaeology: 'Pell' },
   hire: 150,                                   // gold to hire
+  skip: new Set(['attack', 'strength', 'defence', 'vitality', 'ranged', 'magic', 'prayer', 'slayer', 'dungeoneering', 'sailing', 'agility']),
+  capBase: 1, thriftStep: .06,
   base: .35, speedStep: .05, speedMax: 10,      // speed: share of a player's swing (same tool), +5% each upgrade, up to 85%
   speedCost: n => 250 * 2 ** n,
   haulStep: .08, haulMax: 5, haulCost: n => 1500 * 3 ** n,   // chance of a double
@@ -1897,6 +1900,10 @@ const GUIDE = [
 const GAME_VERSION = '0.9.0-beta';
 const CHANGELOG = [
   ['0.9.0-beta', [
+    'Workers rebuilt: every skill has its own worker on its Worker tab, with Speed, Haul/Thrift and Reach upgrades. No wages, no xp, no rare drops.',
+    'Gathering workers need their own tool (and fishing gear); old hires became free workers in their skill.',
+    'New Bunkhouse room (Building) sets how many workers can work at once.',
+    'Gathering no longer uses stamina; nodes are 15% tougher instead. Tools show their stats, and fishing gear can go on your toolbelt.',
     'World map with eight regions: travel, regional monsters, dungeons, quests, loot and skilling bonuses.',
     '34 quests, and Easy/Medium/Hard challenges for every region with permanent rewards.',
     'Dungeons: random rooms, a loot box you can let grow, and bosses that no longer scale.',

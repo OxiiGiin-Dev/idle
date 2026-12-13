@@ -99,7 +99,7 @@ function merge(o) {
   if (o.quests && typeof o.quests === 'object') for (const x in o.quests) if (QUEST[x] && !s.qdone[x] && o.quests[x]) s.quests[x] = { s: Math.min(QUEST[x].steps.length - 1, Math.max(0, o.quests[x].s | 0)), b: +o.quests[x].b || 0 };
   if (Array.isArray(o.queue)) s.queue = o.queue.filter(q => q && findA(q.s, q.a)).slice(0, QMAX).map(q => ({ s: q.s, a: q.a, n: q.n > 0 ? Math.floor(q.n) : 0 }));
   s.qHold = o.qHold ? 1 : 0;
-  if (Array.isArray(o.hire)) s.hire = o.hire.filter(w => w && HIRE.tiers.some(t => t.id === w.tier)).slice(0, 4).map(w => ({ n: String(w.n || 'Worker').slice(0, 20), tier: w.tier, s: GATHER[w.s] ? '' : w.s || '', a: GATHER[w.s] ? '' : w.a || '', p: +w.p || 0, on: w.on ? 1 : 0, made: +w.made || 0, paid: +w.paid || 0 }));
+  if (Array.isArray(o.hire)) for (const w of o.hire) if (w && SKILLS[w.s] && wSkill(w.s) && !s.wk[w.s]) s.wk[w.s] = newWorker();  // old-style hires become that skill's worker, free
   for (const k of ['pets', 'clog', 'ach', 'st']) if (o[k] && typeof o[k] === 'object') for (const x in o[k]) if (+o[k][x] > 0) s[k][x] = +o[k][x];
   for (const x in s.pets) if (!ITEMS[x] || !ITEMS[x].pet) delete s.pets[x];
   for (const x in s.ach) if (!ACHIEVEMENTS.some(a => a.id === x)) delete s.ach[x];
@@ -165,9 +165,9 @@ function merge(o) {
   }
   if (SKILLS[o.view] || ['combat', 'market', 'journal', 'workers', 'prestige', 'map'].includes(o.view)) s.view = o.view;
   if (MAPR[o.loc]) s.loc = o.loc;
-  if (o.wk && typeof o.wk === 'object') for (const sk in o.wk) if (GATHER[sk] && o.wk[sk]) { const w = o.wk[sk], acs = wActs(sk);
+  if (o.wk && typeof o.wk === 'object') for (const sk in o.wk) if (SKILLS[sk] && wSkill(sk) && o.wk[sk]) { const w = o.wk[sk], acs = wActs(sk);
     s.wk[sk] = { a: acs.some(x => x.id === w.a) ? w.a : '', on: w.on ? 1 : 0, p: Math.max(0, +w.p || 0), made: Math.max(0, +w.made || 0), sp: Math.min(WORKER.speedMax, Math.max(0, w.sp | 0)), ha: Math.min(WORKER.haulMax, Math.max(0, w.ha | 0)),
-      re: Math.min(wLevels(sk).length - 1, Math.max(0, w.re | 0)), tool: ITEMS[w.tool] && ITEMS[w.tool].tool && ITEMS[w.tool].tool.skill === sk ? w.tool : '', kit: {} };
+      re: Math.min(wTiers(sk).length - 1, Math.max(0, w.re | 0)), tool: ITEMS[w.tool] && ITEMS[w.tool].tool && ITEMS[w.tool].tool.skill === sk ? w.tool : '', kit: {} };
     if (w.kit && typeof w.kit === 'object') for (const k in w.kit) if (ITEMS[k]) s.wk[sk].kit[k] = 1; }
   if (o.kit && typeof o.kit === 'object') for (const k in o.kit) if (ITEMS[k]) s.kit[k] = 1;
   s.guide = o.guide && typeof o.guide === 'object' ? { i: Math.max(0, o.guide.i | 0), on: o.guide.on ? 1 : 0, sawChal: o.guide.sawChal ? 1 : 0 } : { i: 0, on: 0 };   // older saves: guide off unless restarted
@@ -585,7 +585,7 @@ function step() {
   pendingWarn = '';
   if (!quiet && ++achT >= 20) { achT = 0; checkAch(); }
   if (++qT >= 20) { qT = 0; questTick(); }
-  hireTick(); wkTick();
+  wkTick();
   if (S.trav) { travelTick(); tickBuffs(); regen(); return; }
   if (!S.act && S.queue.length && !S.qHold) nextQueue();
   tickBuffs();
@@ -670,135 +670,114 @@ function questAdvance(id, auto) {
 }
 // steps that don't hand in items finish by themselves
 function questTick() { for (const id in S.quests) { const st = QUEST[id].steps[S.quests[id].s]; if (st.t !== 'items') questAdvance(id, true); } }
-/* ---------- hired workers ---------- */
-const hireSlots = () => HIRE.slots.filter(([t]) => total() >= t).pop()[1];
-const hTier = w => HIRE.tiers.find(t => t.id === w.tier);
-const hireOk = (s, ac) => !!ac && !GATHER[s] && !ac.req && !ac.guild && !(ac.needItem && !hasKit(ac.needItem)) && !HIRE.skip.has(s) && !ac.once && !ac.bonfire && !(s === 'farming' && ac.id !== 'pick_flax') && !skillLock(s) && !ac.forage && lvl(S.skills[s]) >= ac.lv;
-const valOf = o => Object.entries(o || {}).reduce((n, [id, q]) => n + (ITEMS[id].value || 0) * maxQ(q), 0);
-const wageOf = w => {
-  const ac = findA(w.s, w.a); if (!ac) return 0;
-  const perHour = 3600 / (ac.ticks / hTier(w).eff * TICK / 1000), added = Math.max(0, valOf(ac.out) - valOf(ac.in));
-  return Math.round(HIRE.wage(ac.lv) * hTier(w).pay + HIRE.valueShare * added * perHour);
-};
-const wagesPerHour = () => S.hire.filter(w => w.on).reduce((n, w) => n + wageOf(w), 0);
-let hireT = 0;
-function hireTick() {
-  if (!S.hire.length) return;
-  // pay every minute (100 ticks)
-  if (++hireT >= 100) {
-    hireT = 0;
-    const due = Math.ceil(wagesPerHour() / 60);
-    if (due > 0) {
-      if (have('coins') < due) { S.hire.forEach(w => { if (w.on) w.on = 0; }); stopWarn("You can't pay your workers, so they've all stopped. Resume them in the Workers view once you have gold."); return; }
-      take('coins', due); S.st.wages = (S.st.wages || 0) + due;
-      for (const w of S.hire) if (w.on) w.paid += wageOf(w) / 60;
-    }
-  }
-  for (const w of S.hire) {
-    if (!w.on) continue;
-    const ac = findA(w.s, w.a);
-    if (!hireOk(w.s, ac)) { w.on = 0; continue; }
-    w.p += hTier(w).eff * (1 + agiBonus());
-    if (w.p < ac.ticks) continue;
-    w.p -= ac.ticks;
-    if (ac.in && Object.entries(ac.in).some(([id, q]) => have(id) < q)) { w.on = 0; stopWarn(`${w.n} ran out of ${Object.entries(ac.in).filter(([id, q]) => have(id) < q).map(([id]) => ITEMS[id].name.toLowerCase()).join(' and ')} and stopped working.`); continue; }
-    const gat = gatherAct(w.s, ac) || w.s === 'smithing';
-    const room = gat && boxFree(w.s) >= Object.values(ac.out).reduce((n, q) => n + maxQ(q), 0) ? '' : outRoom(ac.out, 1, ac.in);
-    if (room) { w.on = 0; stopWarn(`${w.n} stopped: ${room}`); continue; }
-    const failed = !gat && Math.random() < failChance(ac, lvl(S.skills[w.s]));
-    if (ac.in && !(failed && ac.failKeep)) for (const [id, q] of Object.entries(ac.in)) take(id, q);
-    if (failed) { if (ac.failOut) for (const [id, q] of Object.entries(ac.failOut)) give(id, q); continue; }
-    if (gat) routeBox = w.s;
-    try { for (const [id, q] of Object.entries(ac.out)) give(id, rollQ(q)); } finally { routeBox = null; }
-    gainXp(w.s, ac.xp); w.made++; dirty = true;
-  }
-}
-/* ---------- gathering workers (one per gathering skill) ---------- */
-// function declarations (hoisted): merge() uses these while loading the save
-function wActs(s) { return SKILLS[s].actions.filter(a => !a.in && !a.forage && !a.once && !a.guild && !a.req && !a.bonfire); }
-function wLevels(s) { return [...new Set(wActs(s).map(a => a.lv))].sort((a, b) => a - b); }
+/* ---------- workers: one per skill, hired and upgraded on that skill's Worker tab ---------- */
+// (function declarations are hoisted: merge() uses these while loading the save)
+function wSkill(s) { return !!SKILLS[s] && !WORKER.skip.has(s) && wActs(s).length > 0; }
+function wActs(s) { return SKILLS[s].actions.filter(a => !a.once && !a.guild && !a.req && !a.bonfire && !a.forage && !a.needBuilt && (Object.keys(a.out || {}).length || a.loot) && (s !== 'farming' || a.id === 'pick_flax')); }
+function wTierOf(lv) { return Math.max(0, TIERS.filter(t => t <= lv).length - 1); }
+function wTiers(s) { return [...new Set(wActs(s).map(a => wTierOf(a.lv)))].sort((a, b) => a - b); }
+function wName(s) { if (WORKER.names[s]) return WORKER.names[s]; const used = Object.values(WORKER.names), pool = HIRE_NAMES.filter(n => !used.includes(n)), rest = ORDER.filter(k => !WORKER.names[k] && wSkill(k)); return pool[rest.indexOf(s) % pool.length] || 'Worker'; }
 const wRate = w => WORKER.base + WORKER.speedStep * w.sp;
 const wPower = w => w.tool ? GATHER_TOOL.power(toolTier(w.tool)) : 0;
-// why a worker can't work this node ('' if they can)
+const wThrift = s => !GATHER[s] && wActs(s).some(a => a.in);      // crafting workers save materials instead of hauling doubles
+const wOn = () => Object.values(S.wk).filter(w => w.on).length;
+// workers that can work at once: 1, +1 for building the Bunkhouse, +1 per furnishing
+const wCap = () => WORKER.capBase + (S.built.bunkhouse ? 1 : 0) + SKILLS.construction.actions.filter(a => a.bunk && S.built[a.id]).length;
+const wCapMax = () => WORKER.capBase + 1 + SKILLS.construction.actions.filter(a => a.bunk).length;
+// why a worker can't do this action ('' if they can)
 function wWhy(s, w, ac) {
   if (!ac) return 'Nothing assigned.';
-  if (ac.lv > wLevels(s)[w.re]) return `Needs the Reach upgrade for level ${ac.lv} spots.`;
+  const T = wTiers(s);
+  if (wTierOf(ac.lv) > T[w.re]) return `Needs the Reach upgrade for level ${TIERS[wTierOf(ac.lv)]} work.`;
   if (lvl(S.skills[s]) < ac.lv) return `You need ${SKILLS[s].name} ${ac.lv} first.`;
-  if (!w.tool) return `Give them ${an(SKILLS[s].tool)} first.`;
-  if (toolTier(w.tool) < needTier(ac)) return `Their ${ITEMS[w.tool].name.toLowerCase()} is too weak for this.`;
-  if (ac.needItem && !w.kit[ac.needItem]) return `Give them ${an(ITEMS[ac.needItem].name.toLowerCase())} for this spot.`;
   if (skillLock(s)) return skillLock(s);
+  if (GATHER[s]) {
+    if (!w.tool) return `Give them ${an(SKILLS[s].tool)} first.`;
+    if (toolTier(w.tool) < needTier(ac)) return `Their ${ITEMS[w.tool].name.toLowerCase()} is too weak for this.`;
+  }
+  if (ac.needItem && !w.kit[ac.needItem]) return `Give them ${an(ITEMS[ac.needItem].name.toLowerCase())} for this.`;
   return '';
 }
-const wTicks = (w, ac) => rockDur(ac) / (wPower(w) * wRate(w));
-const wPerHour = (w, ac) => 3600e3 / (wTicks(w, ac) * TICK) * (ac.loot ? 1 : Object.values(ac.out).reduce((n, q) => n + (Array.isArray(q) ? (q[0] + q[1]) / 2 : q), 0)) * (1 + WORKER.haulStep * w.ha);
+const wTicks = (s, w, ac) => GATHER[s] && !ac.in ? rockDur(ac) / (wPower(w) * wRate(w)) : Math.max(1, ac.ticks) / wRate(w);
+const outAvg = ac => ac.loot ? 1 : Object.values(ac.out).reduce((n, q) => n + (Array.isArray(q) ? (q[0] + q[1]) / 2 : q), 0);
+const wPerHour = (s, w, ac) => 3600e3 / (wTicks(s, w, ac) * TICK) * outAvg(ac) * (ac.in ? 1 : 1 + WORKER.haulStep * w.ha);
 function wkTick() {
+  let on = 0; const cap = wCap();
   for (const s in S.wk) {
     const w = S.wk[s]; if (!w.on) continue;
+    if (++on > cap) { w.on = 0; stopWarn(`${wName(s)} (${SKILLS[s].name}) stopped: your Bunkhouse has no room for more workers.`); continue; }
     const ac = findA(s, w.a), why = wWhy(s, w, ac);
-    if (why) { w.on = 0; stopWarn(`${WORKER.names[s]} (${SKILLS[s].name}) stopped: ${why}`); continue; }
-    if ((w.p += 1) < wTicks(w, ac)) continue;
+    if (why) { w.on = 0; stopWarn(`${wName(s)} (${SKILLS[s].name}) stopped: ${why}`); continue; }
+    if ((w.p += 1) < wTicks(s, w, ac)) continue;
     w.p = 0;
-    const need = Object.values(ac.out).reduce((n, q) => n + maxQ(q), 0) + (ac.loot ? 1 : 0);
-    const full = boxFree(s) >= need || (S.boxSell[s] && boxCap(s)) ? '' : outRoom(ac.out, 1);
-    if (full) { w.on = 0; stopWarn(`${WORKER.names[s]} (${SKILLS[s].name}) stopped: ${full}`); continue; }
-    const n = Math.random() < WORKER.haulStep * w.ha ? 2 : 1;
-    routeBox = s;
+    if (ac.in && Object.entries(ac.in).some(([id, q]) => have(id) < q)) { w.on = 0; stopWarn(`${wName(s)} (${SKILLS[s].name}) ran out of ${Object.entries(ac.in).filter(([id, q]) => have(id) < q).map(([id]) => ITEMS[id].name.toLowerCase()).join(' and ')} and stopped.`); continue; }
+    const box = !!GATHER[s] || s === 'smithing', need = Object.values(ac.out).reduce((n, q) => n + maxQ(q), 0) + (ac.loot ? 1 : 0);
+    const full = box && (boxFree(s) >= need || (S.boxSell[s] && boxCap(s))) ? '' : outRoom(ac.out, 1, ac.in);
+    if (full) { w.on = 0; stopWarn(`${wName(s)} (${SKILLS[s].name}) stopped: ${full}`); continue; }
+    const failed = !GATHER[s] && Math.random() < failChance(ac, lvl(S.skills[s]));
+    const keep = ac.in && Math.random() < WORKER.thriftStep * w.ha;
+    if (ac.in && !keep && !(failed && ac.failKeep)) for (const [id, q] of Object.entries(ac.in)) take(id, q);
+    if (failed) { if (ac.failOut) for (const [id, q] of Object.entries(ac.failOut)) give(id, q); continue; }
+    const n = !ac.in && Math.random() < WORKER.haulStep * w.ha ? 2 : 1;
+    if (box) routeBox = s;
     try { for (let i = 0; i < n; i++) { for (const [id, q] of Object.entries(ac.out)) give(id, rollQ(q)); if (ac.loot) give(rollLoot(ac.loot)[0], 1); } } finally { routeBox = null; }
     w.made += n; dirty = true;
   }
 }
+function newWorker() { return { a: '', on: 0, p: 0, made: 0, sp: 0, ha: 0, re: 0, tool: '', kit: {} }; }
+function wkStart(s, w) {
+  const why = wWhy(s, w, findA(s, w.a)); if (why) return msg(why, 'warn');
+  if (wOn() >= wCap()) return msg(`Your Bunkhouse only has room for ${wCap()} worker${wCap() > 1 ? 's' : ''} at a time. Pause another worker, or build and furnish the Bunkhouse (Building).`, 'warn');
+  w.on = 1; w.p = 0; return true;
+}
 function wkDo(s, op, arg) {
-  const w = S.wk[s], nm = WORKER.names[s];
+  const w = S.wk[s], nm = wName(s);
   const pay = (g, what) => { if (have('coins') < g) { msg(`You need ${fmt(g)} gold for that.`, 'warn'); return false; } take('coins', g); msg(what, 'sys'); return true; };
-  if (op === 'hire') { if (w) return; if (pay(WORKER.hire, `You hire ${nm} to gather for you. Give them ${an(SKILLS[s].tool)} and pick a spot.`)) S.wk[s] = { a: '', on: 0, p: 0, made: 0, sp: 0, ha: 0, re: 0, tool: '', kit: {} }; }
+  if (op === 'hire') { if (w || !wSkill(s)) return; if (pay(WORKER.hire, `You hire ${nm} for ${SKILLS[s].name}.${GATHER[s] ? ` Give them ${an(SKILLS[s].tool)} and` : ''} Pick what they should work on.`)) S.wk[s] = newWorker(); }
   else if (!w) return;
   else if (op === 'sp') { if (w.sp < WORKER.speedMax && pay(WORKER.speedCost(w.sp), `${nm} works faster.`)) w.sp++; }
-  else if (op === 'ha') { if (w.ha < WORKER.haulMax && pay(WORKER.haulCost(w.ha), `${nm} hauls more.`)) w.ha++; }
-  else if (op === 're') { const L = wLevels(s), nx = L[w.re + 1]; if (nx == null) return; if (lvl(S.skills[s]) < nx) return msg(`You need ${SKILLS[s].name} ${nx} before you can teach ${nm} level ${nx} spots.`, 'warn'); if (pay(WORKER.reachCost(nx), `${nm} can now work level ${nx} spots.`)) w.re++; }
+  else if (op === 'ha') { if (w.ha < WORKER.haulMax && pay(WORKER.haulCost(w.ha), wThrift(s) ? `${nm} wastes less.` : `${nm} hauls more.`)) w.ha++; }
+  else if (op === 're') { const T = wTiers(s), nx = T[w.re + 1]; if (nx == null) return; const lv = TIERS[nx]; if (lvl(S.skills[s]) < lv) return msg(`You need ${SKILLS[s].name} ${lv} before you can teach ${nm} level ${lv} work.`, 'warn'); if (pay(WORKER.reachCost(lv), `${nm} can now do level ${lv} work.`)) w.re++; }
   else if (op === 'tool') { if (!((S.bank[arg] || 0) > 0)) return; take(arg, 1); if (w.tool) give(w.tool, 1); w.tool = arg; msg(`You give ${nm} your ${ITEMS[arg].name.toLowerCase()}.`, 'sys'); }
   else if (op === 'untool') { if (!w.tool) return; give(w.tool, 1); msg(`${nm} hands back the ${ITEMS[w.tool].name.toLowerCase()}.`, 'sys'); w.tool = ''; w.on = 0; }
   else if (op === 'kit') { if (w.kit[arg] || !((S.bank[arg] || 0) > 0)) return; take(arg, 1); w.kit[arg] = 1; msg(`You give ${nm} your ${ITEMS[arg].name.toLowerCase()}.`, 'sys'); }
   else if (op === 'unkit') { if (!w.kit[arg]) return; give(arg, 1); delete w.kit[arg]; msg(`${nm} hands back the ${ITEMS[arg].name.toLowerCase()}.`, 'sys'); }
-  else if (op === 'a') { w.a = arg; w.p = 0; const why = wWhy(s, w, findA(s, arg)); if (why) { w.on = 0; msg(why, 'warn'); } else { w.on = 1; msg(`${nm} starts on ${findA(s, arg).name.toLowerCase()}.`, 'sys'); } }
-  else if (op === 'go') { if (w.on) { w.on = 0; msg(`${nm} takes a break.`, 'sys'); } else { const why = wWhy(s, w, findA(s, w.a)); if (why) msg(why, 'warn'); else { w.on = 1; msg(`${nm} gets back to work.`, 'sys'); } } }
+  else if (op === 'a') { w.a = arg; w.p = 0; w.on = 0; if (wkStart(s, w)) msg(`${nm} starts on ${findA(s, arg).name.toLowerCase()}.`, 'sys'); }
+  else if (op === 'go') { if (w.on) { w.on = 0; msg(`${nm} takes a break.`, 'sys'); } else if (wkStart(s, w)) msg(`${nm} gets back to work.`, 'sys'); }
+  else if (op === 'open') { S.tab = 'skills'; S.view = s; uiG[s] = 'Worker'; if (s === 'farming') uiG['farming:sec'] = 'Worker'; }
   jver++;
 }
 function workerHtml(s) {
-  const w = S.wk[s], nm = WORKER.names[s], sk = SKILLS[s];
-  if (!w) return `<p class="info">${nm} can gather ${sk.name} resources for you while you do something else, offline too. Workers are slower than you, earn no xp and never find rare drops. They need their own ${sk.tool} (and fishing gear where a spot needs it), and start out able to work only the first ${GATHER[s].node.toLowerCase()}: upgrade them to reach further.</p>
+  const w = S.wk[s], nm = wName(s), sk = SKILLS[s], gat = !!GATHER[s];
+  const capLine = `<span class="dim">Bunkhouse: ${wOn()}/${wCap()} working${wCap() < wCapMax() ? ' (build and furnish the Bunkhouse in Building for more)' : ''}.</span>`;
+  if (!w) return `<p class="info">${nm} can ${gat ? 'gather' : 'work'} ${sk.name} for you while you do something else, offline too. Workers are slower than you, earn no xp and never find rare drops${gat ? `. They need their own ${sk.tool} (and fishing gear where a spot needs it)` : `, and use materials from your bank`}. They start on the easiest work only: upgrade them to reach further. ${capLine}</p>
     <div class="btns"><button class="btn" data-wk="hire" data-ws="${s}" ${have('coins') >= WORKER.hire ? '' : 'aria-disabled="true"'}>Hire ${nm} <small>${fmt(WORKER.hire)} gold</small></button></div>`;
-  const ac = findA(s, w.a), why = ac ? wWhy(s, w, ac) : '', L = wLevels(s), reach = L[w.re], nx = L[w.re + 1];
-  const tools = TOOLS.filter(id => ITEMS[id].tool.skill === s && (S.bank[id] || 0) > 0).sort((a, b) => ITEMS[b].tool.lv - ITEMS[a].tool.lv);
+  const ac = findA(s, w.a), why = ac ? wWhy(s, w, ac) : '', T = wTiers(s), reachLv = TIERS[T[w.re]], nx = T[w.re + 1], nxLv = nx == null ? null : TIERS[nx];
+  const tools = gat ? TOOLS.filter(id => ITEMS[id].tool.skill === s && (S.bank[id] || 0) > 0).sort((a, b) => ITEMS[b].tool.lv - ITEMS[a].tool.lv) : [];
   const kits = KIT.filter(id => wActs(s).some(a => a.needItem === id));
-  const status = ac ? (w.on ? `<span class="good">Working: ${esc(ac.name)}</span> · about ${fmt(Math.round(wPerHour(w, ac)))} an hour` : `Paused on ${esc(ac.name)}${why ? ` · <span style="color:#ff9a7a">${esc(why)}</span>` : ''}`) : 'Pick a spot below.';
-  const row = (lbl, have_, next, cost, op, ok, note) => `<div class="wrow"><span><b>${lbl}</b> <small class="dim">${have_}</small></span><span class="dim">${next}</span>${cost == null ? '<span class="dim">Max</span>' : `<button class="btn mini" data-wk="${op}" data-ws="${s}" ${ok && have('coins') >= cost ? '' : 'aria-disabled="true"'}>${note || fmt(cost) + ' gold'}</button>`}</div>`;
-  const acts = wActs(s).filter(a => a.lv <= (nx || 999) && (a.lv <= reach || a.lv === nx));
-  return `<p class="info"><b>${nm}</b> · ${status} · gathered ${fmt(w.made)}. ${w.on || !ac ? '' : ''}No xp, no rare drops.</p>
+  const status = ac ? (w.on ? `<span class="good">Working: ${esc(ac.name)}</span> · about ${fmt(Math.round(wPerHour(s, w, ac)))} an hour` : `Paused on ${esc(ac.name)}${why ? ` · <span style="color:#ff9a7a">${esc(why)}</span>` : ''}`) : 'Pick their work below.';
+  const row = (lbl, has, next, cost, op, ok) => `<div class="wrow"><span><b>${lbl}</b> <small class="dim">${has}</small></span><span class="dim">${next}</span>${cost == null ? '<span class="dim">Max</span>' : `<button class="btn mini" data-wk="${op}" data-ws="${s}" ${ok && have('coins') >= cost ? '' : 'aria-disabled="true"'}>${fmt(cost)} gold</button>`}</div>`;
+  const thr = wThrift(s), hs = thr ? WORKER.thriftStep : WORKER.haulStep;
+  const acts = wActs(s).filter(a => wTierOf(a.lv) <= (nx == null ? 99 : nx)).sort((a, b) => a.lv - b.lv);
+  return `<p class="info"><b>${nm}</b> · ${status} · made ${fmt(w.made)}. No xp, no rare drops. ${capLine}</p>
     <div class="btns">${ac ? `<button class="btn mini" data-wk="go" data-ws="${s}">${w.on ? 'Pause' : 'Start work'}</button>` : ''}
       ${w.tool ? `<button class="btn mini" data-wk="untool" data-ws="${s}" data-item="${w.tool}">Take back ${esc(ITEMS[w.tool].name.toLowerCase())}</button>` : ''}
       ${tools.filter(id => !w.tool || ITEMS[id].tool.lv > ITEMS[w.tool].tool.lv).slice(0, 3).map(id => `<button class="btn mini" data-wk="tool" data-ws="${s}" data-wa="${id}" data-item="${id}">Give ${esc(ITEMS[id].name.toLowerCase())}</button>`).join('')}
       ${kits.map(id => w.kit[id] ? `<button class="btn mini" data-wk="unkit" data-ws="${s}" data-wa="${id}" data-item="${id}">Take back ${esc(ITEMS[id].name.toLowerCase())}</button>` : (S.bank[id] || 0) > 0 ? `<button class="btn mini" data-wk="kit" data-ws="${s}" data-wa="${id}" data-item="${id}">Give ${esc(ITEMS[id].name.toLowerCase())}</button>` : '').join('')}</div>
-    <p class="dim" style="margin:2px 0">Tool: ${w.tool ? `${esc(ITEMS[w.tool].name)} (power ${wPower(w)})` : `<span style="color:#ff9a7a">none: give them ${an(sk.tool)} from your bank</span>`}${kits.length ? ` · Gear: ${kits.filter(id => w.kit[id]).map(id => esc(ITEMS[id].name.toLowerCase())).join(', ') || 'none'}` : ''}</p>
+    ${gat ? `<p class="dim" style="margin:2px 0">Tool: ${w.tool ? `${esc(ITEMS[w.tool].name)} (power ${wPower(w)})` : `<span style="color:#ff9a7a">none: give them ${an(sk.tool)} from your bank</span>`}${kits.length ? ` · Gear: ${kits.filter(id => w.kit[id]).map(id => esc(ITEMS[id].name.toLowerCase())).join(', ') || 'none'}` : ''}</p>` : ''}
     <h5 class="wh">Upgrades</h5>
     <div class="wshop">
-      ${row('Speed', `${w.sp}/${WORKER.speedMax}`, `${Math.round(wRate(w) * 100)}% of your swing${w.sp < WORKER.speedMax ? ` → ${Math.round((wRate(w) + WORKER.speedStep) * 100)}%` : ''}`, w.sp < WORKER.speedMax ? WORKER.speedCost(w.sp) : null, 'sp', 1)}
-      ${row('Haul', `${w.ha}/${WORKER.haulMax}`, `${Math.round(WORKER.haulStep * w.ha * 100)}% chance of a double${w.ha < WORKER.haulMax ? ` → ${Math.round(WORKER.haulStep * (w.ha + 1) * 100)}%` : ''}`, w.ha < WORKER.haulMax ? WORKER.haulCost(w.ha) : null, 'ha', 1)}
-      ${row('Reach', `level ${reach}`, nx ? `next: level ${nx} spots${lvl(S.skills[s]) < nx ? ` (you need ${sk.name} ${nx})` : ''}` : 'every spot', nx ? WORKER.reachCost(nx) : null, 're', nx && lvl(S.skills[s]) >= nx)}
+      ${row('Speed', `${w.sp}/${WORKER.speedMax}`, `${Math.round(wRate(w) * 100)}% of your speed${w.sp < WORKER.speedMax ? ` → ${Math.round((wRate(w) + WORKER.speedStep) * 100)}%` : ''}`, w.sp < WORKER.speedMax ? WORKER.speedCost(w.sp) : null, 'sp', 1)}
+      ${row(thr ? 'Thrift' : 'Haul', `${w.ha}/${WORKER.haulMax}`, `${Math.round(hs * w.ha * 100)}% chance ${thr ? 'to keep the materials' : 'of a double'}${w.ha < WORKER.haulMax ? ` → ${Math.round(hs * (w.ha + 1) * 100)}%` : ''}`, w.ha < WORKER.haulMax ? WORKER.haulCost(w.ha) : null, 'ha', 1)}
+      ${row('Reach', `level ${reachLv}`, nxLv ? `next: level ${nxLv} work${lvl(S.skills[s]) < nxLv ? ` (you need ${sk.name} ${nxLv})` : ''}` : 'everything', nxLv ? WORKER.reachCost(nxLv) : null, 're', nxLv && lvl(S.skills[s]) >= nxLv)}
     </div>
-    <h5 class="wh">Spots</h5>
-    <div class="wspots">${acts.map(a => { const r = wWhy(s, w, a); return `<button class="btn mini" data-wk="a" data-ws="${s}" data-wa="${a.id}" aria-pressed="${w.a === a.id}" ${r ? `title="${esc(r)}" aria-disabled="true"` : ''}>${esc(a.name)} <small>lv ${a.lv}${r ? ' · ' + esc(r.replace(/\.$/, '')) : ` · ~${fmt(Math.round(wPerHour(w, a)))}/h`}</small></button>`; }).join('')}</div>`;
+    <h5 class="wh">${gat ? 'Spots' : 'Work'}</h5>
+    ${(() => { const btn = a => { const r = wWhy(s, w, a); return `<button class="btn mini" data-wk="a" data-ws="${s}" data-wa="${a.id}" aria-pressed="${w.a === a.id}" ${r ? `title="${esc(r)}" aria-disabled="true"` : ''}>${esc(a.name)} <small>lv ${a.lv}${r ? ' · ' + esc(r.replace(/\.$/, '')) : ` · ~${fmt(Math.round(wPerHour(s, w, a)))}/h`}</small></button>`; };
+      const groups = [...new Set(acts.map(a => a.group || ''))];
+      return groups.length > 1 && acts.length > 10 ? groups.map(g => `<div class="wgrp"><small class="dim">${esc(g || 'Other')}</small><div class="wspots">${acts.filter(a => (a.group || '') === g).map(btn).join('')}</div></div>`).join('') : `<div class="wspots">${acts.map(btn).join('')}</div>`; })()}`;
 }
 // a warning that matters even offline (shown in the welcome-back report)
 function stopWarn(t) { msg(t, 'warn'); if (quiet) lastStop = t; }
-function hireNew(tierId) {
-  const t = HIRE.tiers.find(x => x.id === tierId);
-  if (S.hire.length >= hireSlots()) return msg(`You can only hire ${hireSlots()} worker${hireSlots() > 1 ? 's' : ''} right now. More slots open at total level ${(HIRE.slots.find(([tl]) => tl > total()) || ['max'])[0]}.`, 'warn');
-  if (total() < t.total) return msg(`${t.name}s only work for adventurers with total level ${t.total}.`, 'warn');
-  const used = new Set(S.hire.map(w => w.n)), n = HIRE_NAMES.filter(x => !used.has(x))[Math.floor(Math.random() * 10)] || 'Worker';
-  S.hire.push({ n, tier: t.id, s: '', a: '', p: 0, on: 0, made: 0, paid: 0 }); jver++;
-  msg(`You hire ${n}, ${an(t.name.toLowerCase())}. Choose what they should work on.`, 'sys');
-}
 /* ---------- action queue ---------- */
 function nextQueue() {
   for (let tries = S.queue.length; tries > 0 && !S.act && S.queue.length; tries--) {
@@ -900,7 +879,7 @@ function mSell(id, q) {
 }
 function catchUp(ms) {
   if (ms < TICK) return null;
-  const busy = () => S.act || (S.queue.length && !S.qHold) || S.hire.some(w => w.on) || Object.values(S.wk).some(w => w.on);
+  const busy = () => S.act || (S.queue.length && !S.qHold) || Object.values(S.wk).some(w => w.on);
   const n = busy() ? Math.floor(Math.min(ms, offlineCap()) / TICK) : 0;
   const xp0 = { ...S.skills }, c0 = counts(), lv0 = Object.fromEntries(ORDER.map(k => [k, lvl(S.skills[k])]));
   quiet = true; lastStop = ''; lostLog = {}; refreshSpeed();
@@ -1735,7 +1714,7 @@ function tabbed(key, html, pref) {
 const uiG = {};
 function actionsHtml(k) {
   const sk = SKILLS[k], L = lvl(S.skills[k]), all = [...new Set(sk.actions.map(a => a.group || ''))];
-  if (GATHER[k]) all.push('Worker');
+  if (wSkill(k)) all.push('Worker');
   let groups = all, tabs = '';
   if (all.length > 1) {
     const cur = S.act && S.act.s === k && findA(k, S.act.a);
@@ -1891,7 +1870,7 @@ function renderFarm() {
       const f = s && s.st === 'grow' ? Math.min(1, (now - s.t) / (s.r - s.t)) : 0;
       return `<button class="act patch" data-patch="${P.id}" ${locked ? 'disabled' : ''}><span class="pi pa">${svg(art, '0 0 64 40')}</span><h3 class="sh">${title}</h3><span class="meta">${line}</span>${s && s.st === 'grow' ? `<span class="prog"><i style="width:${(f * 100).toFixed(1)}%"></i></span>` : ''}</button>`;
     }).join('')}</div>`;
-  }).join(''));
+  }).join('') + `<h4 class="grp">Worker${S.wk.farming && S.wk.farming.on ? ' <i class="good">●</i>' : ''}</h4>${workerHtml('farming')}`);
 }
 function crewCard(c, hireIdx, crewIdx) {
   const bar = (n, v) => `<span class="hp"><span>${n}</span><span class="bar"><i style="width:${v / 25 * 100}%"></i></span><b>${v}</b></span>`;
@@ -2114,23 +2093,16 @@ function renderPrestige() {
 let shownW = '';
 function renderWorkers() {
   const fresh = viewShell('workers', 'Workers', '', svg(SKICON.construction));
-  const wh = wagesPerHour(), g = have('coins');
-  document.getElementById('vsub').textContent = `${S.hire.length}/${hireSlots()} hired · wages ${fmt(wh)} gold/h${wh ? ` · gold lasts ${dur(g / wh * 3600e3)}` : ''}`;
-  const key = [jver, S.hire.map(w => [w.s, w.a, w.on, w.tier].join()).join(';'), hireSlots(), Math.floor(Date.now() / 2000)].join('|');
+  const list = ORDER.filter(s => S.wk[s]);
+  document.getElementById('vsub').textContent = `${list.length} hired · ${wOn()}/${wCap()} working`;
+  const key = [jver, list.map(s => [s, S.wk[s].a, S.wk[s].on].join()).join(';'), wCap(), Math.floor(Date.now() / 2000)].join('|');
   if (!fresh && key === shownW) return; shownW = key;
-  document.getElementById('vtop').innerHTML = `<p class="info">Workers train a skill alongside you at part of your speed. They use materials from your bank, put what they make in your bank (or that skill's storage box) and you get the xp. They're paid every minute while working, offline too, and all stop if you run out of gold. You can't hire for combat, Prayer, Delving or Seafaring. Gathering skills have their own worker: open the skill and pick its Worker tab.</p>
-    <div class="btns">${HIRE.tiers.map(t => `<button class="btn" data-hire2="${t.id}" ${total() >= t.total && S.hire.length < hireSlots() ? '' : 'aria-disabled="true"'}>Hire ${esc(t.name.toLowerCase())} <small>${Math.round(t.eff * 100)}% speed · wage ×${t.pay}${total() < t.total ? ` · total ${t.total}` : ''}</small></button>`).join('')}</div>
-    <p class="dim">Worker slots: ${HIRE.slots.map(([tl, n]) => `${n} at total ${tl}`).join(', ')}.</p>`;
-  const skills = ORDER.filter(k => !HIRE.skip.has(k) && SKILLS[k].actions.some(ac => hireOk(k, ac)));
-  document.getElementById('vbody').innerHTML = `<div class="crews">${S.hire.map((w, i) => {
-    const t = hTier(w), ac = findA(w.s, w.a), acts = w.s ? SKILLS[w.s].actions.filter(x => hireOk(w.s, x)) : [];
-    const per = ac ? ac.ticks / (t.eff * (1 + agiBonus())) * TICK / 1000 : 0;
-    return `<div class="crew"><b class="cn">${esc(w.n)}</b> <span class="dim">${t.name} · ${Math.round(t.eff * 100)}% speed · ${w.on ? '<span class="good">working</span>' : 'idle'} · made ${fmt(w.made)} · paid ${fmt(Math.round(w.paid))} gold</span>
-      <div class="hsel"><select data-hs="${i}" aria-label="Skill for ${esc(w.n)}"><option value="">Choose a skill…</option>${skills.map(k => `<option value="${k}" ${w.s === k ? 'selected' : ''}>${SKILLS[k].name} (${lvl(S.skills[k])})</option>`).join('')}</select>
-      <select data-ha="${i}" aria-label="Action for ${esc(w.n)}" ${w.s ? '' : 'disabled'}><option value="">Choose an action…</option>${acts.map(x => `<option value="${x.id}" ${w.a === x.id ? 'selected' : ''}>${esc(x.name)} (lv ${x.lv})</option>`).join('')}</select></div>
-      ${ac ? `<p class="dim">${per.toFixed(1)}s each · about ${fmt(Math.round(3600 / per * ac.xp))} ${SKILLS[w.s].name} xp/h · wage ${fmt(wageOf(w))} gold/h${ac.in ? ` · uses ${Object.entries(ac.in).map(([id, q]) => `${q} ${esc(ITEMS[id].name.toLowerCase())}`).join(', ')}` : ''}</p>` : ''}
-      <div class="btns">${ac ? `<button class="btn mini" data-hon="${i}">${w.on ? 'Pause' : 'Start work'}</button>` : ''}<button class="btn mini" data-hfire="${i}">Dismiss</button></div></div>`;
-  }).join('') || '<p class="dim">No one hired yet.</p>'}</div>`;
+  document.getElementById('vtop').innerHTML = `<p class="info">Every skill you can hire for has its own worker: open the skill and pick its <b>Worker</b> tab to hire, equip and upgrade them. Workers are slower than you, earn no xp, never find rare drops and have no wages. Your Bunkhouse (Building) sets how many work at once: ${wCap()} now, up to ${wCapMax()}.</p>`;
+  document.getElementById('vbody').innerHTML = `<div class="crews">${list.map(s => {
+    const w = S.wk[s], ac = findA(s, w.a), why = ac ? wWhy(s, w, ac) : '';
+    return `<div class="crew"><b class="cn">${esc(wName(s))}</b> <span class="dim">${SKILLS[s].name} · ${w.on ? `<span class="good">${esc(ac.name)}</span> · ~${fmt(Math.round(wPerHour(s, w, ac)))}/h` : ac ? `paused on ${esc(ac.name)}${why ? ` · ${esc(why)}` : ''}` : 'nothing assigned'} · made ${fmt(w.made)}</span>
+      <div class="btns">${ac ? `<button class="btn mini" data-wk="go" data-ws="${s}">${w.on ? 'Pause' : 'Start work'}</button>` : ''}<button class="btn mini" data-wk="open" data-ws="${s}">Open</button></div></div>`;
+  }).join('') || '<p class="dim">No one hired yet. Open a skill like Forestry and pick its Worker tab.</p>'}</div>`;
 }
 function renderJournal() {
   const fresh = viewShell('journal', 'Journal', '', svg(SKICON.archaeology));
@@ -2271,7 +2243,7 @@ function renderSide(force) {
   if (t === 'skills') {
     h = `<div class="skg">${ORDER.map(k => `<button class="sk ${k === S.view || (S.view === 'combat' && SKILLS[k].combat) ? 'sel' : ''} ${S.act && (S.act.s === k || (S.act.s === 'combat' && SKILLS[k].combat)) ? 'act-now' : ''}" data-skill="${k}" aria-label="${SKILLS[k].name} level ${lvl(S.skills[k])}">${svg(SKICON[k])}<span>${lvl(S.skills[k])}<small>${SKILLS[k].name}</small></span></button>`).join('')}
       <div class="sk total"><span>Total level: ${total()}</span></div></div>
-      <div class="btns navb"><button class="btn" data-view="market" aria-pressed="${S.view === 'market'}">Market</button><button class="btn" data-view="journal" aria-pressed="${S.view === 'journal'}">Journal <small>${achPts()} pts</small></button><button class="btn" data-view="workers" aria-pressed="${S.view === 'workers'}">Workers <small>${S.hire.filter(w => w.on).length}/${S.hire.length}</small></button><button class="btn" data-view="map" aria-pressed="${S.view === 'map'}">Map</button><button class="btn" data-view="prestige" aria-pressed="${S.view === 'prestige'}">Prestige <small>${S.prestN ? '★' + S.prestN : fmt(S.renown)}</small></button></div>
+      <div class="btns navb"><button class="btn" data-view="market" aria-pressed="${S.view === 'market'}">Market</button><button class="btn" data-view="journal" aria-pressed="${S.view === 'journal'}">Journal <small>${achPts()} pts</small></button><button class="btn" data-view="workers" aria-pressed="${S.view === 'workers'}">Workers <small>${wOn()}/${wCap()}</small></button><button class="btn" data-view="map" aria-pressed="${S.view === 'map'}">Map</button><button class="btn" data-view="prestige" aria-pressed="${S.view === 'prestige'}">Prestige <small>${S.prestN ? '★' + S.prestN : fmt(S.renown)}</small></button></div>
       <div class="qbox"><div class="ph"><h3>Queue <small class="dim">${S.queue.length}/${QMAX}</small></h3><button class="btn mini" data-do="qmode" aria-pressed="${uiQ}">${uiQ ? 'Done adding' : 'Add tasks'}</button></div>
       ${uiQ ? '<p class="dim">Tap any action to queue it.</p>' : ''}
       ${S.act && S.act.qn ? `<p class="info">Now: ${esc((findA(S.act.s, S.act.a) || {}).name || '')} · ${fmt(S.act.qn)} left</p>` : ''}
@@ -2554,8 +2526,6 @@ function mnavSync() { const open = document.body.classList.contains('sheet'); do
 function reboot(m) { lastTick = Date.now(); shownView = shownTab = null; refreshSpeed(); save(); render(); renderSide(true); msg(m, 'sys'); }
 document.addEventListener('change', e => {
   if (e.target.id === 'alchsel') { S.alch = e.target.value || null; save(); render(); return; }
-  const hs = e.target.closest && e.target.closest('[data-hs]'); if (hs) { const w = S.hire[+hs.dataset.hs]; if (w) { w.s = hs.value; w.a = ''; w.on = 0; w.p = 0; } jver++; save(); render(); return; }
-  const ha = e.target.closest && e.target.closest('[data-ha]'); if (ha) { const w = S.hire[+ha.dataset.ha]; if (w) { w.a = ha.value; w.p = 0; } jver++; save(); render(); }
 });
 // abilities and targets act on press: the fight panel redraws every tick, which would swallow a slow click
 document.addEventListener('pointerdown', e => {
@@ -2626,11 +2596,8 @@ document.addEventListener('click', e => {
   const mon = t.closest('[data-mon]');
   if (mon) { const on = S.act && S.act.s === 'combat' && S.act.a === mon.dataset.mon; if (on) { stop(); msg('You retreat from the fight.', 'sys'); render(); } else startFight(mon.dataset.mon); save(); return; }
   const wkb = t.closest('[data-wk]'); if (wkb) { if (wkb.getAttribute('aria-disabled') === 'true' && wkb.dataset.wk !== 'a') return; wkDo(wkb.dataset.ws, wkb.dataset.wk, wkb.dataset.wa); save(); render(); return; }
-  const h2 = t.closest('[data-hire2]'); if (h2) { hireNew(h2.dataset.hire2); save(); render(); return; }
-  const hon = t.closest('[data-hon]'); if (hon) { const w = S.hire[+hon.dataset.hon]; if (w) { if (!w.on && have('coins') < Math.ceil(wageOf(w) / 60)) msg("You can't afford their wages right now.", 'warn'); else { w.on = w.on ? 0 : 1; if (w.on) msg(`${w.n} gets to work.`, 'sys'); } jver++; } save(); render(); renderSide(true); return; }
   const pb = t.closest('[data-prestige]'); if (pb) { if (!prestOk()) { prestige(); render(); return; } const r = pb.getBoundingClientRect(); menu(r.left + r.width / 2, r.top, [[`Reset everything for ${prestGain()} renown`, '', () => prestige()]]); return; }
   const rb = t.closest('[data-rbuy]'); if (rb) { buyRenown(rb.dataset.rbuy); save(); render(); renderSide(true); return; }
-  const hf = t.closest('[data-hfire]'); if (hf) { const w = S.hire.splice(+hf.dataset.hfire, 1)[0]; if (w) msg(`You let ${w.n} go.`, 'sys'); jver++; save(); render(); renderSide(true); return; }
   const gt = t.closest('[data-task]'); if (gt) { getTask(gt.dataset.task); save(); render(); return; }
   const sb = t.closest('[data-sbuy]'); if (sb) { slayShop(sb.dataset.sbuy); save(); render(); return; }
   const sf = t.closest('[data-sfight]'); if (sf) { startFight(sf.dataset.sfight); if ((S.act && S.act.s === 'combat') || (S.trav && S.trav.then && S.trav.then.fight)) S.view = 'combat'; save(); render(); renderSide(true); return; }
