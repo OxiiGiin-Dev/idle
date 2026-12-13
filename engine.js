@@ -1891,7 +1891,7 @@ function slayGo() {
 }
 function slayBoss(i) {   // a Delving boss falls while you hold a contract on it
   const b = S.bty; if (!b || b.boss !== i) return;
-  gainXp('slayer', Math.round(BOSSES[i].hp * SLAY.boss.xp * (slayPerk('instinct') ? 1.1 : 1)));
+  gainXp('slayer', Math.round(BOSSES[i].hp * SLAY.boss.xp * XP_TUNE.slayer * (slayPerk('instinct') ? 1.1 : 1)));
   if (--b.left <= 0) taskComplete(b, Math.round(BOSSES[i].hp * b.n * .5)); else { msg(`Contract: ${b.left} more of ${BOSSES[i].name} to go.`, 'sys'); jver++; }
 }
 function slayShop(id) {
@@ -2073,7 +2073,7 @@ function kill(m) {
   for (const [id, q] of m.always) if (!(buried && BONE_IDS.has(id))) { give(id, q); bookDrop(m, id, q); }
   const b = S.bty, task = b && b.boss == null && b.m === m.id, base = MON[m.id] || m, top = masteryRank(m.id) >= SLAY.mastery.at.length;
   if (task) {
-    gainXp('slayer', base.hp * (slayPerk('instinct') ? 1.1 : 1) * (m.sup ? SLAY.superior.xp : 1) * (b.hard ? SLAY.hard.pay : 1));
+    gainXp('slayer', base.hp * XP_TUNE.slayer * (slayPerk('instinct') ? 1.1 : 1) * (m.sup ? SLAY.superior.xp : 1) * (b.hard ? SLAY.hard.pay : 1));
     const r0 = masteryRank(m.id); S.slay.mk[m.id] = (S.slay.mk[m.id] || 0) + 1;
     if (masteryRank(m.id) > r0) { const r1 = masteryRank(m.id); msg(`Mastery: you are now ${an(SLAY.mastery.names[r1].toLowerCase())} of the ${base.name.toLowerCase()} (rank ${r1}): +${Math.round(r1 * SLAY.mastery.per * 100)}% accuracy and damage against it${r1 >= SLAY.mastery.at.length ? `, and +${Math.round(SLAY.mastery.unique * 100)}% to its rare drops` : ''}.`, 'lvl'); jver++; }
     if (m.sup) { const tk = Math.max(1, Math.round((MASTER[b.master] || SLAYER_MASTERS[0]).tokens * SLAY.superior.tokens * (slayPerk('hoard') ? 1.25 : 1))); S.slay.tokens += tk; S.slay.sup++; msg(`The superior ${base.name.toLowerCase()} falls: ${tk} slayer token${tk > 1 ? 's' : ''} and a rich haul of Slayer xp.`, 'rare'); jver++; }
@@ -2640,7 +2640,7 @@ function card(s, ac) {
   }
   return `<button class="act ${on ? 'on' : ''} ${famItem ? 'famc' : ''}" data-act="${esc(ac.id)}" ${locked ? 'disabled' : ''} aria-pressed="${on}">
     ${famItem ? `<span class="pi duo"><span class="pt fam" title="${esc(ITEMS[famItem].fam.name)}">${famSvg(ITEMS[famItem].fam.name, ITEMS[famItem].color)}</span><span class="pt" title="${esc(ITEMS[famItem].name)}">${pic}</span></span>` : `<span class="pi">${pic}</span>`}<h3 class="sh">${esc(ac.name)}</h3>
-    <span class="meta">${s === 'dungeoneering' && !locked ? '<span>Explore</span>' : ''}${built ? '<span class="good">Built</span>' : needB && L >= ac.lv ? `<span class="lock">Needs: ${esc(findA(s, ac.needBuilt).name)}</span>` : locked ? `<span class="lock">Requires level ${ac.lv}</span>` : `${ac.strikes ? `<span>${ac.strikes} strikes</span>` : ''}${ac.heist ? `<span>Heist</span><span class="dim">about ${fmt(Math.round(XPH(ac.heist.tier) / 1000))}k xp/h</span>` : `<span>${sec.toFixed(1)}s</span><span>${fmt(ac.xp)} xp</span>${ac.once ? '<span class="dim">one-off</span>' : ac.altar || ac.bonfire ? `<span class="dim">timed: adds ${minsText(Math.min(ac.altar ? ALTAR.max : BONFIRE_MAX, ac.altar || ac.bonfire))}</span>` : `<span>${fmt(Math.round(3600 / sec * ac.xp * (1 - fc)))} xp/h</span>`}`}${fc > 0 ? `<span class="fail">${Math.round(fc * 100)}% ${gatherAct(s, ac) ? 'miss' : 'fail'}</span>` : ''}`}</span>
+    <span class="meta">${s === 'dungeoneering' && !locked ? `<span>Explore</span><span>${fmt(ac.xp)} xp a boss, ${fmt(Math.round(ac.xp * DUNGEON.roomXp))} a room</span>` : ''}${built ? '<span class="good">Built</span>' : needB && L >= ac.lv ? `<span class="lock">Needs: ${esc(findA(s, ac.needBuilt).name)}</span>` : locked ? `<span class="lock">Requires level ${ac.lv}</span>` : `${ac.strikes ? `<span>${ac.strikes} strikes</span>` : ''}${ac.heist ? `<span>Heist</span><span class="dim">about ${fmt(Math.round(XPH(ac.heist.tier) / 1000))}k xp/h</span>` : s === 'dungeoneering' ? '' : `<span>${sec.toFixed(1)}s</span><span>${fmt(ac.xp)} xp</span>${ac.once ? '<span class="dim">one-off</span>' : ac.altar || ac.bonfire ? `<span class="dim">timed: adds ${minsText(Math.min(ac.altar ? ALTAR.max : BONFIRE_MAX, ac.altar || ac.bonfire))}</span>` : `<span>${fmt(Math.round(3600 / sec * ac.xp * (1 - fc)))} xp/h</span>`}`}${fc > 0 ? `<span class="fail">${Math.round(fc * 100)}% ${gatherAct(s, ac) ? 'miss' : 'fail'}</span>` : ''}`}</span>
     ${ins || outs ? `<div class="req">${ins}${hasIn && outs ? `<span class="eq">${OP('=')}${outs}</span>` : outs}</div>` : ''}${extra}${on && !(S.act.ph === 'boss') ? '<span class="prog"><i id="pbar"></i></span>' : ''}</button>`;
 }
 // Turns a run of <h4 class="grp"> sections into tabs showing one section at a time. Anything before the first heading stays visible.
@@ -4118,5 +4118,5 @@ function changelogModal() {
 }
 if (S.opt.seenVer !== GAME_VERSION) { if (!isNew && S.opt.seenVer) setTimeout(changelogModal, 800); S.opt.seenVer = GAME_VERSION; }
 
-window.RSD = { get S() { return S; }, bossAt, offence, foeDef, buff, give, stackCap, bankSlots, usedSlots, strikeVal, ITEMS };
+window.RSD = { get S() { return S; }, bossAt, offence, foeDef, buff, give, stackCap, bankSlots, usedSlots, strikeVal, ITEMS, card };
 }

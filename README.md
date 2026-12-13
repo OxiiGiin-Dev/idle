@@ -35,7 +35,9 @@ Progress saves to `localStorage` every 10 seconds. You can export or import a sa
   - prayer (with quick prayers and prayer flicking) and stamina
   - weapon classes with their own speed, reach, passives and special attacks, plus dual wielding
   - stacking damage-over-time effects
-  - damage-over-time effects
+  - Ranged stances and arrow coatings, elemental staves that supply their own runes
+  - potion and food bags with per-item rules
+  - per-prayer drain rates
 - **Progression:**
   - skill upgrades (storage boxes, furnace, endurance, hourglass)
   - house rooms that boost production skills
@@ -46,11 +48,12 @@ Progress saves to `localStorage` every 10 seconds. You can export or import a sa
   - an action queue (runs offline too)
   - rolling save backups
   - hireable workers who train skills alongside you for gold per hour
-- **Other systems:** farming, sailing with crews and islands, Dungeoneering delves, archaeology collections and Invention attunements.
+- **Skill systems:** thievery heists; Athletics obstacle courses; a Trapping trap line; Delving rooms, boss traits and deep runs; Seafaring orders, fittings, a fleet, outposts and sea legends; Slayer standing orders, superiors and mastery; perfect dishes; brewing vats; quivers; teleports; flower beds; smithing heat.
+- **Other systems:** farming, archaeology collections and Invention attunements.
 
 ## Phones
 
-On narrow screens the side panel becomes a sheet opened from the bottom menu (Skills, Bank, Gear, Options).
+On narrow screens the side panel becomes a sheet opened from the bottom menu (Skills, Bank, Market, Gear, Options).
 
 ## Debugging
 

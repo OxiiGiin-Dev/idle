@@ -402,7 +402,8 @@ TOOLMETALS.forEach(([k, n, c], i) => {
   act('smithing', { id: k + '_lockpick', group: 'Lockpicks', name: `${n} lockpicks`, lv: TIERS[i], ticks: 4, xp: xpOf(i, 4, 1.1), in: { [k + '_bar']: 1 }, out: { [k + '_lockpick']: 5 }, msg: `You file down some ${low(n)} lockpicks.` });
 });
 // keep Smelting first, Tools second in the list
-SKILLS.smithing.actions.forEach(a => { a.strikes = a.ticks; });
+// xp balance (Dec 2026 audit): white-hot metal made smithing about twice as fast as intended, so every recipe needs 40% more strikes
+SKILLS.smithing.actions.forEach(a => { if (!a.once) a.ticks = Math.round(a.ticks * 1.4); a.strikes = a.ticks; });
 { const SO = ['Smelting', 'Tools', 'Weapons', 'Armour', 'Upgrades +1', 'Upgrades +2', 'Upgrades +3', 'Arrowheads', 'Lockpicks']; SKILLS.smithing.actions.sort((a, b) => SO.indexOf(a.group) - SO.indexOf(b.group)); }
 
 /* ======================= BOWCRAFT (fletching) ======================= */
@@ -2216,8 +2217,11 @@ const GUIDE = [
 ];
 
 /* ======================= VERSION AND CHANGELOG ======================= */
-const GAME_VERSION = '0.10.0-beta';
+const GAME_VERSION = '0.11.0-beta';
 const CHANGELOG = [
+  ['0.11.0-beta', [
+    'Xp balance: Delving gives about four times the xp it did, Slayer three times; smithing recipes need 40% more strikes (white-hot metal had made them twice as fast as meant); Invocation pouches give a little less.',
+    '18 new achievements for heists, Athletics laps, the trap line, perfect dishes, vats, prize harvests, teleports, superiors, mastery, boss uniques, sea legends, the fleet, outposts and fittings.']],
   ['0.10.0-beta', [
     'Prayers drain at their own rate, shown in points a minute on every prayer, on the prayer bars and in the header; prayer points now go down smoothly, to a tenth of a point.',
     'Food bag on the Combat screen: for each food, choose when it is eaten (always, bosses and tasks, or never) and how many to keep; for the bag, when to eat and whether the biggest or smallest heal goes first.',
@@ -2324,6 +2328,34 @@ const PRIZE = { ch: .03, mult: 3, xp: 5 };   // prize harvest: chance, yield mul
 SKILLS.farming.actions.filter(a => a.forage).forEach((a, i) => { const k = FLOWERS[Math.min(FLOWERS.length - 1, Math.floor(i / 2))][0]; a.forage.finds.push([k + '_seed', 6, [1, 2]]); });
 SKILLS.farming.actions.find(a => a.id === 'weeding').rare.push(['daisy_seed', .02, 1, 'You find a daisy seed among the weeds!']);
 SKILLS.farming.extraUnlocks.push(...CROPS.filter(c => c.type === 'flower'), { lv: 40, name: 'a second flower bed' });
+
+/* ---------- xp balance (Dec 2026 audit) ----------
+   Delving gave about a fifth of the xp of other skills for the time a run takes, so all Delving xp (rooms and bosses) is raised.
+   Invocation pouches gave about three times the usual rate; they now give about twice (charms limit them anyway). */
+const XP_TUNE = { delving: 4, pouch: .7, slayer: 3 };
+SKILLS.dungeoneering.actions.forEach(a => { a.xp = Math.round(a.xp * XP_TUNE.delving); });
+SKILLS.summoning.actions.forEach(a => { if (Object.keys(a.out || {}).some(id => ITEMS[id].fam)) a.xp = Math.round(a.xp * XP_TUNE.pouch * 2) / 2; });
+
+/* ---------- achievements for the newer systems ---------- */
+[['heist1', 'Skills', 'In and out', 'Escape from your first heist.', 2, () => (S.st.heists || 0) >= 1],
+ ['heist50', 'Skills', 'Master thief', 'Escape from 50 heists.', 5, () => (S.st.heists || 0) >= 50],
+ ['laps100', 'Skills', 'Lap of honour', 'Finish 100 laps of Athletics courses.', 3, () => (S.st.laps || 0) >= 100],
+ ['traps100', 'Skills', 'Trapper', 'Check 100 traps on your trap line.', 3, () => (S.st.traps || 0) >= 100],
+ ['perfect100', 'Skills', 'Chef', 'Cook 100 perfect dishes.', 3, () => (S.st.perfect || 0) >= 100],
+ ['vat1', 'Skills', 'Slow brew', 'Collect a brewing vat.', 2, () => (S.st.vats || 0) >= 1],
+ ['vat100', 'Skills', 'Master brewer', 'Collect 100 brewing vats.', 5, () => (S.st.vats || 0) >= 100],
+ ['prize1', 'Skills', 'Blue ribbon', 'Grow a prize-winning harvest.', 3, () => (S.st.prize || 0) >= 1],
+ ['tele1', 'Exploration', 'Blink', 'Teleport for the first time.', 2, () => (S.st.teles || 0) >= 1],
+ ['superior1', 'Combat', 'A cut above', 'Slay a superior creature.', 3, () => (S.slay.sup || 0) >= 1],
+ ['nemesis', 'Combat', 'Nemesis', `Reach the top mastery rank with any slayer creature.`, 8, () => Object.values(S.slay.mk || {}).some(k => k >= SLAY.mastery.at[SLAY.mastery.at.length - 1])],
+ ['bossuniq1', 'Delving', 'One of a kind', 'Find a boss unique in Delving.', 4, () => Object.values(BOSS_UNIQUE).some(id => S.clog[id])],
+ ['bossuniqall', 'Delving', 'The full hoard', 'Find all twelve boss uniques.', 15, () => Object.values(BOSS_UNIQUE).every(id => S.clog[id])],
+ ['legend1', 'Exploration', 'Here be monsters', 'Beat a legend of the sea.', 5, () => Object.keys(S.sea.legends || {}).length >= 1],
+ ['legendall', 'Exploration', 'Master of the waves', 'Beat all four legends of the sea.', 12, () => SEA_LEGENDS.every(l => (S.sea.legends || {})[l.id])],
+ ['fleet1', 'Exploration', 'Admiral', 'Bring a spare ship home from a trip of its own.', 3, () => Object.values(S.sea.runs || {}).some(r => r && r.trips > 0)],
+ ['colony', 'Exploration', 'Colonist', 'Build a colony on one of your islands.', 6, () => (S.sea.isl || []).some(i => (i.lv || 0) >= 3)],
+ ['fittedout', 'Exploration', 'Shipshape', 'Fit a ship with every fitting at its best.', 6, () => Object.values(S.sea.fit || {}).some(f => Object.keys(SEA.fit).every(k => (f[k] | 0) >= SEA.fitMax))]
+].forEach(([id, g, n, d, p, t]) => ach(id, g, n, d, p, t));
 
 // weapons that don't have a class yet (uniques, ranged and necro variants): pick the closest one, keeping their own stats and speed
 for (const id in ITEMS) { const it = ITEMS[id]; if (it.slot !== 'weapon' || it.wclass || it.style === 'necro') continue;
