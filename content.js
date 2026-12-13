@@ -817,9 +817,11 @@ FAMILIARS.forEach(([n, c, fx, sec, desc], i) => {
 });
 
 /* ---------- HOMESTEAD (construction): planks, furniture, and rooms with permanent perks ---------- */
+const PLANK_FEE = i => 3 * (i + 1);   // gold to saw one log into two planks
 WOODS.forEach(([k, n, c], i) => {
-  add('plank_' + i, `${n} plank`, 'plank', c, val(i, 1.6), 'Sawn and ready to build with.');
-  act('construction', { id: 'plank_' + i, group: 'Sawing', name: `Saw ${low(n)} planks`, lv: TIERS[i], ticks: 3, xp: xpOf(i, 3, .7), in: { [logId(i)]: 1, coins: 2 * (i + 1) }, out: { ['plank_' + i]: 1 }, msg: `You saw some ${low(n)} planks.` });
+  // one log makes two planks for a small sawing fee. A plank is worth half a log plus half the fee, so buying logs to saw and sell never pays.
+  add('plank_' + i, `${n} plank`, 'plank', c, Math.max(1, Math.floor((val(i, 1) + PLANK_FEE(i)) / 2)), 'Sawn and ready to build with.');
+  act('construction', { id: 'plank_' + i, group: 'Sawing', name: `Saw ${low(n)} planks`, lv: TIERS[i], ticks: 3, xp: xpOf(i, 3, .7), in: { [logId(i)]: 1, coins: PLANK_FEE(i) }, out: { ['plank_' + i]: 2 }, msg: `You saw two ${low(n)} planks.` });
 });
 const FURN = ['Stool', 'Chair', 'Dining table', 'Bench', 'Bookcase', 'Wardrobe', 'Writing desk', 'Canopy bed', 'Grand table', 'Carved chest', 'Star clock', 'Worldroot throne'];
 FURN.forEach((n, i) => {
@@ -1544,9 +1546,9 @@ act('firemaking', { id: 'seaweed_glass', group: 'Glass', name: 'Seaweed glass', 
 // Burn a bundle of clean herbs on the altar to make offerings give 1.5x xp while it smoulders (better herbs last longer).
 BONES.forEach(([b], i) => act('prayer', { id: 'offer_' + b, group: 'Altar offerings', name: `Offer ${low(ITEMS[b].name)}`, lv: TIERS[i], ticks: 4, xp: xpOf(i, 4, 1.8), in: { [b]: 1 }, out: {}, pp: 2, icon: b, offering: true, msg: 'The altar flares as you make your offering.' }));
 act('prayer', { id: 'offer_ashes', group: 'Altar offerings', name: 'Offer ashes', lv: 1, ticks: 3, xp: xpOf(0, 3, 1.6), in: { ashes: 1 }, out: {}, pp: 1, icon: 'ashes', offering: true, msg: 'You scatter the ashes on the altar.' });
-const ALTAR = { mult: 1.5, herbs: 5, relight: .1 };
+const ALTAR = { mult: 1.5, herbs: 5, relight: .1, max: 3600 / .6 };   // max: herb smoke stacks up to an hour
 HERBS.forEach(([k, n], i) => act('prayer', { id: 'altar_' + k, group: 'Altar herbs', name: `Burn ${low(n)} on the altar`, lv: TIERS[i], ticks: 4, xp: xpOf(i, 4, .6), in: { [k]: ALTAR.herbs }, out: {}, icon: k,
-  altar: (10 + 5 * i) * 100, desc: `Offerings give ${ALTAR.mult}x xp for ${10 + 5 * i} minutes. Relight once under ${ALTAR.relight * 100}% is left.`, msg: `Fragrant ${low(n)} smoke curls up from the altar.` }));
+  altar: (10 + 5 * i) * 100, desc: `Adds ${Math.min(60, 10 + 5 * i)} minutes in which offerings give ${ALTAR.mult}x xp. Keep burning herbs to stack it, up to an hour.`, msg: `Fragrant ${low(n)} smoke curls up from the altar.` }));
 SKILLS.prayer.actions[0].group = 'Shrine';
 
 /* ======================= MAGIC: SKILLING SPELLS =======================
@@ -1903,6 +1905,7 @@ const FAM_FX_TEXT = f => [
   f.xpSkill ? `+${Math.round(f.xp * 100)}% ${SKILLS[f.xpSkill].name} xp` : '',
   f.hit ? `fights beside you (max hit ${f.hit})` : '',
   f.slots ? `carries your things: +${f.slots} bank slots` : '',
+  f.reflect ? `thorned shell: whatever hits you takes ${Math.round(f.reflect * 100)}% of that damage back (at least 1)` : '',
   f.forage ? `forages ${f.forage.pool.map(([id]) => ITEMS[id].name.toLowerCase()).join(', ')} about every ${Math.round(f.forage.every * .6)}s` : '',
   f.heal ? `heals you ${f.heal} hp every 6s in combat` : '',
   f.pray ? `restores 1 prayer point every ${(f.pray * .6).toFixed(1)}s` : '',
@@ -1914,7 +1917,7 @@ const FAM_FX_TEXT = f => [
 const NEW_FAMILIARS = [
   // [id, name, colour, level, charm, secondary items, effects]
   ['wolf', 'Spirit wolf', '#9a9aa8', 1, 'gold_charm', { brittle_bones: 2 }, { hit: 3 }],
-  ['snail', 'Thornshell snail', '#8a7a4a', 13, 'gold_charm', { thick_bones: 1, rabbit_fur: 1 }, { slots: 12 }],
+  ['snail', 'Thornshell snail', '#8a7a4a', 13, 'gold_charm', { thick_bones: 1, rabbit_fur: 1 }, { reflect: .3 }],
   ['crab', 'Granite crab', '#8a8a80', 16, 'gold_charm', { raw_reedperch: 3 }, { skill: 'fishing', speed: .06, forage: { every: 100, pool: [['raw_reedperch', 1], ['raw_brookfin', 1]] } }],
   ['mound', 'Loam mound', '#6a4a2a', 28, 'wild_charm', { compost: 3 }, { grow: .1, xpSkill: 'farming', xp: .05 }],
   ['magpie', 'Magpie', '#2a2a3a', 30, 'wild_charm', { rough_garnet: 1 }, { skill: 'thieving', speed: .05, forage: { every: 200, pool: [['rough_garnet', 1], ['rough_peridot', 1]] } }],
@@ -2209,6 +2212,8 @@ const GUIDE = [
 const GAME_VERSION = '0.10.0-beta';
 const CHANGELOG = [
   ['0.10.0-beta', [
+    'Your gold now shows at the top of the screen and no longer sits in the bank. Combat prayers only list the ones for the weapon style you are using. The Thornshell snail now has a thorned shell that hurts whatever hits you, instead of adding bank slots.',
+    'Sawing a log now makes two planks (the fee is half as much again). Altar herbs stack up to an hour. The Market has its own tab between Bank and Gear.',
     'Slayer: standing orders (take the next task automatically), superior creatures, creature mastery ranks, hard contracts, preferred creatures and boss contracts against Delving bosses.',
     'Seafaring: ships no longer sink. A hull at 0 limps home and needs planks to restore (a little Building xp); a lost ambush costs hull instead of the ship. Building can make repair kits your crew uses at sea, and Cooking has three better grades of rations.',
     'Seafaring: voyage orders (haul, dive, raid), ship fittings, spare ships that sail by themselves, island outposts and four legendary sea monsters with their own uniques.',

@@ -39,10 +39,12 @@ button{cursor:pointer}
 .buff svg{width:20px;height:20px}.buff b{color:var(--yel);font-weight:400}
 .btn.mini{min-height:32px;padding:2px 8px;font-size:13px}
 .top .now b{display:block;color:var(--yel);font-weight:400;font-size:16px;text-shadow:1px 1px 0 #000}
+.now .gold{display:inline-flex;align-items:center;gap:3px;margin-left:10px;color:#ffd23f;white-space:nowrap}.now .gold svg{width:16px;height:16px}.now .gold b{display:inline;font-size:14px;color:#ffd23f}
+.bgold{display:inline-flex;align-items:center;gap:3px;font-size:16px;color:#ffd23f;margin-left:6px;white-space:nowrap}.bgold svg{width:18px;height:18px}
 </style>
 <header class="top">
   <h1>Runestone<small>idle</small></h1>
-  <div class="now"><span id="tot">Total level 5</span><b id="doing">Idle</b></div>
+  <div class="now"><span id="tot">Total level 5</span><span id="gold" class="gold" aria-label="Gold"></span><b id="doing">Idle</b></div>
   <div class="buffs" id="buffs"></div>
 </header>
 
@@ -172,7 +174,7 @@ button{cursor:pointer}
 .pet{display:grid;justify-items:center;text-align:center;padding:8px;background:#241e16;border:2px solid #3a3226;border-radius:3px}
 .pet .pa{width:56px;height:56px}.pet .pa svg{width:100%;height:100%;filter:brightness(0) opacity(.5)}.pet.got .pa svg{filter:none}.pet.got{border-color:#6a8a3a}.pet b{color:var(--gold);font-weight:normal}
 .hsel{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.hsel select{min-height:40px;font:inherit;font-size:15px;color:var(--ink);background:#1f1a13;border:2px solid #5a4e3c;border-radius:3px;padding:4px 6px;max-width:100%}
-.navb{flex-wrap:wrap}
+.btns.navb{flex-wrap:wrap;align-items:stretch}.navb .btn{display:grid;align-content:center;justify-items:center}
 .grid.comp{grid-template-columns:repeat(7,minmax(0,1fr))}
 .qbox{margin-top:10px;background:#241e16;border:2px solid #3a3226;border-radius:3px;padding:6px 8px}.qbox .ph h3{font-size:18px}.qbox .qi{min-height:32px}.qbox .btns{display:flex;gap:6px;flex-wrap:wrap}
 .btn[aria-pressed=true]{color:var(--yel);border-color:var(--yel)}
@@ -375,8 +377,8 @@ button.gs .q{position:absolute;left:3px;top:1px;font-size:13px;text-shadow:1px 1
   .side{position:fixed;left:0;right:0;top:0;bottom:58px;z-index:40;margin:0;border-radius:0;overflow-y:auto;overscroll-behavior:contain;transform:translateY(110%);transition:transform .2s ease;visibility:hidden}
   body.sheet .side{transform:none;visibility:visible}
   .side #tabs{display:none}
-  .mnav{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;position:fixed;left:0;right:0;bottom:0;z-index:41;height:58px;padding:5px 6px calc(5px + env(safe-area-inset-bottom));background:#1f1a13;border-top:2px solid #5a4e3c}
-  .mnav button{font:inherit;font-size:15px;color:var(--gold);background:linear-gradient(#4a3c2a,#2e2519);border:2px solid;border-color:#6a5a40 #1b1711 #1b1711 #6a5a40;border-radius:4px}
+  .mnav{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;position:fixed;left:0;right:0;bottom:0;z-index:41;height:58px;padding:5px 6px calc(5px + env(safe-area-inset-bottom));background:#1f1a13;border-top:2px solid #5a4e3c}
+  .mnav button{font:inherit;font-size:14px;padding:0 2px;min-width:0;color:var(--gold);background:linear-gradient(#4a3c2a,#2e2519);border:2px solid;border-color:#6a5a40 #1b1711 #1b1711 #6a5a40;border-radius:4px}
   .mnav button[aria-pressed=true]{color:var(--yel);border-color:var(--yel)}
   .skg{grid-template-columns:repeat(3,minmax(0,1fr))}
   .sk small{font-size:11px;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.1;word-break:break-word}
@@ -386,11 +388,12 @@ button.gs .q{position:absolute;left:3px;top:1px;font-size:13px;text-shadow:1px 1
   .tip{max-width:calc(100vw - 16px)}
 }
 </style>
-<nav class="mnav" aria-label="Menu"><button data-sheet="skills" aria-pressed="false">Skills</button><button data-sheet="bank" aria-pressed="false">Bank</button><button data-sheet="gear" aria-pressed="false">Gear</button><button data-sheet="options" aria-pressed="false">Options</button></nav>
+<nav class="mnav" aria-label="Menu"><button data-sheet="skills" aria-pressed="false">Skills</button><button data-sheet="bank" aria-pressed="false">Bank</button><button data-view="market" aria-pressed="false">Market</button><button data-sheet="gear" aria-pressed="false">Gear</button><button data-sheet="options" aria-pressed="false">Options</button></nav>
 <aside class="side panel" id="side">
   <div class="tabs" role="tablist" id="tabs">
     <button role="tab" data-tab="skills" aria-selected="true">Skills</button>
     <button role="tab" data-tab="bank" aria-selected="false">Bank</button>
+    <button role="tab" data-view="market" aria-selected="false">Market</button>
     <button role="tab" data-tab="gear" aria-selected="false">Gear</button>
     <button role="tab" data-tab="options" aria-selected="false">Options</button>
   </div>

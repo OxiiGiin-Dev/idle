@@ -515,7 +515,7 @@ function start(s, a) {
   if (ac.needItem && !hasKit(ac.needItem)) return msg(`You need a ${ITEMS[ac.needItem].name.toLowerCase()} in your bank to fish here.`, 'warn');
   if (ac.guild && lvl(S.skills[s]) < GUILD.lv) return msg(`The ${ac.group} only admits members with level ${GUILD.lv} ${sk.name}.`, 'warn');
   if (gatherAct(s, ac) && toolTooWeak(s, ac)) return msg(toolTooWeak(s, ac), 'warn');
-  if (ac.altar && altarLit() && S.altar.left > S.altar.full * ALTAR.relight) return msg(`The altar is still smouldering (${dur(S.altar.left * TICK)} left). You can add herbs when less than ${ALTAR.relight * 100}% of its time remains.`, 'warn');
+  if (ac.altar && altarLit() && S.altar.left + ac.altar > ALTAR.max) return msg(`The altar is already thick with smoke (${dur(S.altar.left * TICK)} left, up to ${dur(ALTAR.max * TICK)}). Burn more when there is room for another ${minsText(ac.altar)}.`, 'warn');
   if (ac.bonfire && bonfireLit() && S.bonfire.left + ac.bonfire > BONFIRE_MAX) return msg(`Your bonfire is already stacked high (${dur(S.bonfire.left * TICK)} left, up to ${dur(BONFIRE_MAX * TICK)}).`, 'warn');
   if (ac.needFire && !bonfireLit()) return msg(`It's pitch black down there. Light a bonfire with ${SKILLS.firemaking.name} first.`, 'warn');
   if (ac.once && S.built[ac.id]) return msg('You have already built that.', 'warn');
@@ -576,7 +576,11 @@ function completeInner(ac, s) {
     if (lit) msg(`You add logs to the bonfire: ${dur(S.bonfire.left * TICK)} of fire left.`, 'gain');
     if (S.bonfire.left + ac.bonfire > BONFIRE_MAX) stop();
   }
-  if (ac.altar) { S.altar = { left: ac.altar, full: ac.altar }; stop(); }
+  if (ac.altar) {   // herb smoke stacks like a bonfire, up to ALTAR.max
+    const lit = altarLit(), left = Math.min(ALTAR.max, (lit ? S.altar.left : 0) + ac.altar);
+    S.altar = { left, full: left }; if (lit) msg(`You add more herbs: ${dur(left * TICK)} of smoke left.`, 'gain');
+    if (left + ac.altar > ALTAR.max) stop();
+  }
   rollArtefact(ac);
 }
 function rollArtefact(ac) {
@@ -1969,7 +1973,7 @@ function enemyHit(a, f, def, mult = 1) {
   const tr = (!f.minion && def.trait) || null;
   if (dmg) dmg = Math.max(1, Math.round(dmg * mult * (f.enr ? 1 + ENEMY_ABIL.enrage : 1) * (tr && tr.k === 'frenzy' ? frenzyMult(f, tr) : 1) * (1 - Math.min(.9, buff('dr') + gearStats().dr / 100 + famFx('dr')))));
   S.cb.hp -= dmg; splat(dmg, 'you'); dirty = true;
-  if (dmg && buff('reflect')) { const r = Math.max(1, Math.round(dmg * buff('reflect'))); f.hp -= r; }
+  { const rf = buff('reflect') + famFx('reflect'); if (dmg && rf) { const r = Math.max(1, Math.round(dmg * rf)); f.hp -= r; if (famFx('reflect')) splat(r, 'mon', 'fam'); } }
   const dt = def.dots.length && def.dots[Math.floor(Math.random() * def.dots.length)];
   if (dmg && tr && tr.k === 'plague') { if (Math.random() < tr.ch) inflict(def, 'poison'); }
   else if (dmg && dt && !buffImmune(dt) && Math.random() < .2) inflict(def, dt);
@@ -2540,7 +2544,7 @@ function card(s, ac) {
   }
   return `<button class="act ${on ? 'on' : ''} ${famItem ? 'famc' : ''}" data-act="${esc(ac.id)}" ${locked ? 'disabled' : ''} aria-pressed="${on}">
     ${famItem ? `<span class="pi duo"><span class="pt fam" title="${esc(ITEMS[famItem].fam.name)}">${famSvg(ITEMS[famItem].fam.name, ITEMS[famItem].color)}</span><span class="pt" title="${esc(ITEMS[famItem].name)}">${pic}</span></span>` : `<span class="pi">${pic}</span>`}<h3 class="sh">${esc(ac.name)}</h3>
-    <span class="meta">${s === 'dungeoneering' && !locked ? '<span>Explore</span>' : ''}${built ? '<span class="good">Built</span>' : needB && L >= ac.lv ? `<span class="lock">Needs: ${esc(findA(s, ac.needBuilt).name)}</span>` : locked ? `<span class="lock">Requires level ${ac.lv}</span>` : `${ac.strikes ? `<span>${ac.strikes} strikes</span>` : ''}${ac.heist ? `<span>Heist</span><span class="dim">about ${fmt(Math.round(XPH(ac.heist.tier) / 1000))}k xp/h</span>` : `<span>${sec.toFixed(1)}s</span><span>${fmt(ac.xp)} xp</span>${ac.once ? '<span class="dim">one-off</span>' : `<span>${fmt(Math.round(3600 / sec * ac.xp * (1 - fc)))} xp/h</span>`}`}${fc > 0 ? `<span class="fail">${Math.round(fc * 100)}% ${gatherAct(s, ac) ? 'miss' : 'fail'}</span>` : ''}`}</span>
+    <span class="meta">${s === 'dungeoneering' && !locked ? '<span>Explore</span>' : ''}${built ? '<span class="good">Built</span>' : needB && L >= ac.lv ? `<span class="lock">Needs: ${esc(findA(s, ac.needBuilt).name)}</span>` : locked ? `<span class="lock">Requires level ${ac.lv}</span>` : `${ac.strikes ? `<span>${ac.strikes} strikes</span>` : ''}${ac.heist ? `<span>Heist</span><span class="dim">about ${fmt(Math.round(XPH(ac.heist.tier) / 1000))}k xp/h</span>` : `<span>${sec.toFixed(1)}s</span><span>${fmt(ac.xp)} xp</span>${ac.once ? '<span class="dim">one-off</span>' : ac.altar || ac.bonfire ? `<span class="dim">timed: adds ${minsText(Math.min(ac.altar ? ALTAR.max : BONFIRE_MAX, ac.altar || ac.bonfire))}</span>` : `<span>${fmt(Math.round(3600 / sec * ac.xp * (1 - fc)))} xp/h</span>`}`}${fc > 0 ? `<span class="fail">${Math.round(fc * 100)}% ${gatherAct(s, ac) ? 'miss' : 'fail'}</span>` : ''}`}</span>
     ${ins || outs ? `<div class="req">${ins}${hasIn && outs ? `<span class="eq">${OP('=')}${outs}</span>` : outs}</div>` : ''}${extra}${on && !(S.act.ph === 'boss') ? '<span class="prog"><i id="pbar"></i></span>' : ''}</button>`;
 }
 // Turns a run of <h4 class="grp"> sections into tabs showing one section at a time. Anything before the first heading stays visible.
@@ -2649,6 +2653,7 @@ function monTraits(mm, t) {
     `${mm.weak.length ? `<span class="wk"><b>Weak:</b> ${names(mm.weak)}</span>` : ''}${mm.resist.length ? `<span class="wk rs"><b>Resists:</b> ${names(mm.resist)}</span>` : ''}`;
 }
 let uiBook = false, uiPots = false;
+const minsText = ticks => { const m = Math.round(ticks * TICK / 60000); return m >= 60 ? `${Math.floor(m / 60)}h${m % 60 ? ` ${m % 60}m` : ''}` : `${m}m`; };
 function potBagHtml() {
   const a = S.act, own = POTS.filter(id => have(id) > 0 || S.potcfg[id] || S.buffs[id.split('_')[1]]);
   const line = `<div class="ph"><b>Potion bag</b><span class="dim">${own.filter(id => have(id) > 0).map(id => `<span title="${esc(ITEMS[id].name)}">${itemSvg(id)}${fmt(have(id))}</span>`).join(' ') || 'no potions (brew them with ' + SKILLS.herblore.name + ')'}</span><button class="btn mini" data-do="potbag" aria-expanded="${uiPots}">${uiPots ? 'Close' : 'Open'}</button>
@@ -2700,7 +2705,8 @@ function fightPanel(a) {
       : `<button class="ab" data-abil="${id}" data-ab="${id}" ${off ? 'aria-disabled="true"' : ''}>${esc(x.name)}<small>${cd > 0 ? secs(cd) : `${x.stam} stam`}</small>${cd > 0 ? `<i style="height:${cd / x.cd * 100}%"></i>` : ''}</button>`;
   }).join('')}${(() => { const x = wSpec(); if (!x) return ''; const cd = S.cd.spec || 0, off = !inFight() || cd > 0 || S.mine.stam < x.stam;
     return `<button class="ab spec" data-do="spec" title="${esc(x.desc)}" ${off ? 'aria-disabled="true"' : ''}>★ ${esc(x.name)}<small>${cd > 0 ? secs(cd) : `${x.stam} stam`}</small>${cd > 0 ? `<i style="height:${cd / x.cd * 100}%"></i>` : ''}</button><button class="tog mini" role="switch" data-do="autospec" aria-checked="${S.opt.autoSpec !== false}" title="Auto-special: use it whenever your stamina is above 70%" aria-label="Auto-special"></button>`; })()}<button class="btn mini" data-do="book">${uiBook ? 'Done' : 'Edit abilities'}</button></div>`;
-  { const L = lvl(S.skills.prayer), list = PRAYERS.filter(p => p.combat && L >= p.lv && !PRAYERS.some(q => q.fam === p.fam && q.lv > p.lv && L >= q.lv)), qOn = P.quick.some(id => P.on.includes(id));
+  { const L = lvl(S.skills.prayer), PST = { str: 'melee', att: 'melee', melee: 'melee', rng: 'ranged', mag: 'magic', nec: 'necro' }, st0 = styleOf(),   // only prayers for the weapon style in hand (plus any that are still switched on)
+      list = PRAYERS.filter(p => p.combat && L >= p.lv && !PRAYERS.some(q => q.fam === p.fam && q.lv > p.lv && L >= q.lv) && (!PST[p.fam] || PST[p.fam] === st0 || P.on.includes(p.id))), qOn = P.quick.some(id => P.on.includes(id));
     if (list.length) h += `<div class="cpray"><div class="cph"><b>Prayers</b> <span class="dim">${P.pp}/${maxPP()} pts · ${P.on.length}/${prayCap()} on</span><i class="tickdot ${gTick % 2 ? 'a' : ''}" title="Game tick (0.6s)"></i>
       <button class="btn mini ${qOn ? 'on' : ''}" data-do="qpray" aria-pressed="${qOn}">Quick prayers</button><button class="btn mini" data-do="qpsave" ${P.on.length ? '' : 'aria-disabled="true"'}>Save as quick</button></div>
       <div class="cpl">${list.map(p => `<button class="cp ${P.on.includes(p.id) ? 'on' : ''}" data-cpray="${p.id}" aria-pressed="${P.on.includes(p.id)}" title="${esc(p.desc)}">${esc(p.name)}</button>`).join('')}</div>
@@ -3173,11 +3179,12 @@ function renderStage() {
 const total = () => ORDER.reduce((n, k) => n + lvl(S.skills[k]), 0);
 function renderHeader() {
   document.getElementById('tot').textContent = `Total level ${total()} · Combat ${combatLv()}`;
+  { const g = document.getElementById('gold'), n = S.bank.coins || 0; if (g && g.dataset.n !== String(n)) { g.dataset.n = n; g.title = `${fmt(n)} gold`; g.innerHTML = `${itemSvg('coins')}<b>${n >= 1e7 ? shortN(n) : fmt(n)}</b>`; } }
   document.getElementById('buffs').innerHTML = (S.pray.on.length ? `<span class="buff" title="${esc(S.pray.on.map(id => PRAYER[id].name).join(', '))}">${svg(SKICON.prayer)}Prayer <b>${S.pray.pp}/${maxPP()}</b></span>` : '') + (S.bonfire ? `<span class="buff" title="Lights delves and fires the smithing forge">${itemSvg(logId(S.bonfire.t))}Bonfire <b>${dur(S.bonfire.left * TICK)}</b></span>` : '') + Object.entries(S.inc).map(([id, t]) => `<span class="buff" title="${esc(ITEMS[id].incense.desc)}">${itemSvg(id)}${esc(ITEMS[id].name)} <b>${dur(t * TICK)}</b></span>`).join('') + S.fams.map(x => `<span class="buff" title="${esc(ITEMS[x.id].fam.desc)}">${itemSvg(x.id)}${esc(ITEMS[x.id].fam.name)} <b>${dur(x.left * TICK)}</b></span>`).join('') + Object.entries(S.buffs).map(([i, t]) => `<span class="buff" title="${esc(ITEMS['potion_' + i].fx.desc)}">${itemSvg('potion_' + i)}${esc(ITEMS['potion_' + i].name)} <b>${dur(t * TICK)}</b></span>`).join('');
   const a = S.act, ac = a && findA(a.s, a.a);
   document.getElementById('doing').textContent = S.trav ? `Travelling to ${MAPR[S.trav.to].name} (${dur(S.trav.left * TICK)})` : a && a.s === 'combat' ? `Fighting: ${MON[a.a].name}` : a && a.s === 'dungeoneering' && a.ph === 'boss' ? `Boss fight: ${BOSSES[ruinIdx(a.a)].name}` : ac ? `${SKILLS[a.s].verb}: ${ac.name}` : 'Idle';
 }
-const bankHead = () => `Bank <span class="${usedSlots() >= bankSlots() ? 'fail' : 'dim'}" style="font-size:16px">${usedSlots()}/${bankSlots()} slots</span>`;
+const bankHead = () => `Bank <span class="${usedSlots() >= bankSlots() ? 'fail' : 'dim'}" style="font-size:16px">${usedSlots()}/${bankSlots()} slots</span> <span class="bgold" title="Your gold (it doesn't take a bank slot)">${itemSvg('coins')}${fmt(S.bank.coins || 0)}</span>`;
 const bankBuy = () => `+${BANK.step} slots: ${fmt(BANK.cost(S.bankX))} gold`;
 /* ---------- bank tabs: All, plus up to BTAB_MAX tabs of your own. An item stays linked to its tab even while you have none. ---------- */
 var BTAB_MAX = 12;
@@ -3218,12 +3225,12 @@ function bankGrid() {
   const q = (document.getElementById('bq')?.value || '').trim().toLowerCase();
   const T = S.btabs[S.btab - 1];
   let ids; const seps = {};
-  if (q) ids = Object.keys(S.bank).filter(id => ITEMS[id].name.toLowerCase().includes(q));
-  else if (T) ids = T.ids.filter(id => S.bank[id]);
+  if (q) ids = Object.keys(S.bank).filter(id => id !== 'coins' && ITEMS[id].name.toLowerCase().includes(q));   // gold isn't kept in the bank: it shows at the top of the screen
+  else if (T) ids = T.ids.filter(id => id !== 'coins' && S.bank[id]);
   else {   // All: each tab's items in order, then everything without a tab
     ids = [];
-    S.btabs.forEach(t => { const got = t.ids.filter(id => S.bank[id]); if (got.length) { seps[got[0]] = t.n; ids.push(...got); } });
-    const loose = Object.keys(S.bank).filter(id => tabOf(id) < 0); if (loose.length && ids.length) seps[loose[0]] = 'No tab'; ids.push(...loose);
+    S.btabs.forEach(t => { const got = t.ids.filter(id => id !== 'coins' && S.bank[id]); if (got.length) { seps[got[0]] = t.n; ids.push(...got); } });
+    const loose = Object.keys(S.bank).filter(id => id !== 'coins' && tabOf(id) < 0); if (loose.length && ids.length) seps[loose[0]] = 'No tab'; ids.push(...loose);
   }
   if (!ids.length) return `<p class="empty">${q ? 'Nothing matches.' : T ? 'This tab is empty. Tap an item in All and choose Move to tab.' : 'Your bank is empty.'}</p>`;
   return `<div class="grid">${ids.map(id => { const [t, c] = stackTxt(S.bank[id]); const capped = S.bank[id] >= stackCap(id); return `${seps[id] ? `<div class="gsep">${esc(seps[id])}</div>` : ''}<button class="slot ${capped ? 'capped' : ''}" data-bank="${id}" aria-label="${esc(ITEMS[id].name)}, ${S.bank[id]}${capped ? ', stack full' : ''}">${itemSvg(id)}<span class="q" style="color:${capped ? '#ff6060' : c}">${t}</span></button>`; }).join('')}</div>`;
@@ -3231,7 +3238,7 @@ function bankGrid() {
 const BELT = [['woodcutting', 'axe'], ['mining', 'pick'], ['fishing', 'rod'], ['hunter', 'trap kit'], ['farming', 'trowel'], ['archaeology', 'mattock'], ['divination', 'lens']];
 function renderSide(force) {
   const t = S.tab;
-  document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === t));
+  document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.view ? S.view === b.dataset.view : b.dataset.tab === t)); mnavSync();
   if (!force && shownTab === t && t === 'options') return;
   if (!force && shownTab === t && t === 'bank') { document.getElementById('bgrid').innerHTML = bankGrid(); document.getElementById('bval').textContent = bankValue(); document.getElementById('bslots').innerHTML = bankHead(); document.querySelector('[data-do=buyslots]').textContent = bankBuy(); return; }
   shownTab = t;
@@ -3239,7 +3246,7 @@ function renderSide(force) {
   if (t === 'skills') {
     h = `<div class="skg">${ORDER.map(k => `<button class="sk ${k === S.view || (S.view === 'combat' && SKILLS[k].combat) ? 'sel' : ''} ${S.act && (S.act.s === k || (S.act.s === 'combat' && SKILLS[k].combat)) ? 'act-now' : ''}" data-skill="${k}" aria-label="${SKILLS[k].name} level ${lvl(S.skills[k])}">${svg(SKICON[k])}<span>${lvl(S.skills[k])}<small>${SKILLS[k].name}</small></span></button>`).join('')}
       <div class="sk total"><span>Total level: ${total()}</span></div></div>
-      <div class="btns navb"><button class="btn" data-view="market" aria-pressed="${S.view === 'market'}">Market</button><button class="btn" data-view="journal" aria-pressed="${S.view === 'journal'}">Journal <small>${achPts()} pts</small></button><button class="btn" data-view="workers" aria-pressed="${S.view === 'workers'}">Workers <small>${wOn()}/${wCap()}</small></button><button class="btn" data-view="map" aria-pressed="${S.view === 'map'}">Map</button><button class="btn" data-view="prestige" aria-pressed="${S.view === 'prestige'}">Prestige <small>${S.prestN ? '★' + S.prestN : fmt(S.renown)}</small></button></div>
+      <div class="btns navb"><button class="btn" data-view="journal" aria-pressed="${S.view === 'journal'}">Journal <small>${achPts()} pts</small></button><button class="btn" data-view="workers" aria-pressed="${S.view === 'workers'}">Workers <small>${wOn()}/${wCap()}</small></button><button class="btn" data-view="map" aria-pressed="${S.view === 'map'}">Map</button><button class="btn" data-view="prestige" aria-pressed="${S.view === 'prestige'}">Prestige <small>${S.prestN ? '★' + S.prestN : fmt(S.renown)}</small></button></div>
       <div class="qbox"><div class="ph"><h3>Queue <small class="dim">${S.queue.length}/${QMAX}</small></h3><button class="btn mini" data-do="qmode" aria-pressed="${uiQ}">${uiQ ? 'Done adding' : 'Add tasks'}</button></div>
       ${uiQ ? '<p class="dim">Tap any action to queue it.</p>' : ''}
       ${S.act && S.act.qn ? `<p class="info">Now: ${esc((findA(S.act.s, S.act.a) || {}).name || '')} · ${fmt(S.act.qn)} left</p>` : ''}
@@ -3337,7 +3344,7 @@ function actInfo(s, ac) {
   rows.push(`<b>${esc(ac.name)}</b><span class="dim">${SKILLS[s].name} level ${ac.lv}${L < ac.lv ? ' (locked)' : ''}${SKILLS[s].tool ? ` · needs ${an(SKILLS[s].tool)} on your toolbelt` : ''}</span>`);
   if (ac.desc) rows.push(esc(ac.desc));
   const gsec = gatherAct(s, ac) && toolPower(s) ? rockDur(ac) / toolPower(s) * TICK / 1000 / sp : sec;
-  rows.push(ac.heist ? 'A heist: search every room, open what you can, then escape with your sack for bonus xp. Better lockpicks, Athletics and Strength all help.' : ac.once ? `Takes ${gsec.toFixed(1)}s · ${fmt(ac.xp)} xp · built once` : `${gsec.toFixed(1)}s each · ${fmt(ac.xp)} xp · about ${fmt(Math.round(3600 / gsec * ac.xp * (1 - fc)))} xp/h`);
+  rows.push(ac.heist ? 'A heist: search every room, open what you can, then escape with your sack for bonus xp. Better lockpicks, Athletics and Strength all help.' : ac.once ? `Takes ${gsec.toFixed(1)}s · ${fmt(ac.xp)} xp · built once` : ac.altar || ac.bonfire ? `Takes ${gsec.toFixed(1)}s · ${fmt(ac.xp)} xp · timed: each one adds ${minsText(Math.min(ac.altar ? ALTAR.max : BONFIRE_MAX, ac.altar || ac.bonfire))}, up to ${minsText(ac.altar ? ALTAR.max : BONFIRE_MAX)} in all` : `${gsec.toFixed(1)}s each · ${fmt(ac.xp)} xp · about ${fmt(Math.round(3600 / gsec * ac.xp * (1 - fc)))} xp/h`);
   if (ac.strikes) rows.push(`<span class="tl">Needs ${ac.strikes} hammer strikes. White-hot metal counts 2 a hit, hot 1, warm 0.75, cold 0.5. Reheating burns one charcoal.</span>`);
   if (gatherAct(s, ac)) { const nt = needTier(ac), ok = TOOLS.filter(id => ITEMS[id].tool.skill === s && toolTier(id) >= nt).sort((a, b) => ITEMS[a].tool.lv - ITEMS[b].tool.lv)[0];
     rows.push(`${GATHER[s].node} durability ${rockDur(ac)}; your ${SKILLS[s].tool} hits for about ${Math.round(toolPower(s) * sp)} a swing. Needs ${ok ? an(ITEMS[ok].name.toLowerCase()) : 'a tool'} or better. Watch for the ${GATHER[s].opp.toLowerCase()} for a triple hit.`); }
@@ -3584,7 +3591,7 @@ async function unpackSave(code) {
   return JSON.parse(await new Response(st).text());
 }
 let resetArmed = 0;
-function mnavSync() { const open = document.body.classList.contains('sheet'); document.querySelectorAll('[data-sheet]').forEach(b => b.setAttribute('aria-pressed', open && b.dataset.sheet === S.tab)); }
+function mnavSync() { const open = document.body.classList.contains('sheet'); document.querySelectorAll('[data-sheet]').forEach(b => b.setAttribute('aria-pressed', open && b.dataset.sheet === S.tab)); document.querySelectorAll('.mnav [data-view]').forEach(b => b.setAttribute('aria-pressed', !open && S.view === b.dataset.view)); }
 function reboot(m) { lastTick = Date.now(); shownView = shownTab = null; refreshSpeed(); save(); render(); renderSide(true); msg(m, 'sys'); }
 let btArmed = 0;
 document.addEventListener('change', e => {
