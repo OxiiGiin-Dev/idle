@@ -873,7 +873,7 @@ add('gold_leaf', 'Gold leaf', 'bar', '#f0cc50', 20, 'Gold beaten paper-thin, for
 add('star_inlay', 'Star inlay', 'gem', '#d0a0ff', 400, 'Starlight sealed in glass, set into mythic furnishings.', { stack: true });
 act('smithing', { id: 'nails_bronze', group: 'Building supplies', name: 'Bronze nails', lv: 1, ticks: 4, xp: xpOf(0, 4, 1), in: { bronze_bar: 1 }, out: { nails: 10 }, icon: 'nails', msg: 'You cut a handful of nails.' });
 act('smithing', { id: 'nails_iron', group: 'Building supplies', name: 'Iron nails', lv: 12, ticks: 4, xp: xpOf(1, 4, 1), in: { iron_bar: 1 }, out: { nails: 20 }, icon: 'nails', msg: 'You cut a heap of nails.' });
-act('smithing', { id: 'gold_leaf', group: 'Building supplies', name: 'Gold leaf', lv: 50, ticks: 5, xp: xpOf(5, 5, 1.1), in: { gold_bar: 1 }, out: { gold_leaf: 4 }, msg: 'You beat the gold into leaf.' });
+act('smithing', { id: 'gold_leaf', group: 'Building supplies', name: 'Gold leaf', lv: 50, ticks: 5, xp: xpOf(5, 5, 1.1), in: { gold_bar: 1 }, out: { gold_leaf: 2 }, msg: 'You beat the gold into leaf.' });
 act('herblore', { id: 'varnish', group: 'Workshop supplies', name: 'Varnish', lv: 12, ticks: 4, xp: xpOf(1, 4, 1), in: { resin: 2, ashes: 1 }, out: { varnish: 1 }, msg: 'You boil up a pot of varnish.' });
 act('crafting', { id: 'upholstery', group: 'Cloth', name: 'Upholstery', lv: 25, ticks: 5, xp: xpOf(2, 5, 1.1), in: { linen: 3, feather: 10 }, out: { upholstery: 1 }, msg: 'You stuff and stitch a panel of upholstery.' });
 act('crafting', { id: 'star_inlay', group: 'Gems & trinkets', name: 'Star inlay', lv: 70, ticks: 6, xp: xpOf(7, 6, 1.3), in: { starlight_8: 20, glass: 2 }, out: { star_inlay: 1 }, msg: 'You seal starlight into an inlay.' });
