@@ -78,7 +78,7 @@ const questDone = id => !!(S && S.qdone[id]);
 // a skill can need levels in other skills before it can be trained
 const Rq = k => lvl(S.skills[k]);
 const skillLock = k => { const sk = SKILLS[k]; if (sk.quest && !questDone(sk.quest)) return `complete the quest ${QUEST[sk.quest].name}`; const miss = Object.entries(sk.needs || {}).filter(([s, l]) => Rq(s) < l); return miss.length ? `reach level ${miss.map(([s, l]) => `${l} ${SKILLS[s].name}`).join(', ')}` : ''; };
-const fresh = () => ({ v: 15, bar: ['cleave', 'heavy_blow', 'brace'], cd: {}, inc: {}, heat: { v: 100, re: 0, at: 25, fuel: 0 }, mine: { stam: 41, rest: 0 }, belt: { woodcutting: 'bronze_axe', mining: 'bronze_pick', farming: 'bronze_trowel', fishing: 'pine_rod', hunter: 'pine_trap', divination: 'glass_lens', archaeology: 'bronze_mattock' }, pray: { on: [], bar: [], quick: [], fl: {}, pp: 10, god: null, adm: {}, d: {} }, bonfire: null, coll: {}, att: {}, sea: { crews: [], offers: [], offAt: 0, isl: [], found: [], dest: 'voyage0', auto: 1 }, kit: 2, built: {}, fam: null, buffs: {}, delve: {}, starter: true, bty: null, farm: { p: {}, bin: { n: 0, r: 0 }, auto: true, useC: true }, cb: { hp: 10, style: 'accurate', spell: 'wind', regen: 0, stun: 0, tb: [] }, kills: {}, skills: Object.fromEntries(ORDER.map(k => [k, startXp(k)])), bankX: 0, comp: {}, slay: { tokens: 0, streak: 0, tasks: 0, perks: {}, blocks: [], drops: {} }, dbox: { items: {}, streak: 0, auto: 'loot' }, guide: { i: 0, on: 1 }, tkit: {}, wk: {}, btabs: [], btab: 0, loc: 'farms', trav: null, seen: { farms: 1 }, chal: {}, prestN: 0, prestBest: 0, renown: 0, renownAll: 0, rshop: {}, streak: 1, up: {}, box: {}, boxSell: {}, pets: {}, clog: {}, ach: {}, st: {}, quests: {}, qdone: {}, queue: [], qHold: 0, hire: [], bank: { coins: 25 }, equip: {}, act: null, view: 'woodcutting', tab: 'skills', opt: { autoBank: false, autoPotC: true, autoPotS: false, autoFam: true, autoInc: true }, t: Date.now() });
+const fresh = () => ({ v: 15, bar: ['cleave', 'heavy_blow', 'brace'], cd: {}, inc: {}, heat: { v: 100, re: 0, at: 25, fuel: 0 }, mine: { stam: 41, rest: 0 }, belt: { woodcutting: 'bronze_axe', mining: 'bronze_pick', farming: 'bronze_trowel', fishing: 'pine_rod', hunter: 'pine_trap', divination: 'glass_lens', archaeology: 'bronze_mattock' }, pray: { on: [], bar: [], quick: [], fl: {}, pp: 10, god: null, adm: {}, d: {} }, bonfire: null, coll: {}, att: {}, sea: { crews: [], offers: [], offAt: 0, isl: [], found: [], dest: 'voyage0', auto: 1 }, kit: 2, built: {}, fam: null, buffs: {}, delve: {}, starter: true, bty: null, farm: { p: {}, bin: { n: 0, r: 0, k: 'compost' }, auto: true, useC: true }, cb: { hp: 10, style: 'accurate', spell: 'wind', regen: 0, stun: 0, tb: [] }, kills: {}, skills: Object.fromEntries(ORDER.map(k => [k, startXp(k)])), bankX: 0, comp: {}, slay: { tokens: 0, streak: 0, tasks: 0, perks: {}, blocks: [], drops: {} }, dbox: { items: {}, streak: 0, auto: 'loot' }, guide: { i: 0, on: 1 }, tkit: {}, wk: {}, btabs: [], btab: 0, loc: 'farms', trav: null, seen: { farms: 1 }, chal: {}, prestN: 0, prestBest: 0, renown: 0, renownAll: 0, rshop: {}, streak: 1, up: {}, box: {}, boxSell: {}, pets: {}, clog: {}, ach: {}, st: {}, quests: {}, qdone: {}, queue: [], qHold: 0, hire: [], bank: { coins: 25 }, equip: {}, act: null, view: 'woodcutting', tab: 'skills', opt: { autoBank: false, autoPotC: true, autoPotS: false, autoFam: true, autoInc: true }, t: Date.now() });
 function merge(o) {
   const s = fresh();
   if (!o || typeof o !== 'object') return s;
@@ -160,9 +160,9 @@ function merge(o) {
   if (o.delve && typeof o.delve === 'object') for (const k in o.delve) if (BOSSES[k]) s.delve[k] = Math.max(0, o.delve[k] | 0);
   if (o.dbox && typeof o.dbox === 'object') { s.dbox.auto = o.dbox.auto === 'press' ? 'press' : 'loot'; s.dbox.streak = Math.max(0, o.dbox.streak | 0); if (o.dbox.items) for (const k in o.dbox.items) if (ITEMS[k] && +o.dbox.items[k] > 0) s.dbox.items[k] = Math.floor(o.dbox.items[k]); }
   if (o.farm && typeof o.farm === 'object') {
-    for (const pid in o.farm.p || {}) { const x = o.farm.p[pid]; if (x && CROP_MIGRATE[x.c]) x.c = CROP_MIGRATE[x.c]; if (PATCH[pid] && x && CROP[x.c] && CROP[x.c].type === PATCH[pid].type) s.farm.p[pid] = { c: x.c, t: +x.t || Date.now(), r: +x.r || Date.now(), cp: !!x.cp, st: ['grow', 'ready', 'dead'].includes(x.st) ? x.st : 'grow', ...(x.d ? { d: +x.d } : {}), ...(x.why === 'rot' || x.why === 'dis' ? { why: x.why } : {}) };
-      const q = s.farm.p[pid]; if (q && q.st === 'ready' && !q.d) q.d = Math.max(Date.now(), q.r) + FARM.ripe(CROP[q.c].grow) * 60000; }
-    if (o.farm.bin) s.farm.bin = { n: Math.max(0, Math.min(FARM.binCap, o.farm.bin.n | 0)), r: +o.farm.bin.r || 0 };
+    for (const pid in o.farm.p || {}) { const x = o.farm.p[pid]; if (x && CROP_MIGRATE[x.c]) x.c = CROP_MIGRATE[x.c]; if (PATCH[pid] && x && CROP[x.c] && CROP[x.c].type === PATCH[pid].type) s.farm.p[pid] = { c: x.c, t: +x.t || Date.now(), r: +x.r || Date.now(), cp: x.cp === true ? 'compost' : COMPOST[x.cp] ? x.cp : false, st: ['grow', 'ready', 'dead'].includes(x.st) ? x.st : 'grow', ...(x.d ? { d: +x.d } : {}), ...(x.why === 'rot' || x.why === 'dis' ? { why: x.why } : {}) };
+      const q = s.farm.p[pid]; if (q && q.st === 'ready' && !q.d) q.d = Math.max(Date.now(), q.r) + FARM.ripe(CROP[q.c].grow) * 60000 * (q.cp ? COMPOST[q.cp].keep : 1); }
+    if (o.farm.bin) s.farm.bin = { n: Math.max(0, Math.min(FARM.binCap, o.farm.bin.n | 0)), r: +o.farm.bin.r || 0, k: COMPOST[o.farm.bin.k] ? o.farm.bin.k : 'compost' };
     if ('useC' in o.farm) s.farm.useC = !!o.farm.useC;
   }
   if (SKILLS[o.view] || ['combat', 'market', 'journal', 'workers', 'prestige', 'map'].includes(o.view)) s.view = o.view;
@@ -185,7 +185,7 @@ function merge(o) {
   if (o.opt && typeof o.opt === 'object') Object.assign(s.opt, o.opt);
   if (o.equip && typeof o.equip === 'object') for (const sl in o.equip) {
     const v0 = typeof o.equip[sl] === 'string' ? { id: o.equip[sl], q: 1 } : o.equip[sl], v = v0 && { id: mig(v0.id), q: v0.q };
-    if (v && ITEMS[v.id] && ITEMS[v.id].slot === sl) s.equip[sl] = { id: v.id, q: Math.max(1, v.q | 0) };
+    if (v && ITEMS[v.id] && (ITEMS[v.id].slot === sl || (sl === 'shield' && ITEMS[v.id].slot === 'weapon' && (WCLASS[ITEMS[v.id].wclass] || {}).off))) s.equip[sl] = { id: v.id, q: Math.max(1, v.q | 0) };
   }
   // older saves: anything already owned counts as found
   const own = [s.bank, ...Object.values(s.box || {})]; for (const o2 of own) for (const x in o2) if (CLOG_IDS.has(x) && !s.clog[x]) s.clog[x] = o2[x];
@@ -497,7 +497,7 @@ function completeInner(ac, s) {
   }
   if (ac.rare) for (const [id, ch, q = 1, note] of ac.rare) if (Math.random() < ch * (1 + buff('rare') + perk('rare') + ((fam() && fam().rare) || 0))) { give(id, q); msg(note || `You also find ${q > 1 ? fmt(q) + ' × ' : ''}${ITEMS[id].name.toLowerCase()}!`, 'rare'); }
   msg(ac.msg || 'You make something.', ac.once ? 'rare' : 'gain'); sfx('skill', s);
-  gainXp(s, ac.xp * boostXp * (ac.offering && altarLit() ? ALTAR.mult : 1));
+  gainXp(s, (ac.xpR ? ac.xpR[0] + Math.random() * (ac.xpR[1] - ac.xpR[0]) : ac.xp) * boostXp * (ac.offering && altarLit() ? ALTAR.mult : 1));
   for (const [k, x] of Object.entries(ac.xpAlso || {})) gainXp(k, x);
   S.st.made = (S.st.made || 0) + 1; petRoll(s, ac.ticks);
   if (queueDone()) return;
@@ -637,7 +637,7 @@ function lightIncense(id, n = 1, auto) {
 function tickBuffs() {
   tickPrayers();
   for (const id in S.inc) if (--S.inc[id] <= 0) { delete S.inc[id]; refreshSpeed(); dirty = true; if (S.opt.autoInc && have(id)) lightIncense(id, 1, true); else msg(`Your ${ITEMS[id].name.toLowerCase()} burns out.`, 'sys'); }
-  if (!inFight() && S.mine.stam < maxStam()) { S.mine.stam = Math.min(maxStam(), S.mine.stam + 2); S.mine.rest = 0; }
+  if (!inFight() && !(S.act && (findA(S.act.s, S.act.a) || {}).stam) && S.mine.stam < maxStam()) { S.mine.stam = Math.min(maxStam(), S.mine.stam + 2); S.mine.rest = 0; }
   if (S.bonfire && --S.bonfire.left <= 0) { S.bonfire = null; msg('Your bonfire burns down to embers.', 'sys'); dirty = true; }
   if (S.fam) {   // familiar abilities that work over time
     const f = fam();
@@ -693,6 +693,7 @@ function step() {
     if (H.re > 0) { if (--H.re === 0) { H.v = SMITH.heatMax; msg('The metal glows white-hot again.', 'sys'); } dirty = true; return; }
   }
   if (ac.needBuilt && !builtOk(ac.needBuilt)) return stop(`You need to ${findA(a.s, ac.needBuilt).name.toLowerCase()} first.`);
+  if (ac.stam && S.mine.rest > 0) { if (--S.mine.rest === 0) { S.mine.stam = maxStam(); msg('You catch your breath and get back to work.', 'sys'); } dirty = true; return; }
   a.p += SP * (a.s === 'smithing' ? strikeVal() : 1);
   if (a.s === 'smithing') {
     if (!(S.heat.fuel > 0)) S.heat.v -= SMITH.drain * furnaceDrain();
@@ -701,6 +702,7 @@ function step() {
   }
   if (a.p >= ac.ticks) {
     a.p -= ac.ticks; complete(ac, a.s);
+    if (ac.stam && (S.mine.stam -= ac.stam) <= 0) { S.mine.stam = 0; S.mine.rest = restTicks(); msg('You run out of stamina and stop to catch your breath.', 'sys'); }
     if (S.act === a && ac.in && Object.entries(ac.in).some(([id, q]) => have(id) < q)) { a.p = 0; stop(`You've run out of ${Object.entries(ac.in).filter(([id, q]) => have(id) < q).map(([id]) => ITEMS[id].name.toLowerCase()).join(' and ')}.`); }
   }
 }
@@ -878,8 +880,11 @@ function workerHtml(s) {
   const acts = wActs(s).filter(a => wTierOf(a.lv) <= (nx == null ? 99 : nx)).sort((a, b) => a.lv - b.lv);
   const btn = a => { const r = wWhy(s, w, a), lock = r && !/^Give them/.test(r), on = !!w.en[a.id], cur = w.on && w.a === a.id && !farm;
     return `<button class="btn mini wj${on ? ' on' : ''}" role="switch" aria-checked="${on}" data-wk="a" data-ws="${s}" data-wa="${a.id}" ${lock ? `title="${esc(r)}" aria-disabled="true"` : ''}>${on ? '✓ ' : ''}${esc(a.name)}${cur ? ' <i class="good">●</i>' : ''} <small>lv ${a.lv}${lock ? ' · ' + esc(r.replace(/\.$/, '')) : farm ? ` · ${a.crop.grow}m to grow` : ` · ~${fmt(Math.round(wPerHour(s, w, a)))}/h`}</small></button>`; };
-  const groups = [...new Set(acts.map(a => a.group || ''))];
-  const list = groups.length > 1 && acts.length > 6 ? groups.map(g => `<div class="wgrp"><small class="dim">${esc(g || 'Other')}</small><div class="wspots">${acts.filter(a => (a.group || '') === g).map(btn).join('')}</div></div>`).join('') : `<div class="wspots">${acts.map(btn).join('')}</div>`;
+  const shown = uiAQ && s === S.view ? acts.filter(a => a.name.toLowerCase().includes(uiAQ)) : acts;
+  const groups = [...new Set(shown.map(a => a.group || ''))], fold = shown.length > 24 && !(uiAQ && s === S.view);   // long lists: one group open at a time
+  const list = groups.length > 1 && shown.length > 6 ? groups.map(g => { const ga = shown.filter(a => (a.group || '') === g), nOn = ga.filter(a => w.en[a.id]).length, open = !fold || uiWG[s] === g;
+    return `<div class="wgrp">${fold ? `<button class="btn mini wgh" data-wg="${esc(g)}" data-ws="${s}" aria-expanded="${open}">${open ? '▾' : '▸'} ${esc(g || 'Other')} <small>${nOn}/${ga.length} on</small></button>` : `<small class="dim">${esc(g || 'Other')}</small>`}${open ? `<div class="wspots">${ga.map(btn).join('')}</div>` : ''}</div>`; }).join('')
+    : shown.length ? `<div class="wspots">${shown.map(btn).join('')}</div>` : '<p class="dim">No jobs match your search.</p>';
   return `<p class="info"><b>${nm}</b> · ${wStatus(s, w)} · ${farm ? 'harvested' : 'made'} ${fmt(w.made)}. No xp, no rare drops. ${capLine}</p>
     <div class="btns"><button class="btn mini" data-wk="go" data-ws="${s}">${w.on ? 'Pause' : 'Start work'}</button>
       ${w.tool ? `<button class="btn mini" data-wk="untool" data-ws="${s}" data-item="${w.tool}">Take back ${esc(ITEMS[w.tool].name.toLowerCase())}</button>` : ''}
@@ -1033,7 +1038,9 @@ function openItem(id, n) {
 
 /* ============ FARMING ============ */
 const dur = ms => { const s = Math.max(0, Math.ceil(ms / 1000)), m = Math.floor(s / 60), h = Math.floor(m / 60); return h ? `${h}h ${m % 60}m` : m ? `${m}m ${s % 60}s` : `${s}s`; };
-const diseaseChance = (cr, comp) => { const d = Math.max(FARM.diseaseMin, FARM.disease - (lvl(S.skills.farming) - cr.lv) * FARM.diseaseDrop); return comp ? d * FARM.compostDisease : d; };
+const diseaseChance = (cr, comp) => { const d = Math.max(FARM.diseaseMin, FARM.disease - (lvl(S.skills.farming) - cr.lv) * FARM.diseaseDrop); return comp ? d * cpOf(comp).disease : d; };
+const cpOf = k => COMPOST[k] || COMPOST.compost;
+const bestCompost = () => COMPOST_IDS.find(id => have(id) > 0);
 const patchName = P => { const same = PATCHES.filter(x => x.type === P.type); return PATCH_TYPES[P.type].name + (same.length > 1 ? ' ' + (same.indexOf(P) + 1) : ''); };
 function plant(pid, cid, at = Date.now(), auto = false, wk = null) {
   const cr = CROP[cid], P = PATCH[pid], L = lvl(S.skills.farming);
@@ -1042,14 +1049,25 @@ function plant(pid, cid, at = Date.now(), auto = false, wk = null) {
   if (!wk && !bestTool('farming')) return msg(`You need a usable trowel on your toolbelt. Make one with ${SKILLS.farming.toolMaker}.`, 'warn'), false;
   if (have(cr.seed) < cr.seeds) { if (wk) return false; msg(auto ? `You're out of ${ITEMS[cr.seed].name.toLowerCase()}s, so ${patchName(P).toLowerCase()} is left empty.` : `You need ${cr.seeds} × ${ITEMS[cr.seed].name} to plant that.`, auto ? 'sys' : 'warn'); return false; }
   take(cr.seed, cr.seeds);
-  const cp = S.farm.useC && have('compost') > 0; if (cp) take('compost', 1);
-  S.farm.p[pid] = { c: cid, t: at, r: at + cr.grow * 60000 * (1 - perk('grow') - famFx('grow')), cp, st: 'grow' };
+  const cp = (S.farm.useC && bestCompost()) || false; if (cp) { take(cp, 1); give('bucket', 1); }
+  S.farm.p[pid] = { c: cid, t: at, r: at + cr.grow * 60000 * Math.max(.2, 1 - perk('grow') - famFx('grow') - (cp ? cpOf(cp).grow : 0)), cp, st: 'grow' };
   if (!wk) gainXp('farming', cr.plantXp); dirty = true;
   if (!auto) { sfx('swing', 'farming'); }
-  if (!auto) msg(`You plant ${cr.name.toLowerCase()} in ${patchName(P).toLowerCase()}${cp ? ', mixing in compost' : ''}.`, 'gain');
+  if (!auto) msg(`You plant ${cr.name.toLowerCase()} in ${patchName(P).toLowerCase()}${cp ? `, mixing in ${cpOf(cp).name.toLowerCase()}` : ''}.`, 'gain');
   return true;
 }
-function collectBin(at) { const b = S.farm.bin; if (b.r && b.r <= at) { give('compost', b.n); msg(`Your compost bin is ready: ${b.n} compost goes to your bank.`, 'rare'); S.farm.bin = { n: 0, r: 0 }; dirty = true; } }
+// The bin: fill it (weeds, dead crops, vegetables), it closes and rots for FARM.binRot minutes, then you empty it into buckets.
+const binReady = (at = Date.now()) => { const b = S.farm.bin; return !!b.r && b.r <= at; };
+function emptyBin(auto) {
+  const b = S.farm.bin; if (!binReady()) return;
+  const n = Math.min(b.n, have('bucket'));
+  if (!n) return auto ? 0 : msg('You need empty wooden buckets to empty the bin. Make them in Building from a pine plank, or buy them at the Market.', 'warn');
+  take('bucket', n); give(b.k || 'compost', n); b.n -= n;
+  msg(`${auto ? `${wName('farming')} fills` : 'You fill'} ${n} bucket${n > 1 ? 's' : ''} with ${cpOf(b.k).name.toLowerCase()}${b.n ? ` (${b.n} more to go: you're out of buckets)` : ''}.`, 'gain');
+  if (!b.n) S.farm.bin = { n: 0, r: 0, k: 'compost' };
+  dirty = true;
+}
+function collectBin(at) { if (binReady(at) && farmWorker() && have('bucket')) emptyBin(true); }
 function binAdd(n, at = Date.now()) {
   collectBin(at);
   const b = S.farm.bin; if (b.r) return 0;
@@ -1057,10 +1075,27 @@ function binAdd(n, at = Date.now()) {
   if (b.n >= FARM.binCap) { b.r = at + FARM.binRot * 60000; msg('The compost bin is full. You close the lid and leave it to rot.', 'sys'); }
   dirty = true; return add;
 }
+function binEnrich() {
+  const b = S.farm.bin; if (b.r) return msg('The bin is closed while it rots.', 'warn');
+  const nx = Object.keys(COMPOST).find(k => COMPOST[k].from === (b.k || 'compost')); if (!nx) return;
+  const [what, q] = Object.entries(COMPOST[nx].add)[0];
+  if (what === 'starlight') {
+    const ids = Object.keys(ITEMS).filter(id => /^starlight_\d+$/.test(id)).sort((x, y) => ITEMS[x].value - ITEMS[y].value);
+    if (ids.reduce((s, id) => s + have(id), 0) < q) return msg(`You need ${q} starlight (any kind, from Starlore) to make starloam.`, 'warn');
+    let left = q; for (const id of ids) { const t = Math.min(left, have(id)); if (t) { take(id, t); left -= t; } }
+  } else { if (have(what) < q) return msg(`You need ${q} ${ITEMS[what].name.toLowerCase()} to make ${COMPOST[nx].name.toLowerCase()}.`, 'warn'); take(what, q); }
+  b.k = nx; msg(`You mix it in: this bin will make ${COMPOST[nx].name.toLowerCase()}.`, 'gain'); dirty = true;
+}
+function binFillWeeds() {
+  const b = S.farm.bin; if (b.r) return msg('The bin is closed while it rots.', 'warn');
+  const units = Math.min(FARM.binCap - b.n, Math.floor(have('weeds') / WEEDS_PER));
+  if (!units) return msg(`You need ${WEEDS_PER} weeds for each scoop of compost.`, 'warn');
+  take('weeds', units * WEEDS_PER); msg(`You throw ${units * WEEDS_PER} weeds into the compost bin.`, 'sys'); binAdd(units);
+}
 function harvest(pid, wk = null) {
   const s = S.farm.p[pid], cr = CROP[s.c];
   const tw = wk ? wk.tool : bestTool('farming');
-  let q = rollQ(cr.yield) * (s.cp ? FARM.compostYield : 1) * (1 + (tw ? ITEMS[tw].tool.bonus : 0)); q = Math.max(1, Math.round(q));
+  let q = rollQ(cr.yield) * (s.cp ? cpOf(s.cp).yield : 1) * (1 + (tw ? ITEMS[tw].tool.bonus : 0)); q = Math.max(1, Math.round(q));
   if (wk) { if (Math.random() < WORKER.haulStep * wk.ha) q *= 2; give(cr.prod, q); delete S.farm.p[pid]; wk.made += q; dirty = true; return s.c; }
   give(cr.prod, q); delete S.farm.p[pid]; sfx('skill', 'farming');
   if (Math.random() < WORMS.harvest) { const w = rollQ(WORMS.qty); give('bait_worms', w); msg(`You dig up ${w} worms while harvesting.`, 'sys'); }
@@ -1098,7 +1133,7 @@ function processFarm(now) {
     if (s.st === 'grow') {
       if (s.r > now) break;
       if (Math.random() < diseaseChance(cr, s.cp)) { s.st = 'dead'; s.why = 'dis'; msg(`Your ${cr.name.toLowerCase()} in ${patchName(P).toLowerCase()} became diseased and died.`, 'fail'); }
-      else { s.st = 'ready'; s.d = s.r + ripeMs(cr); }
+      else { s.st = 'ready'; s.d = s.r + ripeMs(cr) * (s.cp ? cpOf(s.cp).keep : 1); }
       dirty = true; continue;
     }
     if (s.st === 'ready') {
@@ -1906,7 +1941,13 @@ function tabbed(key, html, pref) {
 }
 // Skills with several groups of actions show one group at a time, picked from a row of tabs, so the screen fits without scrolling.
 const uiG = {};
+let uiAQ = '';
+const uiWG = {};
 function actionsHtml(k) {
+  if (uiAQ && k === S.view && uiG[k] !== 'Worker') {   // searching: every match in the skill, whatever group it's in
+    const hits = SKILLS[k].actions.filter(a => a.name.toLowerCase().includes(uiAQ) || Object.keys(a.out || {}).some(id => ITEMS[id].name.toLowerCase().includes(uiAQ)));
+    return `<p class="more">${hits.length} match${hits.length === 1 ? '' : 'es'} for “${esc(uiAQ)}”${hits.length > 60 ? ' (showing the first 60)' : ''}.</p><div class="acts">${hits.slice(0, 60).map(a => card(k, a)).join('')}</div>`;
+  }
   const sk = SKILLS[k], L = lvl(S.skills[k]), all = [...new Set(sk.actions.map(a => a.group || ''))];
   if (wSkill(k)) all.push('Worker');
   let groups = all, tabs = '';
@@ -2028,11 +2069,13 @@ function fightPanel(a) {
   }
   return h;
 }
+// skill banner: the scene at its full height, with mirrored copies either side so wide screens never crop it
+const heroArt = inner => `<div class="hart">${svg(inner, '0 0 400 130').repeat(7)}</div>`;
 function renderCombat() {
   const a = S.act && S.act.s === 'combat' ? S.act : null, m = a ? MON[a.a] : null, key = 'combat:' + (m ? m.id : '');
   stageEl.classList.toggle('on', !!a);
   if (shownView !== key) {
-    stageEl.innerHTML = `<div class="hero">${svg(SCENES.arena(m), '0 0 400 130').replace('<svg', '<svg preserveAspectRatio="xMidYMax slice"')}<div class="skh" id="skh"></div></div><div id="fight" class="fight"></div><h4 class="grp">Monsters</h4><div id="acts" class="acts"></div><p class="note">Every monster always drops its bones (marked with a gold border). You auto-eat your best food at half health and retreat when it runs out. Getting knocked out costs nothing. Arrows have a 20% chance to be saved.</p>`;
+    stageEl.innerHTML = `<div class="hero">${heroArt(SCENES.arena(m))}<div class="skh" id="skh"></div></div><div id="fight" class="fight"></div><h4 class="grp">Monsters</h4><div id="acts" class="acts"></div><p class="note">Every monster always drops its bones (marked with a gold border). You auto-eat your best food at half health and retreat when it runs out. Getting knocked out costs nothing. Arrows have a 20% chance to be saved.</p>`;
     shownView = key;
   }
   const o = offence(), g = gearStats(), names = { melee: 'Melee', ranged: SKILLS.ranged.name, magic: SKILLS.magic.name, necro: SKILLS.necromancy.name };
@@ -2069,7 +2112,7 @@ function renderCombat() {
 function renderFarm() {
   const L = lvl(S.skills.farming), now = Date.now();
   if (shownView !== 'farming') {
-    stageEl.innerHTML = `<div class="hero">${svg(SCENES.farm(), '0 0 400 130').replace('<svg', '<svg preserveAspectRatio="xMidYMax slice"')}<div class="skh" id="skh"></div></div><div id="fctl" class="fight"></div><div id="acts"></div><p class="note">Crops grow in real time while you train other skills, even offline. You need a trowel to plant; better trowels raise the harvest. Grown crops wait twice their growing time (30 minutes to 12 hours) for you to pick them, then rot. Rotten and diseased crops have to be cleared, into the compost bin. Hire the Cultivation worker (Worker tab) to plant and harvest for you. Compost raises the harvest by 40% and cuts disease risk by 60%.</p>`;
+    stageEl.innerHTML = `<div class="hero">${heroArt(SCENES.farm())}<div class="skh" id="skh"></div></div><div id="fctl" class="fight"></div><div id="acts"></div><p class="note">Crops grow in real time while you train other skills, even offline. You need a trowel to plant; better trowels raise the harvest. Grown crops wait 2 to 12 hours (four times their growing time; longer with better compost) for you to pick them, then rot. Rotten and diseased crops have to be cleared, into the compost bin. Hire the Cultivation worker (Worker tab) to plant and harvest for you. Compost raises the harvest and cuts disease; rich compost and starloam do more (hover a bucket to see).</p>`;
     shownView = 'farming';
   }
   stageEl.classList.toggle('on', Object.values(S.farm.p).some(s => s.st === 'grow') || !!(S.act && S.act.s === 'farming'));
@@ -2077,11 +2120,14 @@ function renderFarm() {
   const b = S.farm.bin;
   const fa = S.act && S.act.s === 'farming' && S.act.ph === 'fight' ? S.act : null;
   document.getElementById('fctl').innerHTML = (fa ? fightPanel(fa) + `<button class="btn" data-do="flee">Run (${Math.round(Math.min(1, PACK.runBase + Lv('agility') * PACK.runPerAgility) * 100)}%)</button>` : '') + `
-    <div class="row"><span>Use compost when planting <small class="dim">(${fmt(have('compost'))} owned)</small></span><button class="tog" role="switch" data-do="fcomp" aria-checked="${S.farm.useC}" aria-label="Use compost"></button></div>
-    <div class="bin"><span class="pi">${itemSvg('compost')}</span><div><b>Compost bin</b> <span class="dim">${b.r ? `rotting · ready in ${dur(b.r - now)}` : `${b.n}/${FARM.binCap} · dead crops land here`}</span>
-      <span class="bar"><i style="width:${b.r ? 100 - Math.max(0, b.r - now) / (FARM.binRot * 600) : b.n / FARM.binCap * 100}%"></i></span></div>
-      ${b.r ? '' : '<button class="btn" data-do="binveg">Add vegetables</button>'}</div>`;
-  document.getElementById('acts').innerHTML = tabbed('farming:sec', `<h4 class="grp">Foraging <small class="dim">Search the wilds for produce, seeds and flowers. Higher Cultivation finds better things. You may have to fight: bring food and a weapon.</small></h4><div class="acts">${SKILLS.farming.actions.filter(ac => ac.forage).map(ac => card('farming', ac)).join('')}</div>` + Object.keys(PATCH_TYPES).map(type => {
+    ${S.act && S.act.s === 'farming' && (findA('farming', S.act.a) || {}).stam ? `<div class="hp st"><span>Stamina</span><span class="bar st"><i style="width:${S.mine.stam / maxStam() * 100}%"></i></span><b>${Math.floor(S.mine.stam)}/${maxStam()}</b></div>${S.mine.rest ? `<p class="info">Catching your breath… ${dur(S.mine.rest * TICK)}</p>` : ''}` : ''}
+    <div class="row"><span>Use compost when planting <small class="dim">(${COMPOST_IDS.filter(id => have(id)).map(id => `${fmt(have(id))} ${cpOf(id).name.toLowerCase()}`).join(', ') || 'none owned'}; best is used first)</small></span><button class="tog" role="switch" data-do="fcomp" aria-checked="${S.farm.useC}" aria-label="Use compost"></button></div>
+    ${(() => { const k = b.k || 'compost', K = cpOf(k), ready = binReady(now), nx = Object.keys(COMPOST).find(x => COMPOST[x].from === k), add = nx && Object.entries(COMPOST[nx].add)[0];
+      return `<div class="bin"><span class="pi" data-item="${k}">${itemSvg(k)}</span><div><b>Compost bin: ${K.name.toLowerCase()}</b> <span class="dim">${ready ? `<span class="good">ready: ${b.n} bucket${b.n === 1 ? '' : 's'} worth</span> · you have ${fmt(have('bucket'))} empty bucket${have('bucket') === 1 ? '' : 's'}` : b.r ? `rotting · ready in ${dur(b.r - now)}` : `${b.n}/${FARM.binCap} · weeds, dead crops and vegetables go here`}</span>
+      <span class="bar"><i style="width:${ready ? 100 : b.r ? 100 - Math.max(0, b.r - now) / (FARM.binRot * 600) : b.n / FARM.binCap * 100}%"></i></span>
+      <small class="dim">${K.name}: +${Math.round((K.yield - 1) * 100)}% harvest · ${Math.round((1 - K.disease) * 100)}% less disease${K.grow ? ` · grows ${Math.round(K.grow * 100)}% faster` : ''}${K.keep > 1 ? ` · crops keep ${K.keep}× as long` : ''}</small></div>
+      <span class="btns" style="margin:0">${ready ? `<button class="btn" data-do="binempty">Empty into buckets</button>` : b.r ? '' : `<button class="btn mini" data-do="binweeds">Add weeds <small>${fmt(have('weeds'))}</small></button><button class="btn mini" data-do="binveg">Add vegetables</button>${add ? `<button class="btn mini" data-do="binrich" title="Makes ${esc(COMPOST[nx].name.toLowerCase())}">+ ${add[1]} ${add[0] === 'starlight' ? 'starlight' : esc(ITEMS[add[0]].name.toLowerCase())} → ${esc(COMPOST[nx].name.toLowerCase())}</button>` : ''}`}</span></div>`; })()}`;
+  document.getElementById('acts').innerHTML = tabbed('farming:sec', `<h4 class="grp">Weeding <small class="dim">Pull weeds for a little xp. It uses stamina; the weeds make compost.</small></h4><div class="acts">${SKILLS.farming.actions.filter(ac => !ac.forage).map(ac => card('farming', ac)).join('')}</div>` + `<h4 class="grp">Foraging <small class="dim">Search the wilds for produce, seeds and flowers. Higher Cultivation finds better things. You may have to fight: bring food and a weapon.</small></h4><div class="acts">${SKILLS.farming.actions.filter(ac => ac.forage).map(ac => card('farming', ac)).join('')}</div>` + Object.keys(PATCH_TYPES).map(type => {
     const list = PATCHES.filter(P => P.type === type);
     return `<h4 class="grp">${PATCH_TYPES[type].name}s <small class="dim">${PATCH_TYPES[type].blurb}</small></h4><div class="acts">${list.map(P => {
       const s = S.farm.p[P.id], cr = s && CROP[s.c], locked = L < P.lv;
@@ -2109,7 +2155,7 @@ function crewCard(c, hireIdx, crewIdx) {
 }
 function renderPrayer() {
   if (shownView !== 'prayer') {
-    stageEl.innerHTML = `<div class="hero">${svg(SCENES.shrine(), '0 0 400 130').replace('<svg', '<svg preserveAspectRatio="xMidYMax slice"')}<div class="skh" id="skh"></div></div><div id="pray" class="fight"></div><div id="acts"></div><p class="note">Active prayers drain points and earn Prayer xp while you fight or skill (they pause when you're idle). Points refill slowly when no prayers are on, at the shrine, or by burying bones. Pledge to a god: its sworn enemies' bones are offered automatically for xp and admiration.</p>`;
+    stageEl.innerHTML = `<div class="hero">${heroArt(SCENES.shrine())}<div class="skh" id="skh"></div></div><div id="pray" class="fight"></div><div id="acts"></div><p class="note">Active prayers drain points and earn Prayer xp while you fight or skill (they pause when you're idle). Points refill slowly when no prayers are on, at the shrine, or by burying bones. Pledge to a god: its sworn enemies' bones are offered automatically for xp and admiration.</p>`;
     shownView = 'prayer';
   }
   const L = lvl(S.skills.prayer), P = S.pray, cap = prayCap();
@@ -2137,7 +2183,7 @@ function renderPrayer() {
 function renderSail() {
   const now = Date.now();
   if (shownView !== 'sailing') {
-    stageEl.innerHTML = `<div class="hero">${svg(SCENES.sea(), '0 0 400 130').replace('<svg', '<svg preserveAspectRatio="xMidYMax slice"')}<div class="skh" id="skh"></div></div><div id="sea" class="fight"></div><div id="acts"></div><p class="note">Voyages can be attacked. If the odds look bad your crew tries to flee; if you lose a fight your ship sinks and you lose the ship, crew and rations. Islands keep producing while you're offline.</p>`;
+    stageEl.innerHTML = `<div class="hero">${heroArt(SCENES.sea())}<div class="skh" id="skh"></div></div><div id="sea" class="fight"></div><div id="acts"></div><p class="note">Voyages can be attacked. If the odds look bad your crew tries to flee; if you lose a fight your ship sinks and you lose the ship, crew and rations. Islands keep producing while you're offline.</p>`;
     shownView = 'sailing';
   }
   stageEl.classList.toggle('on', !!(S.act && S.act.s === 'sailing'));
@@ -2221,7 +2267,7 @@ function renderMarket() {
 let shownS = '';
 function renderSlayer() {
   if (shownView !== 'slayer') {
-    stageEl.innerHTML = `<div class="hero">${svg(SCENES.arena(null), '0 0 400 130').replace('<svg', '<svg preserveAspectRatio="xMidYMax slice"')}<div class="skh" id="skh"></div></div><div id="slay" class="fight"></div>`;
+    stageEl.innerHTML = `<div class="hero">${heroArt(SCENES.arena(null))}<div class="skh" id="skh"></div></div><div id="slay" class="fight"></div>`;
     shownView = 'slayer'; shownS = '';
   }
   stageEl.classList.toggle('on', !!S.bty);
@@ -2404,8 +2450,8 @@ function renderStage() {
   const nx = L < MAXLV ? XP[L + 1] : XP[MAXLV], pv = XP[L], pct = L >= MAXLV ? 100 : (x - pv) / (nx - pv) * 100;
   stageEl.classList.toggle('on', !!(S.act && S.act.s === k));
   if (shownView !== k) {
-    stageEl.innerHTML = `<div class="hero">${svg(SCENES[sk.scene](), '0 0 400 130').replace('<svg', '<svg preserveAspectRatio="xMidYMax slice"')}<div class="skh" id="skh"></div></div><div id="acts"></div><p class="note">${k === 'dungeoneering' ? 'You need a lit bonfire (Pyrecraft) to delve. Each run you explore, then fight the boss with your current gear, style and food. Every clear makes that ruin one depth deeper: a stronger boss, but bigger loot and xp. Runs repeat until the bonfire dies or you get knocked out.' : "Tap an action to start; tap it again to stop. Progress continues while you're away (up to 12 hours)."}</p>`;
-    shownView = k;
+    stageEl.innerHTML = `<div class="hero">${heroArt(SCENES[sk.scene]())}<div class="skh" id="skh"></div></div><div id="atools" class="atools"><input id="aq" type="search" placeholder="Search ${esc(sk.name)}" aria-label="Search ${esc(sk.name)}"><button class="btn mini" data-do="compact" aria-pressed="${!!S.opt.compact}">Compact</button><button class="btn mini" data-do="chains">Production chains</button></div><div id="acts"></div><p class="note">${k === 'dungeoneering' ? 'You need a lit bonfire (Pyrecraft) to delve. Each run you explore, then fight the boss with your current gear, style and food. Every clear makes that ruin one depth deeper: a stronger boss, but bigger loot and xp. Runs repeat until the bonfire dies or you get knocked out.' : "Tap an action to start; tap it again to stop. Progress continues while you're away (up to 12 hours)."}</p>`;
+    shownView = k; uiAQ = '';
   }
   document.getElementById('skh').innerHTML = skillHead(k);
   let mu = document.getElementById('mineui');
@@ -2445,6 +2491,7 @@ function renderStage() {
       <p class="info">${furnaceLogs().length || H.fuel > 0 ? `<span class="good">Fuel: ${dur(((H.fuel || 0) + furnaceLogs().reduce((n, id) => n + S.box.smithing[id] * FURNACE_FUEL(id), 0)) * TICK)} of smithing at full heat (${furnaceLogs().map(id => `${fmt(S.box.smithing[id])} ${ITEMS[id].name.toLowerCase()}`).join(', ') || 'last log burning'})</span> · ` : '<span class="dim">No logs in the furnace: the metal cools and needs reheating</span> · '}${H.re ? 'Reheating the metal…' : `<span class="${v >= .8 ? 'good' : v < .55 ? 'fail' : ''}">${f >= .67 ? 'White-hot' : f >= .34 ? 'Hot' : 'Cooling'}: each strike counts ×${v.toFixed(2)}</span>${ac ? ` · about ${Math.max(0, Math.ceil((ac.strikes - a.p) / v))} more strike${Math.ceil((ac.strikes - a.p) / v) === 1 ? '' : 's'} at this heat` : ''}`}</p>
       <div class="styles" role="group" aria-label="Reheat point"><span class="dim" style="align-self:center">Reheat at</span>${SMITH.reheatAt.map(p => `<button data-reheat="${p}" aria-pressed="${(H.at || 0) === p}">${p ? p + '%' : 'Cold'}<small>${p === 0 ? 'fewest trips' : p === 25 ? 'balanced' : 'hottest strikes'}</small></button>`).join('')}${a && !H.re && f < 1 ? '<button data-do="reheat">Reheat now</button>' : ''}</div>`;
   } else if (mu) mu.remove();
+  document.getElementById('acts').classList.toggle('compact', !!S.opt.compact);
   document.getElementById('acts').innerHTML = (skillLock(k) ? `<p class="info" style="color:var(--red)">Locked: ${esc(skillLock(k))} to learn ${sk.name}.${sk.quest ? ' Quests are in your Journal.' : ''}</p>` : '') + upgradesHtml(k) + actionsHtml(k);
 }
 const total = () => ORDER.reduce((n, k) => n + lvl(S.skills[k]), 0);
@@ -2647,6 +2694,7 @@ function toolStats(id) {
 }
 // what an item does when used (shown in item tooltips and under "Makes" in recipe tooltips)
 function itemEffects(id) {
+  if (COMPOST[id]) { const K = COMPOST[id]; return [`<span class="good">Mixed in when you plant: +${Math.round((K.yield - 1) * 100)}% harvest, ${Math.round((1 - K.disease) * 100)}% less disease risk${K.grow ? `, grows ${Math.round(K.grow * 100)}% faster` : ''}${K.keep > 1 ? `, grown crops keep ${K.keep}× as long before rotting` : ''}. You get the bucket back.</span>`, K.add ? `Made in the compost bin: add ${Object.entries(K.add).map(([k, q]) => `${q} ${k === 'starlight' ? 'starlight' : ITEMS[k].name.toLowerCase()}`).join(', ')} to a bin of ${COMPOST[K.from].name.toLowerCase()} before it closes.` : 'Made in the compost bin from weeds, dead crops and vegetables.']; }
   const it = ITEMS[id], fx = [];
   if (it.fx) fx.push(`<span class="good">Drink: ${esc(it.fx.desc)}${it.fx.kind === 'cure' ? '' : ` (auto-drunk in ${it.fx.kind === 'skill' ? 'skilling' : it.fx.kind === 'both' ? 'fights and skilling' : 'fights'} if enabled)`}</span>`);
   if (it.incense) fx.push(`<span class="good">Light it (tap it in your bank): ${esc(it.incense.desc)} for 10 minutes. More sticks add time, up to an hour.</span>`);
@@ -2903,6 +2951,8 @@ document.addEventListener('click', e => {
   const br = t.closest('[data-brm]'); if (br) { S.bar = S.bar.filter(x => x !== br.dataset.brm); refreshSpeed(); save(); render(); return; }
   const mon = t.closest('[data-mon]');
   if (mon) { const on = S.act && S.act.s === 'combat' && S.act.a === mon.dataset.mon; if (on) { stop(); msg('You retreat from the fight.', 'sys'); render(); } else startFight(mon.dataset.mon); save(); return; }
+  const wgb = t.closest('[data-wg]'); if (wgb) { uiWG[wgb.dataset.ws] = uiWG[wgb.dataset.ws] === wgb.dataset.wg ? null : wgb.dataset.wg; render(); return; }
+  const chb = t.closest('[data-chain]'); if (chb) { chainModal(chb.dataset.chain); return; }
   const wkb = t.closest('[data-wk]'); if (wkb) { if (wkb.getAttribute('aria-disabled') === 'true' && wkb.dataset.wk !== 'a') return; wkDo(wkb.dataset.ws, wkb.dataset.wk, wkb.dataset.wa); save(); render(); if (/^open/.test(wkb.dataset.wk)) renderSide(true); return; }
   const pb = t.closest('[data-prestige]'); if (pb) { if (!prestOk()) { prestige(); render(); return; } const r = pb.getBoundingClientRect(); menu(r.left + r.width / 2, r.top, [[`Reset everything for ${prestGain()} renown`, '', () => prestige()]]); return; }
   const rb = t.closest('[data-rbuy]'); if (rb) { buyRenown(rb.dataset.rbuy); save(); render(); renderSide(true); return; }
@@ -2952,6 +3002,7 @@ document.addEventListener('click', e => {
     if (id !== 'coins') opts.push(['Discard-All', `${n} (${fmt(q)}, frees a slot)`, () => { bankRemove(id, S.bank[id] || 0); msg(`You throw away your ${n.toLowerCase()}.`, 'sys'); }]);
     opts.push(['Move to tab', n, () => setTimeout(() => { const cur = tabOf(id); menu(e.clientX, e.clientY, [...S.btabs.map((T, i) => i === cur ? null : [T.n, '', () => { moveToTab(id, i); save(); renderSide(true); }]).filter(Boolean),
       ...(cur >= 0 ? [['No tab', '', () => { moveToTab(id, -1); save(); renderSide(true); }]] : []), ...(S.btabs.length < BTAB_MAX ? [['New tab', '', () => { moveToTab(id, 'new'); save(); renderSide(true); }]] : [])]); }, 0)]);
+    if (MADE_BY[id]) opts.push(['Production chain', n, () => chainModal(id)]);
     opts.push(['Examine', n, () => examine(id)]);
     menu(e.clientX, e.clientY, opts);
     return;
@@ -2987,6 +3038,9 @@ document.addEventListener('click', e => {
       break;
     case 'fcomp': S.farm.useC = !S.farm.useC; save(); render(); break;
     case 'binveg': binFillVeg(); save(); render(); break;
+    case 'binweeds': binFillWeeds(); save(); render(); break;
+    case 'binrich': binEnrich(); save(); render(); break;
+    case 'binempty': emptyBin(false); save(); render(); break;
     case 'bounty': S.view = 'slayer'; render(); renderSide(true); break;
     case 'setsail': { const d = findA('sailing', S.sea.dest); if (d) start('sailing', d.id); save(); render(); break; }
     case 'sound': S.opt.sound = S.opt.sound === 0 ? 1 : 0; audioApply(); save(); renderSide(true); break;
@@ -3001,6 +3055,8 @@ document.addEventListener('click', e => {
     case 'rocker': hitRocker(); save(); break;
     case 'flee': runAway(); render(); save(); break;
     case 'spec': useSpecial(false); save(); break;
+    case 'compact': S.opt.compact = !S.opt.compact; d.setAttribute('aria-pressed', !!S.opt.compact); save(); render(); break;
+    case 'chains': { const a = S.act && S.act.s === S.view && findA(S.act.s, S.act.a); chainModal(a ? Object.keys(a.out || {})[0] : null); break; }
     case 'sndplay': { audioInit(); const v = (document.getElementById('sndpick') || {}).value || 'level', [nm, arg] = v.split(':'); for (const k in sndLast) delete sndLast[k];
       if (nm === 'level99') sfx('level', MAXLV); else if (nm === 'voice') sfx('voice', { kind: arg, id: arg, tier: 3 }); else sfx(nm, nm === 'level' ? 2 : arg); break; }
     case 'qpray': quickPrayers(); dirty = true; render(); break;
@@ -3010,6 +3066,8 @@ document.addEventListener('click', e => {
     case 'closemodal': d.closest('.modal').remove(); break;
   }
 });
+document.addEventListener('input', e => { if (e.target.id === 'aq') { uiAQ = e.target.value.trim().toLowerCase(); render(); } });
+document.addEventListener('contextmenu', e => { const a = e.target.closest && e.target.closest('[data-act]'); const ac = a && SKILLS[S.view] && findA(S.view, a.dataset.act); const id = ac && Object.keys(ac.out || {})[0]; if (id) { e.preventDefault(); chainModal(id); } });
 document.addEventListener('input', e => { if (e.target.id === 'bq') document.getElementById('bgrid').innerHTML = bankGrid(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeMenu(); document.querySelector('.modal')?.remove(); } });
 document.addEventListener('visibilitychange', () => { if (document.hidden) save(); else loop(); });
@@ -3102,6 +3160,56 @@ function startMusic() {
 document.addEventListener('pointerdown', audioInit, { once: false, passive: true });
 document.addEventListener('keydown', audioInit, { passive: true });
 document.addEventListener('input', e => { const v = e.target.closest && e.target.closest('[data-vol]'); if (!v) return; S.opt[v.dataset.vol] = +v.value / 100; audioApply(); save(); });
+/* ---------- production chains: every step and raw material behind an item ---------- */
+// the simplest way to get an item: the lowest-level action that makes it (gathering first), else where it grows or drops
+function chainMaker(id) {
+  const m = (MADE_BY[id] || []).filter(([k, a]) => !a.guild && !a.once && !a.forage && !(a.in && a.in[id]) && Object.keys(a.out).length);
+  return m.sort((x, y) => (x[1].in ? 1 : 0) - (y[1].in ? 1 : 0) || x[1].lv - y[1].lv)[0] || null;
+}
+function chainSource(id) {
+  const cr = CROPS.find(c => c.prod === id); if (cr) return `grown in ${SKILLS.farming.name} (${esc(cr.name)}, level ${cr.lv})`;
+  const mons = MONSTERS.filter(m => [...(m.always || []), ...(m.drops || [])].some(d => d[0] === id)).slice(0, 3);
+  if (mons.length) return `dropped by ${mons.map(m => esc(m.name.toLowerCase())).join(', ')}`;
+  const any = Object.keys(SKILLS).find(k => SKILLS[k].actions.some(a => (a.rare || []).some(r => r[0] === id) || (a.loot || []).some(r => r[0] === id)));
+  return any ? `a find while training ${SKILLS[any].name}` : MARKET_IDS.includes(id) ? 'bought at the Market' : 'found while adventuring';
+}
+function chainTree(id, qty, depth, seen, T) {
+  const it = ITEMS[id], mk = depth < 7 && !seen.has(id) ? chainMaker(id) : null, own = have(id);
+  const head = `<span class="pi mini">${itemSvg(id)}</span><b>${fmt(Math.ceil(qty * 100) / 100)} × ${esc(it.name)}</b> <small class="${own >= qty ? 'good' : 'dim'}">have ${fmt(own)}</small>`;
+  if (!mk) { T.raw[id] = (T.raw[id] || 0) + qty; return `<li>${head} <small class="dim">· ${chainSource(id)}</small></li>`; }
+  const [k, a] = mk, per = Object.entries(a.out).find(([o]) => o === id)[1], each = Array.isArray(per) ? (per[0] + per[1]) / 2 : per, runs = qty / each;
+  const L = lvl(S.skills[k]), secs1 = (gatherAct(k, a) ? rockDur(a) / Math.max(1, toolPower(k) || GATHER_TOOL.power(0)) : a.ticks) * TICK / 1000 / Math.max(1, speedOf(k));
+  T.time += secs1 * runs; T.skills[k] = Math.max(T.skills[k] || 0, a.lv);
+  const kids = a.in ? Object.entries(a.in).filter(([i]) => i !== 'coins').map(([i, q]) => chainTree(i, q * runs, depth + 1, new Set([...seen, id]), T)).join('') : '';
+  if (a.in && a.in.coins) T.coins += a.in.coins * runs;
+  if (!a.in) T.raw[id] = (T.raw[id] || 0) + qty;
+  return `<li>${head} <small class="dim">· <span class="${L >= a.lv ? '' : 'fail'}">${SKILLS[k].name} ${a.lv}</span>: ${esc(a.name)} · ${secs1.toFixed(1)}s each${wSkill(k) ? ` · ${S.wk[k] ? `worker ${esc(wName(k))} can do this` : 'worker available'}` : ''}</small>${kids ? `<ul>${kids}</ul>` : ''}</li>`;
+}
+let chainQ = '';
+function chainModal(id) {
+  document.querySelectorAll('.modal.chain').forEach(x => x.remove());
+  const d = document.createElement('div'); d.className = 'modal chain';
+  const body = () => {
+    const q = chainQ.trim().toLowerCase(), hits = q ? Object.keys(ITEMS).filter(x => MADE_BY[x] && chainMaker(x) && ITEMS[x].name.toLowerCase().includes(q)).slice(0, 12) : [];
+    let h = `<h2>Production chain</h2><input id="chq" type="search" placeholder="Search for an item to make" value="${esc(chainQ)}" aria-label="Search items">
+      ${hits.length ? `<div class="wspots" style="margin:6px 0">${hits.map(x => `<button class="btn mini" data-chain="${x}"><span class="pi mini">${itemSvg(x)}</span> ${esc(ITEMS[x].name)}</button>`).join('')}</div>` : q ? '<p class="dim">Nothing you can make matches that.</p>' : ''}`;
+    if (id && ITEMS[id]) {
+      const T = { raw: {}, time: 0, skills: {}, coins: 0 }, tree = chainTree(id, 1, 0, new Set(), T);
+      const mk = chainMaker(id), perH = T.time ? 3600 / T.time : 0;
+      h += `<ul class="ctree">${tree}</ul>
+        <h3 class="sh">To make one, from scratch</h3>
+        <p><b>Raw materials:</b> ${Object.entries(T.raw).map(([r, n]) => `${fmt(Math.ceil(n * 100) / 100)} × ${esc(ITEMS[r].name.toLowerCase())}`).join(', ') || 'none'}${T.coins ? ` · ${fmt(Math.ceil(T.coins))} gold` : ''}</p>
+        <p><b>Skills:</b> ${Object.entries(T.skills).map(([k, lv]) => `<span class="${lvl(S.skills[k]) >= lv ? 'good' : 'fail'}">${SKILLS[k].name} ${lv}</span>`).join(', ')}</p>
+        <p><b>Time:</b> about ${T.time >= 90 ? dur(T.time * 1000) : T.time.toFixed(1) + 's'} of work at your current speed${perH ? `, so roughly ${fmt(Math.floor(perH))} an hour doing every step yourself` : ''}.</p>
+        <p class="dim">For an offline setup: put a worker on each earlier step (switch the job on in that skill's Worker tab), and do the last step yourself or queue it. Workers stop when an ingredient runs out, so stock up on the raw materials first.${mk && wSkill(mk[0]) ? '' : ''}</p>`;
+    } else h += '<p class="dim">Search for something you want to make, or open this from an item in your bank (Production chain) or by right-clicking a recipe.</p>';
+    return h + '<div class="btns"><button class="btn" data-close="1">Close</button></div>';
+  };
+  d.innerHTML = `<div class="panel wide" role="dialog" aria-modal="true" aria-label="Production chain">${body()}</div>`;
+  d.addEventListener('input', e => { if (e.target.id === 'chq') { chainQ = e.target.value; const p = d.querySelector('.panel'), pos = e.target.selectionStart; p.innerHTML = body(); const i = p.querySelector('#chq'); i.focus(); i.setSelectionRange(pos, pos); } });
+  d.addEventListener('click', e => { const b = e.target.closest('[data-chain]'); if (b) { e.stopPropagation(); id = b.dataset.chain; chainQ = ''; d.querySelector('.panel').innerHTML = body(); return; } if (e.target === d || e.target.closest('[data-close]')) d.remove(); });
+  fx.appendChild(d);
+}
 function changelogModal() {
   const d = document.createElement('div'); d.className = 'modal';
   d.innerHTML = `<div class="panel" role="dialog" aria-modal="true" aria-label="What's new"><h2>What's new</h2>${CHANGELOG.map(([v, list]) => `<h3 class="sh">${esc(v)}</h3><ul class="cl">${list.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`).join('')}<div class="btns"><button class="btn">Close</button></div></div>`;

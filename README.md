@@ -23,13 +23,18 @@ Progress saves to `localStorage` every 10 seconds. You can export or import a sa
 
 ## Highlights
 
-- **Skills:** 30, including Necromancy (unlocked by a quest), with RS3-style stamina gathering, a star streak xp multiplier for active play, fishing spots that need different gear, guilds from level 50, cross-skill recipes, and smithing hammer strikes with a log-fuelled furnace.
+- **Workers:** every non-combat skill has its own worker with an upgrade shop; a Bunkhouse you build sets how many can work at once.
+- **Cultivation:** crops grow in real time and rot if left; weeding, three grades of compost, and a worker who plants and harvests.
+- **Quality of life:** bank tabs, search and a compact view in every skill, production chains for any item, and short compressed save codes.
+- **Skills:** 30, including Necromancy (unlocked by a quest), with durability-based gathering, a star streak xp multiplier for active play, fishing spots that need different gear, guilds from level 50, cross-skill recipes, and smithing hammer strikes with a log-fuelled furnace.
 - **Bank:** everything goes straight to the bank, which has limited slots (more can be bought with gold) and per-item stack limits.
 - **Combat:**
   - groups of enemies you can run from
   - a 7-slot action bar of active and passive abilities
   - bosses with abilities of their own
-  - prayer and stamina
+  - prayer (with quick prayers and prayer flicking) and stamina
+  - weapon classes with their own speed, reach, passives and special attacks, plus dual wielding
+  - stacking damage-over-time effects
   - damage-over-time effects
 - **Progression:**
   - skill upgrades (storage boxes, furnace, endurance, hourglass)
@@ -54,3 +59,7 @@ On narrow screens the side panel becomes a sheet opened from the bottom menu (Sk
 ## Desktop and Steam
 
 The `desktop/` folder wraps the game in Electron for a Steam release. See [STEAM.md](STEAM.md) for how to build it and set it up on Steamworks.
+
+## Tests
+
+`tests/` holds the Playwright scripts used to check the game (regressions, a layout audit, a random-click stress test and combat balance sweeps). They expect the game at `/home/claude/runestone` and Chrome at `/usr/bin/google-chrome`; adjust the paths at the top of each script to run them elsewhere.

@@ -159,6 +159,7 @@ Object.assign(SHAPE, {
   spear: c => haft(4, 30, 22, 10) + `<path d="M20 12l3-9 6-1-1 6-9 3z" fill="${c}" ${K}/><path d="M18 14l3 3M16 12l3-3" stroke="#000" stroke-width="2" stroke-linecap="round"/>`,
   longbow: c => `<path d="M9 2c14 5 16 23 0 28" fill="none" stroke="#000" stroke-width="5" stroke-linecap="round"/><path d="M9 2c14 5 16 23 0 28" fill="none" stroke="${c}" stroke-width="3" stroke-linecap="round"/><path d="M9 2v28" stroke="#f2eee0" stroke-width="1"/><path d="M15 15h3" stroke="#6b3a1a" stroke-width="3"/>`,
   orb: c => `<path d="M10 29h12l-2-5h-8z" fill="#7a5a3a" ${K}/><circle cx="16" cy="14" r="10" fill="${c}" ${K}/><circle cx="16" cy="14" r="6" fill="#fff" opacity=".15"/><circle cx="12" cy="10" r="2.5" fill="#fff" opacity=".6"/>`,
+  bucket: c => `<path d="M7 10h18l-2.5 18h-13z" fill="${c}" ${K}/><path d="M8.5 16h15M9.5 23h13" stroke="#444" stroke-width="1.5"/><path d="M7 10c1-8 17-8 18 0" fill="none" stroke="#000" stroke-width="2.5"/><path d="M7 10c1-8 17-8 18 0" fill="none" stroke="#bbb" stroke-width="1.2"/>`,
   maul: c => haft(6, 28, 20, 12) + `<path d="M15 4l13 9-6 8-13-9z" fill="${c}" ${K}/>`,
   wand: c => `<path d="M6 28L22 10" stroke="#000" stroke-width="3.5" stroke-linecap="round"/><path d="M6 28L22 10" stroke="#d8d8e8" stroke-width="2" stroke-linecap="round"/><path d="M24 2l2 6 6 1-5 3 1 6-4-4-5 2 2-5-4-4 6 0z" fill="${c}" ${K}/>`
 });

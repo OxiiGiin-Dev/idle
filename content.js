@@ -39,7 +39,20 @@ add('arrow_shaft', 'Wooden shaft', 'shaft', '#d8b47a', 1, 'A plain wooden shaft.
 add('headless_arrow', 'Fletched shaft', 'arrow', '#d8b47a', 2, 'Feathered, but missing a tip.', { stack: true });
 add('flax', 'Flax', 'flax', '#7aa0e0', 1, 'Weave it into linen.', { stack: true });
 add('linen', 'Linen', 'linen', '#e8e0c8', 4, 'Woven flax, for robes, lines and traps.', { stack: true });
-add('compost', 'Compost', 'compost', '#5a3a1a', 2, 'Rich compost. Used automatically when planting.', { stack: true });
+add('compost', 'Bucket of compost', 'compost', '#5a3a1a', 12, 'A bucket of compost. Mixed in when you plant, if Use compost is on.', { stack: true });
+add('rich_compost', 'Bucket of rich compost', 'compost', '#3a2a12', 45, 'Compost enriched with ashes.', { stack: true });
+add('star_compost', 'Bucket of starloam', 'compost', '#3a3a6a', 160, 'Rich compost steeped in starlight.', { stack: true });
+add('bucket', 'Wooden bucket', 'bucket', '#a07a4a', 3, 'An empty bucket. Fill it from the compost bin.', { stack: true });
+add('weeds', 'Weeds', 'herb', '#6a8a3a', 1, 'Pulled from your plots. Throw them in the compost bin.', { stack: true });
+/* Compost: yield (harvest multiplier), disease (disease risk multiplier), grow (faster growth), keep (how much longer a grown crop
+   lasts before it rots). The bin makes plain compost from weeds, dead crops and vegetables; add ashes while it fills for rich
+   compost, then starlight for starloam. When it has rotted, empty it into wooden buckets (Building): one bucket each. Planting
+   with compost gives the bucket back. */
+const COMPOST = {
+  compost: { name: 'Compost', yield: 1.4, disease: .4, grow: 0, keep: 1 },
+  rich_compost: { name: 'Rich compost', yield: 1.7, disease: .2, grow: .1, keep: 1.5, add: { ashes: 10 }, from: 'compost' },
+  star_compost: { name: 'Starloam', yield: 2, disease: .1, grow: .2, keep: 2, add: { starlight: 25 }, from: 'rich_compost' } };
+const COMPOST_IDS = ['star_compost', 'rich_compost', 'compost'];   // best first
 
 /* ======================= SKILLS (display names are original) ======================= */
 // combat
@@ -132,6 +145,7 @@ const BARS = [
   ['verdite', 'Verdite', '#3fae6a', 6, { verdite_ore: 1, coal: 4 }], ['duskiron', 'Duskiron', '#7a5aa8', 7, { duskiron_ore: 1, coal: 5 }], ['azurite', 'Azurite', '#2a8fd6', 8, { azurite_ore: 1, coal: 6 }],
   ['embersteel', 'Embersteel', '#e0562a', 9, { emberstone_ore: 1, coal: 7 }], ['lunarite', 'Lunarite', '#b9c8ff', 10, { lunarite_ore: 1, coal: 8 }], ['celestium', 'Celestium', '#f2eeb0', 11, { celestium_ore: 1, coal: 8 }]];
 BARS.forEach(([k, n, c, i]) => add(k + '_bar', n + ' bar', 'bar', c, val(i, 2.2), `A bar of ${low(n)}.`));
+ITEMS.steel_bar.value = 30; ITEMS.cobalt_bar.value = 58;   // worth more than the ore and coal that go into them
 const TOOLMETALS = BARS.filter(b => b[0] !== 'silver' && b[0] !== 'gold'); // 10 metals for tools, weapons and armour
 
 const FISH = [['silverfry', 'Silverfry', 'Net', '#d8dde4'], ['reedperch', 'Reedperch', 'Bait', '#8fa9c4'], ['brookfin', 'Brookfin', 'Lure', '#a6b56e'], ['gillback', 'Gillback', 'Bait', '#6f8a4a'],
@@ -657,10 +671,15 @@ const CROPS = [
   { id: 'flax', type: 'fibre', name: 'Flax', lv: 1, tier: 0, seed: 'flax_seed', seeds: 2, prod: 'flax', yield: [6, 12], grow: 3, plantXp: 6, harvestXp: 1.5 },
   ...WOODS.map((w, i) => ({ id: 'tree' + i, type: 'tree', name: w[1], lv: TIERS[i], tier: i, seed: treeSeed(i), seeds: 1, prod: logId(i), yield: [12, 24], grow: 15 + 5 * i, plantXp: fb(i) * 2, harvestXp: fb(i) * .3, checkXp: fb(i) * 20 }))
 ].map(cr => Object.assign(cr, { plantXp: Math.round(cr.plantXp * 2) / 2, harvestXp: Math.round(cr.harvestXp * 2) / 2, checkXp: cr.checkXp && Math.round(cr.checkXp) }));
-// ripe: minutes a grown crop waits to be picked before it rots (twice its growing time, 30 minutes to 12 hours).
+// ripe: minutes a grown crop waits to be picked before it rots (four times its growing time, 2 to 12 hours; better compost stretches it).
 // workTicks: ticks the Cultivation worker takes to replant a plot after harvesting or clearing it (divided by their speed).
-const FARM = { ripe: grow => Math.min(720, Math.max(30, grow * 2)), workTicks: 20, disease: .22, diseaseDrop: .003, diseaseMin: .05, compostDisease: .4, compostYield: 1.4, binCap: 15, binRot: 5 };
+const FARM = { ripe: grow => Math.min(720, Math.max(120, grow * 4)), workTicks: 20, disease: .22, diseaseDrop: .003, diseaseMin: .05, compostDisease: .4, compostYield: 1.4, binCap: 15, binRot: 5 };
 add('bait_worms', 'Bait worms', 'herb', '#c07a6a', 2, 'Wriggly worms from the soil. Used up while bait or fly fishing for a chance at an extra fish.', { stack: true });
+// Weeding: pull weeds from around your plots. Uses stamina (1 per weed; you rest when it runs out). 2-3 xp a weed; weeds go in the compost bin (WEEDS_PER units of 3).
+act('farming', { id: 'weeding', group: 'Weeding', name: 'Pull weeds', lv: 1, ticks: 3, xp: 2.5, xpR: [2, 3], out: { weeds: 1 }, stam: 1, icon: 'weeds',
+  rare: [['flax_seed', .03, 1, 'You find a flax seed among the weeds!'], ['turnip_seed', .03, 1, 'You find a turnip seed among the weeds!'], ['bait_worms', .06, 2, 'You turn up some worms.']],
+  desc: 'Uses 1 stamina a weed. 2-3 xp each. Weeds make compost.', msg: 'You pull up a weed.' });
+const WEEDS_PER = 3;
 const WORMS = { harvest: .35, qty: [3, 8], bait: .5 }; // chance per harvest; worms found; extra-fish chance per worm used
 SKILLS.farming.extraUnlocks = [...CROPS, ...PATCHES.filter(p => p.lv > 1).map(p => ({ lv: p.lv, name: `a new ${low(PATCH_TYPES[p.type].name)}` }))];
 SKILLS.thieving.actions.forEach((a, i) => { a.rare.push([VEG[i][0] + '_seed', .25, 3]); if (i < 2) a.rare.push(['flax_seed', .35, 2]); });
@@ -771,6 +790,7 @@ ROOMS.forEach(([id, n, spots, perk, what, extra], i) => {
 });
 
 // Bunkhouse: houses your workers. Built: +1 worker at a time; each furnishing (3 spots x Basic/Fine/Grand) adds +1 more (see WORKER.capBase).
+act('construction', { id: 'bucket', group: 'Sawing', name: 'Wooden buckets', lv: 1, ticks: 3, xp: xpOf(0, 3, .8), in: { plank_0: 1 }, out: { bucket: 2 }, msg: 'You cooper two wooden buckets.' });
 act('construction', { id: 'bunkhouse', group: 'Bunkhouse', name: 'Build the bunkhouse', lv: 1, ticks: 30, xp: xpOf(0, 30, 1.3), in: { plank_0: 12 }, out: {}, once: true, bunk: true, icon: 'plank_0',
   desc: 'Workers need somewhere to live: building it lets 1 worker work at a time, and each furnishing adds 1 more.', msg: 'The bunkhouse is built! Your workers have somewhere to sleep.' });
 ['Bunk beds', 'Lockers', 'Mess table'].forEach((sp, j) => ROOM_TIERS.forEach((tn, t) => {
@@ -978,10 +998,10 @@ for (const id in ITEMS) {
   if (/^(bounty|delver|deepstone|hollow_greaves|mariner|kraken|leechtooth|gloomwing|shardglass|hulkbreaker|voidstep|tyrant)/.test(id) || ['leechtooth_charm', 'gloomwing_cape', 'shardglass_wand', 'hulkbreaker_maul', 'voidstep_boots', 'tyrant_signet', 'delver_band', 'deepstone_amulet', 'hollow_greaves', 'mariner_ring', 'kraken_necklace'].includes(id)) comp = 'rare_essence';
   else if (it.shape === 'potion' && id.startsWith('potion_')) comp = 'alch_residue';
   else if (['ring', 'amulet', 'crown', 'lens', 'gem', 'ugem'].includes(it.shape)) comp = 'gem_dust';
-  else if (['robe', 'skirt'].includes(it.shape) || id.startsWith('staff_')) comp = 'arcane_thread';
+  else if (['robe', 'skirt', 'orb'].includes(it.shape) || /^(staff|wand|orb)_/.test(id)) comp = 'arcane_thread';
   else if (['body', 'chaps', 'gloves', 'hood', 'cape'].includes(it.shape)) comp = 'hide_scrap';
-  else if (['bow', 'stave', 'rod', 'trap', 'furniture', 'plank'].includes(it.shape)) comp = 'timber_splinter';
-  else if (['sword', 'helm', 'platebody', 'platelegs', 'shield', 'boots', 'hatchet', 'pickaxe', 'trowel', 'maul', 'bar'].includes(it.shape)) comp = 'metal_frag';
+  else if (['bow', 'longbow', 'stave', 'rod', 'trap', 'furniture', 'plank'].includes(it.shape)) comp = 'timber_splinter';
+  else if (['sword', 'dagger', 'scimitar', 'mace', 'warhammer', 'spear', 'helm', 'platebody', 'platelegs', 'shield', 'boots', 'hatchet', 'pickaxe', 'trowel', 'maul', 'bar'].includes(it.shape)) comp = 'metal_frag';
   if (comp) it.salv = comp;
 }
 ITEMS.relic_shard.salv = 'gem_dust'; ITEMS.relic_shard.stackSalv = true;
@@ -1830,6 +1850,12 @@ const QUEST_REGION = Object.fromEntries(MAP_REGIONS.flatMap(r => r.quests.map(q 
 const TRAVEL = { perUnit: 1.2, speed: (ath, stam) => (1 + ath / 33) * Math.sqrt(stam / 41) };
 for (const r of MAP_REGIONS) for (const [id] of r.loot) if (!ITEMS[id]) throw new Error('region loot missing ' + id);
 ach('explorer', 'Exploration', 'Wanderer', 'Visit every region of the map.', 5, () => MAP_REGIONS.every(r => S.seen && S.seen[r.id]));
+ach('first_worker', 'Homestead', 'Help wanted', 'Hire your first worker.', 2, () => Object.keys(S.wk).length >= 1);
+ach('five_workers', 'Homestead', 'Foreman', 'Have 5 workers working at once.', 5, () => Object.values(S.wk).filter(w => w.on).length >= 5);
+ach('full_bunkhouse', 'Homestead', 'Full house', 'Build the bunkhouse and fit every furnishing.', 10, () => SKILLS.construction.actions.filter(a => a.bunk).every(a => S.built[a.id]));
+ach('dual_wield', 'Combat', 'Two of a kind', 'Wield a weapon in each hand.', 2, () => !!(S.equip.weapon && S.equip.shield && ITEMS[S.equip.shield.id].slot === 'weapon'));
+ach('starloam', 'Homestead', 'Black gold', 'Fill a bucket with starloam.', 5, () => (S.bank.star_compost || 0) > 0);
+ach('bank_tabs', 'Homestead', 'A place for everything', 'Sort your bank into at least 3 tabs.', 2, () => S.btabs.length >= 3);
 
 /* ======================= MORE QUESTS (every region) ======================= */
 // Step types: lv, total, kill (counted from when the step starts), delve (a clear after the step starts),
@@ -2007,14 +2033,21 @@ const GUIDE = [
   { title: 'See the world', text: 'Open the Map and travel to Greywood. Each region has its own monsters, quests and skilling bonuses.', view: 'map', sel: '[data-region="greywood"]', test: () => !!S.seen.greywood, reward: { coins: 300 } },
   { title: 'Queue it up', text: 'Under the skill list, tap Add tasks, then tap a few actions. They run one after another, even offline.', view: null, sel: '[data-do="qmode"]', test: () => S.queue.length > 0 || (S.st.queued || 0) > 0, reward: { coins: 300 } },
   { title: 'Make a sale', text: 'Open the Market and sell something you don\'t need. Prices drift over time.', view: 'market', sel: '[data-mk]', test: () => (S.st.mkTrades || 0) >= 1, reward: { coins: 300 } },
+  { title: 'Grow something', text: `Open ${SKILLS.farming.name}: pull some weeds, then plant a crop in a plot. Pick it within a couple of hours of it ripening or it rots.`, view: 'farming', sel: '[data-gk]', test: () => Object.keys(S.farm.p).length > 0 || lvl(S.skills.farming) >= 5, reward: { coins: 200, turnip_seed: 10 } },
+  { title: 'Build a bunkhouse', text: `Workers need somewhere to live. In ${SKILLS.construction.name}, saw pine planks and build the bunkhouse.`, view: 'construction', sel: '[data-grp="Bunkhouse"]', test: () => !!S.built.bunkhouse, reward: { coins: 300, plank_0: 10 } },
+  { title: 'Hire a worker', text: 'Open a skill, pick its Worker tab, hire the worker, give them a tool and switch a job on. They keep working while you do something else.', view: 'woodcutting', sel: '[data-grp="Worker"]', test: () => Object.values(S.wk).some(w => w.made > 0), reward: { coins: 500 } },
   { title: 'Set your goals', text: 'Open Journal › Challenges. Each region has Easy, Medium and Hard tasks with permanent rewards. You\'re ready!', view: 'journal', sel: '[data-jtab="chal"]', test: () => S.guide && S.guide.sawChal, reward: { coins: 2000, portent: 5, lifeward: 1 } },
 ];
 
 /* ======================= VERSION AND CHANGELOG ======================= */
-const GAME_VERSION = '0.9.0-beta';
+const GAME_VERSION = '0.10.0-beta';
 const CHANGELOG = [
-  ['0.9.0-beta', [
+  ['0.10.0-beta', [
     'Cultivation: grown crops rot if you don\'t pick them in time (clear rotten crops into the compost bin); no more auto harvest. The Cultivation worker plants and harvests for you.',
+    'Weeding (Cultivation): pull weeds for xp and compost. Compost now comes in three grades with their own stats; empty the bin into buckets you can sell.',
+    'Production chains: see every step and raw material behind an item (bank menu, or the Chains button in a skill).',
+    'Search and a compact view in every skill; skill banners show their full art again.',
+    'Fixes: off-hand weapons no longer vanish on reload; new weapons can be salvaged; crops last 2-12 hours before rotting; steel and cobalt bars are worth smelting.',
     'Sound: every skill, creature (each with its own voice), combat style, level-up, level 99, quests, eating, drinking and equipping has its own sound. Preview them in Options.',
     'Damage over time stacks (Poison 2, Bleed 3...), each stack hitting harder; poison and decay fade as they wear on. Cure potions clear every stack.',
     'Skill tooltips explain what each skill does, what your level gives you and every bonus it gets right now.',
@@ -2030,6 +2063,8 @@ const CHANGELOG = [
     'Gathering workers need their own tool (and fishing gear); old hires became free workers in their skill.',
     'New Bunkhouse room (Building) sets how many workers can work at once.',
     'Gathering no longer uses stamina; nodes are 15% tougher instead. Tools show their stats, and fishing gear can go on your toolbelt.',
+  ]],
+  ['0.9.0-beta', [
     'World map with eight regions: travel, regional monsters, dungeons, quests, loot and skilling bonuses.',
     '34 quests, and Easy/Medium/Hard challenges for every region with permanent rewards.',
     'Dungeons: random rooms, a loot box you can let grow, and bosses that no longer scale.',
