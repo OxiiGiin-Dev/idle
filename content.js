@@ -2276,8 +2276,10 @@ const GUIDE = [
 ];
 
 /* ======================= VERSION AND CHANGELOG ======================= */
-const GAME_VERSION = '0.21.1-beta';
+const GAME_VERSION = '0.21.2-beta';
 const CHANGELOG = [
+  ['0.21.2-beta', [
+    'Bank: tap an item and choose Store-All to move it into the storage box of the skill that gathers it (ores, bars and charcoal can also go to the furnace). If the box is full, the log tells you and the item stays in your bank.']],
   ['0.21.1-beta', [
     'The fight screen has two tabs. Battle keeps the fight, your ability bar and Retreat. Options holds the ability editor, prayers, the special-attack switch, and the food and potion bags.']],
   ['0.21.0-beta', [

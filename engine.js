@@ -423,6 +423,18 @@ function furnaceDeposit() {
   for (const id of order) { const q = Math.min(S.bank[id] || 0, boxFree('smithing')); if (q <= 0) continue; bankRemove(id, q); const b = S.box.smithing || (S.box.smithing = {}); b[id] = (b[id] || 0) + q; n += q; }
   msg(n ? `You store ${fmt(n)} ores, bars and charcoal in the furnace.` : boxFree('smithing') ? 'You have no ores, bars or charcoal in your bank.' : 'Your furnace storage is full. Upgrade the furnace for more room.', n ? 'sys' : 'warn');
 }
+// which storage boxes take an item: the gathering skills that produce it (or already hold some), and the furnace for ores, bars and fuel
+const BOX_FOR = {}; for (const sk in GATHER) for (const a of SKILLS[sk].actions) for (const id in a.out || {}) if (ITEMS[id] && id !== 'coins') (BOX_FOR[id] = BOX_FOR[id] || new Set()).add(sk);
+const boxName = sk => sk === 'smithing' ? 'furnace storage' : `${SKILLS[sk].name} storage box`;
+const boxesFor = id => [...new Set([...(BOX_FOR[id] || []), ...Object.keys(S.box).filter(sk => sk !== 'smithing' && (S.box[sk] || {})[id] > 0), ...(furnaceOk(id) ? ['smithing'] : [])])].filter(sk => boxCap(sk) > 0);
+// move an item from the bank into a storage box; says so when the box is full
+function boxPut(sk, id, q) {
+  const nm = ITEMS[id].name.toLowerCase(), free = boxFree(sk); q = Math.min(q, S.bank[id] || 0); if (q <= 0) return;
+  if (free <= 0) return msg(`Your ${boxName(sk)} is full (${fmt(boxUsed(sk))}/${fmt(boxCap(sk))}), so the ${nm} stays in your bank. Empty it or upgrade it for more room.`, 'warn');
+  const n = Math.min(q, free); bankRemove(id, n); const b = S.box[sk] || (S.box[sk] = {}); b[id] = (b[id] || 0) + n;
+  if (n < q) msg(`You store ${fmt(n)} × ${nm} in your ${boxName(sk)}. It is now full (${fmt(boxCap(sk))}/${fmt(boxCap(sk))}), so ${fmt(q - n)} stay in your bank.`, 'warn');
+  else msg(`You store ${fmt(n)} × ${nm} in your ${boxName(sk)} (${fmt(boxUsed(sk))}/${fmt(boxCap(sk))}).`, 'sys');
+}
 // take some of one item out of a storage box (or sell it straight from the box)
 function boxTake(sk, id, q) {
   const b = S.box[sk] || {}; q = Math.min(q, b[id] || 0); if (!q) return;
@@ -4657,6 +4669,7 @@ document.addEventListener('click', e => {
     if (salvageable(id)) opts.push(['Destroy-1', n, () => salvage(id, 1)], ['Destroy-All', `${n} (${fmt(q)})`, () => salvage(id, S.bank[id] || 0)]);
     if (it.attune) for (const sl in S.equip) if (attFree(S.equip[sl].id) > 0) opts.push(['Attune to', ITEMS[S.equip[sl].id].name, () => attune(id, S.equip[sl].id)]);
     if (it.value) opts.push(['Sell-1', `${n} (${fmt(it.value)} gp)`, () => sell(id, 1)], ['Sell-All', `${n} (${fmt(it.value * q)} gp)`, () => sell(id, S.bank[id] || 0)]);
+    for (const sk of boxesFor(id)) opts.push(['Store-All', `${n} (${fmt(q)}) in ${boxName(sk)} · ${fmt(boxFree(sk))} free`, () => boxPut(sk, id, S.bank[id] || 0)]);
     if (id !== 'coins') opts.push(['Discard-All', `${n} (${fmt(q)}, frees a slot)`, () => { bankRemove(id, S.bank[id] || 0); msg(`You throw away your ${n.toLowerCase()}.`, 'sys'); }]);
     opts.push(['Move to tab', n, () => setTimeout(() => { const cur = tabOf(id); menu(e.clientX, e.clientY, [...S.btabs.map((T, i) => i === cur ? null : [T.n, '', () => { moveToTab(id, i); save(); renderSide(true); }]).filter(Boolean),
       ...(cur >= 0 ? [['No tab', '', () => { moveToTab(id, -1); save(); renderSide(true); }]] : []), ...(S.btabs.length < BTAB_MAX ? [['New tab', '', () => { moveToTab(id, 'new'); save(); renderSide(true); }]] : [])]); }, 0)]);
