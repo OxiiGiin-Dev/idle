@@ -141,7 +141,8 @@ BONES.forEach(([id, n, c], i) => add(id, n, id === 'spirit_dust' ? 'dust' : id =
 const toolDesc = (skillKey, bonus, lv) => skillKey === 'farming' ? `+${Math.round(bonus * 100)}% ${SKILLS[skillKey].name} yield. Needs ${SKILLS[skillKey].name} ${lv}. Goes on your toolbelt.`
   : `Tool power ${GATHER_TOOL.power(TIERS.indexOf(lv))}. Needs ${SKILLS[skillKey].name} ${lv}. Goes on your toolbelt.`;
 // Gathering: your tool's power is how much durability each swing removes; nodes need a tool no more than `gap` tiers below them.
-const GATHER_TOOL = { power: ti => 8 + 3 * ti, nodeDur: tier => 40 + 25 * tier, gap: 2, xpPerSwing: false }; // xp is given when the resource is collected (set true for xp on every swing)
+const GATHER_TOOL = { durMult: 1.15, power: ti => 8 + 3 * ti, nodeDur: tier => 40 + 25 * tier,  // durMult: nodes are 15% tougher since gathering no longer uses stamina
+  gap: 2, xpPerSwing: false }; // xp is given when the resource is collected (set true for xp on every swing)
 const METAL_TOOLS = [['axe', 'felling axe', 'hatchet', 'woodcutting', 2], ['pick', 'pick', 'pickaxe', 'mining', 2], ['trowel', 'trowel', 'trowel', 'farming', 1], ['mattock', 'mattock', 'pickaxe', 'archaeology', 2]];
 METAL_TOOLS.forEach(([key, nm, shape, sk, bars]) => TOOLMETALS.forEach(([k, n, c, i], t) => {
   const id = `${k}_${key}`, bonus = Math.round((0.05 + 0.08 * t) * 100) / 100;
@@ -163,7 +164,7 @@ WOODS.forEach(([k, n], i) => act('woodcutting', { id: logId(i), name: i === 11 ?
 
 act('mining', { id: 'runestone', name: 'Runestone quarry', lv: 1, ticks: 3, xp: xpOf(0, 3, .8), out: { runestone: 1 }, ...GATHER_FAIL, msg: 'You chip out a blank runestone.' });
 // Mining works like a rock with durability: every swing chips away at it (and gives xp); when it breaks you get the ore.
-// Stamina drains with each swing; at zero you rest briefly (more Athletics = more stamina). Rockertunities are glowing
+// (Gathering used to drain stamina; now nodes are just tougher, see GATHER_TOOL.durMult.) Rockertunities are glowing
 // weak spots: click one for a triple-strength swing. Stone spirits (rare) add a bonus bar when smelting that ore.
 const MINING = { durPerTick: 10, rest: 10, stamina: L => 40 + L, rockChance: 1 / 30, rockTicks: 8, rockMult: 3, spirit: 1 / 150 };
 // Star streak: tapping the star while gathering raises a gathering-xp multiplier by `step` up to `max`;
@@ -866,8 +867,8 @@ ITEMS.relic_shard.salv = 'gem_dust'; ITEMS.relic_shard.stackSalv = true;
   m.faction = a.includes('undead') || a.includes('spectral') ? 'death' : a.includes('draconic') || a.includes('fiery') || a.includes('icy') ? 'flame' : a.includes('beast') || a.includes('aquatic') ? 'wild' : 'war';
 });
 
-// Stamina gathering (mining, woodcutting, fishing, hunter, divination, archaeology) never misses:
-// stamina and node durability already set the pace.
+// Durability gathering (mining, woodcutting, fishing, hunter, divination, archaeology) never misses:
+// node durability already sets the pace.
 for (const k in GATHER) SKILLS[k].actions.forEach(a => { if (!a.in) for (const f of ['fail', 'failDrop', 'failMin', 'failMsg', 'failOut', 'failKeep']) delete a[f]; });
 
 /* ======================= SKILL UPGRADES ======================= */
@@ -895,10 +896,10 @@ UPGRADES.smithing = [{
   tiers: FURNACE_TIERS.map(([name, lv, drain, reheat, gold, b], t) => ({ name, lv, drain, reheat, cap: FURNACE_STORE[t + 1], mats: { coins: gold, [BARS[b][0] + '_bar']: 20 + 10 * t, coal: 50 * (t + 1), stone_brick: 0 } })) }];
 UPGRADES.smithing[0].tiers.forEach(t => delete t.mats.stone_brick);
 
-// Endurance (Athletics): a bigger stamina pool and a shorter rest when it runs out. Shared by gathering and combat.
+// Endurance (Athletics): a bigger stamina pool and a shorter rest when it runs out, in fights (gathering doesn't use stamina).
 UPGRADES.agility = [{
   id: 'stamina', kind: 'stamina', name: 'Endurance', base: 'Untrained',
-  desc: 'More stamina for gathering and fighting, and a quicker breather when it runs out.',
+  desc: 'More stamina for fighting and faster travel, and a quicker breather when it runs out.',
   tiers: [['Trained lungs', 10, 20, 9, 2000, 1], ['Steady stride', 30, 45, 8, 15000, 3], ['Iron will', 50, 80, 7, 75000, 5],
     ['Second wind', 70, 125, 6, 300000, 7], ['Tireless', 90, 180, 5, 1200000, 9]]
     .map(([name, lv, stam, rest, gold, f]) => ({ name, lv, stam, rest, mats: { coins: gold, [FISH[f][0]]: 50 + 25 * Math.floor(f / 2), linen: 20 + 10 * Math.floor(f / 2) } })) }];
@@ -1436,6 +1437,17 @@ const HIRE = {
   wage: lv => 60 + 12 * lv,                                      // base gold per hour (x the tier's pay), by the action's level
   valueShare: .85,                                               // plus this share of the value they add per hour, so they're an xp boost, not a money printer
   skip: new Set(['attack', 'strength', 'defence', 'vitality', 'ranged', 'magic', 'prayer', 'slayer', 'dungeoneering', 'sailing']) };
+/* ======================= GATHERING WORKERS ======================= */
+// Each gathering skill has its own worker, hired from that skill's Worker tab. They gather slower than you, earn no xp and never find rare drops.
+// They need their own tool (and their own fishing gear for spots that need it), given from your bank; the tool sets their power and which nodes they can work, same rule as yours.
+// Their upgrade shop: Speed (faster), Haul (chance of a double) and Reach (the next resource up; they start on the first one only).
+const WORKER = {
+  names: { woodcutting: 'Bram', mining: 'Dunstan', fishing: 'Lark', hunter: 'Rook', divination: 'Ilse', archaeology: 'Pell' },
+  hire: 150,                                   // gold to hire
+  base: .35, speedStep: .05, speedMax: 10,      // speed: share of a player's swing (same tool), +5% each upgrade, up to 85%
+  speedCost: n => 250 * 2 ** n,
+  haulStep: .08, haulMax: 5, haulCost: n => 1500 * 3 ** n,   // chance of a double
+  reachCost: lv => { const i = Math.max(0, TIERS.filter(t => t <= lv).length - 1), g = 600 * val(i); const m = 10 ** Math.floor(Math.log10(g)) / 2; return Math.round(g / m) * m; } };
 const HIRE_NAMES = ['Ada', 'Bram', 'Cora', 'Dunstan', 'Edda', 'Fenn', 'Gwyn', 'Hob', 'Ilse', 'Jory', 'Kesh', 'Lark', 'Mabel', 'Nod', 'Orrin', 'Pell', 'Quill', 'Rook', 'Sabe', 'Tam'];
 
 /* ======================= SLAYER ======================= */
@@ -1581,7 +1593,7 @@ for (const cr of CROPS) if (ITEMS[cr.seed] && cr.lv > 1) ITEMS[cr.seed].ex = `${
    slots  beast of burden: extra bank slots while it's out
    forage finds items on its own every so often       heal   heals you in combat
    pray   restores prayer points                       dr     takes some of the damage you'd take
-   stam   restores mining/gathering stamina            grow   crops you plant grow faster
+   stam   restores stamina in fights                   grow   crops you plant grow faster
    xp     bonus xp in one skill */
 const FAM_FX_TEXT = f => [
   f.skill && f.speed ? `+${Math.round(f.speed * 100)}% ${SKILLS[f.skill].name} speed` : '',
@@ -1592,7 +1604,7 @@ const FAM_FX_TEXT = f => [
   f.heal ? `heals you ${f.heal} hp every 6s in combat` : '',
   f.pray ? `restores 1 prayer point every ${(f.pray * .6).toFixed(1)}s` : '',
   f.dr ? `takes ${Math.round(f.dr * 100)}% of the damage you'd take` : '',
-  f.stam ? `restores stamina while you gather` : '',
+  f.stam ? `restores stamina in fights` : '',
   f.grow ? `crops you plant grow ${Math.round(f.grow * 100)}% faster` : '',
   f.rare ? `+${Math.round(f.rare * 100)}% rare finds while skilling` : '',
 ].filter(Boolean).join('; ');
