@@ -107,7 +107,7 @@ const questDone = id => !!(S && S.qdone[id]);
 // a skill can need levels in other skills before it can be trained
 const Rq = k => lvl(S.skills[k]);
 const skillLock = k => { const sk = SKILLS[k]; if (sk.quest && !questDone(sk.quest)) return `complete the quest ${QUEST[sk.quest].name}`; const miss = Object.entries(sk.needs || {}).filter(([s, l]) => Rq(s) < l); return miss.length ? `reach level ${miss.map(([s, l]) => `${l} ${SKILLS[s].name}`).join(', ')}` : ''; };
-const fresh = () => ({ v: 15, bar: ['cleave', 'heavy_blow', 'brace'], cd: {}, inc: {}, heat: { v: 100, re: 0, at: 25, fuel: 0 }, mine: { stam: 41, rest: 0 }, belt: { woodcutting: 'bronze_axe', mining: 'bronze_pick', farming: 'bronze_trowel', fishing: 'pine_rod', hunter: 'pine_trap', divination: 'glass_lens', archaeology: 'bronze_mattock' }, pray: { on: [], bar: [], quick: [], fl: {}, pp: 10, god: null, adm: {}, d: {} }, bonfire: null, coll: {}, att: {}, sea: { crews: [], offers: [], offAt: 0, isl: [], found: [], dest: 'voyage0', auto: 1 }, kit: 2, built: {}, fams: [], buffs: {}, delve: {}, starter: true, bty: null, farm: { p: {}, bin: { n: 0, r: 0, k: 'compost' }, auto: true, useC: true }, cb: { hp: 10, style: 'accurate', spell: 'wind', regen: 0, stun: 0, tb: [] }, kills: {}, skills: Object.fromEntries(ORDER.map(k => [k, startXp(k)])), bankX: 0, comp: {}, slay: { tokens: 0, streak: 0, tasks: 0, perks: {}, blocks: [], drops: {} }, dbox: { items: {}, streak: 0, auto: 'loot' }, guide: { i: 0, on: 1 }, tkit: {}, wk: {}, btabs: [], btab: 0, loc: 'farms', trav: null, seen: { farms: 1 }, chal: {}, prestN: 0, prestBest: 0, renown: 0, renownAll: 0, rshop: {}, streak: 1, up: {}, box: {}, boxSell: {}, pets: {}, clog: {}, ach: {}, st: {}, quests: {}, qdone: {}, queue: [], qHold: 0, hire: [], bank: { coins: 25 }, equip: {}, act: null, view: 'woodcutting', tab: 'skills', opt: { autoBank: false, autoPotC: true, autoPotS: false, autoFam: true, autoInc: true }, t: Date.now() });
+const fresh = () => ({ v: 15, bar: ['cleave', 'heavy_blow', 'brace'], cd: {}, inc: {}, heat: { v: 100, re: 0, at: 35 }, mine: { stam: 41, rest: 0 }, belt: { woodcutting: 'bronze_axe', mining: 'bronze_pick', farming: 'bronze_trowel', fishing: 'pine_rod', hunter: 'pine_trap', divination: 'glass_lens', archaeology: 'bronze_mattock' }, pray: { on: [], bar: [], quick: [], fl: {}, pp: 10, god: null, adm: {}, d: {} }, bonfire: null, coll: {}, att: {}, sea: { crews: [], offers: [], offAt: 0, isl: [], found: [], dest: 'voyage0', auto: 1 }, kit: 2, built: {}, fams: [], buffs: {}, delve: {}, starter: true, bty: null, farm: { p: {}, bin: { n: 0, r: 0, k: 'compost' }, auto: true, useC: true }, cb: { hp: 10, style: 'accurate', spell: 'wind', regen: 0, stun: 0, tb: [] }, kills: {}, skills: Object.fromEntries(ORDER.map(k => [k, startXp(k)])), bankX: 0, comp: {}, slay: { tokens: 0, streak: 0, tasks: 0, perks: {}, blocks: [], drops: {} }, dbox: { items: {}, streak: 0, auto: 'loot' }, guide: { i: 0, on: 1 }, tkit: {}, wk: {}, btabs: [], btab: 0, loc: 'farms', trav: null, seen: { farms: 1 }, chal: {}, prestN: 0, prestBest: 0, renown: 0, renownAll: 0, rshop: {}, streak: 1, up: {}, box: {}, boxSell: {}, pets: {}, clog: {}, ach: {}, st: {}, quests: {}, qdone: {}, queue: [], qHold: 0, hire: [], bank: { coins: 25 }, equip: {}, act: null, view: 'woodcutting', tab: 'skills', opt: { autoBank: false, autoPotC: true, autoPotS: false, autoFam: true, autoInc: true }, t: Date.now() });
 function merge(o) {
   const s = fresh();
   if (!o || typeof o !== 'object') return s;
@@ -155,7 +155,7 @@ function merge(o) {
   if (Array.isArray(o.bar)) s.bar = o.bar.filter(id => ABILITIES.some(x => x.id === id)).slice(0, ABILITY_BAR);
   s.cb.tb = []; s.cb.stun = 0;
   if (o.inc && typeof o.inc === 'object') for (const k in o.inc) if (ITEMS[k] && ITEMS[k].incense && o.inc[k] > 0) s.inc[k] = o.inc[k] | 0;
-  if (o.heat && typeof o.heat === 'object') s.heat = { v: Math.max(0, Math.min(100, +o.heat.v || 0)), re: Math.max(0, o.heat.re | 0), fuel: Math.max(0, o.heat.fuel | 0), at: SMITH.reheatAt.includes(+o.heat.at) ? +o.heat.at : 25 };
+  if (o.heat && typeof o.heat === 'object') s.heat = { v: Math.max(0, Math.min(100, +o.heat.v || 0)), re: Math.max(0, o.heat.re | 0), at: SMITH.reheatAt.includes(+o.heat.at) ? +o.heat.at : 35 };
   if (o.mine && typeof o.mine === 'object') s.mine = { stam: Math.max(0, +o.mine.stam || 0), rest: Math.max(0, o.mine.rest | 0) };
   if (o.altar && o.altar.left > 0) s.altar = { left: o.altar.left | 0, full: o.altar.full | 0 || o.altar.left | 0 };
   if (o.bonfire && o.bonfire.left > 0) s.bonfire = { t: o.bonfire.t | 0, left: o.bonfire.left | 0, full: o.bonfire.full | 0 || o.bonfire.left | 0 };
@@ -302,9 +302,9 @@ const UPG = Object.fromEntries(Object.values(UPGRADES).flat().map(u => [u.id, u]
 const upTier = id => S.up[id] || 0;
 const upCur = id => upTier(id) ? UPG[id].tiers[upTier(id) - 1] : null;
 const boxCap = sk => { if (sk === 'smithing') return FURNACE_STORE[upTier('furnace')]; const t = upCur('box_' + sk); return t ? t.cap : 0; };
-const furnaceOk = id => /_ore$|^coal$|_bar$|_logs$|^charcoal$/.test(id);
+const furnaceOk = id => /_ore$|^coal$|_bar$|^charcoal$/.test(id);
 const boxAllows = (sk, id) => sk !== 'smithing' || furnaceOk(id);
-const furnaceLogs = () => Object.keys(S.box.smithing || {}).filter(id => /_logs$|^charcoal$/.test(id));
+const charcoalHave = () => have('charcoal');   // furnace storage and bank both count
 const boxUsed = sk => Object.values(S.box[sk] || {}).reduce((n, q) => n + q, 0);
 const boxFree = sk => Math.max(0, boxCap(sk) - boxUsed(sk));
 const furnaceDrain = () => { const t = upCur('furnace'); return t ? t.drain : 1; };
@@ -321,9 +321,9 @@ function buyUpgrade(id) {
   msg(t ? `You upgrade to the ${nx.name.toLowerCase()}!` : `You build the ${nx.name.toLowerCase()}!`, 'lvl');
 }
 function furnaceDeposit() {
-  let n = 0; const order = Object.keys(S.bank).filter(furnaceOk).sort((a, b) => (/_logs$/.test(b) ? 1 : 0) - (/_logs$/.test(a) ? 1 : 0));
+  let n = 0; const order = Object.keys(S.bank).filter(furnaceOk).sort((a, b) => (b === 'charcoal' ? 1 : 0) - (a === 'charcoal' ? 1 : 0));
   for (const id of order) { const q = Math.min(S.bank[id] || 0, boxFree('smithing')); if (q <= 0) continue; bankRemove(id, q); const b = S.box.smithing || (S.box.smithing = {}); b[id] = (b[id] || 0) + q; n += q; }
-  msg(n ? `You store ${fmt(n)} ores, bars and logs in the furnace.` : boxFree('smithing') ? 'You have no ores, bars or logs in your bank.' : 'Your furnace storage is full. Upgrade the furnace for more room.', n ? 'sys' : 'warn');
+  msg(n ? `You store ${fmt(n)} ores, bars and charcoal in the furnace.` : boxFree('smithing') ? 'You have no ores, bars or charcoal in your bank.' : 'Your furnace storage is full. Upgrade the furnace for more room.', n ? 'sys' : 'warn');
 }
 function boxToBank(sk) {
   const b = S.box[sk] || {}; let moved = 0, left = 0;
@@ -676,8 +676,17 @@ function godKill(m, boss) {
   return true;
 }
 const boonText = b => Object.entries(b).map(([k, v]) => k === 'regen' ? BOON_TEXT.regen : `+${Math.round(v * 100)}% ${BOON_TEXT[k]}`).join(', ');
-// how much one hammer strike counts at the current heat (1 when white-hot)
-const strikeVal = () => SMITH.valMin + (1 - SMITH.valMin) * Math.max(0, S.heat.v) / SMITH.heatMax;
+// how many strikes one hit counts for at the current heat (2 when white-hot), and the band's name
+const heatBand = () => SMITH.bands.find(b => S.heat.v >= b[0]) || SMITH.bands[SMITH.bands.length - 1];
+const strikeVal = () => heatBand()[1];
+// put the metal back in the forge: burns one charcoal. Without charcoal the forge is cold and nothing happens.
+function reheat(manual) {
+  const H = S.heat; if (H.re > 0) return true;
+  if (!charcoalHave()) { if (manual) msg('The forge is cold: you need charcoal (Pyrecraft) to reheat the metal.', 'warn'); else if (!H.out) { H.out = 1; stopWarn("You're out of charcoal, so the metal can't be reheated: every hit now counts for less. Burn logs into charcoal with Pyrecraft."); } return false; }
+  take('charcoal', 1); H.out = 0; H.re = furnaceReheat(); S.st.charcoal = (S.st.charcoal || 0) + 1;
+  if (manual) msg('You put the metal back in the forge to reheat.', 'sys');
+  return true;
+}
 const bonfireLit = () => !!(S.bonfire && S.bonfire.left > 0);
 function lightIncense(id, n = 1, auto) {
   n = Math.min(n, have(id), Math.ceil((INCENSE_MAX - (S.inc[id] || 0)) / INCENSE_TIME)); if (n <= 0) return msg(auto ? '' : 'That incense is already burning as long as it can.', 'warn');
@@ -734,13 +743,6 @@ function step() {
   if (needTool(a.s)) return stop(needTool(a.s));
   if (a.s === 'smithing') {
     const H = S.heat;
-    if ((H.fuel || 0) <= 0 && furnaceLogs().length) {                // burn the next log (cheapest first)
-      const id = furnaceLogs().sort((x, y) => ITEMS[x].value - ITEMS[y].value)[0], b = S.box.smithing;
-      if (--b[id] <= 0) delete b[id];
-      H.fuel = FURNACE_FUEL(id); S.st.logsBurnt = (S.st.logsBurnt || 0) + 1;
-      if (!furnaceLogs().length) msg('Your furnace is burning its last log. Store more logs to keep the heat up.', 'sys');
-    }
-    if (H.fuel > 0) { H.fuel--; H.v = SMITH.heatMax; H.re = 0; }
     if (H.re > 0) { if (--H.re === 0) { H.v = SMITH.heatMax; msg('The metal glows white-hot again.', 'sys'); } dirty = true; return; }
   }
   if (ac.needBuilt && !builtOk(ac.needBuilt)) return stop(`You need to ${findA(a.s, ac.needBuilt).name.toLowerCase()} first.`);
@@ -748,9 +750,9 @@ function step() {
   a.p += SP * (a.s === 'smithing' ? strikeVal() : 1);
   if (a.s === 'smithing') sfx('strike');   // a light hammer tap on every strike; the finished piece gets the full clang
   if (a.s === 'smithing') {
-    if (!(S.heat.fuel > 0)) S.heat.v -= SMITH.drain * furnaceDrain();
+    S.heat.v = Math.max(0, S.heat.v - SMITH.drain * furnaceDrain());
     dirty = true;
-    if (S.heat.v <= (S.heat.at || 0)) { S.heat.v = Math.max(0, S.heat.v); S.heat.re = furnaceReheat(); msg(S.heat.v <= 0 ? 'The metal has gone cold. You put it back in the forge to reheat.' : 'You put the metal back in the forge to reheat.', 'sys'); }
+    if (S.heat.v < (S.heat.at || 35)) reheat(false);
   }
   if (a.p >= ac.ticks) {
     a.p -= ac.ticks; complete(ac, a.s);
@@ -2487,7 +2489,7 @@ function upgradesHtml(k) {
       const b = S.box[k] || {}, used = boxUsed(k), ids = Object.keys(b), capN = boxCap(k);
       h += `<div class="hp"><span>Stored</span><span class="bar st"><i style="width:${Math.min(100, used / capN * 100)}%"></i></span><b>${fmt(used)}/${fmt(capN)}</b></div>
         ${ids.length ? `<div class="req">${ids.map(id => `<span class="chip" data-item="${id}">${itemSvg(id)}${fmt(b[id])}</span>`).join('')}</div>
-        <div class="btns">${u.kind === 'furnace' ? '<button class="btn" data-do="fdep">Store ores, bars & logs</button>' : ''}<button class="btn" data-boxbank="${k}">Move all to bank</button><button class="btn" data-boxsell="${k}">Sell all (${fmt(ids.reduce((n, id) => n + (ITEMS[id].value || 0) * b[id], 0))} gp)</button></div>` : (u.kind === 'furnace' ? '<p class="dim">Empty. Smelted bars land here; store ores and logs too.</p><div class="btns"><button class="btn" data-do="fdep">Store ores, bars & logs</button></div>' : '<p class="dim">Empty. Items you gather land here first.</p>')}
+        <div class="btns">${u.kind === 'furnace' ? '<button class="btn" data-do="fdep">Store ores, bars & charcoal</button>' : ''}<button class="btn" data-boxbank="${k}">Move all to bank</button><button class="btn" data-boxsell="${k}">Sell all (${fmt(ids.reduce((n, id) => n + (ITEMS[id].value || 0) * b[id], 0))} gp)</button></div>` : (u.kind === 'furnace' ? '<p class="dim">Empty. Smelted bars land here; store ores and charcoal too.</p><div class="btns"><button class="btn" data-do="fdep">Store ores, bars & charcoal</button></div>' : '<p class="dim">Empty. Items you gather land here first.</p>')}
         ${u.kind === 'furnace' ? '' : `<div class="row"><span>When the box is full, sell what doesn't fit instead of banking it</span><button class="tog" role="switch" data-boxauto="${k}" aria-checked="${!!S.boxSell[k]}" aria-label="Auto-sell when full"></button></div>`}`;
     }
     if (nx) {
@@ -2553,8 +2555,9 @@ function renderStage() {
     const H = S.heat, f = H.v / SMITH.heatMax, a = S.act && S.act.s === 'smithing' ? S.act : null, ac = a && findA('smithing', a.a), v = strikeVal();
     mu.innerHTML = `<div class="hp"><span>Forge heat</span><span class="bar heat"><i style="width:${f * 100}%"></i></span><b>${Math.round(H.v)}%</b></div>
       ${ac ? `<div class="hp"><span>Strikes</span><span class="bar st"><i style="width:${Math.min(1, a.p / ac.strikes) * 100}%"></i></span><b>${Math.floor(Math.max(0, a.p))}/${ac.strikes}</b></div>` : ''}
-      <p class="info">${furnaceLogs().length || H.fuel > 0 ? `<span class="good">Fuel: ${dur(((H.fuel || 0) + furnaceLogs().reduce((n, id) => n + S.box.smithing[id] * FURNACE_FUEL(id), 0)) * TICK)} of smithing at full heat (${furnaceLogs().map(id => `${fmt(S.box.smithing[id])} ${ITEMS[id].name.toLowerCase()}`).join(', ') || 'last log burning'})</span> · ` : '<span class="dim">No logs in the furnace: the metal cools and needs reheating</span> · '}${H.re ? 'Reheating the metal…' : `<span class="${v >= .8 ? 'good' : v < .55 ? 'fail' : ''}">${f >= .67 ? 'White-hot' : f >= .34 ? 'Hot' : 'Cooling'}: each strike counts ×${v.toFixed(2)}</span>${ac ? ` · about ${Math.max(0, Math.ceil((ac.strikes - a.p) / v))} more strike${Math.ceil((ac.strikes - a.p) / v) === 1 ? '' : 's'} at this heat` : ''}`}</p>
-      <div class="styles" role="group" aria-label="Reheat point"><span class="dim" style="align-self:center">Reheat at</span>${SMITH.reheatAt.map(p => `<button data-reheat="${p}" aria-pressed="${(H.at || 0) === p}">${p ? p + '%' : 'Cold'}<small>${p === 0 ? 'fewest trips' : p === 25 ? 'balanced' : 'hottest strikes'}</small></button>`).join('')}${a && !H.re && f < 1 ? '<button data-do="reheat">Reheat now</button>' : ''}</div>`;
+      <p class="info">${H.re ? 'Reheating the metal…' : `<span class="${v >= 2 ? 'good' : v < 1 ? 'fail' : ''}">${heatBand()[2]}: each hit counts ${v} strike${v === 1 ? '' : 's'}</span>${ac ? ` · about ${Math.max(0, Math.ceil((ac.strikes - a.p) / v))} more hit${Math.ceil((ac.strikes - a.p) / v) === 1 ? '' : 's'} at this heat` : ''}`} · ${charcoalHave() ? `<span class="good">${fmt(charcoalHave())} charcoal</span> (one per reheat)` : '<span class="fail">No charcoal: the forge is cold. Make some with Pyrecraft.</span>'}</p>
+      <div class="styles" role="group" aria-label="Reheat point"><span class="dim" style="align-self:center">Reheat below</span>${SMITH.reheatAt.map(p => { const tk = (100 - p) / (SMITH.drain * furnaceDrain()), strikes = SMITH.bands.reduce((n, [lo, val], i) => { const hi = i ? SMITH.bands[i - 1][0] : 100, span = Math.max(0, hi - Math.max(lo, p)); return n + span / (SMITH.drain * furnaceDrain()) * val; }, 0), cyc = tk + furnaceReheat();
+        return `<button data-reheat="${p}" aria-pressed="${(H.at || 35) === p}" title="About ${(strikes / cyc).toFixed(2)} strikes a tick and ${Math.round(6000 / cyc)} charcoal an hour">${p}%<small>${p === 70 ? 'stay white-hot' : p === 35 ? 'balanced' : 'thrifty'} · ${(strikes / cyc).toFixed(2)}/tick · ${Math.round(6000 / cyc)} charcoal/h</small></button>`; }).join('')}${a && !H.re && f < 1 ? '<button data-do="reheat">Reheat now</button>' : ''}</div>`;
   } else if (mu) mu.remove();
   document.getElementById('acts').classList.toggle('compact', !!S.opt.compact);
   document.getElementById('acts').innerHTML = (skillLock(k) ? `<p class="info" style="color:var(--red)">Locked: ${esc(skillLock(k))} to learn ${sk.name}.${sk.quest ? ' Quests are in your Journal.' : ''}</p>` : '') + upgradesHtml(k) + actionsHtml(k);
@@ -2727,7 +2730,7 @@ function actInfo(s, ac) {
   if (ac.desc) rows.push(esc(ac.desc));
   const gsec = gatherAct(s, ac) && toolPower(s) ? rockDur(ac) / toolPower(s) * TICK / 1000 / sp : sec;
   rows.push(ac.once ? `Takes ${gsec.toFixed(1)}s · ${fmt(ac.xp)} xp · built once` : `${gsec.toFixed(1)}s each · ${fmt(ac.xp)} xp · about ${fmt(Math.round(3600 / gsec * ac.xp * (1 - fc)))} xp/h`);
-  if (ac.strikes) rows.push(`<span class="tl">Needs ${ac.strikes} hammer strikes on white-hot metal. Cooler metal makes each strike count for less (down to ×${SMITH.valMin}), so it takes more. Time shown is at the forge's current heat.</span>`);
+  if (ac.strikes) rows.push(`<span class="tl">Needs ${ac.strikes} hammer strikes. White-hot metal counts 2 a hit, hot 1, warm 0.75, cold 0.5. Reheating burns one charcoal.</span>`);
   if (gatherAct(s, ac)) { const nt = needTier(ac), ok = TOOLS.filter(id => ITEMS[id].tool.skill === s && toolTier(id) >= nt).sort((a, b) => ITEMS[a].tool.lv - ITEMS[b].tool.lv)[0];
     rows.push(`${GATHER[s].node} durability ${rockDur(ac)}; your ${SKILLS[s].tool} hits for about ${Math.round(toolPower(s) * sp)} a swing. Needs ${ok ? an(ITEMS[ok].name.toLowerCase()) : 'a tool'} or better. Watch for the ${GATHER[s].opp.toLowerCase()} for a triple hit.`); }
   if (ac.in) rows.push(`<span class="tl">Uses</span>${Object.entries(ac.in).map(([id, q]) => `<span class="ti ${have(id) < q ? 'no' : ''}">${iq(id, q)} <i>(${fmt(have(id))})</i></span>`).join('')}`);
@@ -3116,7 +3119,7 @@ document.addEventListener('click', e => {
     case 'btleft': case 'btright': { const i = S.btab - 1, j = i + (d.dataset.do === 'btleft' ? -1 : 1); if (i >= 0 && S.btabs[j]) { [S.btabs[i], S.btabs[j]] = [S.btabs[j], S.btabs[i]]; S.btab = j + 1; } save(); renderSide(true); break; }
     case 'autoinc': S.opt.autoInc = !S.opt.autoInc; d.setAttribute('aria-checked', S.opt.autoInc); save(); break;
     case 'autofam': S.opt.autoFam = !S.opt.autoFam; d.setAttribute('aria-checked', S.opt.autoFam); save(); break;
-    case 'reheat': if (S.act && S.act.s === 'smithing' && !S.heat.re) { S.heat.re = furnaceReheat(); msg('You put the metal back in the forge to reheat.', 'sys'); } render(); break;
+    case 'reheat': if (S.act && S.act.s === 'smithing') reheat(true); save(); render(); break;
     case 'qmode': uiQ = !uiQ; renderSide(true); render(); break;
     case 'qresume': S.qHold = 0; if (!S.act) nextQueue(); save(); renderSide(true); render(); break;
     case 'qclear': S.queue = []; S.qHold = 0; save(); renderSide(true); break;

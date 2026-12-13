@@ -201,7 +201,7 @@ WOODS.forEach(([k, n, c], i) => {
   add(k + '_rod', `${n} rod`, 'rod', c, val(i, 3), toolDesc('fishing', bonus, TIERS[i]), { tool: { skill: 'fishing', bonus, lv: TIERS[i] } });
   add(k + '_trap', `${n} trap kit`, 'trap', c, val(i, 3), toolDesc('hunter', bonus, TIERS[i]), { tool: { skill: 'hunter', bonus, lv: TIERS[i] } });
 });
-const STARTER_KIT = { bronze_axe: 1, bronze_pick: 1, bronze_trowel: 1, pine_rod: 1, pine_trap: 1, fishing_net: 1, turnip_seed: 15, flax_seed: 10 };
+const STARTER_KIT = { bronze_axe: 1, bronze_pick: 1, bronze_trowel: 1, pine_rod: 1, pine_trap: 1, fishing_net: 1, turnip_seed: 15, flax_seed: 10, charcoal: 10 };
 const STARTER_KIT_2 = { glass_lens: 1, bronze_mattock: 1 }; // given once to every save, new or old
 
 /* ======================= GATHERING ======================= */
@@ -358,10 +358,15 @@ PLATE.forEach(([key, nm, shape, slot, bars, st, reqSkill, group, extra]) => TOOL
   act('smithing', { id, group, name: `${n} ${nm}`, lv: TIERS[i], ticks: 3 + bars, xp: xpOf(i, 3 + bars, 1.35), in: { [k + '_bar']: bars }, out: { [id]: 1 }, msg: `You hammer out a ${low(n)} ${nm}.` });
 }));
 // Upgrades (+1 to +3): reforge a finished piece with more bars for better stats. Higher upgrades need more Smithing.
-// The furnace burns logs stored in it: while it has fuel, the metal stays white-hot.
-// Strikes: every smithing recipe needs a number of hammer strikes. A strike on white-hot metal counts in full;
-// as the metal cools each strike counts for less (down to valMin), so it takes more strikes. Reheating takes a few ticks.
-const SMITH = { heatMax: 100, drain: 2, reheat: 5, valMin: .3, upgrades: 3, reheatAt: [0, 25, 50] };
+/* The forge. Every smithing recipe needs a number of hammer strikes, and how much each hit counts depends on the metal's heat:
+     white-hot (70%+)  2 strikes a hit        hot (35%+)  1        warm (10%+)  0.75        cold  0.5
+   The metal loses `drain` heat every hit (a better furnace cools slower), so it's white-hot for 15 hits, hot for the next 17.5 and warm
+   for 12.5 more. Reheating puts it back in the forge for `reheat` ticks and burns ONE charcoal (Pyrecraft): only charcoal heats the forge.
+   No charcoal, no reheat: the metal goes cold and every hit counts half. You choose when to reheat (reheatAt):
+     at 70%  stay white-hot: fastest (about 1.5 strikes a tick on a clay furnace), about 300 charcoal an hour
+     at 35%  balanced: about 1.27 strikes a tick, about 160 charcoal an hour
+     at 10%  thrifty: about 1.14 strikes a tick, about 120 charcoal an hour */
+const SMITH = { heatMax: 100, drain: 2, reheat: 5, upgrades: 3, reheatAt: [70, 35, 10], bands: [[70, 2, 'White-hot'], [35, 1, 'Hot'], [10, .75, 'Warm'], [0, .5, 'Cold']] };
 PLATE.forEach(([key, nm, shape, slot, bars, st, reqSkill]) => TOOLMETALS.forEach(([k, n, c, i]) => {
   for (let u = 1; u <= SMITH.upgrades; u++) {
     const base = u === 1 ? `${k}_${key}` : `${k}_${key}_p${u - 1}`, id = `${k}_${key}_p${u}`, b = ITEMS[`${k}_${key}`];
@@ -1030,15 +1035,12 @@ for (const k in GATHER) UPGRADES[k] = [{
   desc: `Everything you gather with ${SKILLS[k].name} goes into this box first, so it doesn't use bank slots or hit bank stack limits. When it's full, items go to the bank as normal.`,
   tiers: BOX_TIERS.map(([name, lv, cap, gold, w, b], t) => ({ name, lv, cap, mats: { coins: gold, ['plank_' + w]: 20 + 10 * t, [BARS[b][0] + '_bar']: 10 + 5 * t } })) }];
 const FURNACE_STORE = [500, 1500, 4000, 10000, 25000, 60000]; // ores, bars and logs it holds, by tier (0 = clay furnace)
-// Fuel: with logs (or charcoal) stored in the furnace, the metal stays white-hot while you smith. Each log burns for a while
-// (better logs burn longer, charcoal longest); fuel is only used while you're actually smithing.
-const FURNACE_FUEL = id => id === 'charcoal' ? 300 : 100 + 40 * Math.max(0, WOODS.findIndex(w => w[0] + '_logs' === id));
 const FURNACE_TIERS = [
   ['Brick furnace', 10, .85, 5, 2000, 1], ['Stone forge', 25, .72, 4, 10000, 2], ['Iron forge', 40, .6, 4, 40000, 4],
   ['Blast furnace', 55, .5, 3, 150000, 6], ['Dragonfire forge', 70, .4, 2, 500000, 9]];
 UPGRADES.smithing = [{
   id: 'furnace', kind: 'furnace', name: 'Furnace', base: 'Clay furnace',
-  desc: 'Smelted bars go into the furnace, and you can store ores and logs there too. Stored logs or charcoal keep the metal white-hot while you smith; better logs burn longer. A better furnace cools more slowly, reheats faster and stores more.',
+  desc: 'Smelted bars go into the furnace, and you can store ores and charcoal there too. Each reheat burns one charcoal. A better furnace cools more slowly, reheats faster and stores more.',
   tiers: FURNACE_TIERS.map(([name, lv, drain, reheat, gold, b], t) => ({ name, lv, drain, reheat, cap: FURNACE_STORE[t + 1], mats: { coins: gold, [BARS[b][0] + '_bar']: 20 + 10 * t, coal: 50 * (t + 1), stone_brick: 0 } })) }];
 UPGRADES.smithing[0].tiers.forEach(t => delete t.mats.stone_brick);
 
@@ -1272,7 +1274,7 @@ add('honeycomb', 'Honeycomb', 'veg', '#f0c040', 10, 'Sweet and sticky. Used in c
 add('mushroom', 'Wild mushrooms', 'veg', '#c0a080', 5, 'Foraged from the woods.', { stack: true });
 add('berries', 'Wild berries', 'veg', '#9a2a6a', 12, 'Foraged from hedgerows.', { stack: true });
 add('truffle', 'Black truffle', 'veg', '#3a2a20', 60, 'A rare, pungent prize.', { stack: true });
-add('charcoal', 'Charcoal', 'ore', '#2a2a2e', 6, 'Burns hotter than logs. Store it in the furnace as fuel.', { stack: true });
+add('charcoal', 'Charcoal', 'ore', '#2a2a2e', 6, 'The only fuel hot enough for the forge: each reheat while smithing burns one.', { stack: true });
 act('mining', { id: 'clay', name: 'Clay pit', lv: 5, ticks: gt(0), xp: xpOf(0, gt(0), .8), out: { clay: 1 }, group: 'Rocks', msg: 'You dig up some clay.' });
 [[20, 2], [50, 5], [80, 8]].forEach(([lv, i]) => act('woodcutting', { id: 'resin' + i, name: `Tap ${low(WOODS[i][1])} resin`, lv, ticks: gt(i), xp: xpOf(i, gt(i), .8), out: { resin: 1 + Math.floor(i / 3) }, msg: 'You collect some sticky resin.' }));
 act('fishing', { id: 'seaweed', group: 'Shallows (net)', spot: 'Shallows', needItem: 'fishing_net', name: 'Net seaweed', lv: 10, ticks: gt(1), xp: xpOf(1, gt(1), 1.1), out: { seaweed: 2 }, msg: 'You haul in some seaweed.' });
@@ -2026,7 +2028,7 @@ const GUIDE = [
   { title: 'Chop some wood', text: `Open ${SKILLS.woodcutting.name} and tap the pine tree. Gather 10 pine logs.`, view: 'woodcutting', sel: '[data-act]', test: () => (S.bank.pine_logs || 0) >= 10 || lvl(S.skills.woodcutting) >= 5, reward: { coins: 100 } },
   { title: 'Light a fire', text: `In ${SKILLS.firemaking.name}, burn some logs. Bonfires keep burning while you add more.`, view: 'firemaking', sel: '[data-act]', test: () => lvl(S.skills.firemaking) >= 3, reward: { coins: 100 } },
   { title: 'Mine copper and tin', text: `${SKILLS.mining.name} the copper and tin rock until you have 5 of each ore.`, view: 'mining', sel: '[data-act]', test: () => (S.bank.copper_ore || 0) >= 5 && (S.bank.tin_ore || 0) >= 5 || lvl(S.skills.smithing) >= 3, reward: { coins: 150 } },
-  { title: 'Smelt bronze', text: `In ${SKILLS.smithing.name}, smelt 3 bronze bars. Logs stored in the furnace keep it hot.`, view: 'smithing', sel: '[data-act]', test: () => (S.bank.bronze_bar || 0) >= 3 || lvl(S.skills.smithing) >= 5, reward: { coins: 150 } },
+  { title: 'Smelt bronze', text: `In ${SKILLS.smithing.name}, smelt 3 bronze bars. Charcoal (from Pyrecraft) reheats the metal: white-hot metal counts two strikes a hit.`, view: 'smithing', sel: '[data-act]', test: () => (S.bank.bronze_bar || 0) >= 3 || lvl(S.skills.smithing) >= 5, reward: { coins: 150 } },
   { title: 'Arm yourself', text: 'Smith a bronze weapon, then open Gear (or tap it in your bank) and wear it.', view: 'smithing', sel: '[data-grp]', test: () => !!S.equip.weapon, reward: { coins: 200 } },
   { title: 'Your first fight', text: 'Open Attack and fight chickens. They don\'t fight back. Defeat 5.', view: 'combat', sel: '[data-mon="chicken"]', test: () => (S.kills.chicken || 0) >= 5, reward: { roast_chicken: 10 } },
   { title: 'Cook a meal', text: `Cook 5 roast chickens in ${SKILLS.cooking.name}. Food heals you in fights.`, view: 'cooking', sel: '[data-act="roast_chicken"]', test: () => lvl(S.skills.cooking) >= 3, reward: { coins: 200 } },
@@ -2045,6 +2047,7 @@ const GAME_VERSION = '0.10.0-beta';
 const CHANGELOG = [
   ['0.10.0-beta', [
     'Cultivation: grown crops rot if you don\'t pick them in time (clear rotten crops into the compost bin); no more auto harvest. The Cultivation worker plants and harvests for you.',
+    'Smithing: white-hot metal counts two strikes a hit. Only charcoal (Pyrecraft) heats the forge now: each reheat burns one, and you choose how hot to keep the metal.',
     'Building: every furnishing adds its own share of the room bonus (shown on each one); built furnishings are hidden, and rooms can be removed.',
     'Level-up banners list what you just unlocked. Back buttons on Market, Journal, Workers, Map, Prestige and Slayer pages.',
     'Bank: Auto-organize files every item into tabs and sorts them.',
