@@ -21,6 +21,7 @@ const POTS = Object.keys(ITEMS).filter(id => ITEMS[id].fx);
 // The potion bag: for each potion, when it's drunk for you. c: in fights (0 never, 1 always, 2 bosses and slayer tasks only);
 // s: while skilling (0/1); keep: never drink the last N. The two switches in Options turn all auto-drinking on or off.
 const POT_KEEP = [0, 1, 5, 10, 25, 50];
+const FOOD_AT = [0, 30, 40, 50, 60, 75];   // food bag: eat at this % of health (0 = automatic)
 const potCfg = id => Object.assign({ c: 1, s: 1, keep: 0 }, S.potcfg[id]);
 const potKinds = id => { const k = ITEMS[id].fx.kind; return { c: k === 'combat' || k === 'both' || k === 'cure', s: k === 'skill' || k === 'both' }; };
 const bigFight = a => !!a && ((a.s === 'dungeoneering' && a.ph === 'boss') || (a.s === 'combat' && (onTask(a.a) || !!MON[a.a].bounty)));
@@ -116,7 +117,7 @@ const questDone = id => !!(S && S.qdone[id]);
 // a skill can need levels in other skills before it can be trained
 const Rq = k => lvl(S.skills[k]);
 const skillLock = k => { const sk = SKILLS[k]; if (sk.quest && !questDone(sk.quest)) return `complete the quest ${QUEST[sk.quest].name}`; const miss = Object.entries(sk.needs || {}).filter(([s, l]) => Rq(s) < l); return miss.length ? `reach level ${miss.map(([s, l]) => `${l} ${SKILLS[s].name}`).join(', ')}` : ''; };
-const fresh = () => ({ v: 15, bar: ['cleave', 'heavy_blow', 'brace'], cd: {}, inc: {}, heat: { v: 100, re: 0, at: 35 }, mine: { stam: 41, rest: 0 }, belt: { woodcutting: 'bronze_axe', mining: 'bronze_pick', farming: 'bronze_trowel', fishing: 'pine_rod', hunter: 'pine_trap', divination: 'glass_lens', archaeology: 'bronze_mattock' }, pray: { on: [], bar: [], quick: [], fl: {}, pp: 10, god: null, adm: {}, d: {} }, bonfire: null, coll: {}, att: {}, sea: { crews: [], offers: [], offAt: 0, isl: [], found: [], dest: 'voyage0', auto: 1, order: 'haul', fit: {}, runs: {}, legends: {}, dmg: {}, crumbs: 0 }, kit: 2, built: {}, fams: [], trap: { style: 'cage', bait: 'none', t: {} }, buffs: {}, delve: {}, starter: true, bty: null, farm: { p: {}, bin: { n: 0, r: 0, k: 'compost' }, auto: true, useC: true }, cb: { hp: 10, style: 'accurate', spell: 'wind', regen: 0, stun: 0, tb: [] }, kills: {}, skills: Object.fromEntries(ORDER.map(k => [k, startXp(k)])), bankX: 0, comp: {}, slay: { tokens: 0, streak: 0, tasks: 0, perks: {}, blocks: [], drops: {}, prefs: [], mk: {}, hard: 0, auto: 1, sup: 0 }, potcfg: {}, vat: [], vatAuto: 1, dv: { pace: 'steady', deep: {} }, dbox: { items: {}, streak: 0, auto: 'loot' }, guide: { i: 0, on: 1 }, tkit: {}, wk: {}, btabs: [], btab: 0, loc: 'farms', trav: null, seen: { farms: 1 }, chal: {}, prestN: 0, prestBest: 0, renown: 0, renownAll: 0, rshop: {}, streak: 1, up: {}, box: {}, boxSell: {}, pets: {}, clog: {}, ach: {}, st: {}, quests: {}, qdone: {}, queue: [], qHold: 0, hire: [], bank: { coins: 25 }, equip: {}, act: null, view: 'woodcutting', tab: 'skills', opt: { autoBank: false, autoPotC: true, autoPotS: false, autoFam: true, autoInc: true }, t: Date.now() });
+const fresh = () => ({ v: 15, bar: ['cleave', 'heavy_blow', 'brace'], cd: {}, inc: {}, heat: { v: 100, re: 0, at: 35 }, mine: { stam: 41, rest: 0 }, belt: { woodcutting: 'bronze_axe', mining: 'bronze_pick', farming: 'bronze_trowel', fishing: 'pine_rod', hunter: 'pine_trap', divination: 'glass_lens', archaeology: 'bronze_mattock' }, pray: { on: [], bar: [], quick: [], fl: {}, pp: 10, god: null, adm: {}, d: {} }, bonfire: null, coll: {}, att: {}, sea: { crews: [], offers: [], offAt: 0, isl: [], found: [], dest: 'voyage0', auto: 1, order: 'haul', fit: {}, runs: {}, legends: {}, dmg: {}, crumbs: 0 }, kit: 2, built: {}, fams: [], trap: { style: 'cage', bait: 'none', t: {} }, buffs: {}, delve: {}, starter: true, bty: null, farm: { p: {}, bin: { n: 0, r: 0, k: 'compost' }, auto: true, useC: true }, cb: { hp: 10, style: 'accurate', spell: 'wind', regen: 0, stun: 0, tb: [] }, kills: {}, skills: Object.fromEntries(ORDER.map(k => [k, startXp(k)])), bankX: 0, comp: {}, slay: { tokens: 0, streak: 0, tasks: 0, perks: {}, blocks: [], drops: {}, prefs: [], mk: {}, hard: 0, auto: 1, sup: 0 }, potcfg: {}, foodcfg: {}, foodOpt: { at: 0, order: 'big' }, vat: [], vatAuto: 1, dv: { pace: 'steady', deep: {} }, dbox: { items: {}, streak: 0, auto: 'loot' }, guide: { i: 0, on: 1 }, tkit: {}, wk: {}, btabs: [], btab: 0, loc: 'farms', trav: null, seen: { farms: 1 }, chal: {}, prestN: 0, prestBest: 0, renown: 0, renownAll: 0, rshop: {}, streak: 1, up: {}, box: {}, boxSell: {}, pets: {}, clog: {}, ach: {}, st: {}, quests: {}, qdone: {}, queue: [], qHold: 0, hire: [], bank: { coins: 25 }, equip: {}, act: null, view: 'woodcutting', tab: 'skills', opt: { autoBank: false, autoPotC: true, autoPotS: false, autoFam: true, autoInc: true }, t: Date.now() });
 function merge(o) {
   const s = fresh();
   if (!o || typeof o !== 'object') return s;
@@ -243,6 +244,8 @@ function merge(o) {
   s.vatAuto = o.vatAuto === 0 ? 0 : 1;
   if (o.cb && RSTANCES[o.cb.rstyle]) s.cb.rstyle = o.cb.rstyle;
   if (o.cb && o.cb.coat && ITEMS[o.cb.coat] && ITEMS[o.cb.coat].coat) s.cb.coat = o.cb.coat; else s.cb.coat = '';
+  if (o.foodcfg && typeof o.foodcfg === 'object') for (const id of FOODS) { const c = o.foodcfg[id]; if (c && typeof c === 'object') s.foodcfg[id] = { c: [0, 1, 2].includes(c.c) ? c.c : 1, keep: POT_KEEP.includes(c.keep) ? c.keep : 0 }; }
+  if (o.foodOpt && typeof o.foodOpt === 'object') s.foodOpt = { at: FOOD_AT.includes(o.foodOpt.at) ? o.foodOpt.at : 0, order: o.foodOpt.order === 'small' ? 'small' : 'big' };
   if (o.potcfg && typeof o.potcfg === 'object') for (const id of POTS) { const c = o.potcfg[id]; if (c && typeof c === 'object') s.potcfg[id] = { c: [0, 1, 2].includes(c.c) ? c.c : 1, s: c.s === 0 ? 0 : 1, keep: POT_KEEP.includes(c.keep) ? c.keep : 0 }; }
   if (o.equip && typeof o.equip === 'object') for (const sl in o.equip) {
     const v0 = typeof o.equip[sl] === 'string' ? { id: o.equip[sl], q: 1 } : o.equip[sl], v = v0 && { id: mig(v0.id), q: v0.q };
@@ -1806,7 +1809,12 @@ const dotChips = ds => Object.entries(ds || {}).map(([t, x]) => { const [lo, hi]
   return `<span class="tag" style="border-color:${DOTS[t].color};color:${DOTS[t].color}" title="${DOTS[t].name}${x.st > 1 ? ` ×${x.st} stacks` : ''}: ${Math.max(1, Math.round(per * lo))}-${Math.max(1, Math.round(per * hi))} damage a hit, ${x.left} more hits${DOTS[t].fade ? ', weakening each hit' : ''}">${DOTS[t].name}${x.st > 1 ? ' ' + x.st : ''} · ${Math.round(per)} × ${x.left} · ${secs(dotLeft(t, x))}</span>`; }).join('');
 const defRoll = (vs = 'melee') => (Lv('defence') + (styleOf() === 'melee' ? { defensive: 3, balanced: 1 }[S.cb.style] || 0 : styleOf() === 'ranged' && S.cb.rstyle === 'longrange' ? 3 : 0) + 9) * (gearStats()[{ melee: 'def', ranged: 'rdef', magic: 'mdef' }[vs] || 'def'] + 64) * (1 + devBonus()) * (1 + buff('def') + perk('def'));
 const monDef = m => (m.def + 9) * (m.db + 64), monAcc = m => (m.att + 9) * (m.ab + 64);
-function bestFood() { for (const id of FOODS) if (have(id)) return id; return null; }
+// The food bag: for each food, when it's eaten in fights (0 never, 1 always, 2 bosses and slayer tasks only) and how many to keep;
+// for the whole bag, when to eat (at: % of health, 0 = automatic) and which food first (biggest or smallest heal).
+const foodCfg = id => Object.assign({ c: 1, keep: 0 }, S.foodcfg[id]);
+const foodOk = (id, a) => { const c = foodCfg(id); return have(id) > c.keep && (c.c === 1 || (c.c === 2 && bigFight(a))); };
+function bestFood(a = S.act) { const list = S.foodOpt.order === 'small' ? [...FOODS].reverse() : FOODS; for (const id of list) if (foodOk(id, a)) return id; return null; }
+const eatAt = worst => S.foodOpt.at ? Math.ceil(maxHp() * S.foodOpt.at / 100) : Math.max(Math.ceil(maxHp() / 2), worst);
 /* ---------- Slayer ---------- */
 const MASTER = Object.fromEntries(SLAYER_MASTERS.map(M => [M.id, M]));
 const onTask = id => !!(S.bty && S.bty.m === id);
@@ -2109,8 +2117,8 @@ function fightTick(a, onDie) {
   const worst = Math.max(0, ...liveFoes(a).map(f => foeDef(a, f).max));
   // portents (Starlore) heal you automatically when your health drops below a quarter
   if (liveFoes(a).length && S.cb.hp > 0 && S.cb.hp < maxHp() * PORTENT.at) for (const [id, pct] of PORTENT.list) if (have(id)) { take(id, 1); S.cb.hp = Math.min(maxHp(), S.cb.hp + Math.ceil(maxHp() * pct)); msg(`Your ${ITEMS[id].name.toLowerCase()} flares and heals you.`, 'gain'); dirty = true; break; }
-  if (liveFoes(a).length && S.cb.hp <= Math.max(Math.ceil(maxHp() / 2), worst)) {
-    const fd = bestFood();
+  if (liveFoes(a).length && (S.cb.hp <= eatAt(worst) || S.cb.hp <= worst)) {
+    const fd = bestFood(a);
     if (fd) { take(fd, 1); S.cb.hp = Math.min(maxHp(), S.cb.hp + ITEMS[fd].heal); a.pt++; sfx('eat'); msg(`You eat the ${ITEMS[fd].name.toLowerCase()}.`, 'sys'); dirty = true; }
     else if (S.cb.hp > 0 && S.cb.hp <= worst) { stop("You're out of food, so you retreat to safety."); return 'stop'; }
   }
@@ -2731,6 +2739,19 @@ function monTraits(mm, t) {
 }
 let uiBook = false, uiPots = false;
 const minsText = ticks => { const m = Math.round(ticks * TICK / 60000); return m >= 60 ? `${Math.floor(m / 60)}h${m % 60 ? ` ${m % 60}m` : ''}` : `${m}m`; };
+let uiFood = false;
+function foodBagHtml() {
+  const own = FOODS.filter(id => have(id) > 0 || S.foodcfg[id]), F = S.foodOpt, CL = ['Never', 'Always', 'Bosses and tasks'];
+  const line = `<div class="ph"><b>Food bag</b><span class="dim">${own.filter(id => have(id) > 0).slice(0, 8).map(id => `<span title="${esc(ITEMS[id].name)} (heals ${ITEMS[id].heal})">${itemSvg(id)}${fmt(have(id))}</span>`).join(' ') || `no food (cook fish with ${SKILLS.cooking.name} or grow vegetables)`}${own.filter(id => have(id) > 0).length > 8 ? ' …' : ''}</span><button class="btn mini" data-do="foodbag" aria-expanded="${uiFood}">${uiFood ? 'Close' : 'Open'}</button>
+    <span class="pgrp"><span class="dim">Eat at</span><button class="btn mini ${F.at ? 'on' : ''}" data-foodopt="at" title="Eat when your health drops to this. Automatic: at half health, or sooner if the enemy could hit harder than that.">${F.at ? F.at + '% health' : 'Automatic'}</button></span>
+    <span class="pgrp"><span class="dim">First</span><button class="btn mini" data-foodopt="order" title="Which food to eat first">${F.order === 'small' ? 'Smallest heal' : 'Biggest heal'}</button></span></div>`;
+  if (!uiFood) return `<div class="potbag">${line}</div>`;
+  const rows = own.map(id => { const it = ITEMS[id], c = foodCfg(id);
+    return `<div class="potrow"><span data-item="${id}">${itemSvg(id)}</span><span class="pn"><span>${esc(it.name)} <span class="dim">×${fmt(have(id))}</span></span><small>Heals ${it.heal}${it.perfect ? ' · perfect' : ''}</small></span>
+      <span class="pset"><button class="btn mini ${c.c ? 'on' : ''}" data-foodset="c" data-food="${id}" title="When it is eaten in a fight. Bosses and tasks: only against Delving bosses, your slayer task and slayer creatures.">Fights: ${CL[c.c]}</button><button class="btn mini ${c.keep ? 'on' : ''}" data-foodset="keep" data-food="${id}" title="Never eat the last few">Keep ${c.keep}</button><button class="btn mini" data-foodeat="${id}" ${have(id) > 0 && S.cb.hp < maxHp() ? '' : 'aria-disabled="true"'}>Eat</button></span></div>`; }).join('');
+  return `<div class="potbag">${line}${rows || '<p class="dim" style="margin:0">Nothing to set up yet. Food you own appears here.</p>'}
+    <p class="dim" style="margin:0">Tap a setting to change it. If you're about to be knocked out you still eat whatever you're allowed to, and with nothing left you retreat.</p></div>`;
+}
 function potBagHtml() {
   const a = S.act, own = POTS.filter(id => have(id) > 0 || S.potcfg[id] || S.buffs[id.split('_')[1]]);
   const line = `<div class="ph"><b>Potion bag</b><span class="dim">${own.filter(id => have(id) > 0).map(id => `<span title="${esc(ITEMS[id].name)}">${itemSvg(id)}${fmt(have(id))}</span>`).join(' ') || 'no potions (brew them with ' + SKILLS.herblore.name + ')'}</span><button class="btn mini" data-do="potbag" aria-expanded="${uiPots}">${uiPots ? 'Close' : 'Open'}</button>
@@ -2820,10 +2841,10 @@ function renderCombat() {
   else ctl = `<div class="styles" role="group" aria-label="Spell">${SPELLS.filter(sp => sp.lv <= Lv('magic')).map(sp => `<button data-spell="${sp.id}" aria-pressed="${S.cb.spell === sp.id}">${esc(sp.name)}<small>max ${Math.floor(sp.max * (1 + g.mdmg / 100))} · ${Object.entries(sp.runes).map(([r, q]) => runeFree(r) ? `<span class="good">${ITEMS[r].name.split(' ')[0].toLowerCase()} free</span>` : q + ' ' + ITEMS[r].name.split(' ')[0].toLowerCase()).join(' + ')}</small></button>`).join('')}</div>`;
   const f = bestFood(), bt = S.bty && (tkBoss(S.bty) || MON[S.bty.m]);
   const bounty = `<div class="bin"><span class="pi">${svg(SKICON.slayer)}</span><div><b>Slayer task</b> <span class="dim">${bt ? `${esc(bt.name)}: ${S.bty.left} of ${S.bty.n} left · ${esc(MASTER[S.bty.master].name)}` : 'No task. Visit a slayer master for one.'} · ${fmt(S.slay.tokens)} tokens</span>${bt ? `<span class="bar"><i style="width:${(1 - S.bty.left / S.bty.n) * 100}%"></i></span>` : ''}</div><button class="btn" data-view="slayer">Slayer masters</button></div>`;
-  const potLine = potBagHtml();
+  const potLine = potBagHtml() + foodBagHtml();
   const pdot = Object.entries(S.cb.dots || {}).map(([t, x]) => `<p class="info" style="color:${DOTS[t].color}">You are ${DOTS[t].verb}${x.st > 1 ? ` (${DOTS[t].name} ${x.st})` : ''}: about ${Math.round(dotPer(x))} damage, ${x.left} more times.</p>`).join('');
   document.getElementById('fight').innerHTML = bounty + fightPanel(a) + potLine + ctl +
-    `<p class="info">${f ? `Eating: ${itemSvg(f)} ${esc(ITEMS[f].name)} (heals ${ITEMS[f].heal}) ×${fmt(have(f))}` : `No food. Cook fish with ${SKILLS.cooking.name} or grow vegetables before tougher fights.`}${m ? ` · ${m.name} kills: ${fmt(S.kills[m.id] || 0)}` : ''}</p>` +
+    `<p class="info">${f ? `Next to eat: ${itemSvg(f)} ${esc(ITEMS[f].name)} (heals ${ITEMS[f].heal}) ×${fmt(have(f))} · at ${S.foodOpt.at ? S.foodOpt.at + '% health' : 'half health'}` : `No food. Cook fish with ${SKILLS.cooking.name} or grow vegetables before tougher fights.`}${m ? ` · ${m.name} kills: ${fmt(S.kills[m.id] || 0)}` : ''}</p>` +
     (m ? `<button class="btn" data-do="flee">Run (${Math.round(Math.min(1, PACK.runBase + Lv('agility') * PACK.runPerAgility) * 100)}%)</button>` : '');
   const pA = o.A;
   const cl = combatLv(), monCard = mm => {
@@ -3727,6 +3748,14 @@ document.addEventListener('click', e => {
   if (pst) { const id = pst.dataset.pot, k = pst.dataset.potset; if (ITEMS[id] && ITEMS[id].fx) { const c = potCfg(id);
       if (k === 'c') c.c = c.c === 1 ? 2 : c.c === 2 ? 0 : 1; else if (k === 's') c.s = c.s ? 0 : 1; else if (k === 'keep') c.keep = POT_KEEP[(POT_KEEP.indexOf(c.keep) + 1) % POT_KEEP.length];
       S.potcfg[id] = c; } save(); render(); return; }
+  const fst = t.closest('[data-foodset]');
+  if (fst) { const id = fst.dataset.food, k = fst.dataset.foodset; if (ITEMS[id] && ITEMS[id].heal) { const c = foodCfg(id);
+      if (k === 'c') c.c = c.c === 1 ? 2 : c.c === 2 ? 0 : 1; else if (k === 'keep') c.keep = POT_KEEP[(POT_KEEP.indexOf(c.keep) + 1) % POT_KEEP.length];
+      S.foodcfg[id] = c; } save(); render(); return; }
+  const fop = t.closest('[data-foodopt]');
+  if (fop) { const F = S.foodOpt; if (fop.dataset.foodopt === 'at') F.at = FOOD_AT[(FOOD_AT.indexOf(F.at) + 1) % FOOD_AT.length]; else F.order = F.order === 'small' ? 'big' : 'small'; save(); render(); return; }
+  const fet = t.closest('[data-foodeat]');
+  if (fet) { const id = fet.dataset.foodeat; if (have(id) > 0 && S.cb.hp < maxHp()) { take(id, 1); S.cb.hp = Math.min(maxHp(), S.cb.hp + ITEMS[id].heal); sfx('eat'); msg(`You eat the ${ITEMS[id].name.toLowerCase()}.`, 'sys'); } save(); render(); return; }
   const pdk = t.closest('[data-potdrink]'); if (pdk) { if (pdk.getAttribute('aria-disabled') !== 'true') drink(pdk.dataset.potdrink); save(); render(); return; }
   const sor = t.closest('[data-seaorder]'); if (sor) { if (SEA.orders[sor.dataset.seaorder]) S.sea.order = sor.dataset.seaorder; save(); render(); return; }
   const fitb = t.closest('[data-fit]'); if (fitb) { buyFit(fitb.dataset.fs, fitb.dataset.fit); save(); render(); return; }
@@ -3915,6 +3944,7 @@ document.addEventListener('click', e => {
     case 'autospec': S.opt.autoSpec = S.opt.autoSpec === false; save(); render(); break;
     case 'book': uiBook = !uiBook; render(); break;
     case 'potbag': uiPots = !uiPots; render(); break;
+    case 'foodbag': uiFood = !uiFood; render(); break;
     case 'vatauto': S.vatAuto = S.vatAuto ? 0 : 1; save(); render(); break;
     case 'autotele': S.opt.autoTele = !S.opt.autoTele; msg(S.opt.autoTele ? 'Auto-teleport on: you teleport instead of walking whenever you have the runes.' : 'Auto-teleport off.', 'sys'); jver++; save(); render(); break;
     case 'closemodal': d.closest('.modal').remove(); break;

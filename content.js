@@ -2214,6 +2214,7 @@ const GUIDE = [
 const GAME_VERSION = '0.10.0-beta';
 const CHANGELOG = [
   ['0.10.0-beta', [
+    'Food bag on the Combat screen: for each food, choose when it is eaten (always, bosses and tasks, or never) and how many to keep; for the bag, when to eat and whether the biggest or smallest heal goes first.',
     'Six skills get new depth: Cooking has perfect dishes; Apothecary has brewing vats that work while you are away; Fletching makes quivers and arrow coatings; Ranged has Accurate, Rapid and Longrange stances; Magic teleports, and elemental staves supply their own runes; Cultivation has flower beds that protect your plots, and prize harvests.',
     'Familiars no longer add bank slots: the Bull ant carries extra resources while you gather, the Terror strider speeds up travel, the Iron tortoise takes more damage for you and the Spirit yak makes your workers faster.',
     'Your gold now shows at the top of the screen and no longer sits in the bank. Combat prayers only list the ones for the weapon style you are using. The Thornshell snail now has a thorned shell that hurts whatever hits you, instead of adding bank slots.',
