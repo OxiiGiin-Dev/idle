@@ -2249,8 +2249,13 @@ const GUIDE = [
 ];
 
 /* ======================= VERSION AND CHANGELOG ======================= */
-const GAME_VERSION = '0.16.0-beta';
+const GAME_VERSION = '0.17.0-beta';
 const CHANGELOG = [
+  ['0.17.0-beta', [
+    'Athletics rework. Expeditions: send a runner to a region you know for its finds, xp and the odd new region, in real time.',
+    'Second wind: laps build charges; spend one to sprint every non-combat skill (+20% speed for 3 minutes).',
+    'Errands: courier jobs between regions pay gold and standing. Regimens: train speed, endurance or balance for lasting perks.',
+    'Course mastery cuts stumbles and unlocks elite courses. A daily race against the high score rivals pays marks of grace.']],
   ['0.16.0-beta', [
     'Smithing: one Upgrades list that shows each item\'s next upgrade; a blast furnace that smelts in real time; masterwork strikes that make gear come out a tier better. Smithing xp is about a fifth lower.',
     'Smithing: building supplies, fishing gear, gauntlets and studded armour now take hammer strikes like every other recipe.',
@@ -2562,6 +2567,9 @@ SKILLS.summoning.actions.forEach(a => { if (Object.keys(a.out || {}).some(id => 
  ['trail1', 'Skills', 'Run to ground', 'Follow a trail to its end.', 2, () => (S.st.trails || 0) >= 1],
  ['bond5', 'Skills', 'Old friends', 'Reach bond level 5 with a familiar.', 4, () => Object.values(S.bond || {}).some(t => t >= 15 * 6000)],
  ['bless1', 'Skills', 'Blessed', 'Earn a god\'s lasting blessing.', 5, () => Object.values((S.pray || {}).adm || {}).some(v => v >= 6000)],
+ ['race1', 'Skills', 'First past the post', 'Win the daily race.', 4, () => ((S.race || {}).medals || [0])[0] >= 1],
+ ['exped1', 'Skills', 'There and back', 'Complete an expedition.', 2, () => (S.st.expeds || 0) >= 1],
+ ['elite1', 'Skills', 'Sure-footed', 'Master a course and unlock its elite version.', 3, () => Object.values(S.agm || {}).some(n => n >= 6000)],
  ['prize1', 'Skills', 'Blue ribbon', 'Grow a prize-winning harvest.', 3, () => (S.st.prize || 0) >= 1],
  ['tele1', 'Exploration', 'Blink', 'Teleport for the first time.', 2, () => (S.st.teles || 0) >= 1],
  ['superior1', 'Combat', 'A cut above', 'Slay a superior creature.', 3, () => (S.slay.sup || 0) >= 1],
@@ -2636,6 +2644,21 @@ BONES.forEach(([b], i) => act('prayer', { id: 'cremate_' + b, group: 'Pyre', nam
   desc: 'Needs a lit bonfire. Leaves ashes you can offer at the altar.', msg: 'The bones burn down to ash on your bonfire.' }));
 SKILLS.prayer.actions.forEach(a => { if (a.offering && !a.favor) { const i = BONES.findIndex(b => a.in && a.in[b[0]]); a.favor = i >= 0 ? i + 1 : 1; } });
 const GOD_BLESS = { at: 6000, solenne: [{ def: .02 }, '+2% defence'], varrok: [{ dmg: .02 }, '+2% damage'], sylvara: [{ speed: .02 }, '+2% skilling speed'], mordaine: [{ acc: .02 }, '+2% accuracy'] };
+
+/* ======================= 0.17: ATHLETICS =======================
+   Expeditions  a runner sets out for a region you know and comes back, in real time, with that region's finds, xp and sometimes a new region.
+   Second wind  laps build charges; spend one to sprint every non-combat skill for a few minutes.
+   Errands      courier jobs between regions you know, in real time, for gold and standing.
+   Regimens     train speed (travel), endurance (stamina, wind charges) or balance (less damage taken); laps level the one you chose.
+   Mastery      every course is mastered by running it: fewer stumbles, then an elite version (more xp and marks, harder).
+   Races        one race a day against the high score rivals on a set course, for marks of grace. */
+const ATH = {
+  exped: { runs: { short: { name: 'Short run', h: 1 }, long: { name: 'Long run', h: 4 }, far: { name: 'Far run', h: 8 } }, rolls: 60, xp: .2, find: .15 },
+  wind: { laps: 50, max: 3, ticks: 300, speed: .2 },
+  errand: { every: 30 * 60000, n: 3, wage: .25, rep: 10, repMax: 10, repPay: .02, xp: .1 },
+  regi: { speed: { name: 'Speed', per: .02, desc: 'travel 2% quicker a level' }, endurance: { name: 'Endurance', per: 2, desc: '+2 stamina a level, and another wind charge at levels 5 and 10' }, balance: { name: 'Balance', per: .005, desc: 'take 0.5% less damage a level' }, laps: 250, max: 10 },
+  mast: { at: [100, 400, 1200, 3000, 6000], safe: .1, elite: { xp: 1.25, fail: 2, rare: 2 } },
+  race: { laps: 3, prize: [10, 6, 4], top10: 2, rest: 1, xp: 12 } };
 
 /* ---------- gold balance (Dec 2026 audit) ----------
    Market materials can be bought for as little as 1.035x their value, so anything made from them must not sell for much more
