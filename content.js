@@ -2217,8 +2217,17 @@ const GUIDE = [
 ];
 
 /* ======================= VERSION AND CHANGELOG ======================= */
-const GAME_VERSION = '0.12.0-beta';
+const GAME_VERSION = '0.13.0-beta';
 const CHANGELOG = [
+  ['0.13.0-beta', [
+    'Mining: ore rocks now drop geodes to crack open for gems. Shooting stars land around the map: travel there and mine them for stardust, spent on permanent Mining perks.',
+    'Fishing: a tackle box and lures (Fletching), a hot spot that moves every 10 minutes, rare trophy fish to mount on a trophy wall, and an aquarium (Building) whose fish give small bonuses.',
+    'Pyrecraft: a kiln fires charcoal, glass, bricks and pots in real time. Stoke your bonfire with charcoal so logs last half as long again.',
+    'Crafting: gems can be cut flawless for flawless jewellery (30% better); slips leave a flawed gem. New pottery and stoneware.',
+    'Runebinding: nine combination runes, each powering a stronger burst spell in Magic. Rune pouches bind several runestones in one go.',
+    'Excavation: artefacts come up damaged. Restore them, give the first of each to the collectors, and sell or destroy extras.',
+    'Starlore: choose to siphon for memories or for light, and chart constellations for permanent bonuses.',
+    'Your gold is now shown in one place, at the top of the screen, and it stays in view everywhere.']],
   ['0.12.0-beta', [
     'Mining: a Stone quarry (level 12) gives stone blocks, which Building carves into stonework to sell.',
     'Fishing: Net baitfish (level 5) gives cut bait, used at bait and fly spots for a chance at an extra fish. Dive for coral (level 50) on the reef, with a good chance of pearls.']],
@@ -2375,6 +2384,105 @@ act('fishing', { id: 'coral_dive', group: 'Reef (trap)', spot: 'Reef', needItem:
   add(id, n, 'furniture', '#a8a294', v, 'Carved stonework. Merchants pay well.');
   act('construction', { id, group: 'Stonework', name: n, lv, ticks, xp: xpOf(i, ticks, 1), in: { stone_block: q }, out: { [id]: 1 }, msg: `You carve a ${low(n)}.` }); });
 
+/* ======================= 0.13: Mining, Fishing, Pyrecraft, Crafting, Runebinding, Excavation, Starlore =======================
+   MINING   Geodes replace the flat gem roll on ore rocks: crack them open for gems. Shooting stars land in a random region
+            now and then: travel there and mine the star for stardust, spent on permanent perks.
+   FISHING  A tackle box lets you fish with lures (each catch uses one). One kind of spot is "hot" at a time (faster while you
+            are playing). Rare trophy fish can be mounted on a trophy wall; an aquarium holds fish that give small bonuses. */
+const GEODES = [['geode', 'Geode', '#8a8a90', [70, 25, 5, 0]], ['large_geode', 'Large geode', '#7a6a9a', [40, 35, 20, 5]], ['starlit_geode', 'Starlit geode', '#c8d8f0', [15, 30, 35, 20]]];
+const GEODE_CH = 1 / 110;
+GEODES.forEach(([id, n, c, w], g) => add(id, n, 'ore', c, 20 + 60 * g, 'A hollow stone that rattles. Crack it open for a gem.', { stack: true, loot: GEMS.map(([k], j) => ['rough_' + k, w[j], 1]).filter(x => x[1]) }));
+SKILLS.mining.actions.forEach(a => { if (!a.rare || a.loot) return; const had = a.rare.some(r => r[0].startsWith('rough_')); if (!had) return;
+  const g = Math.min(2, Math.floor(TIERS.findIndex(t => t >= (a.guild ? SKILLS.mining.actions.find(x => 'g_' + x.id === a.id).lv : a.lv)) / 4));
+  a.rare = a.rare.filter(r => !r[0].startsWith('rough_')); a.rare.push([GEODES[g][0], GEODE_CH * (a.guild ? GUILD.rare : 1), 1, `A ${GEODES[g][1].toLowerCase()} tumbles out of the rock!`]); });
+const STAR = { every: 75, life: 45, size: [250, 450],   // minutes between stars, minutes a star lasts, breaks in it
+  shop: {
+    keen: { name: 'Keen edge', max: 5, cost: n => 120 * (n + 1), perk: n => ({ speed: { mining: .02 * n } }), desc: '+2% Mining speed a rank' },
+    lore: { name: 'Star-touched', max: 5, cost: n => 120 * (n + 1), perk: n => ({ xp: { mining: .02 * n } }), desc: '+2% Mining xp a rank' },
+    eye: { name: "Prospector's eye", max: 5, cost: n => 200 * (n + 1), perk: n => ({ rare: .01 * n }), desc: '+1% rare finds a rank' } },
+  geode: 60 };   // stardust for a large geode
+add('stardust', 'Stardust', 'dust', '#ffe9a0', 6, 'Glittering dust from a fallen star. Spend it at the Shooting star tab in Mining.', { stack: true });
+act('mining', { id: 'fallen_star', group: 'Shooting star', name: 'Fallen star', lv: 1, ticks: gt(0), xp: xpOf(0, gt(0), 1.3), out: { stardust: [1, 2] }, star: true, icon: 'stardust', msg: 'You chip stardust from the fallen star.' });
+
+const LURES = {
+  feather_lure: { name: 'Feather lure', lv: 10, in: { feather: 10, linen: 1 }, n: 25, c: '#e0c060', roe: 3, desc: 'three times the roe' },
+  spinner_lure: { name: 'Silver spinner', lv: 35, in: { silver_bar: 1 }, n: 25, c: '#dfe6ea', pearl: 3, desc: 'three times the pearls and sea chests' },
+  heavy_sinker: { name: 'Heavy sinker', lv: 55, in: { stone_block: 4, iron_bar: 1 }, n: 25, c: '#8a8a90', trophy: 3, second: .1, desc: 'three times the trophy fish and a 10% chance of a second fish' } };
+for (const [id, Lr] of Object.entries(LURES)) {
+  add(id, Lr.name, 'arrow', Lr.c, 4 + Math.round(Lr.lv / 4), `A lure for your tackle box: each catch uses one and gives ${Lr.desc}.`, { stack: true, lure: 1 });
+  act('fletching', { id, group: 'Fishing gear', name: Lr.name, lv: Lr.lv, ticks: 4, xp: xpOf(TIERS.findIndex(t => t >= Lr.lv), 4, 1.1), in: Lr.in, out: { [id]: Lr.n }, msg: `You make ${Lr.n} ${low(Lr.name)}s.` }); }
+add('tackle_box', 'Tackle box', 'chest', '#6a8a5a', 80, 'Holds lures. With one in your bank you can fish with a lure (Tackle tab in Fishing).', { gear: 'fishing' });
+act('crafting', { id: 'tackle_box', group: 'Fishing gear', name: 'Tackle box', lv: 10, ticks: 6, xp: xpOf(1, 6, 1.2), in: { birch_logs: 4, linen: 4 }, out: { tackle_box: 1 }, msg: 'You build a tackle box.' });
+const HOT = { mins: 10, bonus: .25 };
+const TROPHY = { ch: 1 / 400, xp: .01, wall: 'trophy_wall' };   // each mounted species: +1% Fishing xp
+FISH.forEach(([k, n, m, c], i) => add('trophy_' + k, `Trophy ${low(n)}`, 'fish', shade(c, .25), val(i, 15), `A huge ${low(n)}. Mount it on your trophy wall (Tackle tab in Fishing) or sell it.`));
+SKILLS.fishing.actions.forEach(a => { const i = FISH.findIndex(f => a.out && a.out['raw_' + f[0]]); if (i >= 0) a.fish = i; });
+act('construction', { id: 'trophy_wall', group: 'Fishing rooms', name: 'Trophy wall', lv: 20, ticks: 20, xp: xpOf(2, 20, 1.3), in: { plank_2: 12 }, out: {}, once: true, icon: 'plank_2', desc: 'Mount trophy fish here: each species mounted gives +1% Fishing xp.', msg: 'The trophy wall is up.' });
+act('construction', { id: 'aquarium', group: 'Fishing rooms', name: 'Aquarium', lv: 40, ticks: 30, xp: xpOf(4, 30, 1.3), in: { plank_4: 10, glass: 40 }, out: {}, once: true, icon: 'glass', desc: 'Three tanks. Each holds one kind of fish, which gives a small bonus while it lives there.', msg: 'The aquarium is built.' });
+const AQUA = { tanks: 3, cost: 25,
+  fx: i => { const m = 1 + Math.floor(i / 4); return [[{ speed: { fishing: .02 * m } }, `+${2 * m}% Fishing speed`], [{ xp: { cooking: .02 * m } }, `+${2 * m}% Cooking xp`], [{ rare: .01 * m }, `+${m}% rare finds`], [{ speed: { sailing: .02 * m } }, `+${2 * m}% Seafaring speed`]][i % 4]; } };
+
+/* PYRECRAFT  A kiln fires batches in real time (charcoal, glass, bricks, pots), like the Apothecary vats. Stoking a bonfire with
+              charcoal makes it burn hot: logs added while it is hot last half as long again. */
+const KILN = { slots: [10, 45, 80], cap: 40, mins: i => 1 + i / 4, yield: 1.25, xp: .5, groups: ['Charcoal', 'Glass', 'Firing'] };
+const STOKE = { ticks: 3000, max: 6000, mult: 1.5 };   // 30 minutes a stoke, up to an hour
+add('brick', 'Brick', 'bar', '#b0553a', 6, 'A fired clay brick. Building uses them.', { stack: true });
+add('unfired_pot', 'Unfired pot', 'vial', '#b08a6a', 6, 'Shaped clay. Fire it in Pyrecraft.', { stack: true });
+add('glazed_pot', 'Glazed pot', 'vial', '#4a8a9a', 45, 'A fired and glazed pot. Merchants pay well.', { stack: true });
+add('stone_bowl', 'Stone bowl', 'vial', '#a09a8e', 12, 'A bowl ground out of stone.', { stack: true });
+add('grindstone', 'Grindstone', 'ore', '#8a8a86', 95, 'A wheel of stone on an iron axle. Merchants pay well.');
+add('garden_wall', 'Garden wall', 'furniture', '#b0553a', 130, 'A neat brick wall. Merchants pay well.');
+act('firemaking', { id: 'brick', group: 'Firing', name: 'Fire bricks', lv: 8, ticks: 4, xp: xpOf(0, 4, 1.1), in: { clay: 2 }, out: { brick: 1 }, msg: 'You fire a brick.' });
+act('firemaking', { id: 'glazed_pot', group: 'Firing', name: 'Fire and glaze a pot', lv: 25, ticks: 5, xp: xpOf(2, 5, 1.3), in: { unfired_pot: 1, sand: 1 }, out: { glazed_pot: 1 }, msg: 'You fire and glaze a pot.' });
+act('firemaking', { id: 'stoke', group: 'Bonfires', name: 'Stoke the bonfire', lv: 20, ticks: 4, xp: xpOf(2, 4, 1.2), in: { charcoal: 5 }, out: {}, stoke: STOKE.ticks, icon: 'charcoal', desc: 'Makes your bonfire burn hot for 30 minutes (up to an hour): logs added while it is hot last half as long again.', msg: 'You stoke the bonfire with charcoal.' });
+/* CRAFTING  Cutting a gem can come out flawless (better with level); a slip leaves a flawed gem instead of nothing.
+             Flawless gems make flawless jewellery with 30% better stats. Clay and stone are shaped into pots and stoneware. */
+const GEMCUT = { base: .05, perLv: .005, max: .3, stat: 1.3 };
+GEMS.forEach(([k, n, c], g) => {
+  add('flawed_' + k, 'Flawed ' + low(n), 'gem', shade(c, -.25), Math.max(1, Math.round(ITEMS[k].value * .25)), `A badly cut ${low(n)}. Sell it or destroy it for gem dust.`, { stack: true });
+  add('flawless_' + k, 'Flawless ' + low(n), 'gem', shade(c, .25), Math.round(ITEMS[k].value * 2.5), `A perfectly cut ${low(n)}. Makes flawless jewellery.`, { stack: true });
+  ITEMS['flawed_' + k].salv = 'gem_dust'; ITEMS['flawed_' + k].stackSalv = true;
+  const a = SKILLS.crafting.actions.find(x => x.id === k); a.failOut = { ['flawed_' + k]: 1 }; a.failMsg = `Your chisel slips: the ${low(n)} comes out flawed.`; a.flawless = 'flawless_' + k; });
+TRINKETS.forEach(([id, n, shape, c, i, inp, slot, stats, req]) => { const gem = GEMS.map(g => g[0]).find(g => inp[g]); if (!gem) return;
+  const fid = 'fl_' + id, fin = Object.assign({}, inp); delete fin[gem]; fin['flawless_' + gem] = inp[gem];
+  add(fid, 'Flawless ' + low(n), shape, shade(c, .2), Math.round(val(i, 3.5) * 2.5), 'Set with a flawless gem.'); wear(fid, slot, Object.fromEntries(Object.entries(stats).map(([k2, v]) => [k2, Math.ceil(v * GEMCUT.stat)])), req);
+  ITEMS[fid].salv = 'gem_dust';
+  act('crafting', { id: fid, group: 'Gems & trinkets', name: 'Flawless ' + low(n), lv: Math.min(99, TIERS[i] + 3), ticks: 5, xp: xpOf(i, 5, 2), in: fin, out: { [fid]: 1 }, msg: `You craft a flawless ${low(n)}.` }); });
+act('crafting', { id: 'unfired_pot', group: 'Pottery & stone', name: 'Shape a pot', lv: 20, ticks: 4, xp: xpOf(2, 4, 1), in: { clay: 3 }, out: { unfired_pot: 1 }, msg: 'You shape a pot from clay.' });
+act('crafting', { id: 'stone_bowl', group: 'Pottery & stone', name: 'Stone bowl', lv: 14, ticks: 4, xp: xpOf(1, 4, 1), in: { stone_block: 3 }, out: { stone_bowl: 1 }, msg: 'You grind out a stone bowl.' });
+act('crafting', { id: 'grindstone', group: 'Pottery & stone', name: 'Grindstone', lv: 40, ticks: 6, xp: xpOf(4, 6, 1.2), in: { stone_block: 8, iron_bar: 1 }, out: { grindstone: 1 }, msg: 'You true up a grindstone.' });
+act('construction', { id: 'garden_wall', group: 'Stonework', name: 'Garden wall', lv: 20, ticks: 8, xp: xpOf(2, 8, 1), in: { brick: 12, stone_block: 4 }, out: { garden_wall: 1 }, msg: 'You lay a garden wall.' });
+/* RUNEBINDING  Combination runes are bound from two kinds of rune and power stronger "burst" spells in Magic.
+                A rune pouch (Crafting) lets you bind several runestones in one go. */
+const COMBOS = [['mist', 'Mist', 'wind', 'tide', '#b8d8f0'], ['dust', 'Dust', 'wind', 'stone', '#d8c8a0'], ['mud', 'Mud', 'tide', 'stone', '#7a6a4a'], ['smoke', 'Smoke', 'wind', 'flame', '#9a9a9a'],
+  ['steam', 'Steam', 'tide', 'flame', '#e8f0f4'], ['lava', 'Lava', 'stone', 'flame', '#ff7a1f'], ['blizzard', 'Blizzard', 'frost', 'storm', '#c8e8ff'], ['eclipse', 'Eclipse', 'shadow', 'light', '#6a4a8a'], ['nova', 'Nova', 'void', 'star', '#ff9ad8']];
+COMBOS.forEach(([k, n, a, b, c]) => { const ia = RUNES.findIndex(r => r[0] === a), ib = RUNES.findIndex(r => r[0] === b), i = Math.max(ia, ib), lv = Math.min(99, TIERS[i] + 5), r = k + '_rune';
+  add(r, n + ' rune', 'rune', c, Math.round((val(ia, .7) + val(ib, .7)) * 1.3), `A combination rune of ${low(RUNES[ia][1])} and ${low(RUNES[ib][1])}. Powers the ${low(n)} burst spell.`, { stack: true });
+  act('runecrafting', { id: k, group: 'Combination runes', name: `${n} runes`, lv, ticks: 3, xp: xpOf(i, 3, 1.6), in: { [a + '_rune']: 1, [b + '_rune']: 1 }, out: { [r]: 1 }, pouch: true, msg: `You bind ${low(RUNES[ia][1])} and ${low(RUNES[ib][1])} into ${low(n)} runes.` });
+  SPELLS.push({ id: k, el: b, name: `${n} burst`, lv, max: Math.round((2 + 2 * i) * 1.45), xp: Math.round((5 + 3 * i) * 1.4), runes: { [r]: 2 } }); });
+SPELLS.sort((x, y) => x.lv - y.lv);
+SKILLS.runecrafting.actions.forEach(a => { if (a.group === 'Runes') a.pouch = true; });
+const POUCH = { time: .5, tiers: [['rune_pouch_1', 'Small rune pouch', 15, { linen: 6 }, '#b8a080'], ['rune_pouch_2', 'Rune pouch', 45, { linen: 12, wolf_pelt: 1 }, '#8a6a9a'], ['rune_pouch_3', 'Giant rune pouch', 75, { linen: 20, basilisk_scale: 1 }, '#5a8a6a']] };
+POUCH.tiers.forEach(([id, n, lv, inp, c], j) => { add(id, n, 'chest', c, 60 * (j + 1) ** 2, `Kept in your bank: bind ${j + 2} runestones in one go (each extra one takes half the time).`);
+  act('crafting', { id, group: 'Cloth', name: n, lv, ticks: 6, xp: xpOf(TIERS.findIndex(t => t >= lv), 6, 1.3), in: inp, out: { [id]: 1 }, msg: `You stitch a ${low(n)}.` }); });
+/* EXCAVATION  Artefacts are dug up damaged, any number of times. Restore one with relic shards and materials from other skills,
+               then give the first of each to the collectors (a full region still gives its permanent bonus). Extras can be
+               sold or destroyed for Tinkering components. */
+const RESTORE = { find: 1.5, shards: r => 8 + 4 * r, mat: r => r % 2 ? { ['plank_' + r]: 2 } : { [TOOLMETALS[Math.min(TOOLMETALS.length - 1, r)][0] + '_bar']: 1 } };
+AREAS.forEach(ar => { const r = ar.region, a0 = SKILLS.archaeology.actions.find(x => x.id === ar.id);
+  add('dmg_' + ar.id, 'Damaged ' + low(ar.art), 'relic', '#8a7a68', val(r, 1.5), 'Dug up in pieces. Restore it in Excavation.', { stack: true });
+  add('art_' + ar.id, ar.art, 'relic', '#e0c070', val(r, 12), 'A restored artefact. Give the first to the collectors; sell or destroy extras.');
+  ITEMS['art_' + ar.id].salv = COMPONENTS[r % COMPONENTS.length][0];
+  act('archaeology', { id: 'restore_' + ar.id, group: REGIONS[r][0], name: 'Restore ' + low(ar.art), lv: a0.lv, ticks: 8, xp: xpOf(r, 8, 4), in: Object.assign({ ['dmg_' + ar.id]: 1, relic_shard: RESTORE.shards(r) }, RESTORE.mat(r)), out: { ['art_' + ar.id]: 1 }, icon: 'art_' + ar.id, restore: ar.id, msg: `You restore the ${low(ar.art)}.` }); });
+/* STARLORE  Choose how you siphon motes: balanced, for memories (more xp, less starlight) or for light (more starlight, less xp).
+             Chart constellations over real time for small permanent bonuses, one at a time. */
+const DIVMODE = { both: { name: 'Balanced', small: 'the usual', speed: 1, xp: 1, light: 1 }, memory: { name: 'Memories', small: '+30% xp, half light', speed: 1, xp: 1.3, light: .5 }, light: { name: 'Light', small: '+50% light, less xp', speed: 1, xp: .7, light: 1.5 } };
+const CONS = [['The Plough', { xp: { farming: .02 } }, '+2% Cultivation xp'], ['The Axe', { speed: { woodcutting: .02 } }, '+2% Woodcutting speed'], ['The Anvil', { speed: { smithing: .02 } }, '+2% Smithing speed'],
+  ['The Net', { speed: { fishing: .02 } }, '+2% Fishing speed'], ['The Pick', { speed: { mining: .02 } }, '+2% Mining speed'], ['The Hare', { speed: { agility: .03 } }, '+3% Athletics speed'],
+  ['The Chalice', { xp: { herblore: .03 } }, '+3% Apothecary xp'], ['The Mask', { xp: { thieving: .03 } }, '+3% Thievery xp'], ['The Lantern', { xp: { dungeoneering: .03 } }, '+3% Delving xp'],
+  ['The Blade', { dmg: .02 }, '+2% damage in all combat'], ['The Shield', { def: .02 }, '+2% defence'], ['The Crown', { xpAll: .02 }, '+2% xp in every skill']];
+const CHART = { light: i => 150 + 50 * i, hours: i => 1 + i };
+
 /* ---------- xp balance (Dec 2026 audit) ----------
    Delving gave about a fifth of the xp of other skills for the time a run takes, so all Delving xp (rooms and bosses) is raised.
    Invocation pouches gave about three times the usual rate; they now give about twice (charms limit them anyway). */
@@ -2391,6 +2499,11 @@ SKILLS.summoning.actions.forEach(a => { if (Object.keys(a.out || {}).some(id => 
  ['vat1', 'Skills', 'Slow brew', 'Collect a brewing vat.', 2, () => (S.st.vats || 0) >= 1],
  ['vat100', 'Skills', 'Master brewer', 'Collect 100 brewing vats.', 5, () => (S.st.vats || 0) >= 100],
  ['ancient1', 'Skills', 'Old giant', 'Fell an ancient tree.', 3, () => (S.st.ancient || 0) >= 1],
+ ['star1', 'Skills', 'Wish upon a star', 'Mine a shooting star until it crumbles.', 3, () => (S.st.stars || 0) >= 1],
+ ['trophy1', 'Skills', 'One for the wall', 'Mount a trophy fish.', 3, () => Object.keys(S.mounted || {}).length >= 1],
+ ['collector1', 'Skills', 'Curator', 'Give a restored artefact to the collectors.', 2, () => (S.st.donated || 0) >= 1],
+ ['cons1', 'Skills', 'First light', 'Chart a constellation.', 3, () => Object.keys(S.cons || {}).length >= 1],
+ ['flawless1', 'Skills', 'Not a scratch', 'Cut a flawless gem.', 2, () => (S.st.flawless || 0) >= 1],
  ['prize1', 'Skills', 'Blue ribbon', 'Grow a prize-winning harvest.', 3, () => (S.st.prize || 0) >= 1],
  ['tele1', 'Exploration', 'Blink', 'Teleport for the first time.', 2, () => (S.st.teles || 0) >= 1],
  ['superior1', 'Combat', 'A cut above', 'Slay a superior creature.', 3, () => (S.slay.sup || 0) >= 1],
