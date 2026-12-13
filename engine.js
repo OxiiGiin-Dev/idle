@@ -748,6 +748,7 @@ function step() {
   if (a.s === 'dungeoneering') return delveTick(a);
   if (a.s === 'farming' && (findA('farming', a.a) || {}).forage) return forageTick(a);
   if (a.s === 'thieving' && (findA('thieving', a.a) || {}).heist) return heistTick(a);
+  if (a.s === 'agility' && (findA('agility', a.a) || {}).obs) return agiTick(a);
   if (gatherAct(a.s, findA(a.s, a.a))) return gatherTick(a);
   if (a.s === 'sailing' && a.a.startsWith('voyage')) return sailTick(a);
   const ac = findA(a.s, a.a);
@@ -1848,6 +1849,40 @@ function forageTick(a) {
   if (Math.random() < FORAGE.extra * (1 + L / 50) * (1 + buff('rare') + perk('rare'))) { const [x, , xq] = pick(F.extras), k = rollQ(xq); give(x, k); msg(`Tucked away nearby you also find ${k > 1 ? fmt(k) + ' × ' : ''}${ITEMS[x].name.toLowerCase()}!`, 'rare'); }
   gainXp('farming', ac.xp); S.st.made = (S.st.made || 0) + 1; petRoll('farming', ac.ticks); queueDone();
 }
+/* ---------- Athletics obstacle courses (see AGI in content.js) ---------- */
+const agiShortcuts = ac => AGI.shortcuts.filter(d => lvl(S.skills.agility) >= ac.lv + d).length;
+const agiObs = ac => ac.obs.slice(0, Math.max(2, ac.obs.length - agiShortcuts(ac)));
+function agiTick(a) {
+  const ac = findA('agility', a.a), L = lvl(S.skills.agility), M = S.mine;
+  if (L < ac.lv) return stop('You can no longer do that.');
+  if (a.pace == null) { a.pace = 1; a.ob = 0; }
+  dirty = true;
+  if (a.p < 0) { a.p++; return; }                 // picking yourself up after a stumble
+  if (M.rest > 0) { if (--M.rest === 0) { M.stam = maxStam(); msg('You catch your breath and get back to the course.', 'sys'); } return; }
+  const obs = agiObs(ac), per = ac.ticks * (1 - AGI.cut * agiShortcuts(ac)) / obs.length;
+  if (a.ob >= obs.length) a.ob = 0;
+  a.p += SP; if (a.p < per) return;
+  a.p -= per;
+  const fc = failChance(ac, L) * (1 - Math.min(.9, perk('safe', 'agility')));
+  if (Math.random() < 1 - Math.pow(1 - fc, 1 / obs.length)) {
+    msg(`You stumble on the ${obs[a.ob]}.${a.pace > 1 ? ` Your pace drops back from ×${a.pace.toFixed(2)}.` : ''}`, 'fail'); a.pace = 1; a.p = -ac.stun; return;
+  }
+  if (--M.stam <= 0) { M.stam = 0; M.rest = restTicks(); msg('You run out of stamina and stop to catch your breath.', 'sys'); }
+  if (++a.ob < obs.length) return;
+  // lap done
+  a.ob = 0;
+  if (ac.rare) for (const [id, ch, q = 1, note] of ac.rare) if (Math.random() < ch * (1 + buff('rare') + perk('rare') + famFx('rare'))) { give(id, q); msg(note || `You also find ${q > 1 ? fmt(q) + ' ' : ''}${ITEMS[id].name.toLowerCase()}!`, 'rare'); }
+  gainXp('agility', ac.xp * a.pace); msg(`${ac.msg}${a.pace > 1 ? ` Pace ×${a.pace.toFixed(2)}.` : ''}`, 'gain'); sfx('skill', 'agility');
+  a.pace = Math.min(AGI.paceMax, Math.round((a.pace + AGI.paceStep) * 100) / 100);
+  S.st.made = (S.st.made || 0) + 1; S.st.laps = (S.st.laps || 0) + 1; petRoll('agility', ac.ticks); queueDone();
+}
+function agiPanel(a, ac) {
+  const obs = agiObs(ac), sc = agiShortcuts(ac), M = S.mine, pace = a.pace || 1, per = ac.ticks * (1 - AGI.cut * agiShortcuts(ac)) / obs.length, nx = AGI.shortcuts[sc];
+  return `<div class="hp"><span>Stamina</span><span class="bar st"><i style="width:${M.stam / maxStam() * 100}%"></i></span><b>${Math.floor(M.stam)}/${maxStam()}</b></div>
+    <div class="hp" title="Each clean lap adds ${AGI.paceStep} to your lap xp multiplier, up to ×${AGI.paceMax}. A stumble resets it."><span>Pace</span><span class="bar heat"><i style="width:${(pace - 1) / (AGI.paceMax - 1) * 100}%"></i></span><b>×${pace.toFixed(2)}</b></div>
+    <div class="obs">${obs.map((o, i) => `<span class="chip ${i < (a.ob || 0) ? 'done' : i === (a.ob || 0) ? 'cur' : ''}">${i < (a.ob || 0) ? '✓ ' : ''}${esc(o)}${i === (a.ob || 0) && a.p >= 0 && !M.rest ? `<i style="width:${Math.min(1, a.p / per) * 100}%"></i>` : ''}</span>`).join('<b>›</b>')}</div>
+    <p class="info">${a.p < 0 ? 'Picking yourself up…' : M.rest ? `Catching your breath… ${dur(M.rest * TICK)}` : `Lap xp ${fmt(Math.round(ac.xp * pace * 10) / 10)}`} · ${Math.round(failChance(ac, lvl(S.skills.agility)) * 100)}% chance to stumble in a lap · shortcuts ${sc}/${AGI.shortcuts.length}${nx != null && ac.lv + nx <= MAXLV ? ` (next at ${SKILLS.agility.name} ${ac.lv + nx})` : ''}</p>`;
+}
 /* ---------- Thievery heists (see HEIST in content.js) ---------- */
 const bestPick = () => Object.keys(ITEMS).filter(id => ITEMS[id].pick != null && have(id) > 0).sort((x, y) => ITEMS[y].pick - ITEMS[x].pick)[0] || null;
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
@@ -2021,7 +2056,7 @@ function loop() {
   const now = Date.now(), n = Math.floor((now - lastTick) / TICK);
   if (n <= 0) return;
   processFarm(now); processSea(now);
-  if ((S.view === 'workers' || S.view === 'market' || S.view === 'farming' || S.view === 'sailing' || S.view === 'dungeoneering' || S.view === 'prayer' || S.view === 'smithing' || S.view === 'thieving' || isGather(S.view) || Object.keys(S.inc).length || S.pray.on.length || S.bonfire || S.fams.length || Object.keys(S.buffs).length) && now - lastFarmPaint > 1000) { lastFarmPaint = now; dirty = true; }
+  if ((S.view === 'workers' || S.view === 'market' || S.view === 'farming' || S.view === 'sailing' || S.view === 'dungeoneering' || S.view === 'prayer' || S.view === 'smithing' || S.view === 'thieving' || S.view === 'agility' || isGather(S.view) || Object.keys(S.inc).length || S.pray.on.length || S.bonfire || S.fams.length || Object.keys(S.buffs).length) && now - lastFarmPaint > 1000) { lastFarmPaint = now; dirty = true; }
   if (n > 100) { const r = catchUp(n * TICK); lastTick = now; if (r) awayModal(r, 'While the tab slept'); }
   else { for (let i = 0; i < n; i++) step(); lastTick += n * TICK; }
   if (dirty) render();
@@ -2039,7 +2074,7 @@ let shownTab = null, shownView = null;
 
 function card(s, ac) {
   const L = lvl(S.skills[s]), built = ac.once && S.built[ac.id], needB = ac.needBuilt && !builtOk(ac.needBuilt), locked = L < ac.lv || built || needB, on = S.act && S.act.s === s && S.act.a === ac.id;
-  const sp = speedOf(s), sec = (gatherAct(s, ac) && toolPower(s) ? rockDur(ac) / (toolPower(s) * (1 + Math.max(0, L - ac.lv) * .005)) : s === 'smithing' ? ac.ticks / strikeVal() : ac.ticks) * TICK / 1000 / sp, mult = multOf(ac, Math.max(L, ac.lv));
+  const sp = speedOf(s), sec = (gatherAct(s, ac) && toolPower(s) ? rockDur(ac) / (toolPower(s) * (1 + Math.max(0, L - ac.lv) * .005)) : s === 'smithing' ? ac.ticks / strikeVal() : ac.obs ? ac.ticks * (1 - AGI.cut * agiShortcuts(ac)) : ac.ticks) * TICK / 1000 / sp, mult = multOf(ac, Math.max(L, ac.lv));
   const prodId = ac.icon || Object.keys(ac.out)[0], pic = prodId ? itemSvg(prodId) : svg(SKICON[s]);
   const outs = Object.entries(ac.out).filter(([id, q]) => q !== 1 || mult > 1).map(([id, q]) => `<span class="chip" data-item="${id}">${itemSvg(id)}×${qtxt(q, mult)}</span>`).join('');
   const ins = ac.in ? Object.entries(ac.in).map(([id, q]) => `<span class="chip ${have(id) < q ? 'no' : ''}" data-item="${id}">${itemSvg(id)}${fmt(have(id))}/${q}</span>`).join('') : '';
@@ -2053,6 +2088,7 @@ function card(s, ac) {
     const E = SEA.enemyPower(ac.tier) * 1.05, wc = winChance(seaPower(), E);
     extra += `<span class="wk" style="color:var(--ink)">Encounter ${Math.round(encounterChance(ac.tier) * 100)}% · win ${Math.round(wc * 100)}%${wc < .5 ? ` · flee ${Math.round(Math.min(1, fleeChance()) * 100)}%` : ''}</span>`;
   }
+  if (ac.obs) { const sc = agiShortcuts(ac), nx = AGI.shortcuts[sc]; extra += `<span class="wk">${agiObs(ac).length} obstacles${sc ? ` · ${sc} shortcut${sc > 1 ? 's' : ''}` : ''}${nx != null && ac.lv + nx <= MAXLV && !locked ? ` · shortcut at ${ac.lv + nx}` : ''}</span>`; }
   if (ac.roomPerk) extra += `<span class="wk">Fully furnished: ${esc(roomPerkText(ac.roomPerk, 1))}</span>`;
   { const fr = s === 'construction' && furnRoom(ac), ra = fr && findA('construction', fr);
     if (ra) extra += `<span class="wk" style="color:#9fe39f">${ra.roomPerk ? esc(roomPerkText(ra.roomPerk, 1 / roomFurn(fr).length)) : '+1 worker working at a time'}</span>`; }
@@ -2637,6 +2673,9 @@ function renderStage() {
       mu.innerHTML = `<p class="info">Skilling spells use runes and train Magic (some also train the skill they help). Combat spells are chosen on the Combat screen.</p>
         <div class="hsel"><label class="dim" for="alchsel">Alchemy target</label><select id="alchsel" data-alch="1"><option value="">Choose an item…</option>${ids.map(id => `<option value="${id}" ${id === sel ? 'selected' : ''}>${esc(ITEMS[id].name)} ×${fmt(S.bank[id])} (low ${fmt(Math.floor(ITEMS[id].value * .5))} · high ${fmt(Math.floor(ITEMS[id].value * .8))} gp)</option>`).join('')}</select></div>`;
     }
+  } else if (k === 'agility' && S.act && S.act.s === 'agility' && (findA('agility', S.act.a) || {}).obs) {
+    if (!mu) { mu = document.createElement('div'); mu.id = 'mineui'; mu.className = 'fight'; document.getElementById('acts').before(mu); }
+    mu.classList.remove('gath'); mu.innerHTML = agiPanel(S.act, findA('agility', S.act.a));
   } else if (k === 'thieving' && S.act && S.act.s === 'thieving' && (findA('thieving', S.act.a) || {}).heist) {
     if (!mu) { mu = document.createElement('div'); mu.id = 'mineui'; mu.className = 'fight'; document.getElementById('acts').before(mu); }
     mu.classList.remove('gath'); mu.innerHTML = heistPanel(S.act, findA('thieving', S.act.a));

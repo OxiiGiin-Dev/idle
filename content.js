@@ -81,7 +81,7 @@ const SKILL_DESC = {
   hunter: 'Track and trap creatures for feathers, furs and meat.',
   farming: 'Grow crops, herbs, flax and trees in your plots, in real time, and forage the wilds for seeds.',
   thieving: 'Pickpocket, rob stalls and burgle buildings. On heists you search rooms, pick locks (lockpicks from Smithing) and have to escape with your sack; Athletics and Strength help.',
-  agility: 'Run courses. Every level makes all your skills a little faster, raises your stamina and speeds up travel.',
+  agility: 'Run obstacle courses: keep a clean pace for bonus xp and learn shortcuts as you level. Every level makes all your skills a little faster, raises your stamina and speeds up travel.',
   dungeoneering: 'Clear dungeon rooms and bosses for loot boxes and unique rewards.',
   divination: 'Siphon starlight from wisps and weave it into signs, portents and charms.',
   archaeology: 'Excavate dig sites for relic shards and artefacts, then restore them.',
@@ -1354,6 +1354,15 @@ add('grace_mark', 'Mark of grace', 'coin', '#5fd08a', 40, 'Left by rooftop runne
     rare: [['grace_mark', .12 + .02 * j, 1, 'You spot a mark of grace on the rooftop!']], fail: .2, failDrop: .01, failMin: .02, stun: 6, failMsg: 'You slip on a loose tile. Ouch!', msg: 'You finish the rooftop run.' });
 });
 SKILLS.agility.actions.forEach(a => { if (!a.group) a.group = 'Courses'; });
+/* Athletics courses are laps of obstacles.
+     - Each obstacle takes an equal share of the lap's time and 1 stamina; at 0 stamina you stop to rest (the Endurance upgrade helps).
+     - You can stumble on any obstacle (the lap's fail chance, spread across them): you lose a moment, retry it, and your pace resets.
+     - Pace: every clean lap adds AGI.paceStep to your lap xp multiplier, up to AGI.paceMax.
+     - Shortcuts: at AGI.shortcuts levels above a course's requirement you learn a shortcut: one obstacle fewer and the lap AGI.cut (10%) quicker (at least 2 obstacles remain). */
+const AGI = { paceStep: .03, paceMax: 1.3, shortcuts: [8, 16], cut: .1 };
+{ const POOL = ['balance beam', 'rope swing', 'low wall', 'cargo net', 'monkey bars', 'stepping stones', 'narrow ledge', 'zip line', 'gap jump', 'drainpipe', 'tightrope', 'hurdles', 'tunnel crawl', 'climbing wall', 'swinging logs', 'roof gap', 'water jump'];
+  SKILLS.agility.actions.forEach((a, i) => { const n = a.group === 'Courses' ? 4 + Math.floor(i / 3) : 5 + Math.floor((i - COURSES.length) / 2);
+    a.obs = Array.from({ length: n }, (_, k) => POOL[(i * 3 + k * 5) % POOL.length]); a.stam = 1; }); }
 [['hood', 'Graceful hood', 'hood', 'head', 15], ['top', 'Graceful top', 'body', 'body', 25], ['legs', 'Graceful legs', 'chaps', 'legs', 20],
   ['gloves', 'Graceful gloves', 'gloves', 'hands', 12], ['boots', 'Graceful boots', 'boots', 'feet', 12], ['cape', 'Graceful cape', 'cape', 'cape', 18]].forEach(([k, n, shape, slot, marks], j) => {
   const id = 'graceful_' + k;
@@ -2085,6 +2094,7 @@ const GAME_VERSION = '0.10.0-beta';
 const CHANGELOG = [
   ['0.10.0-beta', [
     'Cultivation: grown crops rot if you don\'t pick them in time (clear rotten crops into the compost bin); no more auto harvest. The Cultivation worker plants and harvests for you.',
+    'Athletics: courses are now laps of obstacles with stamina, stumbles, a pace bonus for clean laps and shortcuts you learn as you outlevel a course.',
     'Thievery heists: sneak into eight buildings, search rooms, pick or force locks, loot, and escape with your sack for bonus xp. Lockpicks are made in Smithing; Athletics and Strength help.',
     'Smithing: white-hot metal counts two strikes a hit. Only charcoal (Pyrecraft) heats the forge now: each reheat burns one, and you choose how hot to keep the metal.',
     'Building: every furnishing adds its own share of the room bonus (shown on each one); built furnishings are hidden, and rooms can be removed.',
