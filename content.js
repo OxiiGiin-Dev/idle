@@ -78,7 +78,7 @@ const SKILL_DESC = {
   woodcutting: 'Chop trees for logs, used for planks, bows, fires and furnace fuel.',
   mining: 'Mine rocks for ores, gems and runestones.',
   fishing: 'Catch fish to cook into food.',
-  hunter: 'Track and trap creatures for feathers, furs and meat.',
+  hunter: 'Track creatures for feathers, furs and hides, and run a trap line: traps you set, bait and come back to check.',
   farming: 'Grow crops, herbs, flax and trees in your plots, in real time, and forage the wilds for seeds.',
   thieving: 'Pickpocket, rob stalls and burgle buildings. On heists you search rooms, pick locks (lockpicks from Smithing) and have to escape with your sack; Athletics and Strength help.',
   agility: 'Run obstacle courses: keep a clean pace for bonus xp and learn shortcuts as you level. Every level makes all your skills a little faster, raises your stamina and speeds up travel.',
@@ -246,6 +246,21 @@ FISH.forEach(([k, n, m], i) => act('fishing', { id: k, name: `${m} ${low(n)}`, l
 
 BEASTS.forEach(([k, n, m, id], i) => act('hunter', { id: k, name: `${m} ${low(n)}`, lv: TIERS[i], ticks: gt(i) + 1, xp: xpOf(i, gt(i) + 1, 1.15), out: { [id]: id === 'feather' ? [4, 8] : 1 },
   fail: .25, failDrop: .015, failMin: .05, failMsg: `The ${low(n)} gets away.`, msg: `You catch a ${low(n)}.` }));
+/* Trap line (Trapping): traps you set and leave, in real time, like crops.
+     slots   Trapping levels at which you get another trap (1 to 6)
+     wait    minutes until a trap catches something (by the animal's tier), times the trap style's `wait`
+     keep    minutes a catch stays in the trap before it gets away
+     chance  that the trap catches anything: base + perLv for every level over the animal's, up to max
+     haul    animals' worth of loot per minute of waiting (so a longer trap holds more), times the style's and bait's `haul`
+     xpShare the share of the tier's normal xp rate one trap earns while it's set (6 traps checked promptly = 72% of an active hour)
+   You need a trap kit on your toolbelt good enough for the animal (same rule as tracking it). Checking a trap resets it.
+   Styles trade speed for haul; bait is used up one per set. Your Trapping worker, while working, checks and resets traps (no xp). */
+const TRAPS = { slots: [1, 20, 40, 60, 80, 95], wait: tier => 3 + tier, keep: 120, chance: { base: .65, perLv: .01, max: .92 }, haul: 1.5, xpShare: .12,
+  styles: { snare: { name: 'Snare', wait: .7, haul: .8, desc: 'Quick: best if you check often' }, cage: { name: 'Cage trap', wait: 1, haul: 1, desc: 'The standard' }, deadfall: { name: 'Deadfall', wait: 1.5, haul: 1.5, desc: 'Slow: holds more, fewer visits' } },
+  baits: { none: { name: 'No bait' }, worms: { name: 'Worms', item: 'bait_worms', chance: .15, desc: '+15% chance of a catch' }, veg: { name: 'Vegetables', veg: true, haul: 1.5, desc: '+50% catch size (uses your cheapest vegetable)' },
+    fish: { name: 'Fish scraps', fish: true, wait: .7, desc: '30% quicker (uses your cheapest raw fish)' }, honey: { name: 'Honeycomb', item: 'honeycomb', double: .25, desc: '25% chance of a double catch' } } };
+SKILLS.hunter.extraUnlocks = TRAPS.slots.slice(1).map(lv => ({ lv, name: 'another trap on your trap line' }));
+
 
 const MARKS = [['villager', 'Villager', 3], ['farmhand', 'Farmhand', 8], ['merchant', 'Merchant', 18], ['watchman', 'Watchman', 30], ['taxman', 'Tax collector', 48], ['knight', 'Knight', 75],
   ['noble', 'Noble', 110], ['spymaster', 'Spymaster', 160], ['guildmaster', 'Guildmaster', 230], ['archmage', 'Archmage', 320], ['duke', 'Duke', 440], ['vault', 'Royal vault', 620]];
@@ -2094,6 +2109,7 @@ const GAME_VERSION = '0.10.0-beta';
 const CHANGELOG = [
   ['0.10.0-beta', [
     'Cultivation: grown crops rot if you don\'t pick them in time (clear rotten crops into the compost bin); no more auto harvest. The Cultivation worker plants and harvests for you.',
+    'Trapping: a trap line. Set up to six traps, pick a style and bait, and come back to check them; your Trapping worker can mind them for you.',
     'Athletics: courses are now laps of obstacles with stamina, stumbles, a pace bonus for clean laps and shortcuts you learn as you outlevel a course.',
     'Thievery heists: sneak into eight buildings, search rooms, pick or force locks, loot, and escape with your sack for bonus xp. Lockpicks are made in Smithing; Athletics and Strength help.',
     'Smithing: white-hot metal counts two strikes a hit. Only charcoal (Pyrecraft) heats the forge now: each reheat burns one, and you choose how hot to keep the metal.',

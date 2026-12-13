@@ -107,7 +107,7 @@ const questDone = id => !!(S && S.qdone[id]);
 // a skill can need levels in other skills before it can be trained
 const Rq = k => lvl(S.skills[k]);
 const skillLock = k => { const sk = SKILLS[k]; if (sk.quest && !questDone(sk.quest)) return `complete the quest ${QUEST[sk.quest].name}`; const miss = Object.entries(sk.needs || {}).filter(([s, l]) => Rq(s) < l); return miss.length ? `reach level ${miss.map(([s, l]) => `${l} ${SKILLS[s].name}`).join(', ')}` : ''; };
-const fresh = () => ({ v: 15, bar: ['cleave', 'heavy_blow', 'brace'], cd: {}, inc: {}, heat: { v: 100, re: 0, at: 35 }, mine: { stam: 41, rest: 0 }, belt: { woodcutting: 'bronze_axe', mining: 'bronze_pick', farming: 'bronze_trowel', fishing: 'pine_rod', hunter: 'pine_trap', divination: 'glass_lens', archaeology: 'bronze_mattock' }, pray: { on: [], bar: [], quick: [], fl: {}, pp: 10, god: null, adm: {}, d: {} }, bonfire: null, coll: {}, att: {}, sea: { crews: [], offers: [], offAt: 0, isl: [], found: [], dest: 'voyage0', auto: 1 }, kit: 2, built: {}, fams: [], buffs: {}, delve: {}, starter: true, bty: null, farm: { p: {}, bin: { n: 0, r: 0, k: 'compost' }, auto: true, useC: true }, cb: { hp: 10, style: 'accurate', spell: 'wind', regen: 0, stun: 0, tb: [] }, kills: {}, skills: Object.fromEntries(ORDER.map(k => [k, startXp(k)])), bankX: 0, comp: {}, slay: { tokens: 0, streak: 0, tasks: 0, perks: {}, blocks: [], drops: {} }, dbox: { items: {}, streak: 0, auto: 'loot' }, guide: { i: 0, on: 1 }, tkit: {}, wk: {}, btabs: [], btab: 0, loc: 'farms', trav: null, seen: { farms: 1 }, chal: {}, prestN: 0, prestBest: 0, renown: 0, renownAll: 0, rshop: {}, streak: 1, up: {}, box: {}, boxSell: {}, pets: {}, clog: {}, ach: {}, st: {}, quests: {}, qdone: {}, queue: [], qHold: 0, hire: [], bank: { coins: 25 }, equip: {}, act: null, view: 'woodcutting', tab: 'skills', opt: { autoBank: false, autoPotC: true, autoPotS: false, autoFam: true, autoInc: true }, t: Date.now() });
+const fresh = () => ({ v: 15, bar: ['cleave', 'heavy_blow', 'brace'], cd: {}, inc: {}, heat: { v: 100, re: 0, at: 35 }, mine: { stam: 41, rest: 0 }, belt: { woodcutting: 'bronze_axe', mining: 'bronze_pick', farming: 'bronze_trowel', fishing: 'pine_rod', hunter: 'pine_trap', divination: 'glass_lens', archaeology: 'bronze_mattock' }, pray: { on: [], bar: [], quick: [], fl: {}, pp: 10, god: null, adm: {}, d: {} }, bonfire: null, coll: {}, att: {}, sea: { crews: [], offers: [], offAt: 0, isl: [], found: [], dest: 'voyage0', auto: 1 }, kit: 2, built: {}, fams: [], trap: { style: 'cage', bait: 'none', t: {} }, buffs: {}, delve: {}, starter: true, bty: null, farm: { p: {}, bin: { n: 0, r: 0, k: 'compost' }, auto: true, useC: true }, cb: { hp: 10, style: 'accurate', spell: 'wind', regen: 0, stun: 0, tb: [] }, kills: {}, skills: Object.fromEntries(ORDER.map(k => [k, startXp(k)])), bankX: 0, comp: {}, slay: { tokens: 0, streak: 0, tasks: 0, perks: {}, blocks: [], drops: {} }, dbox: { items: {}, streak: 0, auto: 'loot' }, guide: { i: 0, on: 1 }, tkit: {}, wk: {}, btabs: [], btab: 0, loc: 'farms', trav: null, seen: { farms: 1 }, chal: {}, prestN: 0, prestBest: 0, renown: 0, renownAll: 0, rshop: {}, streak: 1, up: {}, box: {}, boxSell: {}, pets: {}, clog: {}, ach: {}, st: {}, quests: {}, qdone: {}, queue: [], qHold: 0, hire: [], bank: { coins: 25 }, equip: {}, act: null, view: 'woodcutting', tab: 'skills', opt: { autoBank: false, autoPotC: true, autoPotS: false, autoFam: true, autoInc: true }, t: Date.now() });
 function merge(o) {
   const s = fresh();
   if (!o || typeof o !== 'object') return s;
@@ -188,6 +188,11 @@ function merge(o) {
   if (o.buffs && typeof o.buffs === 'object') for (const k in o.buffs) if (ITEMS['potion_' + k] && o.buffs[k] > 0) s.buffs[k] = o.buffs[k] | 0;
   if (o.delve && typeof o.delve === 'object') for (const k in o.delve) if (BOSSES[k]) s.delve[k] = Math.max(0, o.delve[k] | 0);
   if (o.dbox && typeof o.dbox === 'object') { s.dbox.auto = o.dbox.auto === 'press' ? 'press' : 'loot'; s.dbox.streak = Math.max(0, o.dbox.streak | 0); if (o.dbox.items) for (const k in o.dbox.items) if (ITEMS[k] && +o.dbox.items[k] > 0) s.dbox.items[k] = Math.floor(o.dbox.items[k]); }
+  if (o.trap && typeof o.trap === 'object') {
+    if (TRAPS.styles[o.trap.style]) s.trap.style = o.trap.style; if (TRAPS.baits[o.trap.bait]) s.trap.bait = o.trap.bait;
+    for (const k in o.trap.t || {}) { const x = o.trap.t[k]; if (+k >= 0 && +k < TRAPS.slots.length && x && SKILLS.hunter.actions.some(a => a.id === x.b && !a.guild))
+      s.trap.t[k] = { b: x.b, at: +x.at || Date.now(), r: +x.r || Date.now(), d: +x.d || 0, st: ['set', 'caught', 'empty', 'gone'].includes(x.st) ? x.st : 'set', style: TRAPS.styles[x.style] ? x.style : 'cage', bait: TRAPS.baits[x.bait] ? x.bait : 'none', n: Math.max(0, +x.n || 0) }; }
+  }
   if (o.farm && typeof o.farm === 'object') {
     for (const pid in o.farm.p || {}) { const x = o.farm.p[pid]; if (x && CROP_MIGRATE[x.c]) x.c = CROP_MIGRATE[x.c]; if (PATCH[pid] && x && CROP[x.c] && CROP[x.c].type === PATCH[pid].type) s.farm.p[pid] = { c: x.c, t: +x.t || Date.now(), r: +x.r || Date.now(), cp: x.cp === true ? 'compost' : COMPOST[x.cp] ? x.cp : false, st: ['grow', 'ready', 'dead'].includes(x.st) ? x.st : 'grow', ...(x.d ? { d: +x.d } : {}), ...(x.why === 'rot' || x.why === 'dis' ? { why: x.why } : {}) };
       const q = s.farm.p[pid]; if (q && q.st === 'ready' && !q.d) q.d = Math.max(Date.now(), q.r) + FARM.ripe(CROP[q.c].grow) * 60000 * (q.cp ? COMPOST[q.cp].keep : 1); }
@@ -1074,7 +1079,7 @@ function catchUp(ms) {
   const n = busy() ? Math.floor(Math.min(ms, offlineCap()) / TICK) : 0;
   const xp0 = { ...S.skills }, c0 = counts(), lv0 = Object.fromEntries(ORDER.map(k => [k, lvl(S.skills[k])]));
   quiet = true; lastStop = ''; lostLog = {}; refreshSpeed();
-  processFarm(Date.now()); processSea(Date.now());
+  processFarm(Date.now()); processTraps(Date.now()); processSea(Date.now());
   for (let i = 0; i < n && busy(); i++) step();
   quiet = false;
   checkAch();
@@ -1849,6 +1854,79 @@ function forageTick(a) {
   if (Math.random() < FORAGE.extra * (1 + L / 50) * (1 + buff('rare') + perk('rare'))) { const [x, , xq] = pick(F.extras), k = rollQ(xq); give(x, k); msg(`Tucked away nearby you also find ${k > 1 ? fmt(k) + ' × ' : ''}${ITEMS[x].name.toLowerCase()}!`, 'rare'); }
   gainXp('farming', ac.xp); S.st.made = (S.st.made || 0) + 1; petRoll('farming', ac.ticks); queueDone();
 }
+/* ---------- Trapping: the trap line (see TRAPS in content.js) ---------- */
+const trapSlots = () => TRAPS.slots.filter(lv => lvl(S.skills.hunter) >= lv).length;
+const trapBeasts = () => SKILLS.hunter.actions.filter(a => !a.guild && !a.in && Object.keys(a.out).length && BEASTS.some(b => b[0] === a.id));
+// the item a bait setting would use right now (null if you have none)
+function baitItem(k) {
+  const B = TRAPS.baits[k]; if (!B || k === 'none') return null;
+  if (B.item) return have(B.item) ? B.item : null;
+  const ids = Object.keys(S.bank).filter(id => B.veg ? ITEMS[id].veg : /^raw_/.test(id) && ITEMS[id].shape === 'fish').sort((x, y) => ITEMS[x].value - ITEMS[y].value);
+  return ids[0] || null;
+}
+function trapWhy(ac) {
+  if (lvl(S.skills.hunter) < ac.lv) return `You need ${SKILLS.hunter.name} ${ac.lv}.`;
+  if (needTool('hunter')) return needTool('hunter');
+  return toolTooWeak('hunter', ac);
+}
+function setTrap(slot, bid, at = Date.now(), wk = null) {
+  const ac = findA('hunter', bid); if (!ac || slot >= trapSlots()) return false;
+  const why = trapWhy(ac); if (why) { if (!wk) msg(why, 'warn'); return false; }
+  const style = S.trap.style, bk = S.trap.bait, bi = baitItem(bk), bait = bi ? bk : 'none'; if (bi) take(bi, 1);
+  const B = TRAPS.baits[bait], mins = TRAPS.wait(nodeTier(ac)) * TRAPS.styles[style].wait * (B.wait || 1);
+  S.trap.t[slot] = { b: bid, at, r: at + mins * 60000, d: 0, st: 'set', style, bait, n: 0 };
+  if (!wk) msg(`You set a ${TRAPS.styles[style].name.toLowerCase()} for ${ac.name.replace(/^\S+ /, '')}${bi ? `, baited with ${ITEMS[bi].name.toLowerCase()}` : bk !== 'none' ? ' (no bait left)' : ''}.`, 'sys');
+  dirty = true; return true;
+}
+// what a set trap turns into when its wait is over
+function trapSpring(x) {
+  const ac = findA('hunter', x.b), B = TRAPS.baits[x.bait], C = TRAPS.chance, L = lvl(S.skills.hunter);
+  if (Math.random() >= Math.min(C.max, C.base + Math.max(0, L - ac.lv) * C.perLv + (B.chance || 0))) { x.st = 'empty'; return; }
+  const mins = (x.r - x.at) / 60000;
+  x.n = Math.max(1, Math.round(mins * TRAPS.haul * TRAPS.styles[x.style].haul / (TRAPS.styles[x.style].wait * (B.wait || 1)) * (B.haul || 1))) * (B.double && Math.random() < B.double ? 2 : 1);
+  x.st = 'caught'; x.d = x.r + TRAPS.keep * 60000;
+}
+function checkTrap(slot, at = Date.now(), wk = null) {
+  const x = S.trap.t[slot]; if (!x) return;
+  const ac = findA('hunter', x.b), nm = ac.name.replace(/^\S+ /, '');
+  if (x.st === 'set') return;
+  if (x.st === 'caught') {
+    routeBox = 'hunter';
+    try {
+      let got = [];
+      for (const [id, q] of Object.entries(ac.out)) { let n = 0; for (let i = 0; i < x.n; i++) n += rollQ(q); give(id, n); got.push(`${fmt(n)} × ${ITEMS[id].name.toLowerCase()}`); }
+      if (!wk && ac.rare) for (const [id, ch, q = 1, note] of ac.rare) if (Math.random() < Math.min(.9, ch * x.n * (1 + buff('rare') + perk('rare') + famFx('rare')))) { give(id, q); msg(note || `You also find ${ITEMS[id].name.toLowerCase()}!`, 'rare'); }
+      if (wk) wk.made += x.n; else { gainXp('hunter', XPH(nodeTier(ac)) * TRAPS.xpShare / (60 * TRAPS.haul) * x.n); S.st.traps = (S.st.traps || 0) + 1; sfx('skill', 'hunter'); msg(`Your trap held ${nm}: ${got.join(', ')}.`, 'gain'); }
+    } finally { routeBox = null; }
+  } else if (!wk) msg(x.st === 'gone' ? `The ${nm} in this trap got away before you came back.` : `This trap is empty: the ${nm} didn't take it.`, 'sys');
+  delete S.trap.t[slot]; setTrap(slot, x.b, at, wk); dirty = true;
+}
+function trapWorker() { const w = S.wk.hunter; return w && w.on && w.tool && wCap() > 0 ? w : null; }
+function processTraps(now) {
+  const w = trapWorker(), from = w ? w.since || 0 : 0;
+  for (let slot = 0; slot < TRAPS.slots.length; slot++) for (let g = 0; g < 400; g++) {
+    const x = S.trap.t[slot]; if (!x) break;
+    if (x.st === 'set') { if (x.r > now) break; trapSpring(x); dirty = true; if (x.st === 'caught' && !quiet && !w) msg(`Something's in your trap (${findA('hunter', x.b).name.replace(/^\S+ /, '')}).`, 'sys'); continue; }
+    if (w && Math.max(x.r, from) <= now) { checkTrap(slot, Math.max(x.r, from) + 15000, w); if (S.trap.t[slot] && S.trap.t[slot].at > now) { S.trap.t[slot].r -= S.trap.t[slot].at - now; S.trap.t[slot].at = now; } continue; }
+    if (x.st === 'caught' && x.d <= now) { x.st = 'gone'; dirty = true; }
+    break;
+  }
+}
+function trapLineHtml() {
+  const n = trapSlots(), now = Date.now(), T = S.trap, w = trapWorker(), nxt = TRAPS.slots[n];
+  const opt = (obj, cur, attr, extra) => Object.entries(obj).map(([k, v]) => `<button data-${attr}="${k}" aria-pressed="${cur === k}" title="${esc(v.desc || '')}">${esc(v.name)}<small>${extra(k, v)}</small></button>`).join('');
+  return `<p class="info">Set traps and leave them: they work in real time, even while you train something else or are away. A catch waits ${dur(TRAPS.keep * 60000)} before it gets away. Checking a trap empties and resets it.${w ? ` <span class="good">${esc(wName('hunter'))} is minding your traps.</span>` : wSkill('hunter') ? ' Your Trapping worker minds them while working (no xp).' : ''}</p>
+    <div class="styles" role="group" aria-label="Trap style"><span class="dim" style="align-self:center">Style</span>${opt(TRAPS.styles, T.style, 'trapstyle', (k, v) => v.desc)}</div>
+    <div class="styles" role="group" aria-label="Bait"><span class="dim" style="align-self:center">Bait</span>${opt(TRAPS.baits, T.bait, 'trapbait', (k, v) => k === 'none' ? 'nothing used' : `${v.desc.replace(/ \(.*/, '')} · ${baitItem(k) ? fmt(have(baitItem(k))) + ' ' + ITEMS[baitItem(k)].name.toLowerCase() : 'none owned'}`)}</div>
+    <div class="acts">${Array.from({ length: n }, (_, i) => { const x = T.t[i], ac = x && findA('hunter', x.b), id = ac && Object.keys(ac.out)[0], nm = ac && ac.name.replace(/^\S+ /, '');
+      let line, f = 0;
+      if (!x) line = '<span>Empty. Tap to set a trap.</span>';
+      else if (x.st === 'set') { f = Math.min(1, (now - x.at) / (x.r - x.at)); line = `<span>${TRAPS.styles[x.style].name}${x.bait !== 'none' ? ' · ' + TRAPS.baits[x.bait].name.toLowerCase() : ''} · check in ${dur(x.r - now)}</span>`; }
+      else if (x.st === 'caught') line = `<span class="good">Caught! About ${fmt(x.n)} ${x.n === 1 ? 'animal' : 'animals'}. Tap to collect and reset.</span><span class="${x.d - now < 900e3 ? 'fail' : 'dim'}">Gets away in ${dur(x.d - now)}</span>`;
+      else line = `<span class="fail">${x.st === 'gone' ? 'It got away.' : 'Sprung, but empty.'} Tap to reset.</span>`;
+      return `<button class="act patch trap ${x && x.st === 'caught' ? 'caught' : ''}" data-trap="${i}"><span class="pi">${id ? itemSvg(id) : svg(SKICON.hunter)}</span><h3 class="sh">${x ? `Trap ${i + 1}: ${esc(nm)}` : `Trap ${i + 1}`}</h3><span class="meta">${line}</span>${x && x.st === 'set' ? `<span class="prog"><i style="width:${(f * 100).toFixed(1)}%"></i></span>` : ''}</button>`; }).join('')}</div>
+    <div class="btns"><button class="btn mini" data-do="trapall">Check all traps</button>${nxt ? `<small class="dim" style="align-self:center">Trap ${n + 1} at ${SKILLS.hunter.name} ${nxt}.</small>` : ''}</div>`;
+}
 /* ---------- Athletics obstacle courses (see AGI in content.js) ---------- */
 const agiShortcuts = ac => AGI.shortcuts.filter(d => lvl(S.skills.agility) >= ac.lv + d).length;
 const agiObs = ac => ac.obs.slice(0, Math.max(2, ac.obs.length - agiShortcuts(ac)));
@@ -2055,7 +2133,7 @@ let lastFarmPaint = 0;
 function loop() {
   const now = Date.now(), n = Math.floor((now - lastTick) / TICK);
   if (n <= 0) return;
-  processFarm(now); processSea(now);
+  processFarm(now); processTraps(now); processSea(now);
   if ((S.view === 'workers' || S.view === 'market' || S.view === 'farming' || S.view === 'sailing' || S.view === 'dungeoneering' || S.view === 'prayer' || S.view === 'smithing' || S.view === 'thieving' || S.view === 'agility' || isGather(S.view) || Object.keys(S.inc).length || S.pray.on.length || S.bonfire || S.fams.length || Object.keys(S.buffs).length) && now - lastFarmPaint > 1000) { lastFarmPaint = now; dirty = true; }
   if (n > 100) { const r = catchUp(n * TICK); lastTick = now; if (r) awayModal(r, 'While the tab slept'); }
   else { for (let i = 0; i < n; i++) step(); lastTick += n * TICK; }
@@ -2129,17 +2207,19 @@ function actionsHtml(k) {
     return `<p class="more">${hits.length} match${hits.length === 1 ? '' : 'es'} for “${esc(uiAQ)}”${hits.length > 60 ? ' (showing the first 60)' : ''}.</p><div class="acts">${hits.slice(0, 60).map(a => card(k, a)).join('')}</div>`;
   }
   const sk = SKILLS[k], L = lvl(S.skills[k]), all = [...new Set(sk.actions.map(a => a.group || ''))];
+  if (k === 'hunter') all.push('Trap line');
   if (wSkill(k)) all.push('Worker');
   let groups = all, tabs = '';
   if (all.length > 1) {
     const cur = S.act && S.act.s === k && findA(k, S.act.a);
     if (!all.includes(uiG[k])) uiG[k] = cur ? (cur.group || '') : all[0];
     const open = g => sk.actions.some(a => (a.group || '') === g && L >= a.lv && !(a.guild && L < GUILD.lv));
-    tabs = `<div class="styles gtabs" role="tablist" aria-label="${esc(sk.name)} groups">${all.map(g => `<button role="tab" data-gk="${k}" data-grp="${esc(g)}" aria-pressed="${uiG[k] === g}" class="${g === 'Worker' || open(g) ? '' : 'shut'}">${esc(g || 'Actions')}${cur && (cur.group || '') === g ? ' <i class="good">●</i>' : ''}${g === 'Worker' && S.wk[k] && S.wk[k].on ? ' <i class="good">●</i>' : ''}</button>`).join('')}</div>`;
+    tabs = `<div class="styles gtabs" role="tablist" aria-label="${esc(sk.name)} groups">${all.map(g => `<button role="tab" data-gk="${k}" data-grp="${esc(g)}" aria-pressed="${uiG[k] === g}" class="${g === 'Worker' || g === 'Trap line' || open(g) ? '' : 'shut'}">${esc(g || 'Actions')}${cur && (cur.group || '') === g ? ' <i class="good">●</i>' : ''}${g === 'Worker' && S.wk[k] && S.wk[k].on ? ' <i class="good">●</i>' : ''}${g === 'Trap line' && Object.values(S.trap.t).some(x => x.st === 'caught') ? ' <i class="good">●</i>' : ''}</button>`).join('')}</div>`;
     groups = [uiG[k]];
   }
   return tabs + groups.map(g => {
     if (g === 'Worker') return workerHtml(k);
+    if (g === 'Trap line') return trapLineHtml();
     const list = sk.actions.filter(a => (a.group || '') === g), shown = [], later = [];
     if (list[0].guild && L < GUILD.lv) return `<h4 class="grp">${esc(g)}</h4><p class="more">Guild members only: opens at level ${GUILD.lv} ${sk.name}. Same resources with ${GUILD.rare}× rare-find chances and +${Math.round((GUILD.xp - 1) * 100)}% xp. Hired workers can't work here.</p>`;
     const roomA = k === 'construction' && list.find(a => a.roomPerk || a.id === 'bunkhouse');
@@ -3160,6 +3240,13 @@ document.addEventListener('click', e => {
     menu(e.clientX, e.clientY, S.sea.isl.map((isl, i) => ['Release', `${isl.name} (${ISLAND_KINDS[isl.k].kind.toLowerCase()}, tier ${isl.t + 1})`, () => claimIsland(fi, i)]));
     msg(`You already own ${SEA.maxIslands} islands. Pick one to release for ${S.sea.found[fi].name}.`, 'sys'); return;
   }
+  const tst = t.closest('[data-trapstyle]'); if (tst) { S.trap.style = tst.dataset.trapstyle; save(); render(); return; }
+  const tbt = t.closest('[data-trapbait]'); if (tbt) { S.trap.bait = tbt.dataset.trapbait; save(); render(); return; }
+  const trp = t.closest('[data-trap]'); if (trp) { const slot = +trp.dataset.trap, x = S.trap.t[slot], go = f => () => { f(); save(); render(); };
+    if (x && x.st !== 'set') { checkTrap(slot); save(); render(); return; }
+    const L = lvl(S.skills.hunter), opts = trapBeasts().filter(a => L >= a.lv).reverse().map(a => [x && x.b === a.id ? 'Reset for' : 'Set for', `${a.name.replace(/^\S+ /, '')}${trapWhy(a) ? ' (needs a better trap kit)' : ''}`, go(() => { delete S.trap.t[slot]; setTrap(slot, a.id); })]);
+    if (x) opts.push(['Pull up', 'this trap', go(() => { delete S.trap.t[slot]; msg('You pull the trap up.', 'sys'); })]);
+    menu(e.clientX, e.clientY, opts); return; }
   const pat = t.closest('[data-patch]');
   if (pat) {
     const pid = pat.dataset.patch, P = PATCH[pid], s = S.farm.p[pid];
@@ -3287,6 +3374,7 @@ document.addEventListener('click', e => {
     case 'rocker': hitRocker(); save(); break;
     case 'flee': runAway(); render(); save(); break;
     case 'spec': useSpecial(false); save(); break;
+    case 'trapall': { let n = 0; for (const k of Object.keys(S.trap.t)) if (S.trap.t[k].st !== 'set') { checkTrap(+k); n++; } if (!n) msg('None of your traps need checking yet.', 'sys'); save(); render(); break; }
     case 'heistbail': if (S.act && S.act.s === 'thieving' && S.act.ph && S.act.ph !== 'escape') { S.act.ph = 'escape'; S.act.p = 0; msg('You cut the job short and head for the way out.', 'sys'); } save(); render(); break;
     case 'navback': { const v = navHist.pop(); if (v) { navBack = true; S.view = v; stageEl.scrollTop = 0; save(); render(); renderSide(true); } break; }
     case 'btorg': bankOrganize(); save(); renderSide(true); break;
