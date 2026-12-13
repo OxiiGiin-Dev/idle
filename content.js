@@ -2258,8 +2258,12 @@ const GUIDE = [
 ];
 
 /* ======================= VERSION AND CHANGELOG ======================= */
-const GAME_VERSION = '0.20.0-beta';
+const GAME_VERSION = '0.20.1-beta';
 const CHANGELOG = [
+  ['0.20.1-beta', [
+    'Every item now has its own picture. Perfect dishes have a gold frame; reforged gear (what a masterwork strike makes) has a platinum frame with a pip for each step; flawless gems and jewellery have a platinum frame and a sparkle.',
+    'New drawings for items that borrowed another item\'s picture: stews, pies, pots, bricks, nails, lures, geodes, artefacts, scrolls, stonework and more.',
+    'Bank sorting: newer items are filed where they belong (fishing tackle with tools, building supplies together, artefacts together, scrolls with magic).']],
   ['0.20.0-beta', [
     'Combat is easier to read. A battle card puts you and the enemy side by side with health and next-attack timers, and damage numbers pop over whoever was hit.',
     'A battle feed under it says what just happened in plain words, and a status line gives your hit chance and roughly how long the fight will take.',
@@ -2623,25 +2627,6 @@ for (const id in ITEMS) { const it = ITEMS[id]; if (it.slot !== 'weapon' || it.w
 /* ---------- item tags (hidden from players): [bank category, sub-group] for every item. The bank's Auto-organize files items by
    category and orders them by sub-group, then value. ---------- */
 const BANK_CATS = ['Weapons', 'Armour', 'Tools', 'Food', 'Ores & bars', 'Gems', 'Wood', 'Farming', 'Magic', 'Potions', 'Creature drops', 'Materials'];
-for (const id in ITEMS) {
-  const it = ITEMS[id], sh = it.shape, has = l => l.includes(sh);
-  let cat, sub = sh;
-  if (it.tool || it.pick != null || Object.values(SKILLS).some(s => s.actions.some(a => a.needItem === id)) || id === 'bucket') { cat = 'Tools'; sub = it.tool ? it.tool.skill : 'kit'; }
-  else if (it.quiver) { cat = 'Tools'; sub = 'quiver'; }
-  else if (it.coat) { cat = 'Weapons'; sub = 'zz-coating'; }
-  else if (it.slot === 'weapon' || it.slot === 'ammo') { cat = 'Weapons'; sub = it.slot === 'ammo' ? 'zz-ammo' : (it.style || '') + '-' + (it.wclass || sh); }
-  else if (it.slot) { cat = 'Armour'; sub = ['head', 'body', 'legs', 'hands', 'feet', 'shield', 'cape', 'neck', 'ring'].indexOf(it.slot) + '-' + it.slot; }
-  else if (it.heal || has(['fish', 'cooked', 'drumstick', 'steak', 'rations'])) cat = 'Food';
-  else if (has(['ore', 'bar', 'arrowheads', 'glass'])) cat = 'Ores & bars';
-  else if (has(['gem', 'ugem', 'pearl', 'coral'])) cat = 'Gems';
-  else if (has(['log', 'plank', 'shaft', 'stave', 'furniture', 'ash', 'arrow'])) cat = 'Wood';
-  else if (has(['seed', 'herb', 'grimy', 'veg', 'flax', 'linen', 'compost', 'acorn', 'nest'])) cat = 'Farming';
-  else if (has(['rune', 'blank', 'charm', 'pouch', 'incense', 'sign'])) cat = 'Magic';
-  else if (has(['potion', 'vial'])) cat = 'Potions';
-  else if (has(['bones', 'hide', 'fur', 'feather', 'scale'])) cat = 'Creature drops';
-  else cat = 'Materials';
-  it.tags = [cat, sub];
-}
 
 /* ======================= 0.16: Smithing, Trapping, Thievery, Invocation, Prayer =======================
    SMITHING   One Upgrades list (each item shows its next upgrade). A blast furnace smelts batches in real time. A masterwork
@@ -2729,3 +2714,154 @@ ITEMS.feather.value = 1;   // pheasants give six at a time
     for (const id in cap) { const c = Math.max(1, Math.floor(cap[id])); if (ITEMS[id].value > c) { ITEMS[id].value = c; changed = true; } }
     if (!changed) break; } }
 
+/* ---------- bank tags (run last so every item is covered) ----------
+   Tags come from an item's shape; TAG_FIX corrects items that borrow a shape from something else. */
+const TAG_FIX = [
+  [/^(cut_bait|bait_worms|feather_lure|spinner_lure|heavy_sinker|tackle_box)$/, 'Tools', 'fishing'], [/^rune_pouch_/, 'Tools', 'rune pouch'],
+  [/^trophy_/, 'Creature drops', 'zz-trophy'], [/^(geode|large_geode|starlit_geode)$/, 'Gems', 'geode'],
+  [/^(nails|varnish|upholstery|marble|gold_leaf|star_inlay|brick|stone_block)$/, 'Materials', 'building'],
+  [/^(unfired_pot|glazed_pot|stone_bowl|grindstone|garden_wall|clay_bowl|pie_dish|clay_urn|glazed_vase)$|^stonework_/, 'Materials', 'pottery and stone'],
+  [/^dmg_/, 'Materials', 'artefact-damaged'], [/^art_/, 'Materials', 'artefact-restored'], [/^blueprint_piece$/, 'Materials', 'blueprint'], [/^stardust$/, 'Materials', 'stardust'],
+  [/^scroll_/, 'Magic', 'zz-scroll'], [/^(kindling|sticks)$/, 'Wood', 'kindling'], [/^(resin|spices)$/, 'Materials', 'supplies'], [/^burnt_fish$/, 'Materials', 'burnt']];
+for (const id in ITEMS) {
+  const it = ITEMS[id], sh = it.shape, has = l => l.includes(sh);
+  let cat, sub = sh;
+  if (it.tool || it.pick != null || Object.values(SKILLS).some(s => s.actions.some(a => a.needItem === id)) || id === 'bucket') { cat = 'Tools'; sub = it.tool ? it.tool.skill : 'kit'; }
+  else if (it.quiver) { cat = 'Tools'; sub = 'quiver'; }
+  else if (it.coat) { cat = 'Weapons'; sub = 'zz-coating'; }
+  else if (it.slot === 'weapon' || it.slot === 'ammo') { cat = 'Weapons'; sub = it.slot === 'ammo' ? 'zz-ammo' : (it.style || '') + '-' + (it.wclass || sh); }
+  else if (it.slot) { cat = 'Armour'; sub = ['head', 'body', 'legs', 'hands', 'feet', 'shield', 'cape', 'neck', 'ring'].indexOf(it.slot) + '-' + it.slot; }
+  else if (it.heal || has(['fish', 'cooked', 'drumstick', 'steak', 'rations'])) cat = 'Food';
+  else if (has(['ore', 'bar', 'arrowheads', 'glass'])) cat = 'Ores & bars';
+  else if (has(['gem', 'ugem', 'pearl', 'coral'])) cat = 'Gems';
+  else if (has(['log', 'plank', 'shaft', 'stave', 'furniture', 'ash', 'arrow'])) cat = 'Wood';
+  else if (has(['seed', 'herb', 'grimy', 'veg', 'flax', 'linen', 'compost', 'acorn', 'nest'])) cat = 'Farming';
+  else if (has(['rune', 'blank', 'charm', 'pouch', 'incense', 'sign'])) cat = 'Magic';
+  else if (has(['potion', 'vial'])) cat = 'Potions';
+  else if (has(['bones', 'hide', 'fur', 'feather', 'scale'])) cat = 'Creature drops';
+  else cat = 'Materials';
+  const fix = TAG_FIX.find(([re]) => re.test(id)); if (fix) { cat = fix[1]; sub = fix[2]; }
+  it.tags = [cat, sub];
+}
+
+/* ---------- item pictures (run last) ----------
+   Every item gets its own picture: a drawing that suits its name where it used to borrow another item's, and marks that tell
+   look-alikes apart. Perfect dishes have a gold frame; reforged (+1 to +3) gear, which is what a masterwork strike makes, has a
+   platinum frame with a pip for each step; flawless gems and jewellery have a platinum frame and a sparkle. */
+{ const FR = c => `<rect x="1.2" y="1.2" width="29.6" height="29.6" rx="4.5" fill="none" stroke="#000" stroke-width="3.2"/><rect x="1.2" y="1.2" width="29.6" height="29.6" rx="4.5" fill="none" stroke="${c}" stroke-width="1.8"/>`;
+  const GOLD = '#ffd23f', PLAT = '#e8f1f8';
+  const pips = n => Array.from({ length: n }, (_, i) => `<path d="M${26.5 - i * 5} 23.5l2.2 2.5-2.2 2.5-2.2-2.5z" fill="${PLAT}" stroke="#000" stroke-width=".8"/>`).join('');
+  const spark = (x, y, c = '#fff') => `<path d="M${x} ${y - 4}l1.2 2.8 2.8 1.2-2.8 1.2-1.2 2.8-1.2-2.8-2.8-1.2 2.8-1.2z" fill="${c}" stroke="#000" stroke-width=".6"/>`;
+  const crack = `<path d="M9 7l5 7-3 4 6 8" fill="none" stroke="#000" stroke-width="2.2"/><path d="M9 7l5 7-3 4 6 8" fill="none" stroke="#d8d0c0" stroke-width=".9"/>`;
+  const X = {
+    stew: c => `<path d="M3 15h26c0 8-5 13-13 13S3 23 3 15z" fill="#8a5a2a" ${K}/><ellipse cx="16" cy="15" rx="13" ry="3.5" fill="#c98a3a" ${K}/><path d="M9 14.5c3-3.5 8-3.5 11 0-3 2.5-8 2.5-11 0z" fill="${c}" ${K}/><path d="M20 14.5l4-2.5v5z" fill="${shade(c, -.15)}" ${K}/><path d="M11 6c-1 2 1 3 0 5M17 4c-1 2 1 3 0 5" fill="none" stroke="#e8e0d0" stroke-width="1.3"/>`,
+    pie: c => `<path d="M3 17h26l-3 9H6z" fill="#b9803a" ${K}/><path d="M3 17c2-8 24-8 26 0z" fill="#e0b060" ${K}/><path d="M11 12l2 3M16 11v4M21 12l-2 3" stroke="${c}" stroke-width="2"/><circle cx="16" cy="8" r="2" fill="${c}" ${K}/>`,
+    cake: c => `<path d="M5 14h22v12H5z" fill="${c}" ${K}/><path d="M5 14c0-4 22-4 22 0v3c-3 3-4-1-7 1s-5-2-8 0-4 0-7-1z" fill="#fff0c0" ${K}/><path d="M5 21h22" stroke="${shade(c, -.25)}" stroke-width="1.5"/>`,
+    bun: c => `<path d="M4 22c0-9 5-13 12-13s12 4 12 13z" fill="${c}" ${K}/><path d="M9 14l2 3M15 12l1 4M21 14l-1 3" stroke="#fff4d8" stroke-width="1.6"/><path d="M4 22h24v3H4z" fill="${shade(c, -.2)}" ${K}/>`,
+    charred: () => `<path d="M5 20c2-7 16-9 21-3 2 5-3 9-11 9S3 24 5 20z" fill="#1c1714" ${K}/><path d="M10 18l3 2M17 16l3 3" stroke="#5a4a3a" stroke-width="1.4"/><path d="M12 8c-1 2 1 3 0 5M19 7c-1 2 1 3 0 5" fill="none" stroke="#8a8a8a" stroke-width="1.3"/>`,
+    bowl: c => `<path d="M3 13h26c0 9-5 14-13 14S3 22 3 13z" fill="${c}" ${K}/><ellipse cx="16" cy="13" rx="13" ry="3.5" fill="${shade(c, -.3)}" ${K}/>`,
+    dish: c => `<path d="M2 15h28l-4 8H6z" fill="${c}" ${K}/><ellipse cx="16" cy="15" rx="14" ry="3.5" fill="${shade(c, -.25)}" ${K}/><path d="M6 15c1-1 2-1 3 0M12 15c1-1 2-1 3 0M18 15c1-1 2-1 3 0M24 15c1-1 2-1 3 0" fill="none" stroke="${shade(c, .2)}"/>`,
+    pot: c => `<path d="M11 5h10v4c5 3 7 7 7 11 0 5-4 8-12 8S4 25 4 20c0-4 2-8 7-11z" fill="${c}" ${K}/><path d="M10 5h12" stroke="#000" stroke-width="3" stroke-linecap="round"/><path d="M8 17c5 2 11 2 16 0" fill="none" stroke="${shade(c, .3)}" stroke-width="1.5"/>`,
+    tin: c => `<path d="M7 9h18v18H7z" fill="#8a8f96" ${K}/><ellipse cx="16" cy="9" rx="9" ry="3" fill="${c}" ${K}/><path d="M9 16h14v6H9z" fill="#e8e0c8" ${K}/><path d="M20 6l6-3" stroke="#7a4b22" stroke-width="2.5" stroke-linecap="round"/>`,
+    block: c => `<path d="M4 12l10-6 14 4v12l-10 6-14-4z" fill="${c}" ${K}/><path d="M4 12l14 4 10-6M18 16v12" fill="none" stroke="${shade(c, -.3)}" stroke-width="1.3"/>`,
+    brick: c => `<path d="M3 11h26v12H3z" fill="${c}" ${K}/><path d="M3 17h26M12 11v6M21 11v6M8 17v6M17 17v6M25 17v6" stroke="${shade(c, .35)}" stroke-width="1.3"/>`,
+    wall: c => `<path d="M2 8h28v18H2z" fill="${c}" ${K}/><path d="M2 14h28M2 20h28M10 8v6M20 8v6M6 14v6M15 14v6M25 14v6M10 20v6M20 20v6" stroke="${shade(c, .35)}" stroke-width="1.2"/><path d="M2 8h28" stroke="#6a8a4a" stroke-width="3"/>`,
+    wheel: c => `<circle cx="16" cy="16" r="12" fill="${c}" ${K}/><circle cx="16" cy="16" r="3.5" fill="#4a4038" ${K}/><path d="M16 4v5M16 23v5M4 16h5M23 16h5" stroke="${shade(c, -.3)}" stroke-width="1.4"/>`,
+    nail: c => `<path d="M8 6l5-3 3 5-5 3z" fill="${c}" ${K}/><path d="M11 9l12 19" stroke="#000" stroke-width="4" stroke-linecap="round"/><path d="M11 9l12 19" stroke="${c}" stroke-width="2.2" stroke-linecap="round"/><path d="M17 5l5-2 2 4-4 2z" fill="${c}" ${K}/><path d="M20 8l7 13" stroke="#000" stroke-width="3.4" stroke-linecap="round"/><path d="M20 8l7 13" stroke="${shade(c, .2)}" stroke-width="1.8" stroke-linecap="round"/>`,
+    cushion: c => `<path d="M5 9c7-3 15-3 22 0 2 5 2 10 0 15-7 3-15 3-22 0-2-5-2-10 0-15z" fill="${c}" ${K}/><circle cx="16" cy="16.5" r="2" fill="#e8c050" ${K}/><path d="M7 11l7 4M25 11l-7 4M7 22l7-4M25 22l-7-4" stroke="${shade(c, -.3)}" stroke-width="1.2"/>`,
+    leaf: c => `<path d="M5 8l20-3 3 18-20 4z" fill="${c}" ${K}/><path d="M9 11l14-2M10 16l14-2M11 21l12-2" stroke="${shade(c, .4)}" stroke-width="1.2"/>`,
+    inlay: c => `<circle cx="16" cy="16" r="12" fill="#cfe3ea" fill-opacity=".5" ${K}/><path d="M16 6l2.8 6.5 7 .7-5.3 4.7 1.6 6.9L16 21.2l-6.1 3.6 1.6-6.9L6.2 13.2l7-.7z" fill="${c}" ${K}/>`,
+    geode: c => `<path d="M4 18c0-8 6-13 13-13 6 0 11 4 11 11 0 8-6 12-13 12S4 25 4 18z" fill="#6b6259" ${K}/><path d="M9 18c0-5 4-8 8-8 4 0 7 3 7 7 0 5-4 7-8 7s-7-2-7-6z" fill="#2a2030" ${K}/><path d="M12 20l2-5 2 5zM16 21l2-7 2 7zM20 20l1.5-4 1.5 4z" fill="${c}" stroke="#000" stroke-width=".7"/>`,
+    hook: c => `<path d="M17 4v13c0 5-8 5-8 0" fill="none" stroke="#000" stroke-width="4.2" stroke-linecap="round"/><path d="M17 4v13c0 5-8 5-8 0" fill="none" stroke="#c8ccd4" stroke-width="2.2" stroke-linecap="round"/><path d="M9 17l-2-4" stroke="#c8ccd4" stroke-width="2" stroke-linecap="round"/>`,
+    lureF: c => X.hook(c) + `<path d="M17 6c6 1 10 6 9 13-5-1-9-6-9-13z" fill="${c}" ${K}/><path d="M18 8l7 10" stroke="${shade(c, -.3)}"/>`,
+    lureS: c => X.hook(c) + `<path d="M17 7c5 2 7 7 4 13-5-2-7-7-4-13z" fill="${c}" ${K}/><circle cx="18" cy="12" r="1.2" fill="#000"/>`,
+    sinker: c => X.hook(c) + `<path d="M22 9l5 9c0 4-10 4-10 0z" fill="${c}" ${K}/>`,
+    chunk: c => `<path d="M5 12l9-5 12 3 2 9-8 7-12-3z" fill="${c}" ${K}/><path d="M9 13l5 9M15 11l5 10" stroke="#fff0e0" stroke-width="1.3"/><path d="M5 12l9 2 12-4" fill="none" stroke="${shade(c, -.3)}"/>`,
+    pouchbag: c => `<path d="M9 11c-5 4-6 11-3 15 3 3 17 3 20 0 3-4 2-11-3-15z" fill="${c}" ${K}/><path d="M9 11c2-3 12-3 14 0" fill="none" stroke="#000" stroke-width="3.5"/><path d="M9 11c2-3 12-3 14 0" fill="none" stroke="#e8c050" stroke-width="1.6"/><path d="M12 5l4 5 4-5z" fill="${shade(c, -.2)}" ${K}/><path d="M16 15v8M12.5 18l3.5 3 3.5-3" fill="none" stroke="#b47cff" stroke-width="1.8"/>`,
+    blueprint: c => `<path d="M5 5h18l4 4v18H5z" fill="#2f5f9a" ${K}/><path d="M23 5v4h4" fill="#7ab0e0" ${K}/><path d="M9 12h10M9 17h14M9 22h8M19 20l4 4" stroke="#cfe3ff" stroke-width="1.3"/><path d="M5 20l5 2-2 5H5z" fill="#1a150f"/>`,
+    scroll: c => `<path d="M8 6h16v20H8z" fill="#efe2bd" ${K}/><path d="M6 6h20M6 26h20" stroke="#000" stroke-width="4.5" stroke-linecap="round"/><path d="M6 6h20M6 26h20" stroke="#b9803a" stroke-width="2.6" stroke-linecap="round"/><circle cx="16" cy="16" r="4.5" fill="${c}" ${K}/>`,
+    birdbath: c => `<path d="M5 9h22c0 5-5 7-11 7S5 14 5 9z" fill="${c}" ${K}/><ellipse cx="16" cy="9" rx="11" ry="2.5" fill="#6ab0e0" ${K}/><path d="M14 16h4l1 9h-6z" fill="${shade(c, -.15)}" ${K}/><path d="M9 25h14v3H9z" fill="${c}" ${K}/>`,
+    statue: c => `<circle cx="16" cy="7" r="3.5" fill="${c}" ${K}/><path d="M10 12h12l-1 11H11z" fill="${c}" ${K}/><path d="M10 13l-4 6M22 13l4-5" stroke="#000" stroke-width="4" stroke-linecap="round"/><path d="M10 13l-4 6M22 13l4-5" stroke="${c}" stroke-width="2.2" stroke-linecap="round"/><path d="M7 23h18v5H7z" fill="${shade(c, -.2)}" ${K}/>`,
+    fountain: c => `<path d="M3 20h26c0 5-5 8-13 8S3 25 3 20z" fill="${c}" ${K}/><ellipse cx="16" cy="20" rx="13" ry="3" fill="#6ab0e0" ${K}/><path d="M14.5 20v-9h3v9" fill="${shade(c, -.15)}" ${K}/><path d="M16 10c-5-6-8 0-8 5M16 10c5-6 8 0 8 5M16 10V4" fill="none" stroke="#9fd8ff" stroke-width="1.8" stroke-linecap="round"/>`,
+    bracelet: c => `<ellipse cx="16" cy="17" rx="11" ry="7" fill="none" stroke="#000" stroke-width="6.5"/><ellipse cx="16" cy="17" rx="11" ry="7" fill="none" stroke="#e0b52a" stroke-width="4"/><circle cx="16" cy="10" r="3.2" fill="${c}" ${K}/><circle cx="7" cy="13" r="1.5" fill="${c}"/><circle cx="25" cy="13" r="1.5" fill="${c}"/>`,
+    holy: c => `<path d="M9 3c0 7 3 10 7 10s7-3 7-10" fill="none" stroke="#000" stroke-width="3.2"/><path d="M9 3c0 7 3 10 7 10s7-3 7-10" fill="none" stroke="#c8ccd4" stroke-width="1.4"/><path d="M13.5 13h5v5h5v5h-5v6h-5v-6h-5v-5h5z" fill="${c}" ${K}/>`,
+    mattock: c => haft(8, 28, 21, 9) + `<path d="M10 8c4-5 10-6 14-3l-4 5c-3-2-6-2-10-2z" fill="${c}" ${K}/><path d="M22 6l7 2-1 8-6-3z" fill="${shade(c, -.15)}" ${K}/>`,
+    vambrace: c => `<path d="M9 5h14l2 20c-6 3-12 3-18 0z" fill="${c}" ${K}/><path d="M10 10h12M9.5 15h13M9 20h14" stroke="${shade(c, -.3)}" stroke-width="1.4"/><path d="M13 5v22M19 5v22" stroke="${shade(c, .25)}"/>`,
+    honeycomb: c => `<path d="M10 4l6 3.5v7L10 18l-6-3.5v-7zM22 4l6 3.5v7L22 18l-6-3.5v-7zM16 14.5l6 3.5v7L16 28.5 10 25v-7z" fill="${c}" ${K}/><path d="M10 8l3 1.8v3.4L10 15l-3-1.8V9.8zM22 8l3 1.8v3.4L22 15l-3-1.8V9.8z" fill="#b9780a"/><path d="M26 22c2 3-2 5-2 2 0-1 1-2 2-2z" fill="#ffd23f" ${K}/>`,
+    mushroom: c => `<path d="M12 17h8l1 10c-3 2-7 2-10 0z" fill="#efe2bd" ${K}/><path d="M3 17c0-8 6-12 13-12s13 4 13 12z" fill="${c}" ${K}/><circle cx="11" cy="12" r="2" fill="#fff"/><circle cx="19" cy="10" r="1.6" fill="#fff"/><circle cx="23" cy="14" r="1.3" fill="#fff"/>`,
+    truffle: c => `<path d="M6 19c-2-7 4-12 10-12s12 4 11 12c-1 6-6 8-11 8S7 25 6 19z" fill="${c}" ${K}/><circle cx="12" cy="14" r="1.3" fill="${shade(c, .4)}"/><circle cx="19" cy="12" r="1.1" fill="${shade(c, .4)}"/><circle cx="21" cy="19" r="1.4" fill="${shade(c, .4)}"/><circle cx="13" cy="21" r="1.1" fill="${shade(c, .4)}"/>`,
+    berries: c => `<path d="M16 4c-3 3-3 6 0 9M16 4c4 1 6 3 6 6" fill="none" stroke="#2d6a1a" stroke-width="1.8"/><circle cx="11" cy="18" r="5.5" fill="${c}" ${K}/><circle cx="21" cy="17" r="5.5" fill="${c}" ${K}/><circle cx="16" cy="23" r="5.5" fill="${shade(c, .12)}" ${K}/><circle cx="9.5" cy="16.5" r="1.2" fill="#fff" fill-opacity=".7"/><circle cx="14.5" cy="21.5" r="1.2" fill="#fff" fill-opacity=".7"/>`,
+    banana: c => `<path d="M6 8c1 12 9 18 21 17-2 3-6 4-10 3C9 26 4 18 4 9z" fill="${c}" ${K}/><path d="M5 7l2-3 2 2-2 3z" fill="#5a4a2a" ${K}/><path d="M8 13c2 7 8 11 16 12" fill="none" stroke="${shade(c, -.25)}"/>`,
+    peach: c => `<path d="M16 9c-7-3-12 2-12 9 0 6 5 10 12 10s12-4 12-10c0-7-5-12-12-9z" fill="${c}" ${K}/><path d="M16 9c-2 6-2 12 0 18" fill="none" stroke="${shade(c, -.25)}" stroke-width="1.4"/><path d="M16 9c1-4 5-6 9-5-1 4-5 6-9 5z" fill="#4a9a2a" ${K}/>`,
+    leek: c => `<path d="M12 28l2-14h4l2 14z" fill="#f0f0d8" ${K}/><path d="M14 14c-5-3-8-7-8-11 5 1 8 5 10 11zM18 14c5-3 8-7 8-11-5 1-8 5-10 11zM16 14V3" fill="${c}" ${K}/>`,
+    melon: c => `<circle cx="16" cy="17" r="12" fill="${c}" ${K}/><path d="M16 5c-6 6-6 18 0 24M16 5c6 6 6 18 0 24M8 8c-4 6-4 12 0 18M24 8c4 6 4 12 0 18" fill="none" stroke="${shade(c, -.3)}" stroke-width="1.4"/><path d="M16 5c0-2 2-3 4-3" fill="none" stroke="#5a4a2a" stroke-width="2"/>`,
+    pepper: c => `<path d="M12 9c-6 3-7 14 0 19 6-1 11-8 10-17z" fill="${c}" ${K}/><path d="M15 8c0-3 2-5 5-5" fill="none" stroke="#2d6a1a" stroke-width="2.6" stroke-linecap="round"/><path d="M11 9c3-2 8-2 11 2-4 1-8 0-11-2z" fill="#3a8a2a" ${K}/>`,
+    starfruit: c => `<path d="M16 3l3.5 8.2 8.8.9-6.6 5.9 2 8.7L16 22.3 8.3 26.7l2-8.7L3.7 12.1l8.8-.9z" fill="${c}" ${K}/><path d="M16 9v10M11.5 14.5L16 19l4.5-4.5" fill="none" stroke="${shade(c, -.3)}" stroke-width="1.2"/>`,
+    trophy: c => SHAPE.fish(c) + `<path d="M3 24h26v5H3z" fill="#7a4b22" ${K}/><path d="M10 25.5h12v2H10z" fill="#e8c050"/>`,
+    cloak: c => SHAPE.cape(c) + `<path d="M8 4c2 4 14 4 16 0l1 4c-4 4-14 4-18 0z" fill="#efe6d8" ${K}/>`,
+    cbow: c => SHAPE.bow(c) + `<path d="M10 4c4 1.5 6 4 7 7M10 28c4-1.5 6-4 7-7" fill="none" stroke="#e8e0c8" stroke-width="2.2" stroke-linecap="round"/>`,
+    resinband: `<path d="M20 9l3 3" stroke="#000" stroke-width="5" stroke-linecap="round"/><path d="M20 9l3 3" stroke="#d8a030" stroke-width="3" stroke-linecap="round"/>` };
+  // artefacts: 16 kinds, in the colour of their region
+  const AK = {
+    figurine: c => `<circle cx="16" cy="7" r="4" fill="${c}" ${K}/><path d="M11 12h10l2 12H9z" fill="${c}" ${K}/><path d="M8 24h16v4H8z" fill="${shade(c, -.25)}" ${K}/>`,
+    bell: c => `<path d="M16 4c6 0 8 6 8 13l3 5H5l3-5c0-7 2-13 8-13z" fill="${c}" ${K}/><circle cx="16" cy="25" r="2.5" fill="${shade(c, -.3)}" ${K}/>`,
+    mask: c => `<path d="M6 6c6-3 14-3 20 0 1 10-3 19-10 22C9 25 5 16 6 6z" fill="${c}" ${K}/><path d="M9 12l5 1-1 3-4-1zM23 12l-5 1 1 3 4-1z" fill="#000"/><path d="M13 22h6" stroke="#000" stroke-width="1.6"/>`,
+    scales: c => `<path d="M16 4v22M7 9h18" stroke="#000" stroke-width="3.5" stroke-linecap="round"/><path d="M16 4v22M7 9h18" stroke="${c}" stroke-width="1.8" stroke-linecap="round"/><path d="M3 17h8c0 3-8 3-8 0zM21 17h8c0 3-8 3-8 0z" fill="${c}" ${K}/><path d="M7 9l-4 8M7 9l4 8M25 9l-4 8M25 9l4 8" stroke="${shade(c, -.2)}"/><path d="M10 26h12v3H10z" fill="${c}" ${K}/>`,
+    idol: c => `<path d="M10 4h12v8l3 4v8l-3 4H10l-3-4v-8l3-4z" fill="${c}" ${K}/><circle cx="13" cy="9" r="1.5" fill="#000"/><circle cx="19" cy="9" r="1.5" fill="#000"/><path d="M12 20h8M12 24h8" stroke="${shade(c, -.3)}" stroke-width="1.4"/>`,
+    horn: c => `<path d="M4 9c10 0 20 4 24 14l-5 3C20 18 13 15 5 15z" fill="${c}" ${K}/><path d="M23 26l5-3 1 3-4 3z" fill="${shade(c, -.3)}" ${K}/><path d="M4 9v6" stroke="#e8c050" stroke-width="3"/>`,
+    censer: c => `<path d="M16 3v6M9 9l7-3 7 3" fill="none" stroke="#000" stroke-width="1.6"/><path d="M8 14h16c2 8-3 14-8 14s-10-6-8-14z" fill="${c}" ${K}/><path d="M8 14h16" stroke="#000" stroke-width="3"/><circle cx="13" cy="20" r="1.3" fill="#000"/><circle cx="19" cy="20" r="1.3" fill="#000"/><circle cx="16" cy="24" r="1.3" fill="#000"/>`,
+    lantern: c => `<path d="M12 4h8M16 4v4" stroke="#000" stroke-width="2.5" stroke-linecap="round"/><path d="M9 8h14l2 4v12l-2 4H9l-2-4V12z" fill="${c}" ${K}/><path d="M11 12h10v12H11z" fill="#ffe9a0" ${K}/><path d="M16 12v12" stroke="#000"/>`,
+    prism: c => `<path d="M16 3l11 20H5z" fill="${c}" fill-opacity=".85" ${K}/><path d="M16 3v20M5 23l11-6 11 6" fill="none" stroke="#fff" stroke-opacity=".7"/><path d="M8 27h16" stroke="#000" stroke-width="3" stroke-linecap="round"/>`,
+    crown: c => `<path d="M4 24l2-14 5 6 5-10 5 10 5-6 2 14z" fill="${c}" ${K}/><circle cx="16" cy="19" r="2.5" fill="#e02a4a" ${K}/><path d="M4 24h24v4H4z" fill="${shade(c, -.2)}" ${K}/>`,
+    compass: c => `<circle cx="16" cy="16" r="12" fill="${c}" ${K}/><circle cx="16" cy="16" r="8.5" fill="#efe2bd" ${K}/><path d="M16 9l2.5 7-2.5 7-2.5-7z" fill="#c01818" ${K}/><circle cx="16" cy="16" r="1.3" fill="#000"/>`,
+    seal: c => `<circle cx="16" cy="13" r="9" fill="${c}" ${K}/><path d="M12 21l-2 8 6-3 6 3-2-8z" fill="${shade(c, -.25)}" ${K}/><path d="M12 13l3 3 5-6" fill="none" stroke="#000" stroke-width="2"/>`,
+    tablet: c => `<path d="M7 4h18v24H7z" fill="${c}" ${K}/><path d="M10 9h12M10 13h9M10 17h12M10 21h7" stroke="${shade(c, -.35)}" stroke-width="1.5"/>`,
+    chalice: c => `<path d="M7 5h18c0 8-4 12-9 12S7 13 7 5z" fill="${c}" ${K}/><path d="M14.5 17h3v7h-3z" fill="${shade(c, -.2)}" ${K}/><path d="M10 24h12v4H10z" fill="${c}" ${K}/>`,
+    mirror: c => `<ellipse cx="16" cy="12" rx="9" ry="10" fill="${c}" ${K}/><ellipse cx="16" cy="12" rx="6" ry="7" fill="#cfe9f4" ${K}/><path d="M13 9l3-2" stroke="#fff" stroke-width="1.5"/><path d="M14.5 22h3v7h-3z" fill="${shade(c, -.2)}" ${K}/>`,
+    amulet: c => SHAPE.amulet(c) };
+  const REG_COL = ['#c8a45a', '#b08a6a', '#9aa0a8', '#e0b52a', '#c0703a', '#6a9a4a', '#d8d4c0', '#5a9ac8', '#b47cff', '#e0562a', '#9fd8ff', '#f2eeb0'];
+  // attunements: a mark for each family, on the gizmo
+  const GLY = { keen: `<circle cx="16" cy="16" r="5" fill="none" stroke="#fff" stroke-width="1.6"/><path d="M16 8v5M16 19v5M8 16h5M19 16h5" stroke="#fff" stroke-width="1.6"/>`,
+    brutal: `<path d="M10 22l9-12 3 3-9 12zM18 8l3-2 5 5-2 3z" fill="#fff" stroke="#000" stroke-width=".8"/>`, warding: `<path d="M16 8l7 3c0 6-3 10-7 13-4-3-7-7-7-13z" fill="#fff" stroke="#000" stroke-width=".8"/>`,
+    bulwark: `<path d="M9 11h14v11H9z" fill="#fff" stroke="#000" stroke-width=".8"/><path d="M9 16.5h14M14 11v5.5M19 16.5v5.5" stroke="#000"/>`, leeching: `<path d="M16 8c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z" fill="#e02a4a" stroke="#000" stroke-width=".8"/>`,
+    venomous: `<path d="M16 8c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z" fill="#5fd65a" stroke="#000" stroke-width=".8"/>`, swift: `<path d="M18 7l-8 10h5l-2 8 9-11h-5z" fill="#ffe066" stroke="#000" stroke-width=".8"/>`,
+    scholar: `<path d="M8 11c3-1 6-1 8 1 2-2 5-2 8-1v11c-3-1-6-1-8 1-2-2-5-2-8-1z" fill="#fff" stroke="#000" stroke-width=".8"/><path d="M16 12v11" stroke="#000"/>` };
+  const base = id => SHAPE[ITEMS[id].shape](ITEMS[id].color);
+  const set = (id, art) => { if (ITEMS[id]) ITEMS[id].art = art; };
+  const ONE = {       // items that borrowed another item's picture
+    burnt_fish: X.charred(), stone_block: X.block('#a09a8e'), marble: X.block('#eceae4'), brick: X.brick('#b0553a'), garden_wall: X.wall('#b0553a'), grindstone: X.wheel('#8a8a86'),
+    nails: X.nail('#9097a0'), varnish: X.tin('#c8862a'), upholstery: X.cushion('#8a3a4a'), gold_leaf: X.leaf('#f0cc50'), star_inlay: X.inlay('#d0a0ff'),
+    geode: X.geode('#b0203a'), large_geode: X.geode('#9a4ad0'), starlit_geode: X.geode('#e8f6ff'), cut_bait: X.chunk('#c8705a'),
+    feather_lure: X.lureF('#e0c060'), spinner_lure: X.lureS('#dfe6ea'), heavy_sinker: X.sinker('#8a8a90'),
+    unfired_pot: X.pot('#b08a6a'), glazed_pot: X.pot('#4a8a9a'), stone_bowl: X.bowl('#a09a8e'), clay_bowl: X.bowl('#b0704a'), pie_dish: X.dish('#c08060'),
+    rune_pouch_1: X.pouchbag('#b8a080'), rune_pouch_2: X.pouchbag('#8a6a9a'), rune_pouch_3: X.pouchbag('#5a8a6a'), blueprint_piece: X.blueprint(),
+    stonework_0: X.birdbath('#a8a294'), stonework_1: X.statue('#a8a294'), stonework_2: X.fountain('#a8a294'),
+    honeycomb: X.honeycomb('#f0c040'), honey_cake: X.cake('#e8b050'), sweet_bun: X.bun('#e8c080') };
+  for (const id in ONE) set(id, ONE[id]);
+  for (const [id, f] of [['mushroom', X.mushroom], ['truffle', X.truffle], ['berries', X.berries], ['sunberry', X.berries], ['banana', X.banana], ['peach', X.peach], ['leek', X.leek], ['honeymelon', X.melon], ['moonmelon', X.melon], ['emberpepper', X.pepper], ['starfruit', X.starfruit]]) if (ITEMS[id]) set(id, f(ITEMS[id].color));
+  for (const id in ITEMS) { const it = ITEMS[id]; let m;
+    if (/_stew$/.test(id) && !id.startsWith('perfect_')) set(id, X.stew(it.color));
+    else if (/_pie$/.test(id) && !id.startsWith('perfect_')) set(id, X.pie(['#8a6a4a', '#b0204a', '#5b8fc7', '#c0502a', '#3a2a22', '#e8c050'][['mushroom_pie', 'berry_pie', 'fish_pie', 'spiced_pie', 'truffle_pie', 'royal_pie'].indexOf(id)] || it.color));
+    else if (id.startsWith('scroll_')) set(id, X.scroll(it.color));
+    else if (id.startsWith('trophy_')) set(id, X.trophy(it.color));
+    else if (/_mattock$/.test(id)) set(id, X.mattock(it.color));
+    else if (/^cbow_/.test(id)) set(id, X.cbow(it.color));
+    else if (/_bracelet$/.test(id) && !id.startsWith('ench_')) set(id, X.bracelet(it.color));
+    else if (/^holy_symbol_/.test(id)) set(id, X.holy(it.color));
+    else if (/_vambraces$/.test(id)) set(id, X.vambrace(it.color));
+    else if (/^sealed_.*_arrow$/.test(id)) set(id, base(id) + X.resinband);
+    else if (id === 'wolf_cloak') set(id, X.cloak(it.color));
+    else if ((m = /^(dmg|art)_dig_(\d+)_(\d+)$/.exec(id))) { const r = +m[2], kind = ARTEFACT_NAMES[(r * 4 + +m[3]) % ARTEFACT_NAMES.length]; set(id, m[1] === 'art' ? AK[kind](REG_COL[r]) : AK[kind](shade('#8a8378', (r - 6) * .03)) + crack); }
+    else if ((m = /^att_([a-z]+)_\d+$/.exec(id)) && GLY[m[1]]) set(id, base(id) + GLY[m[1]]);
+    else if (/^flawed_/.test(id)) set(id, base(id) + crack); }
+  // marks that sit on top of whatever the item already shows
+  for (const id in ITEMS) { const it = ITEMS[id], cur = () => it.art || base(id); let m;
+    if (id.startsWith('ench_')) { const src = ITEMS[id.slice(5)]; set(id, (src && src.art ? src.art : base(id)) + spark(25, 8, '#9fd8ff')); }
+    if ((m = /_p([123])$/.exec(id))) { const b0 = ITEMS[id.replace(/_p\d$/, '')]; set(id, (b0 && b0.art ? b0.art : base(id)) + FR(PLAT) + pips(+m[1])); }
+    if (id.startsWith('perfect_')) { const b0 = ITEMS[id.slice(8)]; set(id, (b0 && b0.art ? b0.art : base(id)) + FR(GOLD) + spark(25, 8, GOLD)); }
+    if (id.startsWith('flawless_') || id.startsWith('fl_')) set(id, cur() + FR(PLAT) + spark(25, 8)); }
+  if (ITEMS.lure_kit) set('lure_kit', base('lure_kit') + `<path d="M22 20v5c0 3-5 3-5 0" fill="none" stroke="#c8ccd4" stroke-width="1.8" stroke-linecap="round"/>`);
+  if (ITEMS.pet_boss10) set('pet_boss10', base('pet_boss10') + spark(24, 9, '#ff8a7a'));
+  if (ITEMS.rabbit_vambraces) set('rabbit_vambraces', X.vambrace(ITEMS.rabbit_vambraces.color));
+  if (ITEMS.cape_t6) set('cape_t6', base('cape_t6') + `<path d="M16 9v14M12 14l4 4 4-4" fill="none" stroke="#000" stroke-opacity=".5" stroke-width="1.5"/>`);
+  if (ITEMS.star_shard_10) set('star_shard_10', base('star_shard_10') + spark(16, 17, '#fff')); if (ITEMS.star_shard_11) set('star_shard_11', base('star_shard_11') + spark(16, 17, '#ffe066')); }

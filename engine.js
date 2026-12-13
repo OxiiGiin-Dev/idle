@@ -3077,7 +3077,7 @@ function loop() {
 const fmt = n => (+n).toLocaleString('en-US', { maximumFractionDigits: 1 });
 const shortN = q => q < 1e3 ? String(q) : q < 1e6 ? +(q / 1e3).toFixed(q < 1e4 ? 1 : 0) + 'K' : q < 1e9 ? +(q / 1e6).toFixed(q < 1e7 ? 1 : 0) + 'M' : +(q / 1e9).toFixed(1) + 'B';
 const stackTxt = q => q < 1e5 ? [q, '#ffff00'] : q < 1e7 ? [Math.floor(q / 1e3) + 'K', '#ffffff'] : [Math.floor(q / 1e6) + 'M', '#00ff80'];
-const itemSvg = id => svg(SHAPE[ITEMS[id].shape](ITEMS[id].color));
+const itemSvg = id => svg(ITEMS[id].art || SHAPE[ITEMS[id].shape](ITEMS[id].color));
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const qtxt = (v, m = 1) => Array.isArray(v) ? `${v[0] * m}–${v[1] * m}` : v * m;
 const stageEl = document.getElementById('stage'), paneEl = document.getElementById('pane');
