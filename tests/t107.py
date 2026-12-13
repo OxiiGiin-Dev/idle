@@ -17,7 +17,12 @@ with sync_playwright() as p:
         pg.add_init_script("if(!sessionStorage.x){sessionStorage.x=1;localStorage.setItem('runestone-idle-v1',%s)}"%json.dumps(json.dumps(st)))
         pg.goto('file:///home/claude/runestone/index.html'); pg.wait_for_timeout(900); pg.evaluate("document.querySelector('.modal')?.remove()"); return pg
     J=lambda pg,e: pg.evaluate("JSON.stringify(%s)"%e)
-    def tab(pg,name): pg.click(f'[data-grp="{name}"]'); pg.wait_for_timeout(250)
+    def tab(pg,name):
+        if not pg.query_selector(f'[data-grp="{name}"]'):
+            for c in pg.eval_on_selector_all('[data-gcat]','e=>e.map(x=>x.dataset.gcat)'):
+                pg.click(f'[data-gcat="{c}"]'); pg.wait_for_timeout(120)
+                if pg.query_selector(f'[data-grp="{name}"]'): break
+        pg.click(f'[data-grp="{name}"]'); pg.wait_for_timeout(250)
     # smithing
     pg=page(seed(bank={'coins':1000,'steel_sword':1,'steel_sword_p1':1,'iron_sword':1,'steel_bar':50,'iron_ore':500,'coal':500}))
     tab(pg,'Upgrades'); pg.fill('input[type=search]',''); cards=[e.inner_text().split('\n')[0] for e in pg.query_selector_all('[data-act]')]

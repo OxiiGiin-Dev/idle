@@ -16,7 +16,12 @@ with sync_playwright() as p:
         pg.add_init_script("if(!sessionStorage.x){sessionStorage.x=1;localStorage.setItem('runestone-idle-v1',%s)}"%json.dumps(json.dumps(st)))
         pg.goto('file:///home/claude/runestone/index.html'); pg.wait_for_timeout(900); pg.evaluate("document.querySelector('.modal')?.remove()"); return pg
     J=lambda pg,e: pg.evaluate("JSON.stringify(%s)"%e)
-    def tab(pg,name): pg.click(f'[data-grp="{name}"]'); pg.wait_for_timeout(250)
+    def tab(pg,name):
+        if not pg.query_selector(f'[data-grp="{name}"]'):
+            for c in pg.eval_on_selector_all('[data-gcat]','e=>e.map(x=>x.dataset.gcat)'):
+                pg.click(f'[data-gcat="{c}"]'); pg.wait_for_timeout(120)
+                if pg.query_selector(f'[data-grp="{name}"]'): break
+        pg.click(f'[data-grp="{name}"]'); pg.wait_for_timeout(250)
     pg=page(seed()); cid=pg.evaluate("SKILLS.agility.actions.filter(a=>!a.guild&&a.lv<=60&&a.group==='Courses').pop().id"); pg.close()
     pg=page(seed(hours=4,act={'s':'agility','a':cid,'p':0})); print('4h laps', cid, J(pg,"[RSD.S.agm,RSD.S.regi,RSD.S.wind,RSD.S.st.laps,Math.round(RSD.S.skills.agility-%d)]"%XPT[59]))
     tab(pg,'Training'); pg.screenshot(path='/tmp/dv/train.png'); pg.click('[data-do=wind]'); pg.click('[data-regi=balance]'); print('wind', J(pg,"[RSD.S.wind,RSD.S.regi.cur]"), pg.inner_text('#log').split('\n')[-1][:90]); pg.close()

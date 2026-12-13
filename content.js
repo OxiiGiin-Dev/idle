@@ -33,7 +33,7 @@ const act = (k, a) => (SKILLS[k].actions.push(a), a);
 
 add('coins', 'Gold', 'coin', '#e8b923', 0, 'Shiny gold coins.', { stack: true });
 add('ashes', 'Ashes', 'ash', '#8d8d8d', 2, 'All that is left of a fire.');
-add('burnt_fish', 'Charred fish', 'cooked', '#2a221c', 0, 'Oops.');
+add('burnt_fish', 'Burnt food', 'cooked', '#2a221c', 0, 'Whatever it was, it is charcoal now. Every burnt dish ends up as this.', { stack: true });
 add('runestone', 'Blank runestone', 'blank', '#a8a4b8', 3, 'A smooth stone waiting for a rune.', { stack: true });
 add('arrow_shaft', 'Wooden shaft', 'shaft', '#d8b47a', 1, 'A plain wooden shaft.', { stack: true });
 add('headless_arrow', 'Fletched shaft', 'arrow', '#d8b47a', 2, 'Feathered, but missing a tip.', { stack: true });
@@ -2258,8 +2258,14 @@ const GUIDE = [
 ];
 
 /* ======================= VERSION AND CHANGELOG ======================= */
-const GAME_VERSION = '0.18.1-beta';
+const GAME_VERSION = '0.19.0-beta';
 const CHANGELOG = [
+  ['0.19.0-beta', [
+    'Interface pass. On phones the title, banner and search row are slimmer, so actions sit much higher on the screen.',
+    'Skills with many tabs group them into sections: Building has Rooms, Smithing has Gear and Supplies, and so on. Special tabs (Worker, Kiln, Blueprints) are outlined differently.',
+    'A Timers button in the header lists everything on a clock (vats, kiln, furnace, traps, crops, research, runners, parcels, market orders) with a Go button. Tabs with something ready get a gold dot.',
+    'A ? Help button hides or shows the explanations on every screen. The Market has a Watchlist and shows 20 rows at a time.',
+    'Skill names are shown in full on desktop, switches and small text are larger, and burnt dishes are now simply Burnt food.']],
   ['0.18.1-beta', [
     'Stardust: two new things to buy. Brighter stars raises how high the star bonus can climb (to ×2.5 over ten ranks); Lingering light raises how low it can fall (to ×1.25 over five).',
     'Fixed: a fallen star no longer keeps being mined after its timer ends.']],
