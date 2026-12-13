@@ -185,6 +185,7 @@ Object.assign(SHAPE, {
   coral: c => `<path d="M16 29V18M16 18l-6-8M16 18l6-9M10 10l-3-4M10 10l1-5M22 9l4-3M22 9l-1-5M16 22l-6-3" stroke="#000" stroke-width="4.5" stroke-linecap="round" fill="none"/><path d="M16 29V18M16 18l-6-8M16 18l6-9M10 10l-3-4M10 10l1-5M22 9l4-3M22 9l-1-5M16 22l-6-3" stroke="${c}" stroke-width="2.6" stroke-linecap="round" fill="none"/>`,
   chest: c => `<path d="M4 14h24v14H4z" fill="${c}" ${K}/><path d="M4 14c0-6 5-9 12-9s12 3 12 9z" fill="${shade(c,.12)}" ${K}/><path d="M4 18h24" stroke="#d8b04a" stroke-width="2"/><rect x="13" y="16" width="6" height="6" fill="#d8b04a" ${K}/>`,
   sign: c => `<path d="M16 3l11 13-11 13L5 16z" fill="${c}" ${K}/><path d="M16 9v14M11 16h10" stroke="#fff" stroke-width="2.4"/>`,
+  toolbox: c => `<path d="M5 14h22v13H5z" fill="${c}" ${K}/><path d="M11 14v-4h10v4" fill="none" stroke="#000" stroke-width="3"/><path d="M11 14v-4h10v4" fill="none" stroke="#bbb" stroke-width="1.4"/><path d="M5 19h22" stroke="#3a2a1a" stroke-width="1.5"/><rect x="14" y="17.5" width="4" height="3.5" fill="#d8c46a" stroke="#000"/>`,
   rations: c => `<path d="M6 11h20l-2 17H8z" fill="#a07850" ${K}/><path d="M6 11c3-4 17-4 20 0" fill="${c}" ${K}/><path d="M10 16h12M10 21h12" stroke="#6a4a2a"/>`
 });
 SKICON.construction = `<path d="M3 16L16 5l13 11v12H3z" fill="#a0603a" ${K}/><path d="M12 28v-8h8v8" fill="#5a3a1a" ${K}/><path d="M3 16L16 5l13 11" fill="none" stroke="#8a2a1a" stroke-width="3"/>`;

@@ -932,6 +932,13 @@ const COLLECTIONS = REGIONS.map(([name, , perk, desc], r) => ({ id: 'region' + r
 /* ---------- SEAFARING (sailing): build ships, pack rations, sail voyages ---------- */
 add('rations', "Ship's rations", 'rations', '#c8a070', 8, 'Packed food for a voyage.', { stack: true });
 act('cooking', { id: 'rations', group: 'Provisions', name: "Pack ship's rations", lv: 9, ticks: 3, xp: xpOf(1, 3, 1), in: { silverfry: 1, turnip: 2 }, out: { rations: 2 }, msg: 'You pack two rations.' });
+// Better rations: each is worth more "plain rations" on a voyage, so one pack feeds a harder day at sea. [id, name, worth, fish/veg tier, colour]
+const RATIONS = [['rations', "Ship's rations", 1], ['rations_2', 'Salted provisions', 2, 3, '#d8b890'], ['rations_3', 'Hearty provisions', 3, 6, '#e0a060'], ['rations_4', "Captain's table", 4, 9, '#f0d070']];
+RATIONS.slice(1).forEach(([id, n, pts, k, c]) => {
+  add(id, n, 'rations', c, 8 * pts + 4 * k, `Better food for a voyage: each counts as ${pts} ship's rations.`, { stack: true });
+  act('cooking', { id, group: 'Provisions', name: `Pack ${low(n)}`, lv: TIERS[k + 1], ticks: 3, xp: xpOf(k + 1, 3, 1), in: { [FISH[k][0]]: 1, [VEG[k][0]]: 2 }, out: { [id]: 2 }, msg: `You pack two lots of ${low(n)}.` });
+});
+ITEMS.rations.ex = "Packed food for a voyage. Better provisions count as several of these.";
 SKILLS.cooking.actions.forEach(a => { if (!a.group) a.group = 'Cooking'; });
 const SHIPS = [['raft', 'Raft', 0, { plank_0: 20, linen: 10 }], ['sloop', 'Sloop', 3, { plank_3: 40, linen: 30, iron_bar: 20 }],
   ['brig', 'Brigantine', 6, { plank_6: 60, linen: 60, verdite_bar: 30 }], ['galleon', 'Galleon', 9, { plank_9: 80, linen: 100, embersteel_bar: 40 }]];
@@ -949,7 +956,7 @@ ISLANDS.forEach((n, i) => {
   const ship = SHIPS[Math.min(3, Math.floor(i / 3))][0];
   act('sailing', { id: 'voyage' + i, group: 'Voyages', name: `Voyage: ${n}`, lv: TIERS[i], ticks: 60, xp: xpOf(i, 60, 1.3), needBuilt: ship, icon: 'rations', place: n,
     desc: `Rations per haul: ${1 + Math.floor(i / 3)}. Tap to choose, then Set sail.`,
-    in: { rations: 1 + Math.floor(i / 3) }, out: { coins: [20 * (i + 1) ** 2, 45 * (i + 1) ** 2] },
+    rat: 1 + Math.floor(i / 3), out: { coins: [20 * (i + 1) ** 2, 45 * (i + 1) ** 2] },
     rare: [['coral', .5, 2 + i], ['pearl', .08 + .02 * i, 1], ['sea_chest', .05 + .01 * i, 1, 'You haul a sea chest aboard!'], [VEG[i][0] + '_seed', .3, 4], [HERBS[i][0] + '_seed', .2, 2]],
     msg: `You return from ${n}.`, tier: i });
 });
@@ -958,8 +965,8 @@ ISLANDS.forEach((n, i) => {
    Tavern shows 3 crews, refreshed every SEA.offerHours. Crews: fight / sail / scout stats (1-25), one pro, one con,
    and pay either a wage (gold per real hour, while hired) or a share of voyage gold and sea chests.
    Every SEA.crewGrow voyages a kept crew gains a level: +1 to a stat.
-   Encounters: chance per voyage; the crew flees if the odds are poor, otherwise fights. Lose = shipwreck:
-   ship, crew and rations are gone. Islands are discovered on voyages; own up to SEA.maxIslands for passive loot. */
+   Encounters: chance per voyage; the crew flees if the odds are poor, otherwise fights. A lost fight costs hull.
+   A hull at 0 doesn't sink the ship: you limp home and it needs planks before it sails again (SEA.repair). Islands are discovered on voyages; own up to SEA.maxIslands for passive loot. */
 const SEA = { offerHours: 2, crewGrow: 3, maxIslands: 3, keepFound: 5,
   hull: { raft: 10, sloop: 35, brig: 70, galleon: 120 },
   // bigger ships hold more hauls, take more storm damage and carry more crews, but sail slower (speed multiplies progress)
@@ -993,7 +1000,7 @@ const ISLAND_KINDS = [
   { kind: 'Treasure', make: i => [['coins', Math.round(250 * (i + 1) ** 1.5)]] }];
 /* ---------- SEAFARING: orders, fittings, the fleet, outposts and legends ----------
    Orders are set once in port and decide what each day at the grounds is spent on. Each leans on one crew stat.
-   Fittings belong to the ship type and survive a wreck. Fleet ships sail by themselves (see fleetTick): slower, no xp, no risk.
+   Fittings belong to the ship. Fleet ships sail by themselves (see fleetTick): slower, no xp, no risk.
    Outposts raise a claimed island's output. Legends are rare, strong encounters with a unique each. */
 SEA.orders = {
   haul: { name: 'Haul', stat: 'sail', desc: 'Work the grounds for gold and goods. Steady, and seamanship keeps you fast and dry.' },
@@ -1018,7 +1025,16 @@ add('serpent_buckler', 'Serpent-scale buckler', 'shield', '#3a8a6a', val(5, 12),
 add('ghostlight_cowl', 'Ghostlight cowl', 'hood', '#9ad0e0', val(7, 12), 'It still glows faintly, like the lanterns of the fleet it came from.'); wear('ghostlight_cowl', 'head', { def: 8, mdef: 12, macc: 12, mdmg: 4 }, { sailing: 63 });
 add('kraken_grips', 'Kraken-hide grips', 'gloves', '#2a4a6a', val(9, 12), 'They never quite dry out.'); wear('kraken_grips', 'hands', { def: 12, acc: 10, str: 14, leech: 2 }, { sailing: 81 });
 add('admirals_mantle', "Drowned admiral's mantle", 'cape', '#1a3a4a', val(11, 12), 'Heavy with salt and old command.'); wear('admirals_mantle', 'cape', { def: 18, acc: 12, racc: 12, macc: 12, dr: 3, spd: 3 }, { sailing: 99 });
-// ships no longer need the previous ship: after a wreck you can rebuild any ship you have the level for
+// Repairs. A hull at 0: limp home, then restore the ship with planks (a little Building xp). Repair kits are built with Building
+// and used by the crew at sea whenever the hull drops below SEA.kitAt of its full strength.
+SEA.repair = { planks: { raft: 5, sloop: 10, brig: 15, galleon: 20 }, xp: sh => xpOf([0, 3, 6, 9][['raft', 'sloop', 'brig', 'galleon'].indexOf(sh)], 20, 1) };
+SEA.kitAt = .5; SEA.lossDmg = 2.5;      // lossDmg: a lost ambush costs this many storms' worth of hull
+const SHIP_KITS = [['ship_kit_0', 'Patching kit', 0, 20, 'bronze_bar', '#a8794a'], ['ship_kit_1', 'Caulking kit', 3, 45, 'iron_bar', '#8a8f96'], ['ship_kit_2', "Shipwright's kit", 6, 80, 'verdite_bar', '#3f8f6a'], ['ship_kit_3', "Master shipwright's kit", 9, 130, 'embersteel_bar', '#d06030']];
+SHIP_KITS.forEach(([id, n, i, heal, bar, c]) => {
+  add(id, n, 'toolbox', c, val(i, 3), `Planks, pitch and nails. Your crew uses it at sea to mend ${heal} hull when the ship is below half strength.`, { stack: true, hull: heal });
+  act('construction', { id, group: 'Shipwright', name: n, lv: TIERS[i], ticks: 6, xp: xpOf(i, 6, 1.1), in: { ['plank_' + i]: 4, [bar]: 1, linen: 2 }, out: { [id]: 1 }, msg: `You pack ${/^[aeiou]/i.test(n) ? 'an' : 'a'} ${low(n)}.` });
+});
+// any ship you have the level for can be built without owning the one before it
 SKILLS.sailing.actions.forEach(a => { if (a.group === 'Shipyard') { const x = SEA.ships[a.id]; a.desc += `. Hold ${x.hold} hauls, hull ${x.hp}, speed ${Math.round(x.speed * 100)}%, ${x.crew} crew${x.crew > 1 ? 's' : ''}, battle power ${SEA.hull[a.id]}`; } });
 
 /* ---------- charms drop from monsters (bosses always drop two) ---------- */
@@ -2182,7 +2198,8 @@ const GUIDE = [
 const GAME_VERSION = '0.10.0-beta';
 const CHANGELOG = [
   ['0.10.0-beta', [
-    'Seafaring: voyage orders (haul, dive, raid), ship fittings that survive a wreck, spare ships that sail by themselves, island outposts and four legendary sea monsters with their own uniques.',
+    'Seafaring: ships no longer sink. A hull at 0 limps home and needs planks to restore (a little Building xp); a lost ambush costs hull instead of the ship. Building can make repair kits your crew uses at sea, and Cooking has three better grades of rations.',
+    'Seafaring: voyage orders (haul, dive, raid), ship fittings, spare ships that sail by themselves, island outposts and four legendary sea monsters with their own uniques.',
     'Workers: choose whether each worker deposits into the skill\'s storage box (or furnace) or straight into your bank. They pause when the box is full or a bank stack hits its limit.',
     'Delving: five new room kinds (trapped corridors, locked vaults, cave-ins, shrines, camps) settled by your other skills; every boss has a signature trait and its own unique drop; a pace setting; and deeper runs after 10 clears of a ruin.',
     'Cultivation: grown crops rot if you don\'t pick them in time (clear rotten crops into the compost bin); no more auto harvest. The Cultivation worker plants and harvests for you.',
