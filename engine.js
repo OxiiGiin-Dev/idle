@@ -129,7 +129,7 @@ const questDone = id => !!(S && S.qdone[id]);
 // a skill can need levels in other skills before it can be trained
 const Rq = k => lvl(S.skills[k]);
 const skillLock = k => { const sk = SKILLS[k]; if (sk.quest && !questDone(sk.quest)) return `complete the quest ${QUEST[sk.quest].name}`; const miss = Object.entries(sk.needs || {}).filter(([s, l]) => Rq(s) < l); return miss.length ? `reach level ${miss.map(([s, l]) => `${l} ${SKILLS[s].name}`).join(', ')}` : ''; };
-const fresh = () => ({ v: 15, bar: ['cleave', 'heavy_blow', 'brace'], cd: {}, inc: {}, heat: { v: 100, re: 0, at: 35 }, mine: { stam: 41, rest: 0 }, belt: { woodcutting: 'bronze_axe', mining: 'bronze_pick', farming: 'bronze_trowel', fishing: 'pine_rod', hunter: 'pine_trap', divination: 'glass_lens', archaeology: 'bronze_mattock' }, pray: { on: [], bar: [], quick: [], fl: {}, pp: 10, god: null, adm: {}, d: {} }, bonfire: null, coll: {}, att: {}, sea: { crews: [], offers: [], offAt: 0, isl: [], found: [], dest: 'voyage0', auto: 1, order: 'haul', fit: {}, runs: {}, legends: {}, dmg: {}, crumbs: 0 }, kit: 2, built: {}, fams: [], trap: { style: 'cage', bait: 'none', bait2: 'none', t: {} }, buffs: {}, delve: {}, starter: true, bty: null, farm: { p: {}, bin: { n: 0, r: 0, k: 'compost' }, auto: true, useC: true }, cb: { hp: 10, style: 'accurate', spell: 'wind', regen: 0, stun: 0, tb: [] }, kills: {}, skills: Object.fromEntries(ORDER.map(k => [k, startXp(k)])), bankX: 0, comp: {}, slay: { tokens: 0, streak: 0, tasks: 0, perks: {}, blocks: [], drops: {}, prefs: [], mk: {}, hard: 0, auto: 1, sup: 0 }, potcfg: {}, bp: { done: {}, have: [], res: null }, exped: null, wind: { n: 0, laps: 0, t: 0 }, cour: { job: null, rep: 0, done: {} }, regi: { cur: 'speed', laps: { speed: 0, endurance: 0, balance: 0 } }, agm: {}, agElite: {}, race: { day: 0, place: 0, time: 0, medals: [0, 0, 0] }, furn: [], furnAuto: 1, hunt: { trail: 0 }, wanted: {}, fence: { day: 0, used: 0 }, bond: {}, mk: { pos: {}, lim: {}, orders: [], watch: [], pl: 0, tax: 0, last: 0 }, star: { loc: '', i: 0, left: 0, until: 0, next: Date.now() + 600000 }, starshop: {}, tackle: { lure: '' }, mounted: {}, trophy: {}, aqua: [null, null, null], kiln: [], kilnAuto: 1, stoke: 0, div: { mode: 'both' }, cons: {}, chart: null, wc: { tech: {}, grove: { id: '', n: 0 }, anc: null, sel: '' }, foodcfg: {}, foodOpt: { at: 0, order: 'big' }, vat: [], vatAuto: 1, dv: { pace: 'steady', deep: {} }, dbox: { items: {}, streak: 0, auto: 'loot' }, guide: { i: 0, on: 1 }, tkit: {}, wk: {}, btabs: [], btab: 0, loc: 'farms', trav: null, seen: { farms: 1 }, chal: {}, prestN: 0, prestBest: 0, renown: 0, renownAll: 0, rshop: {}, streak: 1, up: {}, box: {}, boxSell: {}, pets: {}, clog: {}, ach: {}, st: {}, quests: {}, qdone: {}, queue: [], qHold: 0, hire: [], bank: { coins: 25 }, equip: {}, act: null, view: 'woodcutting', tab: 'skills', opt: { autoBank: false, autoPotC: true, autoPotS: false, autoFam: true, autoInc: true }, t: Date.now() });
+const fresh = () => ({ v: 15, autoOff: {}, bar: ['cleave', 'heavy_blow', 'brace'], cd: {}, inc: {}, heat: { v: 100, re: 0, at: 35 }, mine: { stam: 41, rest: 0 }, belt: { woodcutting: 'bronze_axe', mining: 'bronze_pick', farming: 'bronze_trowel', fishing: 'pine_rod', hunter: 'pine_trap', divination: 'glass_lens', archaeology: 'bronze_mattock' }, pray: { on: [], bar: [], quick: [], fl: {}, pp: 10, god: null, adm: {}, d: {} }, bonfire: null, coll: {}, att: {}, sea: { crews: [], offers: [], offAt: 0, isl: [], found: [], dest: 'voyage0', auto: 1, order: 'haul', fit: {}, runs: {}, legends: {}, dmg: {}, crumbs: 0 }, kit: 2, built: {}, fams: [], trap: { style: 'cage', bait: 'none', bait2: 'none', t: {} }, buffs: {}, delve: {}, starter: true, bty: null, farm: { p: {}, bin: { n: 0, r: 0, k: 'compost' }, auto: true, useC: true }, cb: { hp: 10, style: 'accurate', spell: 'wind', regen: 0, stun: 0, tb: [] }, kills: {}, skills: Object.fromEntries(ORDER.map(k => [k, startXp(k)])), bankX: 0, comp: {}, slay: { tokens: 0, streak: 0, tasks: 0, perks: {}, blocks: [], drops: {}, prefs: [], mk: {}, hard: 0, auto: 1, sup: 0 }, potcfg: {}, bp: { done: {}, have: [], res: null }, exped: null, wind: { n: 0, laps: 0, t: 0 }, cour: { job: null, rep: 0, done: {} }, regi: { cur: 'speed', laps: { speed: 0, endurance: 0, balance: 0 } }, agm: {}, agElite: {}, race: { day: 0, place: 0, time: 0, medals: [0, 0, 0] }, furn: [], furnAuto: 1, hunt: { trail: 0 }, wanted: {}, fence: { day: 0, used: 0 }, bond: {}, mk: { pos: {}, lim: {}, orders: [], watch: [], pl: 0, tax: 0, last: 0 }, star: { loc: '', i: 0, left: 0, until: 0, next: Date.now() + 600000 }, starshop: {}, tackle: { lure: '' }, mounted: {}, trophy: {}, aqua: [null, null, null], kiln: [], kilnAuto: 1, stoke: 0, div: { mode: 'both' }, cons: {}, chart: null, wc: { tech: {}, grove: { id: '', n: 0 }, anc: null, sel: '' }, foodcfg: {}, foodOpt: { at: 0, order: 'big' }, vat: [], vatAuto: 1, dv: { pace: 'steady', deep: {} }, dbox: { items: {}, streak: 0, auto: 'loot' }, guide: { i: 0, on: 1 }, tkit: {}, wk: {}, btabs: [], btab: 0, loc: 'farms', trav: null, seen: { farms: 1 }, chal: {}, prestN: 0, prestBest: 0, renown: 0, renownAll: 0, rshop: {}, streak: 1, up: {}, box: {}, boxSell: {}, pets: {}, clog: {}, ach: {}, st: {}, quests: {}, qdone: {}, queue: [], qHold: 0, hire: [], bank: { coins: 25 }, equip: {}, act: null, view: 'woodcutting', tab: 'skills', opt: { autoBank: false, autoPotC: true, autoPotS: false, autoFam: true, autoInc: true }, t: Date.now() });
 function merge(o) {
   const s = fresh();
   if (!o || typeof o !== 'object') return s;
@@ -176,6 +176,7 @@ function merge(o) {
   if (o.sea && o.sea.ship) s.sea.ship = o.sea.ship;
   if (Array.isArray(o.bar)) s.bar = o.bar.filter(id => ABILITIES.some(x => x.id === id)).slice(0, ABILITY_BAR);
   s.cb.tb = []; s.cb.stun = 0;
+  s.autoOff = {}; if (o.autoOff && typeof o.autoOff === 'object') for (const k in o.autoOff) if (o.autoOff[k] && ABILITIES.some(x => x.id === k)) s.autoOff[k] = 1;
   if (o.inc && typeof o.inc === 'object') for (const k in o.inc) if (ITEMS[k] && ITEMS[k].incense && o.inc[k] > 0) s.inc[k] = o.inc[k] | 0;
   if (o.heat && typeof o.heat === 'object') s.heat = { v: Math.max(0, Math.min(100, +o.heat.v || 0)), re: Math.max(0, o.heat.re | 0), at: SMITH.reheatAt.includes(+o.heat.at) ? +o.heat.at : 35 };
   if (o.mine && typeof o.mine === 'object') s.mine = { stam: Math.max(0, +o.mine.stam || 0), rest: Math.max(0, o.mine.rest | 0) };
@@ -217,7 +218,7 @@ function merge(o) {
   if (o.act && o.act.s === 'combat' && MON[o.act.a]) s.act = { s: 'combat', a: o.act.a, pt: +o.act.pt || 1, r: 0, tgt: 0, foes: Array.isArray(o.act.foes) ? o.act.foes.filter(f => f && MON[f.id]).map(f => Object.assign(f, { cd: f.cd || {} })) : null };
   if (o.cb && typeof o.cb === 'object') Object.assign(s.cb, o.cb);
   if (!RSTANCES[s.cb.rstyle]) s.cb.rstyle = 'accurate'; if (!(s.cb.coat && ITEMS[s.cb.coat] && ITEMS[s.cb.coat].coat)) s.cb.coat = '';
-  s.cb.hp = Math.max(1, Math.min(lvl(s.skills.vitality), +s.cb.hp || 10));
+  s.cb.hp = Math.max(1, Math.min(lvl(s.skills.vitality), +s.cb.hp || 10)); s.cb.fury = Math.max(0, Math.min(100, +s.cb.fury || 0)); s.cb.charge = Math.max(0, Math.min(5, +s.cb.charge || 0));
   if (o.kills && typeof o.kills === 'object') s.kills = o.kills;
   if (o.buffs && typeof o.buffs === 'object') for (const k in o.buffs) if (ITEMS['potion_' + k] && o.buffs[k] > 0) s.buffs[k] = o.buffs[k] | 0;
   if (o.delve && typeof o.delve === 'object') for (const k in o.delve) if (BOSSES[k]) s.delve[k] = Math.max(0, o.delve[k] | 0);
@@ -610,7 +611,7 @@ function start(s, a) {
   msg(`You begin ${sk.verb.toLowerCase()}: ${ac.name.toLowerCase()}.`, 'sys');
   render();
 }
-function stop(reason) { if (reason) msg(reason, 'warn'); if (quiet && S.act) lastStop = reason || pendingWarn || lastStop; S.act = null; S.cb.dots = {}; S.cb.stun = 0; S.cb.tb = []; dirty = true; }
+function stop(reason) { if (reason) msg(reason, 'warn'); if (quiet && S.act) lastStop = reason || pendingWarn || lastStop; S.act = null; S.cb.dots = {}; S.cb.stun = 0; S.cb.tb = []; S.cb.fury = 0; S.cb.charge = 0; dirty = true; }
 function complete(ac, s) {
   if (s === 'smithing') routeBox = 'smithing';
   try { return completeInner(ac, s); } finally { routeBox = null; }
@@ -2218,7 +2219,7 @@ function hitFoe(a, f, def, o, opts = {}) {
   const tr = def.trait || null, tAcc = tr && ((tr.k === 'evasive' && ((weapon() && weapon().speed) || 4) >= tr.speed) || (tr.k === 'aloft' && o.st === 'melee' && !wc.reach)) ? tr.acc : 1;
   const t = dmgType(o, def), mu = matchup(def, t), favored = GOD[S.pray.god] && def.faction === GOD[S.pray.god].enemy ? buff('favored') : 0;
   let dmg = Math.random() < hitChance(o.A * (1 + devBonus()) * (1 + buff('acc') + buff({ melee: 'melAcc', ranged: 'rngAcc', magic: 'magAcc', necro: 'necAcc' }[o.st]) + taskBonus(def) + (opts.acc || 0)) * (mu === 'weak' ? 1.15 : 1) * tAcc, monDef(def) * armour) ? 1 + Math.floor(Math.random() * Math.max(1, o.max)) : 0;
-  if (dmg) dmg = Math.max(1, Math.round(dmg * (opts.mult || 1) * (1 + (wc.dmg || 0)) * (mu === 'weak' ? 1.35 : mu === 'resist' ? .6 : 1) * (1 + buff({ melee: 'mel', ranged: 'rng', magic: 'mag', necro: 'nec' }[o.st]) + perk('dmg') + buff('dmg') + favored + taskBonus(def)) * (Math.random() < buff('double') ? 2 : 1) * (crit = Math.random() < (gearStats().crit + (wc.crit || 0)) / 100, crit ? CRIT.mult : 1)));
+  if (dmg) dmg = Math.max(1, Math.round(dmg * (opts.mult || 1) * (1 + (wc.dmg || 0)) * (mu === 'weak' ? 1.35 : mu === 'resist' ? .6 : 1) * (1 + buff({ melee: 'mel', ranged: 'rng', magic: 'mag', necro: 'nec' }[o.st]) + perk('dmg') + buff('dmg') + favored + taskBonus(def) + resBonus(o, f)) * (Math.random() < buff('double') ? 2 : 1) * (crit = Math.random() < (gearStats().crit + (wc.crit || 0)) / 100, crit ? CRIT.mult : 1)));
   if (dmg && tr && tr.k === 'plated') dmg = Math.max(1, dmg - platedFlat(def));
   const pd = opts.dot ? [opts.dot, 1] : wc.bleed && t === 'slash' ? ['bleed', wc.bleed] : PLAYER_DOTS[t];
   if (dmg && pd && !def.immune.includes(pd[0]) && Math.random() < pd[1]) applyDot(f, pd[0], Math.round(o.max * .15));
@@ -2249,26 +2250,70 @@ function playerAttack(a) {
   let coat = null;
   if (o.st === 'ranged' && S.cb.coat) { if (have(S.cb.coat) > 0) { take(S.cb.coat, 1); coat = S.cb.coat; } else { msg(`You're out of ${ITEMS[S.cb.coat].name.toLowerCase()}.`, 'warn'); S.cb.coat = ''; } }
   if (o.st === 'magic') { for (const [r, q] of Object.entries(o.sp.runes)) if (!runeFree(r)) take(r, q); gainXp('magic', o.sp.xp); }
-  sfx('atk', o.st); hitFoe(a, f, foeDef(a, f), o, coat ? { coat } : {});
+  sfx('atk', o.st); { const R = STYLE_RES[o.st]; if (hitFoe(a, f, foeDef(a, f), o, coat ? { coat } : {}) && R) { if (o.st === 'ranged') { if (Math.random() < R.ch) resGain('ranged', 1, f); } else resGain(o.st, R.hit); } }
   if (--S.mine.stam <= 0) { S.mine.stam = 0; S.mine.rest = restTicks(); msg('You run out of stamina and back off to catch your breath.', 'sys'); }
   return true;
 }
-function useAbility(id) {
-  const x = ABIL[id], a = S.act;
-  if (!inFight()) return msg('Abilities can only be used in a fight.', 'warn');
-  if (!abilStyleOk(x)) return msg(`${x.name} needs a ${x.style} weapon.`, 'warn');
-  if ((S.cd[id] || 0) > 0) return;
-  if (S.cb.stun > 0) return msg("You're stunned!", 'warn');
-  if (S.mine.stam < x.stam) return msg(`Not enough stamina for ${x.name}.`, 'warn');
+// style resource: Fury (melee), Marks on an enemy (ranged), Charge (magic). See STYLE_RES.
+const resNow = (st, f) => st === 'melee' ? S.cb.fury || 0 : st === 'magic' ? S.cb.charge || 0 : st === 'ranged' ? (f && f.mk) || 0 : 0;
+const resBonus = (o, f) => STYLE_RES[o.st] ? resNow(o.st, f) * STYLE_RES[o.st].dmg : 0;
+function resGain(st, n, f) {
+  const R = STYLE_RES[st]; if (!R || !n) return;
+  if (st === 'melee') S.cb.fury = Math.min(R.max, (S.cb.fury || 0) + n); else if (st === 'magic') S.cb.charge = Math.min(R.max, (S.cb.charge || 0) + n); else if (f) f.mk = Math.min(R.max, (f.mk || 0) + n);
+}
+const elemOf = (o, def) => { const t = dmgType(o, def); return ELEM_FX[t] || ELEM_OTHER; };
+function useAbility(id, auto) {
+  const x = ABIL[id], a = S.act, say = (t) => auto ? 0 : msg(t, 'warn');
+  if (!x || x.type !== 'active') return 0;
+  if (!inFight()) return say('Abilities can only be used in a fight.');
+  if (!abilOpen(x)) return say(`${x.name} needs ${SKILLS[x.skill].name} level ${x.lv}.`);
+  if (!abilStyleOk(x)) return say(`${x.name} needs a ${x.style} weapon.`);
+  if ((S.cd[id] || 0) > 0) return 0;
+  if (S.cb.stun > 0) return say("You're stunned!");
+  if (S.mine.stam < x.stam) return say(`Not enough stamina for ${x.name}.`);
+  const fx = x.fx, o = offence(), st = o.st, tg = target(a);
+  if ((fx.mult != null || fx.markOnly) && !tg) return 0;
+  if (fx.spend && !resNow(st, tg)) return say(`${x.name} needs ${STYLE_RES[st].name} to spend.`);
   S.mine.stam -= x.stam; S.cd[id] = x.cd;
-  const fx = x.fx, o = offence();
   if (fx.heal) S.cb.hp = Math.min(maxHp(), S.cb.hp + Math.round(maxHp() * fx.heal));
   if (fx.tb) S.cb.tb.push({ id, b: fx.tb, left: fx.dur });
-  if (fx.mult) {
-    const list = fx.aoe ? liveFoes(a) : [target(a)].filter(Boolean);
-    for (const f of list) hitFoe(a, f, foeDef(a, f), o, { mult: fx.mult, acc: fx.acc, dot: fx.dot, stun: fx.stun, lifesteal: fx.lifesteal });
+  if (fx.markOnly) resGain('ranged', fx.markOnly, tg);
+  if (fx.mult != null) {
+    const list = fx.aoe ? liveFoes(a) : [tg], spent = fx.spend ? resNow(st, tg) : 0;
+    for (const f of list) for (let h = 0; h < (fx.hits || 1); h++) { if (f.hp <= 0) break;
+      const def = foeDef(a, f), el = fx.elem ? elemOf(o, def) : null, per = fx.spend ? (st === 'ranged' ? resNow(st, f) : spent) : 0;
+      const opts = { mult: (fx.mult + (fx.per || 0) * per) * (el && el.bonus ? 1 + el.bonus : 1), acc: (fx.acc || 0) + ((el && el.acc) || 0), dot: fx.dot || (el && el.dot), stun: fx.stun || (el && el.stun), lifesteal: fx.lifesteal || (el && el.lifesteal) };
+      if (fx.spend && st === 'ranged') f.mk = 0;
+      const dealt = hitFoe(a, f, def, o, opts);
+      if (dealt && el && el.sunder) f.sund = Math.max(f.sund || 0, el.sunder);
+      if (dealt && fx.mark) resGain('ranged', fx.mark, f); }
+    if (fx.spend && st === 'melee') S.cb.fury = 0; if (fx.spend && st === 'magic') S.cb.charge = 0;
+    if (fx.gain) resGain(st, fx.gain);
   }
-  msg(`You use ${x.name}!`, 'sys'); dirty = true; render();
+  if (!quiet) msg(`You use ${x.name}!`, 'sys'); dirty = true; if (!auto) render();
+  return 1;
+}
+// Auto-fire: is this a sensible moment for the ability? (Players tapping it themselves are not held to any of this.)
+function autoWants(x, a) {
+  const fx = x.fx, st = styleOf(), tg = target(a), R = STYLE_RES[st];
+  if (fx.heal) return S.cb.hp < maxHp() * AUTO_AB.heal;
+  if (fx.tb && fx.tb.dr) return S.cb.hp < maxHp() * AUTO_AB.guard && !S.cb.tb.some(t => t.b.dr);
+  if (fx.tb) return !!tg && !S.cb.tb.some(t => t.id === x.id);
+  if (!tg || tg.shield > 0) return false;
+  if (fx.spend) return resNow(st, tg) >= R.max;
+  if (fx.markOnly) return (tg.mk || 0) <= STYLE_RES.ranged.max - fx.markOnly;
+  if (fx.aoe && !fx.dot && !fx.elem && !fx.stun && liveFoes(a).length < AUTO_AB.aoeMin) return false;
+  if (fx.stun && !fx.aoe && tg.stun > 0) return false;
+  return true;
+}
+function autoAbilities(a) {
+  if (S.opt.autoAb === false || S.cb.stun > 0 || S.mine.rest > 0) return;
+  if ((a.ag = (a.ag || 0) - 1) > 0) return;
+  // heals and guards first when they are needed; then take turns along the bar, starting after the last one used
+  const ok = id => { const x = ABIL[id]; return x && x.type === 'active' && !S.autoOff[id] && !(S.cd[id] > 0) && S.mine.stam >= x.stam && abilOpen(x) && abilStyleOk(x) && autoWants(x, a); };
+  const n = S.bar.length, from = (S.bar.indexOf(a.al) + 1) % Math.max(1, n), turn = Array.from({ length: n }, (_, i) => S.bar[(from + i) % n]);
+  const pick = S.bar.find(id => ok(id) && (ABIL[id].fx.heal || (ABIL[id].fx.tb && ABIL[id].fx.tb.dr) || ABIL[id].fx.spend)) || turn.find(ok);
+  if (pick && useAbility(pick, true)) { a.ag = AUTO_AB.gap; a.al = pick; }
 }
 // weapon special attack (WSPECIALS): costs stamina, has a cooldown; auto-special uses it when your stamina is high
 function useSpecial(auto) {
@@ -2293,7 +2338,7 @@ function enemyHit(a, f, def, mult = 1) {
   let dmg = Math.random() < hitChance(monAcc(def), defRoll(def.atk)) ? 1 + Math.floor(Math.random() * def.max) : 0;
   const tr = (!f.minion && def.trait) || null;
   if (dmg) dmg = Math.max(1, Math.round(dmg * mult * (f.enr ? 1 + ENEMY_ABIL.enrage : 1) * (tr && tr.k === 'frenzy' ? frenzyMult(f, tr) : 1) * (1 - Math.min(.9, buff('dr') + gearStats().dr / 100 + famFx('dr')))));
-  S.cb.hp -= dmg; splat(dmg, 'you'); dirty = true;
+  S.cb.hp -= dmg; splat(dmg, 'you'); dirty = true; if (dmg && styleOf() === 'melee') resGain('melee', STYLE_RES.melee.hurt);
   { const rf = buff('reflect') + famFx('reflect'); if (dmg && rf) { const r = Math.max(1, Math.round(dmg * rf)); f.hp -= r; if (famFx('reflect')) splat(r, 'mon', 'fam'); } }
   const dt = def.dots.length && def.dots[Math.floor(Math.random() * def.dots.length)];
   if (dmg && tr && tr.k === 'plague') { if (Math.random() < tr.ch) inflict(def, 'poison'); }
@@ -2377,6 +2422,7 @@ function fightTick(a, onDie) {
   else if (S.mine.rest > 0) { if (--S.mine.rest === 0) S.mine.stam = maxStam(); }
   else if (--a.pt <= 0) { a.pt = ((weapon() && weapon().speed) || 4) - (styleOf() === 'ranged' && S.cb.rstyle === 'rapid' ? 1 : 0) + liveFoes(a).reduce((v, f) => { const tr = !f.minion && foeDef(a, f).trait; return Math.max(v, tr && tr.k === 'chill' && chilled(tr) ? tr.slow : 0); }, 0); if (!playerAttack(a)) return 'stop'; }
   if (S.opt.autoSpec !== false && wSpec() && S.cb.stun <= 0 && !(S.cd.spec > 0) && S.mine.stam >= Math.max(wSpec().stam, maxStam() * .7)) useSpecial(true);
+  autoAbilities(a);
   // deaths so far
   for (const f of a.foes) if (f.hp <= 0 && !f.dead) { f.dead = 1; f.dots = null; sfx('die', foeDef(a, f)); onDie(f, foeDef(a, f)); }
   // enemies act
@@ -3307,7 +3353,7 @@ const secs = t => (t * TICK / 1000).toFixed(1) + 's';
 const clock = t => { const s = Math.floor(t * TICK / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 function abilInfo(id) {
   const x = ABIL[id];
-  return `<div><b>${esc(x.name)}</b><span class="dim">${x.type === 'passive' ? 'Passive' : `Active · ${x.stam} stamina · ${secs(x.cd)} cooldown`} · ${SKILLS[x.skill].name} ${x.lv}${x.style ? ` · needs a ${x.style} weapon` : ''}</span></div><div>${esc(x.desc)}</div>${x.type === 'passive' ? '<div class="dim">Works automatically while it is on your action bar.</div>' : '<div class="dim">Tap it during a fight to use it.</div>'}`;
+  return `<div><b>${esc(x.name)}</b><span class="dim">${x.type === 'passive' ? 'Passive' : `Active · ${x.stam} stamina · ${secs(x.cd)} cooldown`} · ${SKILLS[x.skill].name} ${x.lv}${x.style ? ` · needs a ${x.style} weapon` : ''}</span></div><div>${esc(x.desc)}</div>${x.fx && x.fx.elem && styleOf() === 'magic' && SPELL[S.cb.spell] ? `<div class="rs">With ${esc(SPELL[S.cb.spell].name)}: ${(ELEM_FX[SPELL[S.cb.spell].el || SPELL[S.cb.spell].id] || ELEM_OTHER).t}.</div>` : ''}${x.type === 'passive' ? '<div class="dim">Works automatically while it is on your action bar.</div>' : `<div class="dim">${S.opt.autoAb !== false && !S.autoOff[id] ? 'Auto-fire uses it for you. You can still tap it yourself.' : 'Tap it during a fight to use it.'}</div>`}`;
 }
 // the shared fight panel: you, your enemies, and your action bar
 const uiCb = { pray: false, style: false };
@@ -3337,12 +3383,15 @@ function fightPanel(a) {
   h += '</div>';
   if (a && a.foes && cbFeed.length) h += `<div class="feed" aria-live="off">${cbFeed.slice(-4).map(x => `<span class="${x.cls}">${esc(x.t)}${x.n > 1 ? ` ×${x.n}` : ''}</span>`).join('')}</div>`;
   let emptyShown = false;
+  { const st = styleOf(), R = STYLE_RES[st], tg = a && a.foes ? target(a) : null, v = resNow(st, tg);
+    if (R) h += `<div class="sres" title="${st === 'melee' ? 'Builds when you land hits and when you are hit. +1% melee damage per 10. Decimate spends it.' : st === 'ranged' ? 'Marks sit on an enemy: +3% ranged damage each. Deadshot spends them.' : 'Builds with each spell that lands. +2% magic damage each. Unleash spends it.'}"><span class="sl">${R.name}</span>${R.max > 5 ? `<span class="bar"><i style="width:${v / R.max * 100}%;background:${R.color}"></i></span>` : `<span class="pipsr">${Array.from({ length: R.max }, (_, i) => `<i class="${i < v ? 'on' : ''}" style="--c:${R.color}"></i>`).join('')}</span>`}<b>${Math.floor(v)}/${R.max}</b><span class="dim sb">+${Math.round(v * R.dmg * 100)}% damage${st === 'ranged' ? ' on target' : ''}</span>
+      <span class="pgrp"><span class="dim">Auto-fire abilities</span><button class="tog mini" role="switch" data-do="autoab" aria-checked="${S.opt.autoAb !== false}" title="Uses the abilities on your bar for you, taking turns from left to right, one every ${secs(AUTO_AB.gap)}. Heals, guards and finishers jump the queue when they are ready. Works offline. Tapping an ability yourself has no wait." aria-label="Auto-fire abilities"></button></span></div>`; }
   h += `<div class="abar" role="toolbar" aria-label="Action bar">${Array.from({ length: ABILITY_BAR }, (_, i) => {
     const id = S.bar[i], x = id && ABIL[id];
     if (!x) { if (emptyShown) return ''; emptyShown = true; const n = ABILITY_BAR - S.bar.filter(y => ABIL[y]).length; return `<button class="ab empty" data-do="book" aria-label="${n} empty slots: add abilities">+ Add<small>${n} empty slot${n > 1 ? 's' : ''}</small></button>`; }
     const cd = S.cd[id] || 0, off = x.type === 'passive' || !inFight() || cd > 0 || S.mine.stam < x.stam || !abilStyleOk(x) || !abilOpen(x);
     return x.type === 'passive' ? `<span class="ab pas ${abilStyleOk(x) && abilOpen(x) ? '' : 'off'}" data-ab="${id}">${esc(x.name)}<small>passive</small></span>`
-      : `<button class="ab" data-abil="${id}" data-ab="${id}" ${off ? 'aria-disabled="true"' : ''}>${esc(x.name)}<small>${cd > 0 ? secs(cd) : `${x.stam} stamina`}</small>${cd > 0 ? `<i style="height:${cd / x.cd * 100}%"></i>` : ''}</button>`;
+      : `<button class="ab" data-abil="${id}" data-ab="${id}" ${off ? 'aria-disabled="true"' : ''}>${esc(x.name)}<small>${cd > 0 ? secs(cd) : `${x.stam} stamina`}</small>${cd > 0 ? `<i style="height:${cd / x.cd * 100}%"></i>` : ''}${S.opt.autoAb !== false ? `<em class="au ${S.autoOff[id] ? 'off' : ''}">${S.autoOff[id] ? 'manual' : 'auto'}</em>` : ''}</button>`;
   }).join('')}${(() => { const x = wSpec(); if (!x) return ''; const cd = S.cd.spec || 0, off = !inFight() || cd > 0 || S.mine.stam < x.stam;
     return `<button class="ab spec" data-do="spec" title="${esc(x.desc)}" ${off ? 'aria-disabled="true"' : ''}>★ ${esc(x.name)}<small>${cd > 0 ? secs(cd) : `${x.stam} stamina`}</small>${cd > 0 ? `<i style="height:${cd / x.cd * 100}%"></i>` : ''}</button><span class="pgrp"><span class="dim">Use the ★ special for me</span><button class="tog mini" role="switch" data-do="autospec" aria-checked="${S.opt.autoSpec !== false}" title="Uses your weapon's special whenever your stamina is above 70%" aria-label="Use the special for me"></button></span>`; })()}<button class="btn mini" data-do="book">${uiBook ? 'Done' : 'Edit abilities'}</button></div>`;
   { const L = lvl(S.skills.prayer), PST = { str: 'melee', att: 'melee', melee: 'melee', rng: 'ranged', mag: 'magic', nec: 'necro' }, st0 = styleOf(),   // only prayers for the weapon style in hand (plus any that are still switched on)
@@ -3353,6 +3402,8 @@ function fightPanel(a) {
       <div class="cpl">${list.map(p => `<button class="cp ${P.on.includes(p.id) ? 'on' : ''}" data-cpray="${p.id}" aria-pressed="${P.on.includes(p.id)}" title="${esc(p.desc)}">${esc(p.name)} <small class="prate">${rate1(prayRate(p.id))}</small></button>`).join('')}</div>
       <small class="dim helptip">Tip: a prayer you switch on costs nothing for its first tick, so switch it on just before an attack lands and off right after.</small></div>`; }
   if (uiBook) {
+    h += `<div class="barord"><b>Bar order</b> <span class="dim">Auto-fire takes turns down this list, one ability every ${secs(AUTO_AB.gap)}. Set any of them to manual to keep it for yourself.</span>${S.bar.filter(id => ABIL[id]).map((id, i, L) => { const x = ABIL[id];
+      return `<div class="bo"><span class="bn">${i + 1}. ${esc(x.name)}</span>${x.type === 'active' ? `<button class="btn mini ${S.autoOff[id] ? '' : 'on'}" data-do="abauto" data-id="${id}" aria-pressed="${!S.autoOff[id]}">${S.autoOff[id] ? 'Manual only' : 'Auto'}</button>` : '<span class="dim">passive</span>'}<button class="btn mini" data-do="abmove" data-id="${id}" data-d="-1" ${i ? '' : 'aria-disabled="true"'} aria-label="Move ${esc(x.name)} earlier">▲</button><button class="btn mini" data-do="abmove" data-id="${id}" data-d="1" ${i < L.length - 1 ? '' : 'aria-disabled="true"'} aria-label="Move ${esc(x.name)} later">▼</button></div>`; }).join('')}</div>`;
     h += `<div class="book">${['attack', 'strength', 'defence', 'vitality', 'ranged', 'magic', 'necromancy', 'prayer'].filter(k => ORDER.includes(k)).map(k => `<h4 class="grp" style="margin:4px 0 0;font-size:18px">${SKILLS[k].name}</h4><div class="prayers">${ABILITIES.filter(x => x.skill === k).map(x => {
       const on = S.bar.includes(x.id), open = abilOpen(x);
       return `<button class="pr ${on ? 'on' : ''}" ${open ? `data-${on ? 'brm' : 'badd'}="${x.id}"` : 'disabled'} data-ab="${x.id}"><b>${esc(x.name)}</b><small>${open ? `${x.type === 'passive' ? 'Passive' : 'Active'} · ${on ? 'on bar (tap to remove)' : 'tap to add'}` : `Level ${x.lv}`}</small></button>`; }).join('')}</div>`).join('')}<p class="dim">Up to ${ABILITY_BAR} abilities. Passive ones only work while on the bar.</p></div>`;
@@ -4674,6 +4725,9 @@ document.addEventListener('click', e => {
       if (nm === 'level99') sfx('level', MAXLV); else if (nm === 'voice') sfx('voice', { kind: arg, id: arg, tier: 3 }); else sfx(nm, nm === 'level' ? 2 : arg); break; }
     case 'qpray': quickPrayers(); dirty = true; render(); break;
     case 'qpsave': if (S.pray.on.length) { S.pray.quick = [...S.pray.on]; msg(`Quick prayers set: ${S.pray.quick.map(id => PRAYER[id].name).join(', ')}.`, 'sys'); } save(); render(); break;
+    case 'autoab': S.opt.autoAb = S.opt.autoAb === false; save(); render(); break;
+    case 'abauto': { const id = d.dataset.id; if (S.autoOff[id]) delete S.autoOff[id]; else S.autoOff[id] = 1; save(); render(); break; }
+    case 'abmove': { const el = d, i = S.bar.indexOf(el.dataset.id), j = i + +el.dataset.d; if (i >= 0 && j >= 0 && j < S.bar.length) { [S.bar[i], S.bar[j]] = [S.bar[j], S.bar[i]]; save(); render(); } break; }
     case 'autospec': S.opt.autoSpec = S.opt.autoSpec === false; save(); render(); break;
     case 'book': uiBook = !uiBook; render(); break;
     case 'potbag': uiPots = !uiPots; render(); break;

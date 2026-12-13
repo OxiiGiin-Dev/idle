@@ -1228,27 +1228,45 @@ const stackCap = id => id === 'coins' ? Infinity : (ITEMS[id].slot && ITEMS[id].
    style: needs that kind of weapon (null = any). fx keys for actives: mult (damage ×), aoe, dot, stun (ticks), heal (share of max hp),
    lifesteal (share of damage), tb: temporary buff {keys} for dur ticks. Passive keys go through the normal bonus system. */
 const ABILITY_BAR = 7;
+/* Each weapon style has its own resource that its abilities build and spend:
+   melee  Fury (0-100): +6 for each hit you land, +4 each time you are hit; +1% melee damage per 10 Fury. Decimate spends it.
+   ranged Marks (0-5, on each enemy): shots have a chance to Mark; each Mark is +3% ranged damage on that enemy. Deadshot spends them.
+   magic  Charge (0-5): +1 for each spell that lands; +2% magic damage per Charge. Unleash spends it. Abilities marked elem take on
+          the element of the spell you are casting (ELEM_FX).
+   Auto-fire (AUTO_AB): abilities on the bar take turns firing themselves, one every `gap` ticks (heals, guards and finishers jump the queue). Tapping has no gap.
+   Measured Dec 2026: auto-fire adds roughly 30-70% kills an hour; firing everything on cooldown by hand adds 100-180%. */
+const STYLE_RES = { melee: { name: 'Fury', max: 100, hit: 6, hurt: 4, dmg: .001, color: '#e0562a' }, ranged: { name: 'Marks', max: 5, ch: .25, dmg: .03, color: '#7ad06a' }, magic: { name: 'Charge', max: 5, hit: 1, dmg: .02, color: '#b47cff' } };
+const ELEM_FX = { flame: { dot: 'burn', t: 'sets the target burning' }, frost: { dot: 'frostbite', t: 'frostbites the target' }, void: { dot: 'decay', t: 'makes the target decay' }, storm: { stun: 2, t: 'stuns for 1.2s' },
+  stone: { sunder: .15, t: 'cracks armour (15% less armour)' }, tide: { lifesteal: .25, t: 'heals you for 25% of the damage' }, wind: { acc: .5, t: 'has +50% accuracy' } };
+const ELEM_OTHER = { bonus: .15, t: 'deals 15% more damage' };
+const AUTO_AB = { gap: 12, heal: .55, guard: .6, aoeMin: 2 };
 const ABILITIES = [
-  { id: 'cleave', name: 'Cleave', skill: 'attack', lv: 1, type: 'active', style: 'melee', cd: 10, stam: 4, fx: { mult: .7, aoe: true }, desc: 'Hit every enemy for 70% damage.' },
-  { id: 'rend', name: 'Rend', skill: 'attack', lv: 18, type: 'active', style: 'melee', cd: 12, stam: 4, fx: { mult: 1.1, dot: 'bleed' }, desc: '110% damage hit that makes the target bleed.' },
+  { id: 'cleave', name: 'Cleave', skill: 'attack', lv: 1, type: 'active', style: 'melee', cd: 10, stam: 4, fx: { mult: .7, aoe: true, gain: 10 }, desc: 'Hit every enemy for 70% damage. Builds 10 Fury.' },
+  { id: 'rend', name: 'Rend', skill: 'attack', lv: 18, type: 'active', style: 'melee', cd: 12, stam: 4, fx: { mult: 1.1, dot: 'bleed', gain: 10 }, desc: '110% damage hit that makes the target bleed. Builds 10 Fury.' },
   { id: 'precision', name: 'Precision', skill: 'attack', lv: 45, type: 'passive', style: 'melee', passive: { acc: .1 }, desc: '+10% accuracy with melee.' },
   { id: 'whirlwind', name: 'Whirlwind', skill: 'attack', lv: 81, type: 'active', style: 'melee', cd: 20, stam: 8, fx: { mult: 1.4, aoe: true, dot: 'bleed' }, desc: 'Hit every enemy for 140% damage and make them bleed.' },
-  { id: 'heavy_blow', name: 'Heavy Blow', skill: 'strength', lv: 1, type: 'active', style: 'melee', cd: 10, stam: 4, fx: { mult: 1.8 }, desc: 'A 180% damage hit.' },
+  { id: 'heavy_blow', name: 'Heavy Blow', skill: 'strength', lv: 1, type: 'active', style: 'melee', cd: 10, stam: 4, fx: { mult: 1.8, gain: 15 }, desc: 'A 180% damage hit. Builds 15 Fury.' },
   { id: 'slam', name: 'Stunning Slam', skill: 'strength', lv: 27, type: 'active', style: 'melee', cd: 20, stam: 6, fx: { mult: 1, stun: 4 }, desc: 'Hit and stun the target for 2.4s.' },
   { id: 'brute', name: 'Brute Force', skill: 'strength', lv: 36, type: 'passive', style: 'melee', passive: { double: .1 }, desc: '10% chance for a hit to deal double damage.' },
+  { id: 'decimate', name: 'Decimate', skill: 'strength', lv: 45, type: 'active', style: 'melee', cd: 15, stam: 6, fx: { mult: 1, per: .02, spend: true }, desc: 'Finisher. Spends all your Fury: 100% damage plus 2% for every point of Fury (300% at full Fury).' },
   { id: 'berserk', name: 'Berserk', skill: 'strength', lv: 63, type: 'active', style: 'melee', cd: 60, stam: 10, fx: { tb: { dmg: .4 }, dur: 20 }, desc: '+40% damage for 12s.' },
   { id: 'brace', name: 'Brace', skill: 'defence', lv: 1, type: 'active', style: null, cd: 30, stam: 5, fx: { tb: { dr: .5 }, dur: 10 }, desc: 'Take 50% less damage for 6s.' },
   { id: 'thorns', name: 'Thorns', skill: 'defence', lv: 36, type: 'passive', style: null, passive: { reflect: .15 }, desc: 'Reflect 15% of damage you take.' },
   { id: 'stalwart', name: 'Stalwart', skill: 'defence', lv: 72, type: 'passive', style: null, passive: { dr: .1 }, desc: 'Take 10% less damage.' },
   { id: 'second_wind', name: 'Second Wind', skill: 'vitality', lv: 18, type: 'active', style: null, cd: 50, stam: 6, fx: { heal: .25 }, desc: 'Heal 25% of your max hp.' },
   { id: 'regrowth', name: 'Regrowth', skill: 'vitality', lv: 45, type: 'passive', style: null, passive: { regen: 1 }, desc: 'Heal 1 hp every 3 seconds in fights.' },
-  { id: 'pierce', name: 'Piercing Shot', skill: 'ranged', lv: 1, type: 'active', style: 'ranged', cd: 10, stam: 4, fx: { mult: 1.5, acc: .5 }, desc: '150% damage shot with +50% accuracy.' },
-  { id: 'volley', name: 'Volley', skill: 'ranged', lv: 27, type: 'active', style: 'ranged', cd: 12, stam: 5, fx: { mult: .7, aoe: true }, desc: 'Hit every enemy for 70% damage.' },
+  { id: 'pierce', name: 'Piercing Shot', skill: 'ranged', lv: 1, type: 'active', style: 'ranged', cd: 10, stam: 4, fx: { mult: 1.5, acc: .5, mark: 1 }, desc: '150% damage shot with +50% accuracy. Marks the target.' },
+  { id: 'hunters_mark', name: "Hunter's Mark", skill: 'ranged', lv: 9, type: 'active', style: 'ranged', cd: 20, stam: 3, fx: { markOnly: 3 }, desc: 'Put 3 Marks on your target without firing a shot.' },
+  { id: 'volley', name: 'Volley', skill: 'ranged', lv: 27, type: 'active', style: 'ranged', cd: 12, stam: 5, fx: { mult: .7, aoe: true, mark: 1 }, desc: 'Hit every enemy for 70% damage and Mark each one.' },
   { id: 'eagle_eye', name: 'Eagle Eye', skill: 'ranged', lv: 36, type: 'passive', style: 'ranged', passive: { acc: .1, rng: .05 }, desc: '+10% accuracy and +5% damage with ranged.' },
-  { id: 'crippling', name: 'Crippling Shot', skill: 'ranged', lv: 54, type: 'active', style: 'ranged', cd: 18, stam: 6, fx: { mult: 1.2, stun: 3 }, desc: '120% damage and stun for 1.8s.' },
-  { id: 'firestorm', name: 'Firestorm', skill: 'magic', lv: 18, type: 'active', style: 'magic', cd: 14, stam: 5, fx: { mult: .8, aoe: true, dot: 'burn' }, desc: 'Hit every enemy for 80% and set them burning.' },
+  { id: 'deadshot', name: 'Deadshot', skill: 'ranged', lv: 45, type: 'active', style: 'ranged', cd: 15, stam: 6, fx: { mult: 1.2, per: .36, acc: 1, spend: true }, desc: 'Finisher. Spends the Marks on your target: 120% damage plus 36% for each Mark (300% at 5 Marks). Rarely misses.' },
+  { id: 'crippling', name: 'Crippling Shot', skill: 'ranged', lv: 54, type: 'active', style: 'ranged', cd: 18, stam: 6, fx: { mult: 1.2, stun: 3, mark: 1 }, desc: '120% damage, stun for 1.8s and Mark the target.' },
+  { id: 'barrage', name: 'Barrage', skill: 'ranged', lv: 72, type: 'active', style: 'ranged', cd: 20, stam: 8, fx: { mult: .6, hits: 3, mark: 1 }, desc: 'Three quick shots at 60% damage. Each one that lands Marks the target.' },
+  { id: 'surge', name: 'Surge', skill: 'magic', lv: 1, type: 'active', style: 'magic', cd: 10, stam: 4, fx: { mult: 1.5, elem: true, gain: 1 }, desc: '150% damage hit that carries the effect of your spell\'s element. Builds 1 Charge.' },
+  { id: 'firestorm', name: 'Spellstorm', skill: 'magic', lv: 18, type: 'active', style: 'magic', cd: 14, stam: 5, fx: { mult: .8, aoe: true, elem: true }, desc: 'Hit every enemy for 80% with the effect of your spell\'s element.' },
   { id: 'mastery', name: 'Spell Mastery', skill: 'magic', lv: 27, type: 'passive', style: 'magic', passive: { mag: .1 }, desc: '+10% magic damage.' },
   { id: 'frost_nova', name: 'Frost Nova', skill: 'magic', lv: 45, type: 'active', style: 'magic', cd: 25, stam: 7, fx: { mult: .5, aoe: true, stun: 3, dot: 'frostbite' }, desc: 'Stun every enemy for 1.8s and frostbite them.' },
+  { id: 'unleash', name: 'Unleash', skill: 'magic', lv: 54, type: 'active', style: 'magic', cd: 18, stam: 7, fx: { mult: 0, per: .45, aoe: true, elem: true, spend: true }, desc: 'Finisher. Spends all your Charge: hits every enemy for 45% per Charge (225% at 5) with the effect of your spell\'s element.' },
   { id: 'drain_life', name: 'Drain Life', skill: 'magic', lv: 63, type: 'active', style: 'magic', cd: 16, stam: 6, fx: { mult: 1.3, lifesteal: .5 }, desc: '130% damage; heal half of it.' },
   { id: 'zealot', name: 'Zealot', skill: 'prayer', lv: 27, type: 'passive', style: null, passive: { favored: .1 }, desc: "+10% damage against your god's enemies." },
   { id: 'divine_shield', name: 'Divine Shield', skill: 'prayer', lv: 54, type: 'active', style: null, cd: 40, stam: 6, fx: { tb: { dr: .8 }, dur: 6 }, desc: 'Take 80% less damage for 3.6s.' },
@@ -2258,8 +2276,12 @@ const GUIDE = [
 ];
 
 /* ======================= VERSION AND CHANGELOG ======================= */
-const GAME_VERSION = '0.20.1-beta';
+const GAME_VERSION = '0.21.0-beta';
 const CHANGELOG = [
+  ['0.21.0-beta', [
+    'Each weapon style now fights its own way. Melee builds Fury as you trade blows and spends it on Decimate. Ranged puts Marks on enemies and cashes them in with Deadshot. Magic builds Charge with every spell, and its abilities take on the element of the spell you are casting; Unleash spends the Charge.',
+    'New abilities: Decimate (Strength 45), Hunter\'s Mark (Ranged 9), Deadshot (Ranged 45), Barrage (Ranged 72), Surge (Magic 1) and Unleash (Magic 54). Firestorm is now Spellstorm.',
+    'Auto-fire: switch it on above the action bar and your abilities take turns firing themselves, one every 7 seconds, online and offline. Open Edit abilities to reorder the bar or keep an ability on manual. Tapping abilities yourself has no wait, so playing actively still kills a good deal faster.']],
   ['0.20.1-beta', [
     'Every item now has its own picture. Perfect dishes have a gold frame; reforged gear (what a masterwork strike makes) has a platinum frame with a pip for each step; flawless gems and jewellery have a platinum frame and a sparkle.',
     'New drawings for items that borrowed another item\'s picture: stews, pies, pots, bricks, nails, lures, geodes, artefacts, scrolls, stonework and more.',
