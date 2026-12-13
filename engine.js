@@ -701,13 +701,13 @@ function starSync() {
   if (S.star.loc) ac.region = S.star.loc; else delete ac.region;
 }
 function starEnd(mined) {
-  const a = S.act; if (a && a.s === 'mining' && a.a === 'fallen_star') stop();
-  if (mined) { S.st.stars = (S.st.stars || 0) + 1; msg('The fallen star crumbles to dust. You mined it out!', 'rare'); } else if (S.star.loc && !quiet) msg('The fallen star has faded away.', 'sys');
+  const a = S.act, on = a && a.s === 'mining' && a.a === 'fallen_star'; if (on) stop(mined ? '' : 'The fallen star has faded away, so you stop mining.');
+  if (mined) { S.st.stars = (S.st.stars || 0) + 1; msg('The fallen star crumbles to dust. You mined it out!', 'rare'); } else if (S.star.loc && !quiet && !on) msg('The fallen star has faded away.', 'sys');
   S.star = { loc: '', i: 0, left: 0, until: 0, next: Date.now() + STAR.every * 60000 }; starSync(); jver++; dirty = true;
 }
 function processStar(now) {
   const st = S.star; if (starKey !== st.loc + '|' + (st.i | 0)) starSync();
-  if (st.loc && (now >= st.until || st.left <= 0)) { if (S.act && S.act.s === 'mining' && S.act.a === 'fallen_star' && st.left > 0 && now < st.until + 30 * 60000) return; starEnd(false); return; }   // a star you are on lingers a little
+  if (st.loc && (now >= st.until || st.left <= 0)) { starEnd(false); return; }   // the star is gone when its time is up, even if you are on it
   if (!st.loc && now >= st.next) {
     const locs = Object.keys(S.seen).filter(k => MAPR[k]), loc = locs[Math.floor(Math.random() * locs.length)] || S.loc;
     S.star = { loc, i: tierOfLv(lvl(S.skills.mining)), left: Math.round(STAR.size[0] + Math.random() * (STAR.size[1] - STAR.size[0])), until: now + STAR.life * 60000, next: 0 };
@@ -1352,6 +1352,7 @@ function processMarket(now) {
     if (o.side === 'buy' ? p <= o.px : p >= o.px) { o.fp = p; mver++; dirty = true; if (!quiet) msg(`Your order to ${o.side} ${fmt(o.q)} × ${ITEMS[o.id].name} has filled at ${fmt(p)} each. Collect it at the Market.`, 'rare'); } }
   M.last = cur;
 }
+let simNow = 0;
 function catchUp(ms) {
   if (ms < TICK) return null;
   const busy = () => S.act || (S.trav && S.trav.then && (S.trav.then.fight || S.trav.then.act)) || (S.queue.length && !S.qHold) || Object.values(S.wk).some(w => w.on);   // walking to a fight or a job counts
@@ -1359,7 +1360,7 @@ function catchUp(ms) {
   const xp0 = { ...S.skills }, c0 = counts(), lv0 = Object.fromEntries(ORDER.map(k => [k, lvl(S.skills[k])]));
   quiet = true; lastStop = ''; lostLog = {}; refreshSpeed();
   processFarm(Date.now()); processTraps(Date.now()); processSea(Date.now()); processVats(Date.now()); processKiln(Date.now());
-  for (let i = 0; i < n && busy(); i++) step();
+  { const t0 = Date.now() - n * TICK; for (let i = 0; i < n && busy(); i++) { simNow = t0 + i * TICK; step(); } simNow = 0; }
   processStar(Date.now());
   quiet = false;
   checkAch();
@@ -1620,6 +1621,7 @@ function gatherTick(a) {
   if (a.rk > 0 && --a.rk === 0) { dirty = true; if (S.streak > 1) { S.streak = Math.max(1, Math.round((S.streak - STREAK.miss) * 100) / 100); msg(`You missed the ${GATHER[a.s].opp.toLowerCase()}. Star bonus down to ×${S.streak.toFixed(2)} xp.`, 'sys'); } }
   if (!a.rk && Math.random() < MINING.rockChance) { a.rk = MINING.rockTicks; dirty = true; }
   if (ac.star && starKey !== S.star.loc + '|' + (S.star.i | 0)) starSync();
+  if (ac.star && S.star.loc && (simNow || Date.now()) >= S.star.until) { starEnd(false); return; }   // its time is up (simNow: the clock while catching up on time away)
   if (ac.star && (!S.star.loc || S.star.left <= 0 || S.loc !== S.star.loc)) return stop(S.star.loc && S.star.left > 0 ? 'The fallen star is somewhere else now.' : 'The fallen star has crumbled away.');
   if (DEP[a.s]) { const st = S[DEP[a.s].key]; if (st.anc && --st.anc.t <= 0) bigFind(a.s, false); if (dep(a.s, ac)) st.sel = ac.id; }
   gatherSwing(a, ac, 1); sfx('swing', a.s);
