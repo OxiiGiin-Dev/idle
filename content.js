@@ -1904,7 +1904,9 @@ const FAM_FX_TEXT = f => [
   f.skill && f.speed ? `+${Math.round(f.speed * 100)}% ${SKILLS[f.skill].name} speed` : '',
   f.xpSkill ? `+${Math.round(f.xp * 100)}% ${SKILLS[f.xpSkill].name} xp` : '',
   f.hit ? `fights beside you (max hit ${f.hit})` : '',
-  f.slots ? `carries your things: +${f.slots} bank slots` : '',
+  f.haul ? `carries an extra load: ${Math.round(f.haul * 100)}% chance of a second resource whenever you gather` : '',
+  f.trav ? `a fast mount: you travel ${Math.round(f.trav * 100)}% faster` : '',
+  f.wk ? `a pack beast for your workers: they work ${Math.round(f.wk * 100)}% faster` : '',
   f.reflect ? `thorned shell: whatever hits you takes ${Math.round(f.reflect * 100)}% of that damage back (at least 1)` : '',
   f.forage ? `forages ${f.forage.pool.map(([id]) => ITEMS[id].name.toLowerCase()).join(', ')} about every ${Math.round(f.forage.every * .6)}s` : '',
   f.heal ? `heals you ${f.heal} hp every 6s in combat` : '',
@@ -1923,17 +1925,17 @@ const NEW_FAMILIARS = [
   ['magpie', 'Magpie', '#2a2a3a', 30, 'wild_charm', { rough_garnet: 1 }, { skill: 'thieving', speed: .05, forage: { every: 200, pool: [['rough_garnet', 1], ['rough_peridot', 1]] } }],
   ['beaver', 'Beaver', '#7a5030', 33, 'wild_charm', { elm_logs: 5 }, { skill: 'woodcutting', speed: .08, forage: { every: 120, pool: [['elm_logs', 3], ['cedar_logs', 2]] } }],
   ['leech', 'Bloat leech', '#6a2a3a', 34, 'fang_charm', { beast_bones: 2 }, { hit: 8 }],
-  ['ant', 'Bull ant', '#a04a2a', 40, 'spirit_charm', { boar_hide: 2 }, { slots: 30 }],
-  ['strider', 'Terror strider', '#c0a080', 52, 'spirit_charm', { deer_hide: 2, raw_bluefin: 2 }, { slots: 40, stam: 1 }],
+  ['ant', 'Bull ant', '#a04a2a', 40, 'spirit_charm', { boar_hide: 2 }, { haul: .08 }],
+  ['strider', 'Terror strider', '#c0a080', 52, 'spirit_charm', { deer_hide: 2, raw_bluefin: 2 }, { trav: .35, stam: 1 }],
   ['snowcat', 'Snow cat', '#e0e8f0', 57, 'fang_charm', { lynx_pelt: 2 }, { hit: 12, skill: 'hunter', speed: .06 }],
   ['owl', 'Moonlit owl', '#c8c0ff', 60, 'spirit_charm', { cave_bones: 3, starlight_6: 20 }, { pray: 10 }],
-  ['tortoise', 'Iron tortoise', '#5a6a4a', 66, 'storm_charm', { cobalt_bar: 3, bear_hide: 1 }, { dr: .12, slots: 18 }],
+  ['tortoise', 'Iron tortoise', '#5a6a4a', 66, 'storm_charm', { cobalt_bar: 3, bear_hide: 1 }, { dr: .15 }],
   ['tide', 'Tide sprite', '#3ab0c8', 68, 'spirit_charm', { raw_rockclaw: 3, starlight_7: 20 }, { heal: 1, forage: { every: 150, pool: [['raw_rockclaw', 1], ['raw_bladefin', 1]] } }],
   ['ironcol', 'Iron colossus', '#8a8f98', 79, 'fang_charm', { duskiron_bar: 4, giant_bones: 2 }, { hit: 14, dr: .08 }],
   ['geyser', 'Geyser colossus', '#5ab0e0', 89, 'storm_charm', { azurite_bar: 4, starlight_9: 30 }, { hit: 20 }],
   ['stallion', 'Moon stallion', '#f0eaff', 88, 'spirit_charm', { amethyst: 2, starlight_9: 30 }, { heal: 2, pray: 20 }],
   ['reaver', 'Crimson reaver', '#a01a2a', 90, 'elder_charm', { wyrm_bones: 3 }, { hit: 18, heal: 1 }],
-  ['yak', 'Spirit yak', '#6a5a4a', 96, 'storm_charm', { wyvern_scale: 2, starlight_10: 30 }, { slots: 60 }],
+  ['yak', 'Spirit yak', '#6a5a4a', 96, 'storm_charm', { wyvern_scale: 2, starlight_10: 30 }, { wk: .15 }],
   ['ripper', 'Rift ripper', '#3a1a4a', 96, 'elder_charm', { elder_bones: 3, starlight_10: 40 }, { hit: 30 }],
   ['steelcol', 'Steel colossus', '#c4c8cf', 99, 'elder_charm', { celestium_bar: 4, elder_bones: 2 }, { hit: 25, dr: .05 }],
 ];
@@ -2212,6 +2214,8 @@ const GUIDE = [
 const GAME_VERSION = '0.10.0-beta';
 const CHANGELOG = [
   ['0.10.0-beta', [
+    'Six skills get new depth: Cooking has perfect dishes; Apothecary has brewing vats that work while you are away; Fletching makes quivers and arrow coatings; Ranged has Accurate, Rapid and Longrange stances; Magic teleports, and elemental staves supply their own runes; Cultivation has flower beds that protect your plots, and prize harvests.',
+    'Familiars no longer add bank slots: the Bull ant carries extra resources while you gather, the Terror strider speeds up travel, the Iron tortoise takes more damage for you and the Spirit yak makes your workers faster.',
     'Your gold now shows at the top of the screen and no longer sits in the bank. Combat prayers only list the ones for the weapon style you are using. The Thornshell snail now has a thorned shell that hurts whatever hits you, instead of adding bank slots.',
     'Sawing a log now makes two planks (the fee is half as much again). Altar herbs stack up to an hour. The Market has its own tab between Bank and Gear.',
     'Slayer: standing orders (take the next task automatically), superior creatures, creature mastery ranks, hard contracts, preferred creatures and boss contracts against Delving bosses.',
@@ -2259,6 +2263,61 @@ const CHANGELOG = [
     'Prestige resets for renown; sound effects and music; desktop layout that fits the screen.']],
 ];
 
+/* ======================= SKILL PASS: Cooking, Apothecary, Fletching, Ranged, Magic, Cultivation ======================= */
+// Cooking: every fish or stew you cook has a chance to come out perfect: it heals half as much again and sells for double.
+// The chance grows with your level above the recipe. Workers never cook perfect dishes.
+const PERFECT = { base: .03, perLv: .005, max: .25, heal: 1.5, value: 2 };
+SKILLS.cooking.actions.filter(a => a.group === 'Cooking' || a.group === 'Stews').forEach(a => {
+  const [id] = Object.keys(a.out), it = ITEMS[id]; if (!it || !it.heal) return;
+  const pid = 'perfect_' + id;
+  add(pid, 'Perfect ' + low(it.name), it.shape, it.color, it.value * PERFECT.value, `Cooked to perfection: heals ${Math.round(it.heal * PERFECT.heal)} instead of ${it.heal}.`, { stack: true, heal: Math.round(it.heal * PERFECT.heal), perfect: id });
+  a.perfect = pid;
+});
+
+// Apothecary: brewing vats. Fill a vat with the makings of up to VATS.cap potions; it brews in real time (also while you are
+// away) and gives a quarter more potions than brewing them by hand, for half the xp. "Keep brewing" refills it with the same potion.
+const VATS = { slots: [1, 40, 75], cap: 20, mins: i => 2 + i / 4, yield: 1.25, xp: .5 };
+SKILLS.herblore.extraUnlocks = (SKILLS.herblore.extraUnlocks || []).concat(VATS.slots.map(lv => ({ lv, name: lv === 1 ? 'a brewing vat' : 'another brewing vat' })));
+
+// Fletching: quivers (the best one you own saves arrows) and arrow coatings (Ranged: each shot uses one for a chance of an effect).
+const QUIVERS = [['quiver_0', 'Hide quiver', 10, .1, { rabbit_fur: 4, plank_0: 2 }, '#b08a5a'], ['quiver_1', 'Studded quiver', 35, .2, { boar_hide: 3, plank_3: 2, iron_bar: 1 }, '#8a6a4a'],
+  ["quiver_2", "Ranger's quiver", 60, .3, { lynx_pelt: 3, plank_6: 2, verdite_bar: 2 }, '#3f6a3a'], ['quiver_3', 'Bottomless quiver', 85, .4, { bear_hide: 4, plank_9: 3, embersteel_bar: 2 }, '#5a3a6a']];
+QUIVERS.forEach(([id, n, lv, save, inp, c]) => {
+  add(id, n, 'quiver', c, Object.entries(inp).reduce((v, [k, q]) => v + ITEMS[k].value * q, 0), `Keep it in your bank: ${Math.round(save * 100)}% more of your arrows are saved (the best quiver you own counts).`, { quiver: save });
+  act('fletching', { id, group: 'Quivers', name: n, lv, ticks: 8, xp: xpOf(TIERS.findIndex(t => t >= lv), 8, 1.4), in: inp, out: { [id]: 1 }, msg: `You stitch together a ${low(n)}.` });
+});
+const COATS = {
+  fire_pitch: { name: 'Fire pitch', lv: 15, dot: 'burn', ch: .3, in: { charcoal: 2, resin: 1 }, n: 25, c: '#e05a1a', desc: '30% chance a hit sets the target burning' },
+  barbed_tips: { name: 'Barbed tips', lv: 30, dot: 'bleed', ch: .3, in: { iron_bar: 1, bones: 2 }, n: 25, c: '#b01818', desc: '30% chance a hit makes the target bleed' },
+  weighted_tips: { name: 'Weighted tips', lv: 50, stun: 3, ch: .12, in: { verdite_bar: 1, resin: 1 }, n: 25, c: '#8a8f96', desc: '12% chance a hit staggers the target for 1.8s' },
+  rime_glaze: { name: 'Rime glaze', lv: 70, dot: 'frostbite', ch: .35, in: { frost_rune: 10, resin: 1 }, n: 25, c: '#7ad0f0', desc: '35% chance a hit leaves the target frostbitten' } };
+for (const [id, C] of Object.entries(COATS)) {
+  add(id, C.name, 'coating', C.c, 3 + C.lv, `Arrow coating (Ranged): choose it in a fight and each shot uses one. ${C.desc}.`, { stack: true, coat: 1 });
+  act('fletching', { id, group: 'Arrow coatings', name: C.name, lv: C.lv, ticks: 4, xp: xpOf(TIERS.findIndex(t => t >= C.lv), 4, 1.2), in: C.in, out: { [id]: C.n }, msg: `You prepare ${C.n} doses of ${low(C.name)}.` });
+}
+// Ranged stances. Accurate: +3 effective Ranged levels for accuracy. Rapid: shoots one tick (0.6s) sooner. Longrange: +3 defence
+// levels and one more tick of reach, with the xp split between Ranged and Defence.
+const RSTANCES = { accurate: { name: 'Accurate', desc: '+accuracy · Ranged xp' }, rapid: { name: 'Rapid', desc: 'shoots 0.6s faster · Ranged xp' }, longrange: { name: 'Longrange', desc: '+defence, more reach · Ranged and Defence xp' } };
+
+// Magic: an elemental staff supplies its own runes for combat spells and teleports. Teleports take you to any region at once.
+const TELEPORT = { rune: r => RUNES[Math.min(RUNES.length - 1, r)][0] + '_rune', n: 3, wind: 2, xp: r => xpOf(r, 5, 2) };
+
+// Cultivation: flower beds protect every other plot while they grow or bloom, and prize harvests (vegetables and herbs) now and then.
+PATCH_TYPES.flower = { name: 'Flower bed', blurb: 'Flowers protect your other plots: while one is growing or in bloom, every plot gets less disease and a bigger harvest.' };
+PATCHES.push({ id: 'flower1', type: 'flower', lv: 5 }, { id: 'flower2', type: 'flower', lv: 40 });
+const FLOWERS = [['daisy', 'Daisie', 5, 20, .25, .05, '#f0f0c0'], ['bluebell', 'Bluebell', 30, 40, .4, .1, '#6a7ad8'], ['moonpetal', 'Moonpetal', 60, 60, .55, .15, '#c8d0ff']];
+FLOWERS.forEach(([k, n, lv, grow, protect, boost, c], i) => {
+  add(k + '_seed', (n === 'Daisie' ? 'Daisy' : n) + ' seed', 'seed', c, 4 + 10 * i, `Plant two in a flower bed. In bloom it cuts disease in your other plots by ${Math.round(protect * 100)}% and raises their harvest by ${Math.round(boost * 100)}%.`, { stack: true });
+  const cr = { id: 'fl_' + k, type: 'flower', name: n + 's', lv, tier: TIERS.findIndex(t => t >= lv), seed: k + '_seed', seeds: 2, prod: 'flower_' + k, yield: [3, 6], grow, plantXp: Math.round(fb(i * 3) * 3), harvestXp: Math.round(fb(i * 3) * .8 * 2) / 2, protect, boost };
+  CROPS.push(cr);
+});
+const FLOWER_FX = { protectMax: .75, boostMax: .25 };
+const PRIZE = { ch: .03, mult: 3, xp: 5 };   // prize harvest: chance, yield multiple, harvest xp multiple
+// where flower seeds come from: foraging (every area), weeding, and a seed back now and then when you pick flowers
+SKILLS.farming.actions.filter(a => a.forage).forEach((a, i) => { const k = FLOWERS[Math.min(FLOWERS.length - 1, Math.floor(i / 2))][0]; a.forage.finds.push([k + '_seed', 6, [1, 2]]); });
+SKILLS.farming.actions.find(a => a.id === 'weeding').rare.push(['daisy_seed', .02, 1, 'You find a daisy seed among the weeds!']);
+SKILLS.farming.extraUnlocks.push(...CROPS.filter(c => c.type === 'flower'), { lv: 40, name: 'a second flower bed' });
+
 // weapons that don't have a class yet (uniques, ranged and necro variants): pick the closest one, keeping their own stats and speed
 for (const id in ITEMS) { const it = ITEMS[id]; if (it.slot !== 'weapon' || it.wclass || it.style === 'necro') continue;
   wclassify(id, it.style === 'ranged' ? (/longbow/.test(id) ? 'longbow' : 'shortbow') : it.style === 'magic' ? (it.twoHand ? 'staff' : 'wand') : it.shape === 'maul' ? 'warhammer' : it.shape === 'wand' ? 'whip' : 'sword', false); }
@@ -2270,6 +2329,8 @@ for (const id in ITEMS) {
   const it = ITEMS[id], sh = it.shape, has = l => l.includes(sh);
   let cat, sub = sh;
   if (it.tool || it.pick != null || Object.values(SKILLS).some(s => s.actions.some(a => a.needItem === id)) || id === 'bucket') { cat = 'Tools'; sub = it.tool ? it.tool.skill : 'kit'; }
+  else if (it.quiver) { cat = 'Tools'; sub = 'quiver'; }
+  else if (it.coat) { cat = 'Weapons'; sub = 'zz-coating'; }
   else if (it.slot === 'weapon' || it.slot === 'ammo') { cat = 'Weapons'; sub = it.slot === 'ammo' ? 'zz-ammo' : (it.style || '') + '-' + (it.wclass || sh); }
   else if (it.slot) { cat = 'Armour'; sub = ['head', 'body', 'legs', 'hands', 'feet', 'shield', 'cape', 'neck', 'ring'].indexOf(it.slot) + '-' + it.slot; }
   else if (it.heal || has(['fish', 'cooked', 'drumstick', 'steak', 'rations'])) cat = 'Food';
