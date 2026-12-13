@@ -557,7 +557,12 @@ const PRAYERS = [
   ['soul_link', 'Soul Link', 80, 'nec', { nec: .2, necAcc: .2, def: .1 }, '+20% necromancy accuracy and damage, +10% defence'], ['eternal', 'Eternal Vigour', 85, 'con', { hp: .2, regen: 2 }, '+20% life points and heal 2 every 3 seconds'],
   ['favour', 'Divine Favour', 92, 'skill', { xp: .1, speed: .1 }, '+10% xp and skilling speed']
 ].map(([id, name, lv, fam, buff, desc], i) => ({ id, name, lv, fam, buff, desc, tier: Math.max(0, TIERS.findIndex(t => t >= lv)), drain: Math.max(8, 30 - Math.floor(lv / 5)),
-  combat: !/^skill/.test(fam) })); // drain: ticks per prayer point
+  combat: !/^skill/.test(fam) })); // drain: ticks per prayer point (old; see rate)
+// rate: prayer points drained a minute while it's on (to a tenth of a point). Higher prayers drain faster; skilling prayers are
+// gentler and the great combat prayers (Chivalry, Piety and the like) hungrier. Prayer-drain gear (pdr) stretches every rate.
+const PRAY_RATE_MULT = { skill: .7, skill2: .7, skill3: .7, melee: 1.25, ward: 1.15, con: 1.1 };
+PRAYERS.forEach(p => { p.rate = Math.round(100 / p.drain * (PRAY_RATE_MULT[p.fam] || 1) * 10) / 10; });
+const PRAY_REGEN = 3.3;   // points a minute that come back while no prayers are on
 // melee families conflict with each other (Chivalry/Piety replace Burst/Clarity/Skin prayers)
 const PRAYER_CLASH = { melee: ['att', 'str', 'def', 'melee'], att: ['melee'], str: ['melee'], def: ['melee'] };
 const PRAYER_BAR = 3;              // prayers you can set to switch on by themselves while you idle
@@ -2214,6 +2219,7 @@ const GUIDE = [
 const GAME_VERSION = '0.10.0-beta';
 const CHANGELOG = [
   ['0.10.0-beta', [
+    'Prayers drain at their own rate, shown in points a minute on every prayer, on the prayer bars and in the header; prayer points now go down smoothly, to a tenth of a point.',
     'Food bag on the Combat screen: for each food, choose when it is eaten (always, bosses and tasks, or never) and how many to keep; for the bag, when to eat and whether the biggest or smallest heal goes first.',
     'Six skills get new depth: Cooking has perfect dishes; Apothecary has brewing vats that work while you are away; Fletching makes quivers and arrow coatings; Ranged has Accurate, Rapid and Longrange stances; Magic teleports, and elemental staves supply their own runes; Cultivation has flower beds that protect your plots, and prize harvests.',
     'Familiars no longer add bank slots: the Bull ant carries extra resources while you gather, the Terror strider speeds up travel, the Iron tortoise takes more damage for you and the Spirit yak makes your workers faster.',

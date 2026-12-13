@@ -667,6 +667,19 @@ function prayOn(id, quietly) {
 // Prayer flicking: a prayer you switch on yourself costs nothing for its first tick (it still works that tick), so switching it
 // on just before an attack lands and off right after keeps you protected for free. Idle-bar prayers don't get this.
 let gTick = 0;
+// drain rates, in points a minute (prayer-drain gear stretches them)
+const prayRate = id => PRAYER[id].rate / (1 + gearStats().pdr / 100);
+const prayDrain = (ids = S.pray.on) => ids.reduce((n, id) => n + prayRate(id), 0);
+const pts1 = v => (Math.floor(v * 10 + 1e-6) / 10).toFixed(1);
+const rate1 = r => (Math.round(r * 10) / 10).toFixed(1);
+// what the points are doing right now: [text, class]
+function prayFlow() {
+  const P = S.pray, d = prayDrain();
+  if (P.on.length && S.act) return [`−${rate1(d)}/min · ${dur(P.pp / d * 60000)} left`, 'fail'];
+  if (P.on.length) return [`−${rate1(d)}/min when you're busy (paused while idle)`, 'dim'];
+  if (P.pp < maxPP()) return [`+${rate1(PRAY_REGEN)}/min (no prayers on)`, 'good'];
+  return ['full', 'dim'];
+}
 function flickPrayer(id) {   // the combat screen's prayer buttons
   const P = S.pray;
   if (P.on.includes(id)) { P.on = P.on.filter(x => x !== id); return; }
@@ -704,12 +717,12 @@ function tickPrayers() {
       const p = PRAYER[id];
       if (P.fl[id] === gTick - 1) { delete P.fl[id]; continue; }   // flicked on since the last tick: free
       delete P.fl[id];
-      if ((P.d[id] = (P.d[id] || 0) + 1) >= p.drain * (1 + gearStats().pdr / 100)) { P.d[id] = 0; P.pp--; }
+      P.pp -= prayRate(id) * TICK / 60000;   // a smooth drain: its rate in points a minute
       gainXp('prayer', XPH(p.tier) * TICK / 3600e3 * .5);
     }
-    if (P.pp <= 0) { P.pp = 0; P.on = []; msg('Your prayer points run dry and your prayers fade.', 'warn'); }
+    if (P.pp <= 1e-6) { P.pp = 0; P.on = []; msg('Your prayer points run dry and your prayers fade.', 'warn'); }
     dirty = true;
-  } else if (!P.on.length && P.pp < maxPP() && (P.d.regen = (P.d.regen || 0) + 1) >= 30) { P.d.regen = 0; P.pp++; }
+  } else if (!P.on.length && P.pp < maxPP()) { P.pp = Math.min(maxPP(), P.pp + PRAY_REGEN * TICK / 60000); if (gTick % 5 === 0) dirty = true; }
   if (S.altar && --S.altar.left <= 0) { S.altar = null; msg('The herbs on the altar burn out.', 'sys'); dirty = true; }
 }
 const altarLit = () => !!(S.altar && S.altar.left > 0);
@@ -758,7 +771,7 @@ function tickBuffs() {
   for (const x of [...S.fams]) {   // familiar abilities that work over time
     const f = ITEMS[x.id].fam;
     if (f.forage && ++x.fg >= f.forage.every) { x.fg = 0; const [id, q] = f.forage.pool[Math.floor(Math.random() * f.forage.pool.length)]; if (give(id, q) > 0) msg(`Your ${f.name.toLowerCase()} brings you ${q > 1 ? q + ' × ' : ''}${ITEMS[id].name.toLowerCase()}.`, 'gain'); }
-    if (f.pray && S.pray.pp < maxPP() && ++x.pt >= f.pray) { x.pt = 0; S.pray.pp++; dirty = true; }
+    if (f.pray && S.pray.pp < maxPP() && ++x.pt >= f.pray) { x.pt = 0; S.pray.pp = Math.min(maxPP(), S.pray.pp + 1); dirty = true; }
     if (f.heal && inFight() && S.cb.hp > 0 && S.cb.hp < maxHp() && ++x.ht >= 10) { x.ht = 0; S.cb.hp = Math.min(maxHp(), S.cb.hp + f.heal); splat(f.heal, 'you', 'heal'); dirty = true; }
     if (f.stam && S.mine.stam < maxStam() && ++x.st >= 5) { x.st = 0; S.mine.stam = Math.min(maxStam(), S.mine.stam + f.stam); }
     if (--x.left <= 0) {
@@ -2780,7 +2793,7 @@ function fightPanel(a) {
   for (const t of S.cb.tb) chips.push(`<span class="tag weak">${esc(ABIL[t.id] ? ABIL[t.id].name : WSPECIALS.riposte.name)} ${secs(t.left)}</span>`);
   for (const id of P.on) chips.push(`<span class="tag">${esc(PRAYER[id].name)}</span>`);
   const ws = (weapon() && weapon().speed) || 4, timer = a && a.ft ? `<span class="ftime">${a.s === 'dungeoneering' && a.ph === 'boss' ? 'Boss fight' : 'Fight'} ${clock(a.ft)}</span>` : '';
-  let h = `<div class="cbox">${partyHtml()}${timer}${pb('', 'You', S.cb.hp, maxHp())}${pb('pp', 'Prayer', P.pp, maxPP())}${pb('st', 'Stamina', M.stam, maxStam())}${a && a.foes && inFight() ? `<div class="hp atk"><span>Your attack</span><span class="bar"><i style="width:${(1 - Math.max(0, a.pt || 0) / ws) * 100}%"></i></span><b>${secs(Math.max(0, a.pt || 0))}</b></div>` : ''}${chips.length ? `<span class="traits">${chips.join('')}</span>` : ''}</div>`;
+  let h = `<div class="cbox">${partyHtml()}${timer}${pb('', 'You', S.cb.hp, maxHp())}${(() => { const [ft, fc] = prayFlow(); return `<div class="hp pp"><span>Prayer</span><span class="bar"><i style="width:${Math.max(0, P.pp) / Math.max(1, maxPP()) * 100}%"></i></span><b>${pts1(P.pp)}/${maxPP()}</b><small class="${fc} pflow">${ft}</small></div>`; })()}${pb('st', 'Stamina', M.stam, maxStam())}${a && a.foes && inFight() ? `<div class="hp atk"><span>Your attack</span><span class="bar"><i style="width:${(1 - Math.max(0, a.pt || 0) / ws) * 100}%"></i></span><b>${secs(Math.max(0, a.pt || 0))}</b></div>` : ''}${chips.length ? `<span class="traits">${chips.join('')}</span>` : ''}</div>`;
   if (a && a.foes) {
     const live = a.foes.map((f, i) => [f, i]).filter(([f]) => f.hp > 0);
     h += `<div class="foes">${live.map(([f, i]) => { const d = foeDef(a, f), st = [];
@@ -2805,9 +2818,9 @@ function fightPanel(a) {
     return `<button class="ab spec" data-do="spec" title="${esc(x.desc)}" ${off ? 'aria-disabled="true"' : ''}>★ ${esc(x.name)}<small>${cd > 0 ? secs(cd) : `${x.stam} stam`}</small>${cd > 0 ? `<i style="height:${cd / x.cd * 100}%"></i>` : ''}</button><button class="tog mini" role="switch" data-do="autospec" aria-checked="${S.opt.autoSpec !== false}" title="Auto-special: use it whenever your stamina is above 70%" aria-label="Auto-special"></button>`; })()}<button class="btn mini" data-do="book">${uiBook ? 'Done' : 'Edit abilities'}</button></div>`;
   { const L = lvl(S.skills.prayer), PST = { str: 'melee', att: 'melee', melee: 'melee', rng: 'ranged', mag: 'magic', nec: 'necro' }, st0 = styleOf(),   // only prayers for the weapon style in hand (plus any that are still switched on)
       list = PRAYERS.filter(p => p.combat && L >= p.lv && !PRAYERS.some(q => q.fam === p.fam && q.lv > p.lv && L >= q.lv) && (!PST[p.fam] || PST[p.fam] === st0 || P.on.includes(p.id))), qOn = P.quick.some(id => P.on.includes(id));
-    if (list.length) h += `<div class="cpray"><div class="cph"><b>Prayers</b> <span class="dim">${P.pp}/${maxPP()} pts · ${P.on.length}/${prayCap()} on</span><i class="tickdot ${gTick % 2 ? 'a' : ''}" title="Game tick (0.6s)"></i>
+    if (list.length) h += `<div class="cpray"><div class="cph"><b>Prayers</b> <span class="dim">${pts1(P.pp)}/${maxPP()} pts · ${P.on.length}/${prayCap()} on${P.on.length ? ` · draining ${rate1(prayDrain())}/min` : ''}</span><i class="tickdot ${gTick % 2 ? 'a' : ''}" title="Game tick (0.6s)"></i>
       <button class="btn mini ${qOn ? 'on' : ''}" data-do="qpray" aria-pressed="${qOn}">Quick prayers</button><button class="btn mini" data-do="qpsave" ${P.on.length ? '' : 'aria-disabled="true"'}>Save as quick</button></div>
-      <div class="cpl">${list.map(p => `<button class="cp ${P.on.includes(p.id) ? 'on' : ''}" data-cpray="${p.id}" aria-pressed="${P.on.includes(p.id)}" title="${esc(p.desc)}">${esc(p.name)}</button>`).join('')}</div>
+      <div class="cpl">${list.map(p => `<button class="cp ${P.on.includes(p.id) ? 'on' : ''}" data-cpray="${p.id}" aria-pressed="${P.on.includes(p.id)}" title="${esc(p.desc)}">${esc(p.name)} <small class="prate">${rate1(prayRate(p.id))}</small></button>`).join('')}</div>
       <small class="dim">Flick them: a prayer you switch on costs nothing for its first tick, so switch it on just before an attack lands and off right after.</small></div>`; }
   if (uiBook) {
     h += `<div class="book">${['attack', 'strength', 'defence', 'vitality', 'ranged', 'magic', 'necromancy', 'prayer'].map(k => `<h4 class="grp" style="margin:4px 0 0;font-size:18px">${SKILLS[k].name}</h4><div class="prayers">${ABILITIES.filter(x => x.skill === k).map(x => {
@@ -2913,13 +2926,15 @@ function renderPrayer() {
   stageEl.classList.toggle('on', P.on.length > 0);
   document.getElementById('skh').innerHTML = skillHead('prayer');
   document.getElementById('pray').innerHTML = tabbed('prayer:sec', `
-    <div class="hp"><span>Prayer points</span><span class="bar pp"><i style="width:${P.pp / maxPP() * 100}%"></i></span><b>${P.pp}/${maxPP()}</b></div>
+    ${(() => { const [ft, fc] = prayFlow(); return `<div class="hp"><span>Prayer points</span><span class="bar pp"><i style="width:${P.pp / maxPP() * 100}%"></i></span><b>${pts1(P.pp)}/${maxPP()}</b></div><p class="info ${fc}" style="margin:0">${P.on.length ? `Active: ${P.on.map(id => `${esc(PRAYER[id].name)} ${rate1(prayRate(id))}`).join(' + ')} = ` : ''}${ft}</p>`; })()}
     <p class="info">${altarLit() ? `<span class="good">Herbs smoulder on the altar: offerings give ${ALTAR.mult}× xp for ${dur(S.altar.left * TICK)}.</span>` : 'Burn herbs on the altar (below) to make offerings give 1.5× xp.'}</p>
     <h4 class="grp" style="margin:4px 0 0">Idle prayers <small class="dim">switch on by themselves while you fight (combat prayers) or skill (skilling prayers), and off when you stop</small></h4>
-    <div class="abar">${Array.from({ length: PRAYER_BAR }, (_, i) => { const id = P.bar[i]; return id ? `<span class="ab pas">${esc(PRAYER[id].name)}<small>${PRAYER[id].combat ? 'combat' : 'skilling'}</small></span>` : '<span class="ab empty">+</span>'; }).join('')}<button class="btn mini" data-do="pbar" aria-pressed="${uiPB}">${uiPB ? 'Done' : 'Edit idle prayers'}</button></div>
+    <div class="abar">${Array.from({ length: PRAYER_BAR }, (_, i) => { const id = P.bar[i]; return id ? `<span class="ab pas ${P.on.includes(id) ? 'live' : ''}" title="${esc(PRAYER[id].desc)}">${esc(PRAYER[id].name)}<small>${PRAYER[id].combat ? 'combat' : 'skilling'} · ${rate1(prayRate(id))}/min</small></span>` : '<span class="ab empty">+</span>'; }).join('')}<button class="btn mini" data-do="pbar" aria-pressed="${uiPB}">${uiPB ? 'Done' : 'Edit idle prayers'}</button></div>
+    ${P.bar.length ? (() => { const cb = P.bar.filter(id => PRAYER[id].combat), sb = P.bar.filter(id => !PRAYER[id].combat), full = maxPP(), part = (ids, w) => ids.length ? `${w}: ${rate1(prayDrain(ids))}/min, about ${dur(full / prayDrain(ids) * 60000)} on full points` : '';
+      return `<p class="dim" style="margin:0">Idle bar drain · ${[part(cb, 'fighting'), part(sb, 'skilling')].filter(Boolean).join(' · ')}</p>`; })() : ''}
     ${uiPB ? '<p class="info">Tap prayers below to add them to (or remove them from) your idle bar.</p>' : ''}
-    <h4 class="grp" style="margin:4px 0 0">Prayers <small class="dim">${P.on.length}/${cap} active · one per family (e.g. one defence prayer)</small></h4>
-    <div class="prayers">${PRAYERS.map(p => `<button class="pr ${(uiPB ? P.bar : P.on).includes(p.id) ? 'on' : ''}" data-prayer="${p.id}" ${L < p.lv ? 'disabled' : ''} aria-pressed="${P.on.includes(p.id)}"><b>${esc(p.name)}</b><small>${L < p.lv ? `Level ${p.lv}` : esc(p.desc)}${P.bar.includes(p.id) ? ' · idle bar' : ''}</small></button>`).join('')}</div>
+    <h4 class="grp" style="margin:4px 0 0">Prayers <small class="dim">${P.on.length}/${cap} active · one per family (e.g. one defence prayer) · drain in points a minute${gearStats().pdr ? `, slowed ${Math.round((1 - 1 / (1 + gearStats().pdr / 100)) * 100)}% by your gear` : ''}</small></h4>
+    <div class="prayers">${PRAYERS.map(p => `<button class="pr ${(uiPB ? P.bar : P.on).includes(p.id) ? 'on' : ''}" data-prayer="${p.id}" ${L < p.lv ? 'disabled' : ''} aria-pressed="${P.on.includes(p.id)}"><b>${esc(p.name)} <span class="prate">${rate1(prayRate(p.id))}/min</span></b><small>${L < p.lv ? `Level ${p.lv}` : esc(p.desc)}${P.bar.includes(p.id) ? ' · idle bar' : ''}</small></button>`).join('')}</div>
     <h4 class="grp" style="margin:4px 0 0">Gods <small class="dim">${P.god ? `Pledged to ${esc(GOD[P.god].short)}` : 'Not pledged'}</small></h4>
     <div class="crews">${GODS.map(g => {
       const ad = P.adm[g.id] || 0, nextT = GOD_THRESHOLDS.find(t => ad < t), sworn = P.god === g.id;
@@ -3284,7 +3299,7 @@ const total = () => ORDER.reduce((n, k) => n + lvl(S.skills[k]), 0);
 function renderHeader() {
   document.getElementById('tot').textContent = `Total level ${total()} · Combat ${combatLv()}`;
   { const g = document.getElementById('gold'), n = S.bank.coins || 0; if (g && g.dataset.n !== String(n)) { g.dataset.n = n; g.title = `${fmt(n)} gold`; g.innerHTML = `${itemSvg('coins')}<b>${n >= 1e7 ? shortN(n) : fmt(n)}</b>`; } }
-  document.getElementById('buffs').innerHTML = (S.pray.on.length ? `<span class="buff" title="${esc(S.pray.on.map(id => PRAYER[id].name).join(', '))}">${svg(SKICON.prayer)}Prayer <b>${S.pray.pp}/${maxPP()}</b></span>` : '') + (S.bonfire ? `<span class="buff" title="Lights delves and fires the smithing forge">${itemSvg(logId(S.bonfire.t))}Bonfire <b>${dur(S.bonfire.left * TICK)}</b></span>` : '') + Object.entries(S.inc).map(([id, t]) => `<span class="buff" title="${esc(ITEMS[id].incense.desc)}">${itemSvg(id)}${esc(ITEMS[id].name)} <b>${dur(t * TICK)}</b></span>`).join('') + S.fams.map(x => `<span class="buff" title="${esc(ITEMS[x.id].fam.desc)}">${itemSvg(x.id)}${esc(ITEMS[x.id].fam.name)} <b>${dur(x.left * TICK)}</b></span>`).join('') + Object.entries(S.buffs).map(([i, t]) => `<span class="buff" title="${esc(ITEMS['potion_' + i].fx.desc)}">${itemSvg('potion_' + i)}${esc(ITEMS['potion_' + i].name)} <b>${dur(t * TICK)}</b></span>`).join('');
+  document.getElementById('buffs').innerHTML = (S.pray.on.length ? `<span class="buff" title="${esc(S.pray.on.map(id => PRAYER[id].name).join(', '))}">${svg(SKICON.prayer)}Prayer <b>${pts1(S.pray.pp)}/${maxPP()}</b> <small>${S.act ? `−${rate1(prayDrain())}/min` : 'paused'}</small></span>` : '') + (S.bonfire ? `<span class="buff" title="Lights delves and fires the smithing forge">${itemSvg(logId(S.bonfire.t))}Bonfire <b>${dur(S.bonfire.left * TICK)}</b></span>` : '') + Object.entries(S.inc).map(([id, t]) => `<span class="buff" title="${esc(ITEMS[id].incense.desc)}">${itemSvg(id)}${esc(ITEMS[id].name)} <b>${dur(t * TICK)}</b></span>`).join('') + S.fams.map(x => `<span class="buff" title="${esc(ITEMS[x.id].fam.desc)}">${itemSvg(x.id)}${esc(ITEMS[x.id].fam.name)} <b>${dur(x.left * TICK)}</b></span>`).join('') + Object.entries(S.buffs).map(([i, t]) => `<span class="buff" title="${esc(ITEMS['potion_' + i].fx.desc)}">${itemSvg('potion_' + i)}${esc(ITEMS['potion_' + i].name)} <b>${dur(t * TICK)}</b></span>`).join('');
   const a = S.act, ac = a && findA(a.s, a.a);
   document.getElementById('doing').textContent = S.trav ? `Travelling to ${MAPR[S.trav.to].name} (${dur(S.trav.left * TICK)})` : a && a.s === 'combat' ? `Fighting: ${MON[a.a].name}` : a && a.s === 'dungeoneering' && a.ph === 'boss' ? `Boss fight: ${BOSSES[ruinIdx(a.a)].name}` : ac ? `${SKILLS[a.s].verb}: ${ac.name}` : 'Idle';
 }
