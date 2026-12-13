@@ -80,7 +80,7 @@ const SKILL_DESC = {
   fishing: 'Catch fish to cook into food.',
   hunter: 'Track and trap creatures for feathers, furs and meat.',
   farming: 'Grow crops, herbs, flax and trees in your plots, in real time, and forage the wilds for seeds.',
-  thieving: 'Pickpocket and loot for coins and rare finds. Failing stuns you for a moment.',
+  thieving: 'Pickpocket, rob stalls and burgle buildings. On heists you search rooms, pick locks (lockpicks from Smithing) and have to escape with your sack; Athletics and Strength help.',
   agility: 'Run courses. Every level makes all your skills a little faster, raises your stamina and speeds up travel.',
   dungeoneering: 'Clear dungeon rooms and bosses for loot boxes and unique rewards.',
   divination: 'Siphon starlight from wisps and weave it into signs, portents and charms.',
@@ -381,9 +381,14 @@ TOOLMETALS.forEach(([k, n, c, i]) => {
   add(k + '_arrowheads', `${n} arrowheads`, 'arrowheads', c, val(i, .2), `Sharp ${low(n)} tips.`, { stack: true });
   act('smithing', { id: k + '_arrowheads', group: 'Arrowheads', name: `${n} arrowheads`, lv: TIERS[i], ticks: 4, xp: xpOf(i, 4, 1.1), in: { [k + '_bar']: 1 }, out: { [k + '_arrowheads']: 15 }, msg: `You make some ${low(n)} arrowheads.` });
 });
+// Lockpicks (for Thievery heists): better metal opens locks more easily and breaks less often.
+TOOLMETALS.forEach(([k, n, c], i) => {
+  add(k + '_lockpick', `${n} lockpick`, 'lockpick', c, val(i, .5), `Opens locked chests and drawers on heists. Tier ${i + 1}: better metal picks harder locks and snaps less often.`, { stack: true, pick: i });
+  act('smithing', { id: k + '_lockpick', group: 'Lockpicks', name: `${n} lockpicks`, lv: TIERS[i], ticks: 4, xp: xpOf(i, 4, 1.1), in: { [k + '_bar']: 1 }, out: { [k + '_lockpick']: 5 }, msg: `You file down some ${low(n)} lockpicks.` });
+});
 // keep Smelting first, Tools second in the list
 SKILLS.smithing.actions.forEach(a => { a.strikes = a.ticks; });
-{ const SO = ['Smelting', 'Tools', 'Weapons', 'Armour', 'Upgrades +1', 'Upgrades +2', 'Upgrades +3', 'Arrowheads']; SKILLS.smithing.actions.sort((a, b) => SO.indexOf(a.group) - SO.indexOf(b.group)); }
+{ const SO = ['Smelting', 'Tools', 'Weapons', 'Armour', 'Upgrades +1', 'Upgrades +2', 'Upgrades +3', 'Arrowheads', 'Lockpicks']; SKILLS.smithing.actions.sort((a, b) => SO.indexOf(a.group) - SO.indexOf(b.group)); }
 
 /* ======================= BOWCRAFT (fletching) ======================= */
 act('fletching', { id: 'shafts', group: 'Arrows', name: 'Wooden shafts', lv: 1, ticks: 3, xp: xpOf(0, 3, .9), in: { pine_logs: 1 }, out: { arrow_shaft: 10 }, msg: 'You whittle the logs into shafts.' });
@@ -1298,6 +1303,39 @@ FORAGE_AREAS.forEach(([k, n, lv, foes], a) => {
   act('farming', { id: 'forage_' + k, group: 'Foraging', name: `Forage the ${low(n)}`, lv, ticks: 6 + a, xp: xpOf(t, 6 + a, 1.25), out: {}, forage: { finds, extras, foes }, icon: VEG[t][0],
     desc: `Search for wild produce, seeds and flowers. Watch out for ${foes.map(f => MONSTERS.find(m => m.id === f).name.toLowerCase() + 's').join(', ')}.`, msg: 'You find something.' });
 });
+/* Thievery: heists. You sneak into a building, search its rooms, pick (or force) the locks on anything worth opening, loot it and
+   then have to get out again. Everything you take rides in your sack: escape and it's yours, plus a big chunk of xp; get caught and
+   you lose the sack.
+     rooms    how many rooms each run has (rolled)                lock   lock tier: compare with your lockpick's tier
+     guard    how watchful the place is (0-1)                     coins  gold range for a container
+   Picking: PICK.base + PICK.perTier per lockpick tier above the lock + a little per Thievery level over the heist's and per Strength
+   level. With no lockpick you force it open with Strength alone: much less likely and much louder. A failed attempt may snap the pick.
+   Alert rises as you search, loot and fumble locks. Every tick there's a chance (alert x guard) of being spotted; Athletics and
+   Thievery lower it. The escape roll at the end is harder the higher the alert, and easier with Athletics. */
+const HEIST = { t: { sneak: 6, search: 8, pick: 4, loot: 6, escape: 8 }, stun: 10, tries: 6,   // t: ticks each step takes
+  container: .6, loose: .2, full: .75,
+  pick: { base: .4, perTier: .12, perLv: .006, perStr: .0015, snap: .25, noise: 5 },
+  force: { base: .06, perStr: .0025, perLock: .015, noise: 12 },
+  alert: { search: 4, loot: 2, spot: .012, perAth: .004, perLv: .004, maxCut: .65 },
+  esc: { base: .6, perAth: .004, perLv: .005, perAlert: .004 },
+  xp: { search: .7, pick: 1, loot: .7, escape: 1 } };   // multiples of the tier's normal xp rate for the time spent; `escape` is paid on the whole run's time
+const HEISTS = [
+  ['cottage', 'Cottage', 5, [2, 3], 0, .25, ['drawer', 'cupboard', 'trunk']],
+  ['townhouse', "Merchant's townhouse", 15, [3, 4], 1, .35, ['drawer', 'writing desk', 'chest']],
+  ['guildhall', 'Guildhall', 27, [3, 5], 2, .45, ['locker', 'cabinet', 'strongbox']],
+  ['bank', 'Counting house', 40, [4, 5], 3, .6, ['deposit box', 'strongbox', 'safe']],
+  ['manor', 'Manor house', 54, [4, 6], 5, .65, ['jewellery box', 'chest', 'wall safe']],
+  ['castle', 'Castle keep', 68, [5, 7], 6, .8, ['armoury locker', 'treasury chest', 'coffer']],
+  ['cathedral', 'Cathedral treasury', 82, [5, 7], 8, .85, ['reliquary', 'offertory box', 'vault']],
+  ['royal', 'Royal treasury', 95, [6, 8], 9, 1, ['coffer', 'crown case', 'vault door']]];
+HEISTS.forEach(([k, n, lv, rooms, lock, guard, boxes], h) => {
+  const i = Math.max(0, TIERS.filter(t => t <= lv).length - 1), c = MARKS[i][2] * 24;
+  act('thieving', { id: 'heist_' + k, group: 'Heists', name: `Burgle the ${low(n)}`, lv, ticks: HEIST.t.search, xp: xpOf(i, HEIST.t.search, HEIST.xp.search), out: {}, icon: TOOLMETALS[Math.min(9, lock)][0] + '_lockpick',
+    heist: { rooms, lock, guard, boxes, tier: i, coins: [c, c * 2],
+      loot: [[GEMS[Math.min(3, Math.floor(h / 2))][0] === 'starstone' ? 'rough_starstone' : 'rough_' + GEMS[Math.min(3, Math.floor(h / 2))][0], 10, 1], [BARS[Math.min(11, i)][0] + '_bar', 14, [1, 3]], [RUNES[Math.min(RUNES.length - 1, i)][0] + '_rune', 12, [5, 15]],
+        ['spices', 6, [1, 2]], ['chest_key', 2 + h * .5, 1], [HERBS[i][0] + '_seed', 8, [1, 3]], ...(h >= 2 ? [['silver_bar', 6, [1, 2]]] : []), ...(h >= 4 ? [['gold_bar', 5, [1, 2]]] : [])] },
+    desc: `${rooms[0]}-${rooms[1]} rooms · lock tier ${lock + 1} · ${guard >= .8 ? 'heavily guarded' : guard >= .5 ? 'guarded' : 'lightly watched'}. Escape with your sack for a big xp bonus.`, msg: '' });
+});
 // Thievery: market stalls
 add('sweet_bun', 'Sweet bun', 'rations', '#e8c080', 6, 'Fresh from the baker. Heals 4.', { stack: true, heal: 4 });
 add('spices', 'Spices', 'dust', '#c0502a', 25, 'Exotic spices for fine cooking.', { stack: true });
@@ -2047,6 +2085,7 @@ const GAME_VERSION = '0.10.0-beta';
 const CHANGELOG = [
   ['0.10.0-beta', [
     'Cultivation: grown crops rot if you don\'t pick them in time (clear rotten crops into the compost bin); no more auto harvest. The Cultivation worker plants and harvests for you.',
+    'Thievery heists: sneak into eight buildings, search rooms, pick or force locks, loot, and escape with your sack for bonus xp. Lockpicks are made in Smithing; Athletics and Strength help.',
     'Smithing: white-hot metal counts two strikes a hit. Only charcoal (Pyrecraft) heats the forge now: each reheat burns one, and you choose how hot to keep the metal.',
     'Building: every furnishing adds its own share of the room bonus (shown on each one); built furnishings are hidden, and rooms can be removed.',
     'Level-up banners list what you just unlocked. Back buttons on Market, Journal, Workers, Map, Prestige and Slayer pages.',
@@ -2093,7 +2132,7 @@ const BANK_CATS = ['Weapons', 'Armour', 'Tools', 'Food', 'Ores & bars', 'Gems', 
 for (const id in ITEMS) {
   const it = ITEMS[id], sh = it.shape, has = l => l.includes(sh);
   let cat, sub = sh;
-  if (it.tool || Object.values(SKILLS).some(s => s.actions.some(a => a.needItem === id)) || id === 'bucket') { cat = 'Tools'; sub = it.tool ? it.tool.skill : 'kit'; }
+  if (it.tool || it.pick != null || Object.values(SKILLS).some(s => s.actions.some(a => a.needItem === id)) || id === 'bucket') { cat = 'Tools'; sub = it.tool ? it.tool.skill : 'kit'; }
   else if (it.slot === 'weapon' || it.slot === 'ammo') { cat = 'Weapons'; sub = it.slot === 'ammo' ? 'zz-ammo' : (it.style || '') + '-' + (it.wclass || sh); }
   else if (it.slot) { cat = 'Armour'; sub = ['head', 'body', 'legs', 'hands', 'feet', 'shield', 'cape', 'neck', 'ring'].indexOf(it.slot) + '-' + it.slot; }
   else if (it.heal || has(['fish', 'cooked', 'drumstick', 'steak', 'rations'])) cat = 'Food';

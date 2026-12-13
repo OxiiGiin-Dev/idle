@@ -747,6 +747,7 @@ function step() {
   if (a.s === 'combat') return combatTick();
   if (a.s === 'dungeoneering') return delveTick(a);
   if (a.s === 'farming' && (findA('farming', a.a) || {}).forage) return forageTick(a);
+  if (a.s === 'thieving' && (findA('thieving', a.a) || {}).heist) return heistTick(a);
   if (gatherAct(a.s, findA(a.s, a.a))) return gatherTick(a);
   if (a.s === 'sailing' && a.a.startsWith('voyage')) return sailTick(a);
   const ac = findA(a.s, a.a);
@@ -1847,6 +1848,81 @@ function forageTick(a) {
   if (Math.random() < FORAGE.extra * (1 + L / 50) * (1 + buff('rare') + perk('rare'))) { const [x, , xq] = pick(F.extras), k = rollQ(xq); give(x, k); msg(`Tucked away nearby you also find ${k > 1 ? fmt(k) + ' × ' : ''}${ITEMS[x].name.toLowerCase()}!`, 'rare'); }
   gainXp('farming', ac.xp); S.st.made = (S.st.made || 0) + 1; petRoll('farming', ac.ticks); queueDone();
 }
+/* ---------- Thievery heists (see HEIST in content.js) ---------- */
+const bestPick = () => Object.keys(ITEMS).filter(id => ITEMS[id].pick != null && have(id) > 0).sort((x, y) => ITEMS[y].pick - ITEMS[x].pick)[0] || null;
+const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
+function heistOdds(ac) {
+  const H = ac.heist, L = lvl(S.skills.thieving), ath = lvl(S.skills.agility), str = lvl(S.skills.strength), pk = bestPick();
+  const pick = pk ? clamp(HEIST.pick.base + (ITEMS[pk].pick - H.lock) * HEIST.pick.perTier + (L - ac.lv) * HEIST.pick.perLv + str * HEIST.pick.perStr, .05, .95)
+    : clamp(HEIST.force.base + str * HEIST.force.perStr - H.lock * HEIST.force.perLock, .02, .5);
+  const cut = Math.min(HEIST.alert.maxCut, ath * HEIST.alert.perAth + Math.max(0, L - ac.lv) * HEIST.alert.perLv);
+  return { pk, pick, snap: pk ? HEIST.pick.snap * Math.max(.2, 1 - (ITEMS[pk].pick - H.lock) * .15) : 0, spot: al => al / 100 * H.guard * HEIST.alert.spot * (1 - cut),
+    esc: al => clamp(HEIST.esc.base + ath * HEIST.esc.perAth + (L - ac.lv) * HEIST.esc.perLv - al * HEIST.esc.perAlert * H.guard, .1, .98) };
+}
+function heistReset(a, ac, stun) { Object.assign(a, { ph: 'sneak', p: stun ? -stun : 0, rooms: rollQ(ac.heist.rooms), room: 0, alert: 0, sack: {}, spent: 0, cont: null, tries: 0 }); }
+const sackAdd = (a, id, q) => { a.sack[id] = (a.sack[id] || 0) + q; };
+const sackValue = a => Object.entries(a.sack || {}).reduce((n, [id, q]) => n + (id === 'coins' ? 1 : ITEMS[id].value || 0) * q, 0);
+function heistCaught(a, ac, how) {
+  const v = sackValue(a); S.st.caught = (S.st.caught || 0) + 1;
+  msg(`${how} ${v ? `You drop your sack (${fmt(v)} gold of loot) and run.` : 'You run for it empty-handed.'}`, 'fail');
+  heistReset(a, ac, HEIST.stun); dirty = true;
+}
+function heistTick(a) {
+  const ac = findA('thieving', a.a), H = ac.heist, L = lvl(S.skills.thieving);
+  if (L < ac.lv) return stop('You can no longer do that.');
+  if (!a.ph) heistReset(a, ac);
+  if (a.p < 0) { a.p++; dirty = true; return; }   // lying low after being caught
+  const O = heistOdds(ac), T = HEIST.t, xp = (ticks, m) => gainXp('thieving', xpOf(H.tier, ticks, m));
+  a.spent++; dirty = true;
+  if (a.ph !== 'sneak' && Math.random() < O.spot(a.alert)) return heistCaught(a, ac, 'A guard spots you!');
+  a.p += SP; if (a.p < T[a.ph]) return;
+  a.p = 0;
+  const next = () => { a.cont = null; a.tries = 0; if (++a.room >= a.rooms) { a.ph = 'escape'; msg('Every room searched. Time to get out.', 'sys'); } else a.ph = 'search'; };
+  if (a.ph === 'sneak') { a.ph = 'search'; msg(`You slip into the ${ac.name.replace(/^Burgle the /, '')}: ${a.rooms} rooms to search.`, 'sys'); return; }
+  if (a.ph === 'search') {
+    a.alert = Math.min(100, a.alert + HEIST.alert.search * (.5 + H.guard)); xp(T.search, HEIST.xp.search);
+    const r = Math.random();
+    if (r < HEIST.container) { a.cont = H.boxes[Math.floor(Math.random() * H.boxes.length)]; a.ph = 'pick'; msg(`Room ${a.room + 1}: a locked ${a.cont}.`, 'sys'); }
+    else if (r < HEIST.container + HEIST.loose) { const g = Math.round(rollQ(H.coins) / 3); sackAdd(a, 'coins', g); msg(`Room ${a.room + 1}: ${fmt(g)} gold left lying about.`, 'gain'); next(); }
+    else { msg(`Room ${a.room + 1}: nothing worth taking.`, 'sys'); next(); }
+    return;
+  }
+  if (a.ph === 'pick') {
+    if (Math.random() < O.pick) { xp(T.pick, HEIST.xp.pick); if (!O.pk) gainXp('strength', xpOf(H.tier, T.pick, .5)); a.ph = 'loot'; msg(O.pk ? `The ${a.cont}'s lock clicks open.` : `You wrench the ${a.cont} open.`, 'gain'); return; }
+    a.tries++; a.alert = Math.min(100, a.alert + (O.pk ? HEIST.pick.noise : HEIST.force.noise) * (.5 + H.guard));
+    if (O.pk && Math.random() < O.snap) { take(O.pk, 1); msg(`Your ${ITEMS[O.pk].name.toLowerCase()} snaps in the lock${have(O.pk) ? '' : ". That was your last one"}.`, 'fail'); }
+    if (a.tries >= HEIST.tries) { msg(`The ${a.cont} won't give. You move on.`, 'sys'); next(); }
+    return;
+  }
+  if (a.ph === 'loot') {
+    a.alert = Math.min(100, a.alert + HEIST.alert.loot * (.5 + H.guard)); xp(T.loot, HEIST.xp.loot);
+    if (Math.random() < HEIST.full) {
+      const g = rollQ(H.coins); sackAdd(a, 'coins', g); let found = `${fmt(g)} gold`;
+      const n = 1 + (Math.random() < .35 * (1 + buff('rare') + perk('rare')) ? 1 : 0);
+      for (let i = 0; i < n; i++) { const [id, , q] = rollLoot(H.loot), k = rollQ(q); sackAdd(a, id, k); found += `, ${k > 1 ? fmt(k) + ' × ' : ''}${ITEMS[id].name.toLowerCase()}`; }
+      msg(`Inside the ${a.cont}: ${found}.`, 'gain');
+    } else msg(`The ${a.cont} is empty.`, 'sys');
+    next(); return;
+  }
+  // escape
+  if (Math.random() >= O.esc(a.alert)) return heistCaught(a, ac, 'You are caught on the way out!');
+  const v = sackValue(a); let lost = 0;
+  for (const [id, q] of Object.entries(a.sack)) { const got = id === 'coins' ? (giveRaw('coins', q), q) : give(id, q); if (got < q) lost++; }
+  const bonus = xpOf(H.tier, a.spent, HEIST.xp.escape); gainXp('thieving', bonus); gainXp('agility', bonus * .15);
+  S.st.heists = (S.st.heists || 0) + 1; S.st.made = (S.st.made || 0) + 1; petRoll('thieving', a.spent);
+  msg(`You get away clean with ${fmt(v)} gold of loot and ${fmt(Math.round(bonus))} bonus xp.${lost ? " Some of it didn't fit in your bank." : ''}`, 'rare'); sfx('coin');
+  heistReset(a, ac); queueDone();
+}
+function heistPanel(a, ac) {
+  const H = ac.heist, O = heistOdds(ac), T = HEIST.t, ph = a.ph || 'sneak';
+  const label = a.p < 0 ? 'Lying low after getting caught…' : { sneak: 'Sneaking in', search: `Searching room ${a.room + 1} of ${a.rooms}`, pick: `${O.pk ? 'Picking' : 'Forcing'} the ${a.cont} (try ${a.tries + 1}/${HEIST.tries})`, loot: `Emptying the ${a.cont}`, escape: 'Making your escape' }[ph];
+  const sack = Object.entries(a.sack || {});
+  return `<p class="info" style="margin:0 0 2px"><b>${label}</b></p><div class="hp"><span>Progress</span><span class="bar st"><i style="width:${a.p < 0 ? 0 : Math.min(1, a.p / T[ph]) * 100}%"></i></span><b>${a.rooms ? `${Math.min(a.room + (ph === 'escape' ? 0 : 1), a.rooms)}/${a.rooms}` : ''}</b></div>
+    <div class="hp"><span>Alert</span><span class="bar heat"><i style="width:${a.alert || 0}%"></i></span><b>${Math.round(a.alert || 0)}%</b></div>
+    <p class="info">${O.pk ? `<span data-item="${O.pk}">${esc(ITEMS[O.pk].name)} ×${fmt(have(O.pk))}</span>: ${Math.round(O.pick * 100)}% a try, ${Math.round(O.snap * 100)}% to snap on a miss` : `<span class="fail">No lockpicks</span>: forcing locks with Strength, ${Math.round(O.pick * 100)}% a try and loud`} · escape ${Math.round(O.esc(a.alert || 0) * 100)}% · spotted ${(O.spot(a.alert || 0) * 100 / .6).toFixed(1)}%/s</p>
+    <div class="req">${sack.length ? sack.map(([id, q]) => `<span class="chip" data-item="${id}">${itemSvg(id)}${fmt(q)}</span>`).join('') : '<span class="dim">Your sack is empty.</span>'}${sack.length ? `<span class="dim" style="align-self:center">sack: ${fmt(sackValue(a))} gold</span>` : ''}</div>
+    <div class="btns">${ph !== 'escape' && ph !== 'sneak' && a.p >= 0 ? '<button class="btn mini" data-do="heistbail">Escape now with what you have</button>' : ''}<small class="dim" style="align-self:center">Stopping the heist abandons the sack.</small></div>`;
+}
 /* ---------- dungeon runs and the loot box ---------- */
 const boxAdd = (id, q) => { if (q > 0 && ITEMS[id]) S.dbox.items[id] = (S.dbox.items[id] || 0) + q; };
 const boxValue = () => Object.entries(S.dbox.items).reduce((t, [id, q]) => t + (id === 'coins' ? q : ITEMS[id].value * q), 0);
@@ -1945,7 +2021,7 @@ function loop() {
   const now = Date.now(), n = Math.floor((now - lastTick) / TICK);
   if (n <= 0) return;
   processFarm(now); processSea(now);
-  if ((S.view === 'workers' || S.view === 'market' || S.view === 'farming' || S.view === 'sailing' || S.view === 'dungeoneering' || S.view === 'prayer' || S.view === 'smithing' || isGather(S.view) || Object.keys(S.inc).length || S.pray.on.length || S.bonfire || S.fams.length || Object.keys(S.buffs).length) && now - lastFarmPaint > 1000) { lastFarmPaint = now; dirty = true; }
+  if ((S.view === 'workers' || S.view === 'market' || S.view === 'farming' || S.view === 'sailing' || S.view === 'dungeoneering' || S.view === 'prayer' || S.view === 'smithing' || S.view === 'thieving' || isGather(S.view) || Object.keys(S.inc).length || S.pray.on.length || S.bonfire || S.fams.length || Object.keys(S.buffs).length) && now - lastFarmPaint > 1000) { lastFarmPaint = now; dirty = true; }
   if (n > 100) { const r = catchUp(n * TICK); lastTick = now; if (r) awayModal(r, 'While the tab slept'); }
   else { for (let i = 0; i < n; i++) step(); lastTick += n * TICK; }
   if (dirty) render();
@@ -1993,7 +2069,7 @@ function card(s, ac) {
   }
   return `<button class="act ${on ? 'on' : ''}" data-act="${esc(ac.id)}" ${locked ? 'disabled' : ''} aria-pressed="${on}">
     <span class="pi">${pic}</span><h3 class="sh">${esc(ac.name)}</h3>
-    <span class="meta">${s === 'dungeoneering' && !locked ? '<span>Explore</span>' : ''}${built ? '<span class="good">Built</span>' : needB && L >= ac.lv ? `<span class="lock">Needs: ${esc(findA(s, ac.needBuilt).name)}</span>` : locked ? `<span class="lock">Requires level ${ac.lv}</span>` : `${ac.strikes ? `<span>${ac.strikes} strikes</span>` : ''}<span>${sec.toFixed(1)}s</span><span>${fmt(ac.xp)} xp</span>${ac.once ? '<span class="dim">one-off</span>' : `<span>${fmt(Math.round(3600 / sec * ac.xp * (1 - fc)))} xp/h</span>`}${fc > 0 ? `<span class="fail">${Math.round(fc * 100)}% ${gatherAct(s, ac) ? 'miss' : 'fail'}</span>` : ''}`}</span>
+    <span class="meta">${s === 'dungeoneering' && !locked ? '<span>Explore</span>' : ''}${built ? '<span class="good">Built</span>' : needB && L >= ac.lv ? `<span class="lock">Needs: ${esc(findA(s, ac.needBuilt).name)}</span>` : locked ? `<span class="lock">Requires level ${ac.lv}</span>` : `${ac.strikes ? `<span>${ac.strikes} strikes</span>` : ''}${ac.heist ? `<span>Heist</span><span class="dim">about ${fmt(Math.round(XPH(ac.heist.tier) / 1000))}k xp/h</span>` : `<span>${sec.toFixed(1)}s</span><span>${fmt(ac.xp)} xp</span>${ac.once ? '<span class="dim">one-off</span>' : `<span>${fmt(Math.round(3600 / sec * ac.xp * (1 - fc)))} xp/h</span>`}`}${fc > 0 ? `<span class="fail">${Math.round(fc * 100)}% ${gatherAct(s, ac) ? 'miss' : 'fail'}</span>` : ''}`}</span>
     ${ins || outs ? `<div class="req">${ins}${outs}</div>` : ''}${extra}${on && !(S.act.ph === 'boss') ? '<span class="prog"><i id="pbar"></i></span>' : ''}</button>`;
 }
 // Turns a run of <h4 class="grp"> sections into tabs showing one section at a time. Anything before the first heading stays visible.
@@ -2561,6 +2637,9 @@ function renderStage() {
       mu.innerHTML = `<p class="info">Skilling spells use runes and train Magic (some also train the skill they help). Combat spells are chosen on the Combat screen.</p>
         <div class="hsel"><label class="dim" for="alchsel">Alchemy target</label><select id="alchsel" data-alch="1"><option value="">Choose an item…</option>${ids.map(id => `<option value="${id}" ${id === sel ? 'selected' : ''}>${esc(ITEMS[id].name)} ×${fmt(S.bank[id])} (low ${fmt(Math.floor(ITEMS[id].value * .5))} · high ${fmt(Math.floor(ITEMS[id].value * .8))} gp)</option>`).join('')}</select></div>`;
     }
+  } else if (k === 'thieving' && S.act && S.act.s === 'thieving' && (findA('thieving', S.act.a) || {}).heist) {
+    if (!mu) { mu = document.createElement('div'); mu.id = 'mineui'; mu.className = 'fight'; document.getElementById('acts').before(mu); }
+    mu.classList.remove('gath'); mu.innerHTML = heistPanel(S.act, findA('thieving', S.act.a));
   } else if (k === 'smithing') {
     if (!mu) { mu = document.createElement('div'); mu.id = 'mineui'; mu.className = 'fight'; document.getElementById('acts').before(mu); }
     const H = S.heat, f = H.v / SMITH.heatMax, a = S.act && S.act.s === 'smithing' ? S.act : null, ac = a && findA('smithing', a.a), v = strikeVal();
@@ -2740,7 +2819,7 @@ function actInfo(s, ac) {
   rows.push(`<b>${esc(ac.name)}</b><span class="dim">${SKILLS[s].name} level ${ac.lv}${L < ac.lv ? ' (locked)' : ''}${SKILLS[s].tool ? ` · needs ${an(SKILLS[s].tool)} on your toolbelt` : ''}</span>`);
   if (ac.desc) rows.push(esc(ac.desc));
   const gsec = gatherAct(s, ac) && toolPower(s) ? rockDur(ac) / toolPower(s) * TICK / 1000 / sp : sec;
-  rows.push(ac.once ? `Takes ${gsec.toFixed(1)}s · ${fmt(ac.xp)} xp · built once` : `${gsec.toFixed(1)}s each · ${fmt(ac.xp)} xp · about ${fmt(Math.round(3600 / gsec * ac.xp * (1 - fc)))} xp/h`);
+  rows.push(ac.heist ? 'A heist: search every room, open what you can, then escape with your sack for bonus xp. Better lockpicks, Athletics and Strength all help.' : ac.once ? `Takes ${gsec.toFixed(1)}s · ${fmt(ac.xp)} xp · built once` : `${gsec.toFixed(1)}s each · ${fmt(ac.xp)} xp · about ${fmt(Math.round(3600 / gsec * ac.xp * (1 - fc)))} xp/h`);
   if (ac.strikes) rows.push(`<span class="tl">Needs ${ac.strikes} hammer strikes. White-hot metal counts 2 a hit, hot 1, warm 0.75, cold 0.5. Reheating burns one charcoal.</span>`);
   if (gatherAct(s, ac)) { const nt = needTier(ac), ok = TOOLS.filter(id => ITEMS[id].tool.skill === s && toolTier(id) >= nt).sort((a, b) => ITEMS[a].tool.lv - ITEMS[b].tool.lv)[0];
     rows.push(`${GATHER[s].node} durability ${rockDur(ac)}; your ${SKILLS[s].tool} hits for about ${Math.round(toolPower(s) * sp)} a swing. Needs ${ok ? an(ITEMS[ok].name.toLowerCase()) : 'a tool'} or better. Watch for the ${GATHER[s].opp.toLowerCase()} for a triple hit.`); }
@@ -3169,6 +3248,7 @@ document.addEventListener('click', e => {
     case 'rocker': hitRocker(); save(); break;
     case 'flee': runAway(); render(); save(); break;
     case 'spec': useSpecial(false); save(); break;
+    case 'heistbail': if (S.act && S.act.s === 'thieving' && S.act.ph && S.act.ph !== 'escape') { S.act.ph = 'escape'; S.act.p = 0; msg('You cut the job short and head for the way out.', 'sys'); } save(); render(); break;
     case 'navback': { const v = navHist.pop(); if (v) { navBack = true; S.view = v; stageEl.scrollTop = 0; save(); render(); renderSide(true); } break; }
     case 'btorg': bankOrganize(); save(); renderSide(true); break;
     case 'compact': S.opt.compact = !S.opt.compact; d.setAttribute('aria-pressed', !!S.opt.compact); save(); render(); break;
