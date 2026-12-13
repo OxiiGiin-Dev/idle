@@ -1185,7 +1185,17 @@ function equipItem(id) {
 }
 const statLine = it => (it.stats ? Object.entries(it.stats).filter(([, v]) => v).map(([k, v]) => `${STATN[k]} +${v}`).join(', ') : '') +
   (it.req && Object.keys(it.req).length ? '. Requires ' + Object.entries(it.req).map(([k, v]) => `${SKILLS[k].name} ${v}`).join(', ') : '') + (it.speed ? `. Attacks every ${(it.speed * .6).toFixed(1)}s` : '');
-const examine = id => { const it = ITEMS[id]; msg(it.slot ? `${it.ex} ${statLine(it)}.` : it.ex); };
+// Examine: the item's full info card (what it does, its uses, value), centred on screen; the next tap closes it.
+const examine = id => {
+  const it = ITEMS[id]; msg(it.slot ? `${it.ex} ${statLine(it)}.` : it.ex);
+  setTimeout(() => {
+    tipEl.innerHTML = itemInfo(id); tipEl.hidden = false; tipTarget = null;
+    const w = tipEl.offsetWidth, h = tipEl.offsetHeight;
+    tipEl.style.left = Math.max(8, (innerWidth - w) / 2) + 'px'; tipEl.style.top = Math.max(8, (innerHeight - h) / 2) + 'px';
+    const close = () => { hideTip(); document.removeEventListener('pointerdown', close, true); };
+    document.addEventListener('pointerdown', close, true);
+  }, 30);
+};
 
 // Player's current offence numbers
 function offence() {
@@ -2364,19 +2374,21 @@ function showTip(el, x, y) {
   tipEl.style.top = Math.max(6, y + 18 + r.height > innerHeight ? y - r.height - 12 : y + 18) + 'px';
 }
 function hideTip() { tipEl.hidden = true; }
-let tipTarget = null, pressTimer = 0, pressShown = false;
+let tipTarget = null, pressTimer = 0, pressShown = false, lastTouch = 0;
 document.addEventListener('mousemove', ev => {
-  if (ev.sourceCapabilities && ev.sourceCapabilities.firesTouchEvents) return;
+  // phones send a fake mouse move after every tap (Safari can't flag it): only real mice show hover tooltips
+  if ((ev.sourceCapabilities && ev.sourceCapabilities.firesTouchEvents) || Date.now() - lastTouch < 1000) return;
   const el = ev.target.closest && ev.target.closest('[data-ab],[data-item],[data-bank],[data-inv],[data-slot],[data-belt],[data-act],[data-mon],[data-skill]');
   if (!el) { if (tipTarget) { tipTarget = null; hideTip(); } return; }
   tipTarget = el; showTip(el, ev.clientX, ev.clientY);
 });
 document.addEventListener('touchstart', ev => {
+  lastTouch = Date.now();
   const el = ev.target.closest && ev.target.closest('[data-ab],[data-item],[data-bank],[data-inv],[data-slot],[data-belt],[data-act],[data-mon],[data-skill]'); if (!el) return;
   const t = ev.touches[0]; clearTimeout(pressTimer);
   pressTimer = setTimeout(() => { pressShown = true; showTip(el, t.clientX, t.clientY - 60); setTimeout(hideTip, 4000); }, 450);
 }, { passive: true });
-document.addEventListener('touchend', () => clearTimeout(pressTimer), { passive: true });
+document.addEventListener('touchend', () => { clearTimeout(pressTimer); lastTouch = Date.now(); }, { passive: true });
 document.addEventListener('touchmove', () => clearTimeout(pressTimer), { passive: true });
 document.addEventListener('click', ev => { if (pressShown) { pressShown = false; ev.stopPropagation(); ev.preventDefault(); } }, true);
 document.addEventListener('scroll', hideTip, true);
@@ -2407,7 +2419,7 @@ function levelBanner(sk, L) {
 }
 function closeMenu() { document.querySelector('.menu')?.remove(); }
 function menu(x, y, opts) {
-  closeMenu();
+  closeMenu(); hideTip(); tipTarget = null;
   const m = document.createElement('div'); m.className = 'menu'; m.setAttribute('role', 'menu');
   m.innerHTML = '<header>Choose Option</header>' + opts.map((o, i) => `<button role="menuitem" data-mi="${i}">${esc(o[0])}${o[1] ? ' <em>' + esc(o[1]) + '</em>' : ''}</button>`).join('') + '<button role="menuitem" data-mi="c">Cancel</button>';
   fx.appendChild(m);
