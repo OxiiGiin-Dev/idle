@@ -85,8 +85,11 @@ let perkCache = {};
 const ACH = Object.fromEntries(ACHIEVEMENTS.map(a => [a.id, a]));
 const achPts = () => Object.keys(S.ach).reduce((n, id) => n + (ACH[id] ? ACH[id].pts : 0), 0);
 // Expert kits: what you own for a skill, as one perk object (see KIT / KITS in content.js)
-const kitHas = id => S.bank[id] > 0 || Object.values(S.equip).some(e => e.id === id);
-const kitOwn = k => { const o = {}; for (const p of ['tool', 'off', ...XKIT.pieces.map(q => q[0])]) if (ITEMS[kitId(k, p)] && kitHas(kitId(k, p))) o[p] = 1; return o; };
+const kitWorn = id => Object.values(S.equip).some(e => e.id === id);
+const kitHas = id => S.bank[id] > 0 || kitWorn(id);                    // made (in the bank or on you)
+const KPARTS = ['tool', 'off', ...XKIT.pieces.map(q => q[0])];
+const kitMade = k => { const o = {}; for (const p of KPARTS) if (ITEMS[kitId(k, p)] && kitHas(kitId(k, p))) o[p] = 1; return o; };
+const kitOwn = k => { const o = {}; for (const p of KPARTS) if (ITEMS[kitId(k, p)] && kitWorn(kitId(k, p))) o[p] = 1; return o; };   // worn or held: only these give bonuses
 const kitN = k => XKIT.pieces.filter(p => kitOwn(k)[p[0]]).length;
 function kitParts(k) {     // [label, bonus] for everything that is switched on
   const K2 = KITS[k], o = kitOwn(k), n = kitN(k), out = [];
@@ -463,10 +466,10 @@ function kitCost(k, p) {      // { lv, th, gold, mats }
   if (P) return { lv: P[3], th: P[4], gold: P[5], mats: { linen: P[6] } };
   return { lv: XKIT[p].lv, th: XKIT[p].th, gold: XKIT[p].gold, mats: K2[p][3] };
 }
-const kitLeft = k => { let need = 0; const o = kitOwn(k); for (const p of ['tool', 'off', ...XKIT.pieces.map(q => q[0])]) if (ITEMS[kitId(k, p)] && !o[p]) need += kitCost(k, p).th; return need; };   // threads still to spend
+const kitLeft = k => { let need = 0; const o = kitMade(k); for (const p of ['tool', 'off', ...XKIT.pieces.map(q => q[0])]) if (ITEMS[kitId(k, p)] && !o[p]) need += kitCost(k, p).th; return need; };   // threads still to spend
 function kitWhy(k, p) {
   const c = kitCost(k, p), th = S.kit.th[k] || 0;
-  if (p === 'off' && !kitOwn(k).tool) return `Make the ${KITS[k].tool[0].toLowerCase()} first.`;
+  if (p === 'off' && !kitMade(k).tool) return `Make the ${KITS[k].tool[0].toLowerCase()} first.`;
   if (Lv(k) < c.lv) return `Needs ${SKILLS[k].name} level ${c.lv}.`;
   if (th < c.th) return `Needs ${fmt(c.th)} threads (you have ${fmt(th)}).`;
   if (have('coins') < c.gold) return `Needs ${fmt(c.gold)} gold (you have ${fmt(have('coins'))}).`;
@@ -479,10 +482,13 @@ function kitMake(k, p) {
   const why = kitWhy(k, p); if (why) return msg(why, 'warn');
   const c = kitCost(k, p); S.kit.th[k] -= c.th; take('coins', c.gold); for (const m in c.mats) take(m, c.mats[m]);
   bankAdd(id, 1); refreshSpeed(); sfx('level');
-  const n = kitN(k), o = kitOwn(k);
-  msg(`You make the ${ITEMS[id].name.toLowerCase()}. It is in your bank and works whenever you train ${SKILLS[k].name}.`, 'rare');
-  if (XKIT.pieces.some(q => q[0] === p) && n >= 3) msg(`${KITS[k].who}'s outfit: ${n} of 5 pieces. Set bonus: ${kitFx(n === 3 ? XKIT.set3 : n === 4 ? XKIT.set4[KITS[k].cat] : XKIT.set5)}.`, 'gain');
-  if ((p === 'tool' || p === 'off') && o.tool && o.off && KITS[k].pair) msg(`Both in hand: ${KITS[k].pair[0]} (${kitFx(KITS[k].pair[1])}).`, 'gain');
+  msg(`You make the ${ITEMS[id].name.toLowerCase()}. It is in your bank: ${ITEMS[id].slot === 'weapon' || ITEMS[id].slot === 'shield' ? 'hold' : 'wear'} it to use it.`, 'rare');
+}
+function kitWear(k) {
+  let n = 0; for (const p of KPARTS) { const id = kitId(k, p); if (ITEMS[id] && S.bank[id] > 0 && !kitWorn(id)) { equipItem(id); if (kitWorn(id)) n++; } }
+  if (!n) return msg(Object.keys(kitMade(k)).length ? `You are already wearing all of your ${KITS[k].who.toLowerCase()}'s kit.` : `You have not made any of the ${KITS[k].who.toLowerCase()}'s kit yet.`, 'warn');
+  const w = kitN(k), o = kitOwn(k), parts = kitParts(k).filter(([l]) => /set$/.test(l) || (KITS[k].pair && l === KITS[k].pair[0])).map(([l, b]) => `${l} (${kitFx(b)})`);
+  msg(`You put on your ${KITS[k].who.toLowerCase()}'s kit: ${w} outfit piece${w === 1 ? '' : 's'}${o.tool ? ', tool' : ''}${o.off ? ', off-hand' : ''}.${parts.length ? ' Active: ' + parts.join(', ') + '.' : ''}`, 'gain');
 }
 // thread pouch (Gear tab): what a slot says when you hover or tap it
 function threadInfo(k) {
@@ -494,18 +500,18 @@ const threadPouchHtml = () => `<div class="ph" style="margin-top:10px"><h3>Threa
   <div class="grid comp thr">${Object.keys(KITS).map(k => `<span class="slot ${S.kit.fd[k] ? '' : 'missing'} ${(S.kit.fd[k] || 0) >= kitCap(k) ? 'full' : ''}" data-thr="${k}" tabindex="0" aria-label="${esc(kitThread(k))}: ${fmt(S.kit.th[k] || 0)} held, found ${fmt(S.kit.fd[k] || 0)} of ${fmt(kitCap(k))}">${svg(spoolSvg(KITS[k].c))}<span class="q">${shortN(S.kit.th[k] || 0)}</span></span>`).join('')}</div>
   <p class="empty">Threads for expert kits live here, one kind for each skill. Hover or tap one to see how many are left to find.</p>`;
 function kitHtml(k) {
-  const K2 = KITS[k], o = kitOwn(k), th = S.kit.th[k] || 0, fd = S.kit.fd[k] || 0, cap = kitCap(k), n = kitN(k);
+  const K2 = KITS[k], o = kitOwn(k), made = kitMade(k), th = S.kit.th[k] || 0, fd = S.kit.fd[k] || 0, cap = kitCap(k), n = kitN(k), idle = Object.keys(made).filter(p => !o[p]).length;
   const costLine = c => `<span>${fmt(c.th)} threads</span><span>${itemSvg('coins')}${fmt(c.gold)}</span>${Object.entries(c.mats).map(([id, q]) => `<span class="${have(id) >= q ? '' : 'lock'}" data-item="${id}">${itemSvg(id)}${fmt(q)}</span>`).join('')}`;
-  const card = (p, fx, note) => { const id = kitId(k, p), own = o[p], c = kitCost(k, p), why = own ? '' : kitWhy(k, p);
-    return `<div class="kitc ${own ? 'own' : ''}"><span class="pi" data-item="${id}">${itemSvg(id)}</span><div class="kt"><b>${esc(ITEMS[id].name)}</b><small class="good">${esc(fx)}</small>${own ? '<small class="dim">Made. In your bank.</small>' : `${note ? `<small class="dim">${esc(note)}</small>` : ''}<small class="kcost">${costLine(c)}</small><small class="${why ? 'lock' : 'good'}">${why ? esc(why) : 'Ready to make.'}</small>`}</div>${own ? '<span class="tag weak">Owned</span>' : `<button class="btn" data-do="kitmake" data-k="${k}" data-p="${p}" ${why ? 'aria-disabled="true"' : ''}>Make</button>`}</div>`; };
+  const card = (p, fx, note) => { const id = kitId(k, p), own = made[p], on = o[p], c = kitCost(k, p), why = own ? '' : kitWhy(k, p);
+    return `<div class="kitc ${on ? 'own' : own ? 'bnk' : ''}"><span class="pi" data-item="${id}">${itemSvg(id)}</span><div class="kt"><b>${esc(ITEMS[id].name)}</b><small class="good">${esc(fx)}</small>${own ? `<small class="${on ? 'dim' : 'lock'}">${on ? (p === 'tool' || p === 'off' ? 'Held. Working.' : 'Worn. Working.') : (p === 'tool' ? 'In your bank. Hold it to use it.' : p === 'off' ? 'In your bank. Hold it in your off-hand to use it.' : 'In your bank. Wear it to use it.')}</small>` : `${note ? `<small class="dim">${esc(note)}</small>` : ''}<small class="kcost">${costLine(c)}</small><small class="${why ? 'lock' : 'good'}">${why ? esc(why) : 'Ready to make.'}</small>`}</div>${own ? `<span class="tag ${on ? 'weak' : 'resist'}">${on ? (p === 'tool' || p === 'off' ? 'Held' : 'Worn') : 'In bank'}</span>` : `<button class="btn" data-do="kitmake" data-k="${k}" data-p="${p}" ${why ? 'aria-disabled="true"' : ''}>Make</button>`}</div>`; };
   const total = {}; for (const [, b] of kitParts(k)) for (const key in b) total[key] = (total[key] || 0) + b[key];
   let h = `<div class="fight kit"><div class="ph"><h3>${esc(K2.who)}'s kit</h3><span class="dim">${fmt(th)} ${esc(kitThread(k))}s · ${itemSvg('coins')} ${fmt(have('coins'))} gold</span></div>
     <p class="info">Threads found: <b>${fmt(fd)} / ${fmt(cap)}</b> <span class="bar kbar"><i style="width:${fd / cap * 100}%"></i></span> ${fd >= cap ? 'You have found every one.' : `Training ${esc(SKILLS[k].name)} finds one about every ${Math.round(60 / XKIT.perHour)} minutes, online or offline. Only ${esc(SKILLS[k].name)} finds them, and they stop once you have all ${fmt(cap)}.`}</p>
-    <p class="info">${Object.keys(total).length ? `<b>Your kit gives:</b> ${kitFx(total)}` : 'You have not made anything yet. Everything here is an item that sits in your bank.'}</p>`;
+    <p class="info">${Object.keys(total).length ? `<b>Worn and held right now:</b> ${kitFx(total)}` : Object.keys(made).length ? 'Nothing from this kit is worn or held, so it is giving no bonus.' : 'You have not made anything yet. Kit items only work while worn or held.'}${Object.keys(made).length ? ` <button class="btn mini" data-do="kitwear" data-k="${k}" ${idle ? '' : 'aria-disabled="true"'}>${idle ? `Wear kit (${idle} in bank)` : 'All worn'}</button>` : ''}</p>`;
   if (K2.tool) { h += `<h4 class="grp">Expert tool${K2.off ? ' and off-hand' : ''}</h4><div class="kitg">${card('tool', kitFx(K2.tool[2]) + '. Works with the tool on your belt.', K2.tool[4])}${K2.off ? card('off', kitFx(K2.off[2]), K2.off[4]) : ''}</div>`;
-    if (K2.pair) h += `<p class="info ${o.tool && o.off ? 'good' : 'dim'}">${o.tool && o.off ? '✔' : '○'} Own both: <b>${esc(K2.pair[0])}</b> · ${kitFx(K2.pair[1])}</p>`; }
-  h += `<h4 class="grp">${esc(K2.who)}'s outfit <small class="dim">${n}/5 pieces · wear them or leave them in the bank</small></h4><div class="kitg">${XKIT.pieces.map(p => card(p[0], `+${Math.round(XKIT.pieceXp * 100)}% xp`)).join('')}</div>
-    <div class="kset">${[[3, XKIT.set3], [4, XKIT.set4[K2.cat]], [5, XKIT.set5]].map(([q, b]) => `<p class="info ${n >= q ? 'good' : 'dim'}">${n >= q ? '✔' : '○'} ${q} pieces: ${kitFx(b)}</p>`).join('')}</div></div>`;
+    if (K2.pair) h += `<p class="info ${o.tool && o.off ? 'good' : 'dim'}">${o.tool && o.off ? '✔' : '○'} Hold both: <b>${esc(K2.pair[0])}</b> · ${kitFx(K2.pair[1])}</p>`; }
+  h += `<h4 class="grp">${esc(K2.who)}'s outfit <small class="dim">${n}/5 worn · ${XKIT.pieces.filter(q => made[q[0]]).length}/5 made</small></h4><div class="kitg">${XKIT.pieces.map(p => card(p[0], `+${Math.round(XKIT.pieceXp * 100)}% xp`)).join('')}</div>
+    <div class="kset">${[[3, XKIT.set3], [4, XKIT.set4[K2.cat]], [5, XKIT.set5]].map(([q, b]) => `<p class="info ${n >= q ? 'good' : 'dim'}">${n >= q ? '✔' : '○'} ${q} pieces worn: ${kitFx(b)}</p>`).join('')}</div></div>`;
   return h;
 }
 // which storage boxes take an item: the gathering skills that produce it (or already hold some), and the furnace for ores, bars and fuel
@@ -2116,7 +2122,7 @@ function equipOff(id) {
   if (!have(id)) return; take(id, 1); unequip('shield'); S.equip.shield = { id, q: 1 };
   msg(`You hold the ${it.name.toLowerCase()} in your off-hand.`, 'sys');
 }
-function unequip(slot) { const x = S.equip[slot]; if (!x) return; bankAdd(x.id, x.q); delete S.equip[slot]; }
+function unequip(slot) { const x = S.equip[slot]; if (!x) return; bankAdd(x.id, x.q); delete S.equip[slot]; if (ITEMS[x.id].kit) refreshSpeed(); }
 // Rune pouch and quiver (both worn in the ammo slot). The pouch holds runes in S.rp; the quiver holds one kind of arrow in S.qv.
 const wornAmmo = () => S.equip.ammo ? ITEMS[S.equip.ammo.id] : null;
 const pouchWorn = () => { const it = wornAmmo(); return it && it.pouch != null ? POUCH.tiers[it.pouch] : null; };
@@ -2162,7 +2168,7 @@ function equipItem(id) {
   unequip(it.slot);
   if (it.twoHand || (it.slot === 'weapon' && offWeapon() && it.style !== 'melee')) unequip('shield');
   if (it.slot === 'shield' && weapon() && weapon().twoHand) unequip('weapon');
-  S.equip[it.slot] = { id, q }; sfx('equip');
+  S.equip[it.slot] = { id, q }; sfx('equip'); if (it.kit) refreshSpeed();
   msg(`You equip the ${it.name.toLowerCase()}.`, 'sys');
 }
 const statLine = it => (it.stats ? Object.entries(it.stats).filter(([, v]) => v).map(([k, v]) => `${STATN[k]} +${v}`).join(', ') : '') +
@@ -2601,7 +2607,7 @@ function bossAt(i, deep) {   // bosses don't scale with clears; a deep run is a 
 }
 const canDeep = i => depthOf(i) >= DELVE.deep.clears;
 const platedFlat = def => Math.max(1, Math.round(def.max * def.trait.flat));
-const hasShield = () => !!(S.equip.shield && ITEMS[S.equip.shield.id].slot === 'shield');
+const hasShield = () => !!(S.equip.shield && ITEMS[S.equip.shield.id].slot === 'shield' && !ITEMS[S.equip.shield.id].kit);
 const wardOf = def => Math.round(def.hp * def.trait.frac * Math.max(0, 1 - Lv('mining') / def.trait.lv));
 const undertowDrain = tr => Math.max(0, tr.drain - Math.floor(Lv('agility') / tr.per));
 const frenzyMult = (f, tr) => 1 + Math.min(tr.max, Math.floor((f.age || 0) / tr.every) * tr.step);
@@ -4884,6 +4890,7 @@ document.addEventListener('click', e => {
     case 'foodbag': uiFood = !uiFood; render(); break;
     case 'help': S.opt.help = S.opt.help === false; document.body.classList.toggle('nohelp', S.opt.help === false); shownView = null; shownTab = ''; save(); render(); renderSide(true); break;
     case 'timers': timersModal(); break;
+    case 'kitwear': kitWear(d.dataset.k); save(); render(); renderSide(true); break;
     case 'kitmake': kitMake(d.dataset.k, d.dataset.p); save(); render(); renderSide(true); break;
     case 'cbtab': uiCb.tab = d.dataset.k; render(); break;
     case 'cbfold': uiCb[d.dataset.k] = !uiCb[d.dataset.k]; render(); break;

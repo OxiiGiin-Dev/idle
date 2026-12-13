@@ -2276,8 +2276,10 @@ const GUIDE = [
 ];
 
 /* ======================= VERSION AND CHANGELOG ======================= */
-const GAME_VERSION = '0.24.0-beta';
+const GAME_VERSION = '0.24.1-beta';
 const CHANGELOG = [
+  ['0.24.1-beta', [
+    'Expert kit items only give their bonuses while worn or held: outfit pieces in their gear slots, the expert tool in your weapon hand, the off-hand in the shield slot. The Expert kit tab has a Wear kit button that puts on everything you own for that skill.']],
   ['0.24.0-beta', [
     'Expert kits reworked as a very late-game goal. Outfit pieces, expert tools and off-hands are now real items in your bank (anything you had already made has been turned into its item). Outfit pieces can be worn, and work from the bank too.',
     'Threads are much rarer (about 2 an hour) and each skill has a fixed number to find: 300 for the outfit, plus 60 for its tool and 40 for its off-hand. Once you have found them all, no more turn up. The log shows found / total every time.',
@@ -2769,7 +2771,7 @@ ITEMS.feather.value = 1;   // pheasants give six at a time
      an outfit of five pieces (head, hands, feet, legs, body): +1% xp each, with set bonuses at 3, 4 and 5 pieces;
      an expert tool (gathering and production skills): a handle or frame, a working part, and thread to bind them;
      for some skills an off-hand, which adds a set effect when you own both.
-   A piece works while it is in your bank or worn. Bonuses use the normal perk keys (speed, xp, extra = chance of double output,
+   A piece only works while worn (outfit) or held (tool in the weapon slot, off-hand in the shield slot). Bonuses use the normal perk keys (speed, xp, extra = chance of double output,
    save = chance to keep materials, safe = fewer failures, grow). */
 const XKIT = { perHour: 2,
   pieces: [['head', 'hat', 'hood', 70, 40, 100000, 60], ['hands', 'gloves', 'gloves', 75, 40, 100000, 60], ['feet', 'boots', 'boots', 80, 40, 100000, 60], ['legs', 'trousers', 'chaps', 85, 80, 200000, 120], ['body', 'jacket', 'body', 90, 100, 300000, 160]],   // slot, noun, shape, level, threads, gold, linen
@@ -2799,9 +2801,9 @@ const kitId = (k, p) => `kit_${k}_${p}`;
 const kitCap = k => XKIT.pieces.reduce((n, p) => n + p[4], 0) + (KITS[k].tool ? XKIT.tool.th : 0) + (KITS[k].off ? XKIT.off.th : 0);   // threads this skill can ever find
 { const fr = '<rect x="1.2" y="1.2" width="29.6" height="29.6" rx="4.5" fill="none" stroke="#000" stroke-width="3.2"/><rect x="1.2" y="1.2" width="29.6" height="29.6" rx="4.5" fill="none" stroke="#5fd6c8" stroke-width="1.8"/>';
   for (const k in KITS) { const K2 = KITS[k]; if (!SKILLS[k]) { delete KITS[k]; continue; }
-    for (const P of XKIT.pieces) { const id = kitId(k, P[0]); add(id, `${K2.who}'s ${P[1]}`, P[2], K2.c, 0, `Part of the ${low(K2.who)}'s outfit: +1% ${SKILLS[k].name} xp, and it counts toward the set. Works from your bank or while worn.`, { slot: P[0], stats: {}, kit: [k, P[0]] }); ITEMS[id].art = SHAPE[P[2]](K2.c) + fr; }
+    for (const P of XKIT.pieces) { const id = kitId(k, P[0]); add(id, `${K2.who}'s ${P[1]}`, P[2], K2.c, 0, `Part of the ${low(K2.who)}'s outfit: +1% ${SKILLS[k].name} xp, and it counts toward the set. It only works while you wear it.`, { slot: P[0], stats: {}, kit: [k, P[0]] }); ITEMS[id].art = SHAPE[P[2]](K2.c) + fr; }
     for (const part of ['tool', 'off']) { const T = K2[part]; if (!T) continue; for (const id in T[3]) if (!ITEMS[id]) throw new Error('KITS ' + k + ': no item ' + id);
-      const id = kitId(k, part); add(id, T[0], T[1], K2.c, 0, `${part === 'tool' ? 'An expert tool' : 'An expert off-hand'} for ${SKILLS[k].name}. Kept in your bank; it works alongside the tool on your belt.`, { kit: [k, part] }); ITEMS[id].art = SHAPE[T[1]](part === 'tool' ? shade(K2.c, .25) : K2.c) + fr; } } }
+      const id = kitId(k, part); add(id, T[0], T[1], K2.c, 0, `${part === 'tool' ? 'An expert tool' : 'An expert off-hand'} for ${SKILLS[k].name}. ${part === 'tool' ? 'Hold it in your weapon hand' : 'Hold it in your off-hand (the shield slot)'} to use it; it works alongside the tool on your belt.`, { kit: [k, part], slot: part === 'tool' ? 'weapon' : 'shield', stats: {} }); ITEMS[id].art = SHAPE[T[1]](part === 'tool' ? shade(K2.c, .25) : K2.c) + fr; } } }
 
 /* ---------- bank tags (run last so every item is covered) ----------
    Tags come from an item's shape; TAG_FIX corrects items that borrow a shape from something else. */
