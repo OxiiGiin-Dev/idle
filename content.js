@@ -2015,6 +2015,7 @@ const GAME_VERSION = '0.9.0-beta';
 const CHANGELOG = [
   ['0.9.0-beta', [
     'Cultivation: grown crops rot if you don\'t pick them in time (clear rotten crops into the compost bin); no more auto harvest. The Cultivation worker plants and harvests for you.',
+    'Sound: every skill, creature (each with its own voice), combat style, level-up, level 99, quests, eating, drinking and equipping has its own sound. Preview them in Options.',
     'Damage over time stacks (Poison 2, Bleed 3...), each stack hitting harder; poison and decay fade as they wear on. Cure potions clear every stack.',
     'Skill tooltips explain what each skill does, what your level gives you and every bonus it gets right now.',
     'Prayers on the combat screen, with quick prayers and prayer flicking (a prayer costs nothing for its first tick).',

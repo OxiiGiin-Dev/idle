@@ -320,7 +320,7 @@ function outRoom(out, mult, inp) {
 }
 function sell(id, q) {
   const it = ITEMS[id]; q = bankRemove(id, q); if (!q) return;
-  bankAdd('coins', q * it.value); msg(`You sell ${fmt(q)} × ${it.name} for ${fmt(q * it.value)} gold.`, 'sys');
+  bankAdd('coins', q * it.value); sfx('coin'); msg(`You sell ${fmt(q)} × ${it.name} for ${fmt(q * it.value)} gold.`, 'sys');
 }
 const maxQ = v => Array.isArray(v) ? v[1] : v;
 const rollQ = v => Array.isArray(v) ? v[0] + Math.floor(Math.random() * (v[1] - v[0] + 1)) : v;
@@ -353,11 +353,69 @@ const refreshSpeed = () => { perkCache = {}; SP = S.act && S.act.s !== 'combat' 
 /* ============ EVENTS & CORE LOOP ============ */
 let quiet = false, dirty = true, lastStop = '', pendingWarn = '';
 let AC = null, master = null, musicBus = null, sfxBus = null, musicTimer = null, lastHit = 0;   // sound (see the audio section)
+// sound tables (here, before anything renders; the players for them are in the audio section at the end)
+let noiseBuf = null;
+function nz(t0, d, g = .2, type = 'bandpass', f = 1000, q = 1, f2 = 0) {
+  if (!noiseBuf) { noiseBuf = AC.createBuffer(1, AC.sampleRate, AC.sampleRate); const a = noiseBuf.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1; }
+  const s = AC.createBufferSource(), fl = AC.createBiquadFilter(), v = AC.createGain();
+  s.buffer = noiseBuf; s.loop = true; fl.type = type; fl.frequency.setValueAtTime(f, t0); fl.Q.value = q;
+  if (f2) fl.frequency.exponentialRampToValueAtTime(f2, t0 + d);
+  v.gain.setValueAtTime(0, t0); v.gain.linearRampToValueAtTime(g, t0 + .005); v.gain.exponentialRampToValueAtTime(.0001, t0 + d);
+  s.connect(fl); fl.connect(v); v.connect(sfxBus); s.start(t0, Math.random() * .5); s.stop(t0 + d + .05);
+}
+const metal = (t, f, d, g) => [1, 2.76, 5.4, 8.93].forEach((m, i) => tone(f * m, t, d / (1 + i * .6), 'sine', g / (1 + i)));
+const rr = (a, b) => a + Math.random() * (b - a);   // small random variation so repeats don't sound identical
+// one sound per skill: s(t, v) with v the volume (1 = a finished action, lower for gathering swings)
+const SKILL_SND = {
+  woodcutting: (t, v) => { nz(t, .09, .35 * v, 'bandpass', rr(700, 900), 2); tone(rr(110, 130), t, .12, 'triangle', .25 * v, sfxBus, .6); },
+  mining: (t, v) => { metal(t, rr(1700, 1900), .25, .1 * v); nz(t, .04, .15 * v, 'highpass', 3000); },
+  fishing: (t, v) => { nz(t, .35, .25 * v, 'lowpass', 2500, 1, 300); [0, .07, .15].forEach(d => tone(rr(500, 900), t + .1 + d, .06, 'sine', .08 * v, sfxBus, 1.8)); },
+  hunter: (t, v) => { nz(t, .03, .3 * v, 'highpass', 2000); tone(800, t, .05, 'square', .06 * v, sfxBus, .4); nz(t + .05, .2, .1 * v, 'bandpass', 1500, .7); },
+  farming: (t, v) => { nz(t, .25, .2 * v, 'lowpass', 900, .8); tone(rr(330, 392), t + .05, .2, 'triangle', .1 * v); },
+  thieving: (t, v) => [0, .05, .11].forEach(d => metal(t + d, rr(2400, 3200), .12, .05 * v)),
+  agility: (t, v) => nz(t, .3, .25 * v, 'bandpass', 400, 1.5, 2500),
+  dungeoneering: (t, v) => { tone(rr(70, 90), t, .4, 'sawtooth', .08 * v, sfxBus, .8); nz(t, .3, .1 * v, 'lowpass', 600); },
+  divination: (t, v) => [0, 4, 7, 12].forEach((n, i) => tone(mtof(rr(79, 81) + n), t + i * .05, .4, 'sine', .07 * v)),
+  archaeology: (t, v) => { nz(t, .18, .2 * v, 'highpass', 2500, 1, 5000); metal(t + .12, 1300, .12, .05 * v); },
+  sailing: (t, v) => nz(t, .9, .22 * v, 'lowpass', 300, .7, 1200),
+  firemaking: (t, v) => { nz(t, .4, .18 * v, 'bandpass', 900, .6, 300); for (let i = 0; i < 5; i++) nz(t + rr(0, .35), .02, .2 * v, 'highpass', 3000); },
+  cooking: (t, v) => nz(t, .5, .16 * v, 'highpass', 4000, .5, 6000),
+  smithing: (t, v) => { metal(t, rr(600, 680), .5, .16 * v); nz(t, .05, .25 * v, 'bandpass', 2500, 1); },
+  fletching: (t, v) => { tone(rr(200, 240), t, .3, 'triangle', .18 * v, sfxBus, .9); nz(t, .03, .12 * v, 'highpass', 3000); },
+  crafting: (t, v) => [0, .09].forEach(d => tone(rr(1100, 1300), t + d, .07, 'sine', .12 * v)),
+  herblore: (t, v) => [0, .06, .13, .2].forEach(d => tone(rr(300, 600), t + d, .08, 'sine', .09 * v, sfxBus, 1.9)),
+  runecrafting: (t, v) => { tone(330, t, .6, 'sine', .1 * v); tone(495, t + .02, .6, 'sine', .07 * v); tone(660, t + .04, .5, 'triangle', .04 * v, sfxBus, 1.02); },
+  construction: (t, v) => [0, .14].forEach(d => { tone(rr(90, 110), t + d, .12, 'triangle', .3 * v, sfxBus, .7); nz(t + d, .05, .2 * v, 'bandpass', 600, 1); }),
+  summoning: (t, v) => { tone(220, t, .7, 'sine', .1 * v, sfxBus, 2); tone(330, t + .1, .6, 'sine', .06 * v, sfxBus, 1.5); },
+  invention: (t, v) => [0, .06, .12].forEach((d, i) => tone([880, 1320, 1760][i], t + d, .05, 'square', .05 * v)),
+  prayer: (t, v) => metal(t, 520, 1.2, .1 * v),
+  necromancy: (t, v) => { tone(rr(60, 70), t, .7, 'sawtooth', .07 * v, sfxBus, 1.2); nz(t, .6, .08 * v, 'bandpass', 300, 4, 150); },
+  magic: (t, v) => tone(rr(700, 900), t, .25, 'sawtooth', .07 * v, sfxBus, .3)
+};
+// creature voices by kind; pitch and length vary per creature (from its id and tier) so each one sounds a little different
+const sndHash = s => { let h = 0; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) | 0; return Math.abs(h); };
+const CREATURE_SND = {
+  chicken: (t, p, v) => [0, .09, .16].forEach(d => tone(900 * p, t + d, .07, 'square', .05 * v, sfxBus, 1.3)),
+  cow: (t, p, v) => { tone(140 * p, t, .7, 'sawtooth', .08 * v, sfxBus, .85); nz(t, .6, .05 * v, 'bandpass', 500, 3); },
+  sheep: (t, p, v) => { for (let i = 0; i < 6; i++) tone(320 * p, t + i * .07, .08, 'sawtooth', .05 * v, sfxBus, .95); },
+  critter: (t, p, v) => tone(1400 * p, t, .12, 'square', .05 * v, sfxBus, 1.6),
+  humanoid: (t, p, v) => { tone(170 * p, t, .25, 'sawtooth', .08 * v, sfxBus, .75); nz(t, .2, .06 * v, 'bandpass', 900 * p, 2); },
+  undead: (t, p, v) => { tone(110 * p, t, .8, 'sawtooth', .06 * v, sfxBus, .7); nz(t, .7, .07 * v, 'bandpass', 400 * p, 5, 250); },
+  giant: (t, p, v) => { tone(60 * p, t, .6, 'sawtooth', .12 * v, sfxBus, .6); nz(t, .5, .1 * v, 'lowpass', 300); },
+  wraith: (t, p, v) => { tone(600 * p, t, .9, 'sine', .07 * v, sfxBus, 1.6); tone(606 * p, t, .9, 'sine', .05 * v, sfxBus, 1.55); },
+  dragon: (t, p, v) => { nz(t, .9, .22 * v, 'bandpass', 700 * p, 1, 200); tone(80 * p, t, .8, 'sawtooth', .12 * v, sfxBus, .5); }
+};
+const ATTACK_SND = {
+  melee: t => { nz(t, .12, .2, 'bandpass', 900, 1, 2400); },
+  ranged: t => { tone(240, t, .15, 'triangle', .14, sfxBus, .8); nz(t + .02, .12, .1, 'highpass', 3000, 1, 1500); },
+  magic: t => { tone(900, t, .3, 'sawtooth', .06, sfxBus, .3); tone(1300, t, .25, 'sine', .05, sfxBus, .5); },
+  necro: t => { tone(90, t, .35, 'sawtooth', .07, sfxBus, 1.4); nz(t, .3, .06, 'bandpass', 250, 6); }
+};
 function msg(t, cls = '') {
   if (quiet) { if (cls === 'warn') pendingWarn = t; return; }
   const log = document.getElementById('log'), p = document.createElement('p');
   p.textContent = t; if (cls) p.className = cls; log.appendChild(p);
-  if (cls === 'lvl') sfx('level'); else if (cls === 'rare') sfx('rare'); else if (cls === 'warn') sfx('warn');
+  if (cls === 'rare') sfx('rare'); else if (cls === 'warn') sfx('warn'); else if (cls === 'fail') sfx('fail');
   while (log.children.length > 80) log.firstChild.remove();
   log.scrollTop = log.scrollHeight;
 }
@@ -372,7 +430,7 @@ function gainXp(sk, amt) {
   xpDrop(sk, amt);
   if (a > b) {
     const n = SKILLS[sk].name;
-    msg(`Congratulations, you just advanced a ${n} level. Your ${n} level is now ${a}.`, 'lvl');
+    msg(`Congratulations, you just advanced a ${n} level. Your ${n} level is now ${a}.`, 'lvl'); sfx('level', a);
     const un = SKILLS[sk].actions.concat(SKILLS[sk].extraUnlocks || []).filter(x => x.lv > b && x.lv <= a);
     if (un.length) msg(`New unlock: ${un.map(x => x.name).join(', ')}.`, 'lvl');
     levelBanner(sk, a);
@@ -438,7 +496,7 @@ function completeInner(ac, s) {
     else { const o = Object.entries(ac.out)[0]; if (o) { give(o[0], maxQ(o[1])); msg(`Your ${ITEMS[ac.boost].name.toLowerCase()} gives you an extra ${ITEMS[o[0]].name.toLowerCase()}.`, 'rare'); } }
   }
   if (ac.rare) for (const [id, ch, q = 1, note] of ac.rare) if (Math.random() < ch * (1 + buff('rare') + perk('rare') + ((fam() && fam().rare) || 0))) { give(id, q); msg(note || `You also find ${q > 1 ? fmt(q) + ' × ' : ''}${ITEMS[id].name.toLowerCase()}!`, 'rare'); }
-  msg(ac.msg || 'You make something.', ac.once ? 'rare' : 'gain');
+  msg(ac.msg || 'You make something.', ac.once ? 'rare' : 'gain'); sfx('skill', s);
   gainXp(s, ac.xp * boostXp * (ac.offering && altarLit() ? ALTAR.mult : 1));
   for (const [k, x] of Object.entries(ac.xpAlso || {})) gainXp(k, x);
   S.st.made = (S.st.made || 0) + 1; petRoll(s, ac.ticks);
@@ -467,7 +525,7 @@ function rollArtefact(ac) {
 }
 function drink(id, auto) {
   const it = ITEMS[id], fx = it.fx; if (!fx || !have(id)) return false;
-  take(id, 1); give('vial', 1);
+  take(id, 1); give('vial', 1); sfx('drink');
   const i = id.split('_')[1];
   if (fx.kind === 'cure') { S.cb.dots = {}; S.cb.hp = Math.min(maxHp(), S.cb.hp + fx.heal); }
   else S.buffs[i] = fx.dur;
@@ -553,7 +611,7 @@ function bury(id, n) {
   n = Math.min(n, have(id)); if (!n) return;
   const tier = BONES.findIndex(b => b[0] === id), room = maxPP() - S.pray.pp, per = 2 + tier;
   n = Math.min(n, Math.ceil(room / per)); if (n <= 0) return msg('Your prayer points are already full.', 'warn');
-  take(id, n); S.pray.pp = Math.min(maxPP(), S.pray.pp + per * n);
+  take(id, n); S.pray.pp = Math.min(maxPP(), S.pray.pp + per * n); sfx('skill', 'prayer');
   msg(`You bury ${n > 1 ? n + ' ' : 'the '}${ITEMS[id].name.toLowerCase()} and restore your prayer points.`, 'sys');
 }
 // gods: killing your god's sworn enemies auto-buries their bones for Prayer xp and admiration
@@ -687,7 +745,7 @@ function questAdvance(id, auto) {
   for (const [k, x] of Object.entries(r.xp || {})) gainXp(k, x);
   if (r.gold) giveRaw('coins', r.gold);
   for (const [i, k] of Object.entries(r.items || {})) bankAdd(i, k);
-  msg(`Quest complete: ${q.name}! ${r.unlock ? `You can now train ${SKILLS[r.unlock].name}! ` : ''}${r.perkText ? `Permanent reward: ${r.perkText}. ` : ''}(+${r.qp} quest point${r.qp > 1 ? 's' : ''})`, 'lvl');
+  sfx('quest'); msg(`Quest complete: ${q.name}! ${r.unlock ? `You can now train ${SKILLS[r.unlock].name}! ` : ''}${r.perkText ? `Permanent reward: ${r.perkText}. ` : ''}(+${r.qp} quest point${r.qp > 1 ? 's' : ''})`, 'lvl');
   levelBanner(r.unlock || Object.keys(r.xp || { prayer: 0 })[0] || 'prayer', lvl(S.skills[r.unlock || Object.keys(r.xp || { prayer: 0 })[0] || 'prayer']));
   refreshSpeed();
 }
@@ -987,6 +1045,7 @@ function plant(pid, cid, at = Date.now(), auto = false, wk = null) {
   const cp = S.farm.useC && have('compost') > 0; if (cp) take('compost', 1);
   S.farm.p[pid] = { c: cid, t: at, r: at + cr.grow * 60000 * (1 - perk('grow') - famFx('grow')), cp, st: 'grow' };
   if (!wk) gainXp('farming', cr.plantXp); dirty = true;
+  if (!auto) { sfx('swing', 'farming'); }
   if (!auto) msg(`You plant ${cr.name.toLowerCase()} in ${patchName(P).toLowerCase()}${cp ? ', mixing in compost' : ''}.`, 'gain');
   return true;
 }
@@ -1003,7 +1062,7 @@ function harvest(pid, wk = null) {
   const tw = wk ? wk.tool : bestTool('farming');
   let q = rollQ(cr.yield) * (s.cp ? FARM.compostYield : 1) * (1 + (tw ? ITEMS[tw].tool.bonus : 0)); q = Math.max(1, Math.round(q));
   if (wk) { if (Math.random() < WORKER.haulStep * wk.ha) q *= 2; give(cr.prod, q); delete S.farm.p[pid]; wk.made += q; dirty = true; return s.c; }
-  give(cr.prod, q); delete S.farm.p[pid];
+  give(cr.prod, q); delete S.farm.p[pid]; sfx('skill', 'farming');
   if (Math.random() < WORMS.harvest) { const w = rollQ(WORMS.qty); give('bait_worms', w); msg(`You dig up ${w} worms while harvesting.`, 'sys'); }
   gainXp('farming', cr.harvestXp * q + (cr.checkXp || 0)); dirty = true;
   msg(`You harvest ${q} × ${ITEMS[cr.prod].name.toLowerCase()}${cr.checkXp ? " and check the tree's health" : ''}.`, 'gain');
@@ -1104,7 +1163,7 @@ function gatherSwing(a, ac, mult) {
     if (!GATHER_TOOL.xpPerSwing) gainXp(s, ac.xp);
     S.st.made = (S.st.made || 0) + 1; petRoll(s, ac.ticks);
     if (queueDone()) return;
-    if (!ac.loot) msg(ac.msg, 'gain');
+    if (!ac.loot) msg(ac.msg, 'gain'); sfx('skill', s);
   }
   dirty = true;
 }
@@ -1116,7 +1175,7 @@ function gatherTick(a) {
   if (ac.needItem && !hasKit(ac.needItem)) return stop(`You no longer have a ${ITEMS[ac.needItem].name.toLowerCase()}.`);
   if (a.rk > 0 && --a.rk === 0) { dirty = true; if (S.streak > 1) { S.streak = Math.max(1, Math.round((S.streak - STREAK.miss) * 100) / 100); msg(`You missed the ${GATHER[a.s].opp.toLowerCase()}. Star bonus down to ×${S.streak.toFixed(2)} xp.`, 'sys'); } }
   if (!a.rk && Math.random() < MINING.rockChance) { a.rk = MINING.rockTicks; dirty = true; }
-  gatherSwing(a, ac, 1);
+  gatherSwing(a, ac, 1); sfx('swing', a.s);
 }
 function hitRocker() {
   const a = S.act; if (!a || !gatherAct(a.s, findA(a.s, a.a)) || !a.rk) return;
@@ -1343,7 +1402,7 @@ function equipItem(id) {
   unequip(it.slot);
   if (it.twoHand || (it.slot === 'weapon' && offWeapon() && it.style !== 'melee')) unequip('shield');
   if (it.slot === 'shield' && weapon() && weapon().twoHand) unequip('weapon');
-  S.equip[it.slot] = { id, q };
+  S.equip[it.slot] = { id, q }; sfx('equip');
   msg(`You equip the ${it.name.toLowerCase()}.`, 'sys');
 }
 const statLine = it => (it.stats ? Object.entries(it.stats).filter(([, v]) => v).map(([k, v]) => `${STATN[k]} +${v}`).join(', ') : '') +
@@ -1503,7 +1562,7 @@ function playerAttack(a) {
   const f = target(a); if (!f) return true;
   if (o.st === 'ranged' && Math.random() >= .2) { const am = S.equip.ammo; if (--am.q <= 0) delete S.equip.ammo; }
   if (o.st === 'magic') { for (const [r, q] of Object.entries(o.sp.runes)) take(r, q); gainXp('magic', o.sp.xp); }
-  hitFoe(a, f, foeDef(a, f), o);
+  sfx('atk', o.st); hitFoe(a, f, foeDef(a, f), o);
   if (--S.mine.stam <= 0) { S.mine.stam = 0; S.mine.rest = restTicks(); msg('You run out of stamina and back off to catch your breath.', 'sys'); }
   return true;
 }
@@ -1543,6 +1602,7 @@ function useSpecial(auto) {
 }
 // an enemy attacks (or uses one of its abilities)
 function enemyHit(a, f, def, mult = 1) {
+  if (Math.random() < .35) sfx('voice', def);
   let dmg = Math.random() < hitChance(monAcc(def), defRoll(def.atk)) ? 1 + Math.floor(Math.random() * def.max) : 0;
   if (dmg) dmg = Math.max(1, Math.round(dmg * mult * (f.enr ? 1 + ENEMY_ABIL.enrage : 1) * (1 - Math.min(.9, buff('dr') + gearStats().dr / 100 + famFx('dr')))));
   S.cb.hp -= dmg; splat(dmg, 'you'); dirty = true;
@@ -1624,21 +1684,21 @@ function fightTick(a, onDie) {
   else if (--a.pt <= 0) { a.pt = (weapon() && weapon().speed) || 4; if (!playerAttack(a)) return 'stop'; }
   if (S.opt.autoSpec !== false && wSpec() && S.cb.stun <= 0 && !(S.cd.spec > 0) && S.mine.stam >= Math.max(wSpec().stam, maxStam() * .7)) useSpecial(true);
   // deaths so far
-  for (const f of a.foes) if (f.hp <= 0 && !f.dead) { f.dead = 1; f.dots = null; onDie(f, foeDef(a, f)); }
+  for (const f of a.foes) if (f.hp <= 0 && !f.dead) { f.dead = 1; f.dots = null; sfx('die', foeDef(a, f)); onDie(f, foeDef(a, f)); }
   // enemies act
   for (const f of liveFoes(a)) {
     const def = foeDef(a, f);
     if (f.stun > 0) { f.stun--; continue; }
     if (--f.mt <= 0) { f.mt = def.speed; if (def.max > 0 && !enemyAbility(a, f, def)) enemyHit(a, f, def); }   // max hit 0: a passive animal that never fights back
   }
-  for (const f of a.foes) if (f.hp <= 0 && !f.dead) { f.dead = 1; f.dots = null; onDie(f, foeDef(a, f)); }
+  for (const f of a.foes) if (f.hp <= 0 && !f.dead) { f.dead = 1; f.dots = null; sfx('die', foeDef(a, f)); onDie(f, foeDef(a, f)); }
   // eating, lifeward, knock-out
   const worst = Math.max(0, ...liveFoes(a).map(f => foeDef(a, f).max));
   // portents (Starlore) heal you automatically when your health drops below a quarter
   if (liveFoes(a).length && S.cb.hp > 0 && S.cb.hp < maxHp() * PORTENT.at) for (const [id, pct] of PORTENT.list) if (have(id)) { take(id, 1); S.cb.hp = Math.min(maxHp(), S.cb.hp + Math.ceil(maxHp() * pct)); msg(`Your ${ITEMS[id].name.toLowerCase()} flares and heals you.`, 'gain'); dirty = true; break; }
   if (liveFoes(a).length && S.cb.hp <= Math.max(Math.ceil(maxHp() / 2), worst)) {
     const fd = bestFood();
-    if (fd) { take(fd, 1); S.cb.hp = Math.min(maxHp(), S.cb.hp + ITEMS[fd].heal); a.pt++; msg(`You eat the ${ITEMS[fd].name.toLowerCase()}.`, 'sys'); dirty = true; }
+    if (fd) { take(fd, 1); S.cb.hp = Math.min(maxHp(), S.cb.hp + ITEMS[fd].heal); a.pt++; sfx('eat'); msg(`You eat the ${ITEMS[fd].name.toLowerCase()}.`, 'sys'); dirty = true; }
     else if (S.cb.hp > 0 && S.cb.hp <= worst) { stop("You're out of food, so you retreat to safety."); return 'stop'; }
   }
   if (S.cb.hp <= 0 && have('lifeward')) { take('lifeward', 1); S.cb.hp = maxHp(); S.cb.dots = {}; msg('Your lifeward sign shatters and pulls you back from the brink!', 'rare'); dirty = true; return null; }
@@ -2482,6 +2542,7 @@ function renderSide(force) {
       <div class="row"><span>Sound</span><button class="tog" role="switch" data-do="sound" aria-checked="${S.opt.sound !== 0}" aria-label="Sound"></button></div>
       <div class="row"><span>Music volume</span><input type="range" min="0" max="100" value="${Math.round((S.opt.music ?? .5) * 100)}" data-vol="music" aria-label="Music volume"></div>
       <div class="row"><span>Effects volume</span><input type="range" min="0" max="100" value="${Math.round((S.opt.sfx ?? .6) * 100)}" data-vol="sfx" aria-label="Effects volume"></div>
+      <div class="row"><span>Preview sounds</span><span class="btns" style="margin:0"><select id="sndpick" aria-label="Sound to preview">${[['level', 'Level up'], ['level99', 'Level 99'], ['quest', 'Quest complete'], ['rare', 'Rare drop'], ...Object.keys(SKILL_SND).filter(k => SKILLS[k]).map(k => ['skill:' + k, SKILLS[k].name]), ...Object.keys(CREATURE_SND).map(k => ['voice:' + k, 'Creature: ' + k]), ...Object.keys(ATTACK_SND).map(k => ['atk:' + k, 'Attack: ' + k]), ['eat', 'Eat'], ['drink', 'Drink'], ['equip', 'Equip'], ['coin', 'Coins']].map(([v, n]) => `<option value="${v}">${esc(n)}</option>`).join('')}</select><button class="btn mini" data-do="sndplay">Play</button></span></div>
       <div class="row"><span>Version ${esc(GAME_VERSION)}</span><button class="btn mini" data-do="changelog">What's new</button></div>
       <div class="row"><span>New-player guide</span><button class="btn mini" data-do="guidere">${S.guide.on ? 'Restart' : 'Start'} guide</button></div>
       <div class="btns"><button class="btn" data-do="save">Save now</button><button class="btn" data-do="export">Export save</button><button class="btn" data-do="import">Import save</button></div>
@@ -2940,6 +3001,8 @@ document.addEventListener('click', e => {
     case 'rocker': hitRocker(); save(); break;
     case 'flee': runAway(); render(); save(); break;
     case 'spec': useSpecial(false); save(); break;
+    case 'sndplay': { audioInit(); const v = (document.getElementById('sndpick') || {}).value || 'level', [nm, arg] = v.split(':'); for (const k in sndLast) delete sndLast[k];
+      if (nm === 'level99') sfx('level', MAXLV); else if (nm === 'voice') sfx('voice', { kind: arg, id: arg, tier: 3 }); else sfx(nm, nm === 'level' ? 2 : arg); break; }
     case 'qpray': quickPrayers(); dirty = true; render(); break;
     case 'qpsave': if (S.pray.on.length) { S.pray.quick = [...S.pray.on]; msg(`Quick prayers set: ${S.pray.quick.map(id => PRAYER[id].name).join(', ')}.`, 'sys'); } save(); render(); break;
     case 'autospec': S.opt.autoSpec = S.opt.autoSpec === false; save(); render(); break;
@@ -2988,16 +3051,38 @@ function tone(f, t0, d, type = 'triangle', g = .3, bus = sfxBus, slide = 0) {
   v.gain.setValueAtTime(0, t0); v.gain.linearRampToValueAtTime(g, t0 + .01); v.gain.exponentialRampToValueAtTime(.0001, t0 + d);
   o.connect(v); v.connect(bus); o.start(t0); o.stop(t0 + d + .05);
 }
-function sfx(name) {
+/* Sound effects: every skill, creature and event has its own synthesized sound.
+   Building blocks: tone() (an oscillator with an optional pitch slide), nz() (filtered noise, optionally sweeping) and metal()
+   (inharmonic partials for clangs and clinks). sfx(name, arg) picks the sound and throttles repeats so idle loops never get noisy. */
+const sndLast = {};
+function sfx(name, arg) {
   if (!AC || S.opt.sound === 0 || quiet || document.hidden) return;
-  const t = AC.currentTime;
-  if (name === 'hit' || name === 'hurt' || name === 'crit') { if (t - lastHit < .12) return; lastHit = t; }
-  if (name === 'level') [523, 659, 784, 1047].forEach((f, i) => tone(f, t + i * .09, .45, 'triangle', .28));
+  const t = AC.currentTime, key = name + (typeof arg === 'string' ? arg : ''), gap = { hit: .12, hurt: .12, crit: .12, swing: .35, skill: .2, voice: .9, atk: .2, level: 1, warn: .5 }[name] || .08;
+  if (sndLast[key] != null && t - sndLast[key] < gap) return; sndLast[key] = t;
+  if (name === 'level') {
+    const big = arg >= MAXLV, notes = big ? [523, 659, 784, 1047, 1319, 1568] : [523, 659, 784, 1047];
+    notes.forEach((f, i) => tone(f, t + i * .09, big ? .8 : .45, 'triangle', .26));
+    [523, 659, 784].forEach(f => tone(f, t + notes.length * .09, big ? 1.6 : .9, 'sine', .12));
+    if (big) metal(t + .7, 1046, 1.5, .08);
+  }
+  else if (name === 'skill' || name === 'swing') { const f = SKILL_SND[arg]; if (f) f(t, name === 'swing' ? .35 : 1); }
+  else if (name === 'voice' || name === 'die') {   // arg: the creature's definition
+    const k = CREATURE_SND[arg.kind] ? arg.kind : 'humanoid', p = (.82 + (sndHash(arg.id) % 37) / 100) * (1 - Math.min(.4, (arg.tier || 0) * .03));
+    CREATURE_SND[k](t, name === 'die' ? p * .8 : p, name === 'die' ? 1.3 : .8);
+    if (name === 'die') nz(t + .15, .25, .12, 'lowpass', 400);
+  }
+  else if (name === 'atk') (ATTACK_SND[arg] || ATTACK_SND.melee)(t);
   else if (name === 'rare') [1319, 1568, 2093, 2637].forEach((f, i) => tone(f, t + i * .06, .35, 'sine', .18));
+  else if (name === 'quest') [392, 523, 659, 784, 1047].forEach((f, i) => tone(f, t + i * .12, .6, 'triangle', .2));
   else if (name === 'warn') tone(220, t, .25, 'square', .08, sfxBus, .7);
+  else if (name === 'fail') { tone(200, t, .2, 'square', .06, sfxBus, .6); nz(t, .15, .08, 'lowpass', 500); }
   else if (name === 'hit') tone(140, t, .09, 'square', .07, sfxBus, .5);
   else if (name === 'crit') { tone(180, t, .14, 'sawtooth', .1, sfxBus, .4); tone(900, t, .08, 'triangle', .08); }
   else if (name === 'hurt') tone(90, t, .12, 'sawtooth', .07, sfxBus, .6);
+  else if (name === 'eat') [0, .1, .2].forEach(d => nz(t + d, .06, .2, 'bandpass', rr(1200, 2000), 2));
+  else if (name === 'drink') [0, .15, .3].forEach(d => tone(rr(250, 350), t + d, .12, 'sine', .12, sfxBus, 1.6));
+  else if (name === 'coin') [0, .06].forEach(d => metal(t + d, rr(2600, 3000), .2, .06));
+  else if (name === 'equip') { nz(t, .12, .15, 'bandpass', 1800, 1.5); metal(t + .05, 900, .2, .04); }
 }
 // music: slow chords and a wandering pentatonic melody, in a loop that keeps changing
 const MUSIC = { beat: .6, chords: [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]], scale: [57, 60, 62, 64, 67, 69, 72, 74, 76] };
