@@ -51,9 +51,9 @@ with sync_playwright() as p:
         pg.evaluate("document.querySelector('[data-abil=%s]')&&document.querySelector('[data-abil=%s]').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}))"%(fin,fin)); pg.wait_for_timeout(200)
         print('   manual',fin,'on cooldown:',pg.evaluate("!!RSD.S.cd['%s']"%fin),'resource after:',pg.evaluate("(()=>{const S=RSD.S;return [S.cb.fury||0,S.cb.charge||0]})()"))
         if style=='magic':
-            pg.click('text=Edit abilities'); pg.wait_for_timeout(300); pg.screenshot(path='/tmp/dv/ab_edit.png',full_page=True)
+            pg.click('[data-do=cbtab][data-k=opt]'); pg.wait_for_timeout(300); pg.screenshot(path='/tmp/dv/ab_edit.png',full_page=True)
             before=pg.evaluate("RSD.S.bar.join()"); pg.click('[data-do=abmove][data-d="1"]'); pg.wait_for_timeout(200); print('   reorder:',before,'->',pg.evaluate("RSD.S.bar.join()"))
-            pg.click('[data-do=autoab]'); pg.wait_for_timeout(200); print('   switch off ->',pg.evaluate("RSD.S.opt.autoAb"))
+            pg.click('[data-do=cbtab][data-k=battle]'); pg.wait_for_timeout(200); pg.click('[data-do=autoab]'); pg.wait_for_timeout(200); print('   switch off ->',pg.evaluate("RSD.S.opt.autoAb"))
         pg.close()
     pg=ctx.new_page(); pg.set_viewport_size({'width':390,'height':800}); pg.add_init_script("if(!sessionStorage.x){sessionStorage.x=1;localStorage.setItem('runestone-idle-v1',%s)}"%json.dumps(json.dumps(seed('ranged',60,m,True,BARS['ranged'],ago=0))))
     pg.goto('file:///home/claude/runestone/index.html'); pg.wait_for_timeout(6000); pg.evaluate("document.querySelector('.modal')?.remove()"); pg.screenshot(path='/tmp/dv/ab_phone.png',full_page=True)

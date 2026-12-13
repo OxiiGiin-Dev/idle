@@ -2276,8 +2276,10 @@ const GUIDE = [
 ];
 
 /* ======================= VERSION AND CHANGELOG ======================= */
-const GAME_VERSION = '0.21.0-beta';
+const GAME_VERSION = '0.21.1-beta';
 const CHANGELOG = [
+  ['0.21.1-beta', [
+    'The fight screen has two tabs. Battle keeps the fight, your ability bar and Retreat. Options holds the ability editor, prayers, the special-attack switch, and the food and potion bags.']],
   ['0.21.0-beta', [
     'Each weapon style now fights its own way. Melee builds Fury as you trade blows and spends it on Decimate. Ranged puts Marks on enemies and cashes them in with Deadshot. Magic builds Charge with every spell, and its abilities take on the element of the spell you are casting; Unleash spends the Charge.',
     'New abilities: Decimate (Strength 45), Hunter\'s Mark (Ranged 9), Deadshot (Ranged 45), Barrage (Ranged 72), Surge (Magic 1) and Unleash (Magic 54). Firestorm is now Spellstorm.',

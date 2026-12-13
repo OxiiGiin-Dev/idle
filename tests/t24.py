@@ -22,8 +22,8 @@ with sync_playwright() as p:
     pg.screenshot(path='/tmp/cb1.png', full_page=True)
     print(pg.inner_text('#fight').replace('\n',' | ')[:900])
     print(pg.inner_text('#log')[-500:].replace('\n',' | '))
-    pg.click('[data-do=book]', force=True); pg.wait_for_timeout(200); pg.screenshot(path='/tmp/cb2.png', full_page=True)
-    pg.click('[data-do=flee]', force=True); pg.wait_for_timeout(300); print('run:',pg.inner_text('#log')[-120:].replace('\n',' | '))
+    pg.click('[data-do=cbtab][data-k=opt]'); pg.wait_for_timeout(200); pg.screenshot(path='/tmp/cb2.png', full_page=True)
+    pg.click('[data-do=cbtab][data-k=battle]'); pg.wait_for_timeout(200); pg.click('[data-do=flee]', force=True); pg.wait_for_timeout(300); print('run:',pg.inner_text('#log')[-120:].replace('\n',' | '))
     pg.close()
     # offline pack fights + boss offline
     s={'skills':{k:X for k in sk},'bank':{'starfin':500},'equip':{'weapon':{'id':'celestium_sword','q':1},'body':{'id':'celestium_platebody','q':1}},'bar':['precision','brute','thorns','stalwart','regrowth'],'act':{'s':'combat','a':'troll','pt':1,'r':0},'view':'combat','tab':'skills','cb':{'hp':99,'style':'balanced'},'t':now-3600e3}

@@ -8,6 +8,7 @@ with sync_playwright() as p:
     sk={k:XPT[59] for k in ['attack','strength','defence','vitality','prayer']}
     pg.add_init_script("if(!sessionStorage.x){sessionStorage.x=1;localStorage.setItem('runestone-idle-v1',%s)}"%json.dumps(json.dumps({'t':now,'tab':'skills','view':'combat','guide':{'i':0,'on':0},'skills':sk,'cb':{'hp':60},'pray':{'pp':100},'bank':{'bladefin':50},'act':{'s':'combat','a':'troll'},'equip':{'weapon':{'id':'iron_sword','q':1}}})))
     pg.goto('file:///home/claude/runestone/index.html'); pg.wait_for_timeout(800); pg.evaluate("document.querySelector('.modal')?.remove()")
+    pg.evaluate("document.querySelector('[data-do=cbtab][data-k=opt]')&&document.querySelector('[data-do=cbtab][data-k=opt]').click()"); pg.wait_for_timeout(250)
     print('prayers shown', pg.evaluate("[...document.querySelectorAll('[data-cpray]')].map(b=>b.dataset.cpray).join(',')"))
     # hold chivalry on for 30 ticks: drains
     pp0=run(pg,"return S.pray.pp"); pg.tap('[data-cpray=chivalry]'); pg.wait_for_timeout(18000)

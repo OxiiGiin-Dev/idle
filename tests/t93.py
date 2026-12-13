@@ -50,6 +50,7 @@ with sync_playwright() as p:
     pg=page(st); pg.wait_for_timeout(200)
     print('6 abar heights', pg.eval_on_selector_all('.abar > *','els=>els.map(e=>e.className.split(" ")[0]+":"+Math.round(e.getBoundingClientRect().width)+"x"+Math.round(e.getBoundingClientRect().height))'))
     print('  party gaps', pg.eval_on_selector_all('.pfam .btns > *','els=>els.map(e=>Math.round(e.getBoundingClientRect().left)+"-"+Math.round(e.getBoundingClientRect().right))'))
+    pg.evaluate("document.querySelector('[data-do=cbtab][data-k=opt]')&&document.querySelector('[data-do=cbtab][data-k=opt]').click()"); pg.wait_for_timeout(250)
     print('  bag closed', pg.inner_text('.potbag')[:160].replace('\n',' | '))
     pg.click('[data-do=potbag]'); pg.wait_for_timeout(150)
     print('  bag rows', [x.replace('\n',' | ')[:120] for x in pg.eval_on_selector_all('.potrow','els=>els.map(e=>e.innerText)')])
@@ -60,7 +61,7 @@ with sync_playwright() as p:
     j=pg.evaluate("localStorage.getItem('runestone-idle-v1')"); i=j.find('potcfg'); print('  stored', j[i:i+90])
     pg.reload(); pg.wait_for_timeout(900); j=pg.evaluate("localStorage.getItem('runestone-idle-v1')"); i=j.find('potcfg'); print('  stored after', j[i:i+90], pg.evaluate('sessionStorage.x')); print('  reload cfg', pg.evaluate("JSON.stringify(RSD.S.potcfg)")); pg.close()
     st,sk=seed(view='combat',fams=[{'id':'fam_wolf','left':2000,'full':3000}],bar=['cleave','heavy_blow','brace','second_wind'])
-    pg=page(st,{'width':390,'height':844},True); pg.evaluate("document.querySelector('[data-do=potbag]').click()"); pg.wait_for_timeout(200); print('  mobile clipped', pg.evaluate(CLIP)); pg.evaluate("document.querySelector('.abar').scrollIntoView({block:'start'})"); pg.screenshot(path='/tmp/dv/combat_m.png'); pg.close()
+    pg=page(st,{'width':390,'height':844},True); pg.evaluate("document.querySelector('[data-do=cbtab][data-k=opt]')&&document.querySelector('[data-do=cbtab][data-k=opt]').click()"); pg.wait_for_timeout(250); pg.evaluate("document.querySelector('[data-do=potbag]').click()"); pg.wait_for_timeout(200); print('  mobile clipped', pg.evaluate(CLIP)); pg.evaluate("document.querySelector('.potbag').scrollIntoView({block:'start'})"); pg.screenshot(path='/tmp/dv/combat_m.png'); pg.close()
     # potion rules over 1h of fighting rats / skilling
     def run(cfg,act,bty=None,opt=None):
         kw={'potcfg':cfg,'act':act}

@@ -3357,7 +3357,7 @@ function abilInfo(id) {
 }
 // the shared fight panel: you, your enemies, and your action bar
 const uiCb = { pray: false, style: false };
-function fightPanel(a) {
+function fightPanel(a, extra = '') {
   const P = S.pray, M = S.mine, pb = (cls, label, cur, max) => `<div class="hp ${cls}"><span>${label}</span><span class="bar"><i style="width:${Math.max(0, cur) / Math.max(1, max) * 100}%"></i></span><b>${Math.max(0, Math.floor(cur))}/${max}</b></div>`;
   const chips = [];
   if (S.cb.dots) { const dc = dotChips(S.cb.dots); if (dc) chips.push(dc); }
@@ -3382,27 +3382,29 @@ function fightPanel(a) {
   }
   h += '</div>';
   if (a && a.foes && cbFeed.length) h += `<div class="feed" aria-live="off">${cbFeed.slice(-4).map(x => `<span class="${x.cls}">${esc(x.t)}${x.n > 1 ? ` ×${x.n}` : ''}</span>`).join('')}</div>`;
-  let emptyShown = false;
-  { const st = styleOf(), R = STYLE_RES[st], tg = a && a.foes ? target(a) : null, v = resNow(st, tg);
+  let emptyShown = false; const opt = uiCb.tab === 'opt';
+  h += `<div class="cbtabs" role="tablist"><button role="tab" data-do="cbtab" data-k="battle" aria-selected="${!opt}" class="${opt ? '' : 'on'}">Battle</button><button role="tab" data-do="cbtab" data-k="opt" aria-selected="${opt}" class="${opt ? 'on' : ''}">Options <small>abilities · prayers · food · potions</small></button></div>`;
+  if (!opt) { const st = styleOf(), R = STYLE_RES[st], tg = a && a.foes ? target(a) : null, v = resNow(st, tg);
     if (R) h += `<div class="sres" title="${st === 'melee' ? 'Builds when you land hits and when you are hit. +1% melee damage per 10. Decimate spends it.' : st === 'ranged' ? 'Marks sit on an enemy: +3% ranged damage each. Deadshot spends them.' : 'Builds with each spell that lands. +2% magic damage each. Unleash spends it.'}"><span class="sl">${R.name}</span>${R.max > 5 ? `<span class="bar"><i style="width:${v / R.max * 100}%;background:${R.color}"></i></span>` : `<span class="pipsr">${Array.from({ length: R.max }, (_, i) => `<i class="${i < v ? 'on' : ''}" style="--c:${R.color}"></i>`).join('')}</span>`}<b>${Math.floor(v)}/${R.max}</b><span class="dim sb">+${Math.round(v * R.dmg * 100)}% damage${st === 'ranged' ? ' on target' : ''}</span>
       <span class="pgrp"><span class="dim">Auto-fire abilities</span><button class="tog mini" role="switch" data-do="autoab" aria-checked="${S.opt.autoAb !== false}" title="Uses the abilities on your bar for you, taking turns from left to right, one every ${secs(AUTO_AB.gap)}. Heals, guards and finishers jump the queue when they are ready. Works offline. Tapping an ability yourself has no wait." aria-label="Auto-fire abilities"></button></span></div>`; }
-  h += `<div class="abar" role="toolbar" aria-label="Action bar">${Array.from({ length: ABILITY_BAR }, (_, i) => {
+  if (!opt) h += `<div class="abar" role="toolbar" aria-label="Action bar">${Array.from({ length: ABILITY_BAR }, (_, i) => {
     const id = S.bar[i], x = id && ABIL[id];
     if (!x) { if (emptyShown) return ''; emptyShown = true; const n = ABILITY_BAR - S.bar.filter(y => ABIL[y]).length; return `<button class="ab empty" data-do="book" aria-label="${n} empty slots: add abilities">+ Add<small>${n} empty slot${n > 1 ? 's' : ''}</small></button>`; }
     const cd = S.cd[id] || 0, off = x.type === 'passive' || !inFight() || cd > 0 || S.mine.stam < x.stam || !abilStyleOk(x) || !abilOpen(x);
     return x.type === 'passive' ? `<span class="ab pas ${abilStyleOk(x) && abilOpen(x) ? '' : 'off'}" data-ab="${id}">${esc(x.name)}<small>passive</small></span>`
       : `<button class="ab" data-abil="${id}" data-ab="${id}" ${off ? 'aria-disabled="true"' : ''}>${esc(x.name)}<small>${cd > 0 ? secs(cd) : `${x.stam} stamina`}</small>${cd > 0 ? `<i style="height:${cd / x.cd * 100}%"></i>` : ''}${S.opt.autoAb !== false ? `<em class="au ${S.autoOff[id] ? 'off' : ''}">${S.autoOff[id] ? 'manual' : 'auto'}</em>` : ''}</button>`;
   }).join('')}${(() => { const x = wSpec(); if (!x) return ''; const cd = S.cd.spec || 0, off = !inFight() || cd > 0 || S.mine.stam < x.stam;
-    return `<button class="ab spec" data-do="spec" title="${esc(x.desc)}" ${off ? 'aria-disabled="true"' : ''}>★ ${esc(x.name)}<small>${cd > 0 ? secs(cd) : `${x.stam} stamina`}</small>${cd > 0 ? `<i style="height:${cd / x.cd * 100}%"></i>` : ''}</button><span class="pgrp"><span class="dim">Use the ★ special for me</span><button class="tog mini" role="switch" data-do="autospec" aria-checked="${S.opt.autoSpec !== false}" title="Uses your weapon's special whenever your stamina is above 70%" aria-label="Use the special for me"></button></span>`; })()}<button class="btn mini" data-do="book">${uiBook ? 'Done' : 'Edit abilities'}</button></div>`;
-  { const L = lvl(S.skills.prayer), PST = { str: 'melee', att: 'melee', melee: 'melee', rng: 'ranged', mag: 'magic', nec: 'necro' }, st0 = styleOf(),   // only prayers for the weapon style in hand (plus any that are still switched on)
+    return `<button class="ab spec" data-do="spec" title="${esc(x.desc)}" ${off ? 'aria-disabled="true"' : ''}>★ ${esc(x.name)}<small>${cd > 0 ? secs(cd) : `${x.stam} stamina`}</small>${cd > 0 ? `<i style="height:${cd / x.cd * 100}%"></i>` : ''}</button>`; })()}</div>`;
+  if (opt) { const x = wSpec(); if (x) h += `<div class="sres"><span class="sl">★ ${esc(x.name)}</span><span class="dim">${esc(x.desc)}</span><span class="pgrp"><span class="dim">Use the ★ special for me</span><button class="tog mini" role="switch" data-do="autospec" aria-checked="${S.opt.autoSpec !== false}" title="Uses your weapon's special whenever your stamina is above 70%" aria-label="Use the special for me"></button></span></div>`; }
+  if (opt) { const L = lvl(S.skills.prayer), PST = { str: 'melee', att: 'melee', melee: 'melee', rng: 'ranged', mag: 'magic', nec: 'necro' }, st0 = styleOf(),   // only prayers for the weapon style in hand (plus any that are still switched on)
       list = PRAYERS.filter(p => p.combat && L >= p.lv && !PRAYERS.some(q => q.fam === p.fam && q.lv > p.lv && L >= q.lv) && (!PST[p.fam] || PST[p.fam] === st0 || P.on.includes(p.id))), qOn = P.quick.some(id => P.on.includes(id));
-    if (list.length && !uiCb.pray) h += `<button class="fold" data-do="cbfold" data-k="pray"><b>Prayers</b> <span class="dim">${P.on.length ? P.on.map(id => PRAYER[id].name).join(', ') : 'none on'} · ${pts1(P.pp)}/${maxPP()} points</span><i>▾</i></button>`;
-    else if (list.length) h += `<div class="cpray"><div class="cph"><button class="fold in" data-do="cbfold" data-k="pray"><b>Prayers</b><i>▴</i></button> <span class="dim">${pts1(P.pp)}/${maxPP()} pts · ${P.on.length}/${prayCap()} on${P.on.length ? ` · draining ${rate1(prayDrain())}/min` : ''}</span><i class="tickdot ${gTick % 2 ? 'a' : ''}" title="Game tick (0.6s)"></i>
+    if (list.length) h += `<div class="cpray"><div class="cph"><b class="cpt">Prayers</b> <span class="dim">${pts1(P.pp)}/${maxPP()} pts · ${P.on.length}/${prayCap()} on${P.on.length ? ` · draining ${rate1(prayDrain())}/min` : ''}</span><i class="tickdot ${gTick % 2 ? 'a' : ''}" title="Game tick (0.6s)"></i>
       <button class="btn mini ${qOn ? 'on' : ''}" data-do="qpray" aria-pressed="${qOn}">Quick prayers</button><button class="btn mini" data-do="qpsave" ${P.on.length ? '' : 'aria-disabled="true"'}>Save as quick</button></div>
       <div class="cpl">${list.map(p => `<button class="cp ${P.on.includes(p.id) ? 'on' : ''}" data-cpray="${p.id}" aria-pressed="${P.on.includes(p.id)}" title="${esc(p.desc)}">${esc(p.name)} <small class="prate">${rate1(prayRate(p.id))}</small></button>`).join('')}</div>
       <small class="dim helptip">Tip: a prayer you switch on costs nothing for its first tick, so switch it on just before an attack lands and off right after.</small></div>`; }
-  if (uiBook) {
-    h += `<div class="barord"><b>Bar order</b> <span class="dim">Auto-fire takes turns down this list, one ability every ${secs(AUTO_AB.gap)}. Set any of them to manual to keep it for yourself.</span>${S.bar.filter(id => ABIL[id]).map((id, i, L) => { const x = ABIL[id];
+  if (opt) {
+    h += extra;
+    h += `<div class="barord"><b>Abilities</b> <span class="dim">Tap one below to add it to your bar or take it off.</span><br><b>Bar order</b> <span class="dim">Auto-fire takes turns down this list, one ability every ${secs(AUTO_AB.gap)}. Set any of them to manual to keep it for yourself.</span>${S.bar.filter(id => ABIL[id]).map((id, i, L) => { const x = ABIL[id];
       return `<div class="bo"><span class="bn">${i + 1}. ${esc(x.name)}</span>${x.type === 'active' ? `<button class="btn mini ${S.autoOff[id] ? '' : 'on'}" data-do="abauto" data-id="${id}" aria-pressed="${!S.autoOff[id]}">${S.autoOff[id] ? 'Manual only' : 'Auto'}</button>` : '<span class="dim">passive</span>'}<button class="btn mini" data-do="abmove" data-id="${id}" data-d="-1" ${i ? '' : 'aria-disabled="true"'} aria-label="Move ${esc(x.name)} earlier">▲</button><button class="btn mini" data-do="abmove" data-id="${id}" data-d="1" ${i < L.length - 1 ? '' : 'aria-disabled="true"'} aria-label="Move ${esc(x.name)} later">▼</button></div>`; }).join('')}</div>`;
     h += `<div class="book">${['attack', 'strength', 'defence', 'vitality', 'ranged', 'magic', 'necromancy', 'prayer'].filter(k => ORDER.includes(k)).map(k => `<h4 class="grp" style="margin:4px 0 0;font-size:18px">${SKILLS[k].name}</h4><div class="prayers">${ABILITIES.filter(x => x.skill === k).map(x => {
       const on = S.bar.includes(x.id), open = abilOpen(x);
@@ -3450,7 +3452,7 @@ function renderCombat() {
     if (d0) { const hc = hitChance(o.A * (1 + devBonus()), monDef(d0)), ws = (weapon() && weapon().speed) || 4, left = a.foes.filter(x => x.hp > 0).length, ttk = f0.hp / Math.max(.1, o.max / 2 * hc) * ws * TICK / 1000;
       stat = `<p class="cbstat">Fighting <b>${esc(d0.name)}</b>${left > 1 ? ` (${left} left in this pack)` : ''} · you hit ${Math.round(hc * 100)}% of the time for up to ${o.max} · about ${ttk < 90 ? Math.max(1, Math.round(ttk)) + 's' : Math.round(ttk / 60) + ' min'} to win · kills: ${fmt(S.kills[m.id] || 0)}</p>`; } }
   const foodLine = `<p class="info">${f ? `Next to eat: ${itemSvg(f)} ${esc(ITEMS[f].name)} (heals ${ITEMS[f].heal}) ×${fmt(have(f))} · at ${S.foodOpt.at ? S.foodOpt.at + '% health' : 'half health'}` : `No food. Cook fish with ${SKILLS.cooking.name} or grow vegetables before tougher fights.`}</p>`;
-  document.getElementById('fight').innerHTML = stat + fightPanel(a) + (m ? `<div class="btns"><button class="btn" data-do="flee" title="Leave the fight. If it fails you stay in it.">Retreat <small>${Math.round(Math.min(1, PACK.runBase + Lv('agility') * PACK.runPerAgility) * 100)}% chance to get away</small></button></div>` : '') + styleBox + potLine + foodLine + pdot + bounty;
+  { const opt = uiCb.tab === 'opt'; document.getElementById('fight').innerHTML = stat + fightPanel(a, potLine + foodLine) + (opt ? '' : (m ? `<div class="btns"><button class="btn" data-do="flee" title="Leave the fight. If it fails you stay in it.">Retreat <small>${Math.round(Math.min(1, PACK.runBase + Lv('agility') * PACK.runPerAgility) * 100)}% chance to get away</small></button></div>` : '') + styleBox + pdot + bounty); }
   const pA = o.A;
   const cl = combatLv(), monCard = mm => {
     const on = m && m.id === mm.id, hit = Math.round(hitChance(pA * (1 + devBonus()), monDef(mm)) * 100), danger = mm.lv > cl + 12, locked = mm.bounty && (Lv('slayer') < mm.bounty || !onTask(mm.id)), wanted = S.bty && S.bty.m === mm.id;
@@ -4729,11 +4731,12 @@ document.addEventListener('click', e => {
     case 'abauto': { const id = d.dataset.id; if (S.autoOff[id]) delete S.autoOff[id]; else S.autoOff[id] = 1; save(); render(); break; }
     case 'abmove': { const el = d, i = S.bar.indexOf(el.dataset.id), j = i + +el.dataset.d; if (i >= 0 && j >= 0 && j < S.bar.length) { [S.bar[i], S.bar[j]] = [S.bar[j], S.bar[i]]; save(); render(); } break; }
     case 'autospec': S.opt.autoSpec = S.opt.autoSpec === false; save(); render(); break;
-    case 'book': uiBook = !uiBook; render(); break;
+    case 'book': uiCb.tab = 'opt'; render(); break;
     case 'potbag': uiPots = !uiPots; render(); break;
     case 'foodbag': uiFood = !uiFood; render(); break;
     case 'help': S.opt.help = S.opt.help === false; document.body.classList.toggle('nohelp', S.opt.help === false); shownView = null; shownTab = ''; save(); render(); renderSide(true); break;
     case 'timers': timersModal(); break;
+    case 'cbtab': uiCb.tab = d.dataset.k; render(); break;
     case 'cbfold': uiCb[d.dataset.k] = !uiCb[d.dataset.k]; render(); break;
     case 'jumpmon': { const el = document.getElementById('acts'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); break; }
     case 'mmore': uiM.n = (uiM.n || 20) + 20; mver++; render(); break;
