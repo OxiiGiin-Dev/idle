@@ -108,7 +108,7 @@ const questDone = id => !!(S && S.qdone[id]);
 // a skill can need levels in other skills before it can be trained
 const Rq = k => lvl(S.skills[k]);
 const skillLock = k => { const sk = SKILLS[k]; if (sk.quest && !questDone(sk.quest)) return `complete the quest ${QUEST[sk.quest].name}`; const miss = Object.entries(sk.needs || {}).filter(([s, l]) => Rq(s) < l); return miss.length ? `reach level ${miss.map(([s, l]) => `${l} ${SKILLS[s].name}`).join(', ')}` : ''; };
-const fresh = () => ({ v: 15, bar: ['cleave', 'heavy_blow', 'brace'], cd: {}, inc: {}, heat: { v: 100, re: 0, at: 35 }, mine: { stam: 41, rest: 0 }, belt: { woodcutting: 'bronze_axe', mining: 'bronze_pick', farming: 'bronze_trowel', fishing: 'pine_rod', hunter: 'pine_trap', divination: 'glass_lens', archaeology: 'bronze_mattock' }, pray: { on: [], bar: [], quick: [], fl: {}, pp: 10, god: null, adm: {}, d: {} }, bonfire: null, coll: {}, att: {}, sea: { crews: [], offers: [], offAt: 0, isl: [], found: [], dest: 'voyage0', auto: 1 }, kit: 2, built: {}, fams: [], trap: { style: 'cage', bait: 'none', t: {} }, buffs: {}, delve: {}, starter: true, bty: null, farm: { p: {}, bin: { n: 0, r: 0, k: 'compost' }, auto: true, useC: true }, cb: { hp: 10, style: 'accurate', spell: 'wind', regen: 0, stun: 0, tb: [] }, kills: {}, skills: Object.fromEntries(ORDER.map(k => [k, startXp(k)])), bankX: 0, comp: {}, slay: { tokens: 0, streak: 0, tasks: 0, perks: {}, blocks: [], drops: {} }, dv: { pace: 'steady', deep: {} }, dbox: { items: {}, streak: 0, auto: 'loot' }, guide: { i: 0, on: 1 }, tkit: {}, wk: {}, btabs: [], btab: 0, loc: 'farms', trav: null, seen: { farms: 1 }, chal: {}, prestN: 0, prestBest: 0, renown: 0, renownAll: 0, rshop: {}, streak: 1, up: {}, box: {}, boxSell: {}, pets: {}, clog: {}, ach: {}, st: {}, quests: {}, qdone: {}, queue: [], qHold: 0, hire: [], bank: { coins: 25 }, equip: {}, act: null, view: 'woodcutting', tab: 'skills', opt: { autoBank: false, autoPotC: true, autoPotS: false, autoFam: true, autoInc: true }, t: Date.now() });
+const fresh = () => ({ v: 15, bar: ['cleave', 'heavy_blow', 'brace'], cd: {}, inc: {}, heat: { v: 100, re: 0, at: 35 }, mine: { stam: 41, rest: 0 }, belt: { woodcutting: 'bronze_axe', mining: 'bronze_pick', farming: 'bronze_trowel', fishing: 'pine_rod', hunter: 'pine_trap', divination: 'glass_lens', archaeology: 'bronze_mattock' }, pray: { on: [], bar: [], quick: [], fl: {}, pp: 10, god: null, adm: {}, d: {} }, bonfire: null, coll: {}, att: {}, sea: { crews: [], offers: [], offAt: 0, isl: [], found: [], dest: 'voyage0', auto: 1, order: 'haul', fit: {}, runs: {}, legends: {} }, kit: 2, built: {}, fams: [], trap: { style: 'cage', bait: 'none', t: {} }, buffs: {}, delve: {}, starter: true, bty: null, farm: { p: {}, bin: { n: 0, r: 0, k: 'compost' }, auto: true, useC: true }, cb: { hp: 10, style: 'accurate', spell: 'wind', regen: 0, stun: 0, tb: [] }, kills: {}, skills: Object.fromEntries(ORDER.map(k => [k, startXp(k)])), bankX: 0, comp: {}, slay: { tokens: 0, streak: 0, tasks: 0, perks: {}, blocks: [], drops: {} }, dv: { pace: 'steady', deep: {} }, dbox: { items: {}, streak: 0, auto: 'loot' }, guide: { i: 0, on: 1 }, tkit: {}, wk: {}, btabs: [], btab: 0, loc: 'farms', trav: null, seen: { farms: 1 }, chal: {}, prestN: 0, prestBest: 0, renown: 0, renownAll: 0, rshop: {}, streak: 1, up: {}, box: {}, boxSell: {}, pets: {}, clog: {}, ach: {}, st: {}, quests: {}, qdone: {}, queue: [], qHold: 0, hire: [], bank: { coins: 25 }, equip: {}, act: null, view: 'woodcutting', tab: 'skills', opt: { autoBank: false, autoPotC: true, autoPotS: false, autoFam: true, autoInc: true }, t: Date.now() });
 function merge(o) {
   const s = fresh();
   if (!o || typeof o !== 'object') return s;
@@ -164,11 +164,17 @@ function merge(o) {
   if (o.att && typeof o.att === 'object') for (const k in o.att) if (ITEMS[mig(k)] && Array.isArray(o.att[k]) && !s.att[mig(k)]) s.att[mig(k)] = o.att[k].filter(a => ITEMS[a] && ITEMS[a].attune).slice(0, ATTUNE_SLOTS(ITEMS[k]));
   if (o.built && typeof o.built === 'object') for (const k in o.built) if (o.built[k]) s.built[k] = 1;
   if (o.sea && typeof o.sea === 'object') {
-    s.sea.crews = (Array.isArray(o.sea.crews) ? o.sea.crews : o.sea.crew && typeof o.sea.crew === 'object' ? [o.sea.crew] : []).filter(x => x && x.pay).slice(0, 4);
+    s.sea.crews = (Array.isArray(o.sea.crews) ? o.sea.crews : o.sea.crew && typeof o.sea.crew === 'object' ? [o.sea.crew] : []).filter(x => x && x.pay).slice(0, 6);
+    for (const c of s.sea.crews) if (c.ship && !SEA.ships[c.ship]) delete c.ship;
+    if (SEA.orders[o.sea.order]) s.sea.order = o.sea.order;
+    if (o.sea.fit && typeof o.sea.fit === 'object') for (const sh in SEA.ships) if (o.sea.fit[sh] && typeof o.sea.fit[sh] === 'object') { s.sea.fit[sh] = {}; for (const k in SEA.fit) { const t = Math.min(SEA.fitMax, Math.max(0, o.sea.fit[sh][k] | 0)); if (t) s.sea.fit[sh][k] = t; } }
+    if (o.sea.runs && typeof o.sea.runs === 'object') for (const sh in SEA.ships) { const r = o.sea.runs[sh]; if (r && typeof r === 'object') s.sea.runs[sh] = { dest: findA('sailing', r.dest) && findA('sailing', r.dest).tier != null ? r.dest : 'voyage0', on: r.on ? 1 : 0, at: +r.at || 0, trips: Math.max(0, r.trips | 0), last: r.last && typeof r.last === 'object' ? Object.fromEntries(Object.entries(r.last).filter(([id, q]) => ITEMS[id] && +q > 0)) : null }; }
+    if (o.sea.legends && typeof o.sea.legends === 'object') for (const l of SEA_LEGENDS) if (o.sea.legends[l.id] > 0) s.sea.legends[l.id] = o.sea.legends[l.id] | 0;
     if (findA('sailing', o.sea.dest)) s.sea.dest = o.sea.dest; s.sea.auto = o.sea.auto === 0 ? 0 : 1;
     s.sea.offers = Array.isArray(o.sea.offers) ? o.sea.offers.slice(0, 3) : [];
     s.sea.offAt = +o.sea.offAt || 0;
     s.sea.isl = Array.isArray(o.sea.isl) ? o.sea.isl.filter(x => x && ISLAND_KINDS[x.k]).slice(0, SEA.maxIslands) : [];
+    for (const x of s.sea.isl) x.lv = Math.min(SEA.outpost.names.length - 1, Math.max(0, x.lv | 0));
     s.sea.found = Array.isArray(o.sea.found) ? o.sea.found.filter(x => x && ISLAND_KINDS[x.k]).slice(0, SEA.keepFound) : [];
   }
   for (const x of [...(Array.isArray(o.fams) ? o.fams : []), o.fam]) if (x && ITEMS[x.id] && ITEMS[x.id].fam && x.left > 0 && s.fams.length < 3 && !s.fams.some(y => y.id === x.id)) s.fams.push({ id: x.id, left: x.left | 0, full: Math.max(x.left | 0, x.full | 0), fg: 0, pt: 0, ht: 0, st: 0 });
@@ -180,7 +186,7 @@ function merge(o) {
     for (const m in o.slay.drops || {}) if (MON[m]) { s.slay.drops[m] = {}; for (const i in o.slay.drops[m]) if (ITEMS[i]) s.slay.drops[m][i] = +o.slay.drops[m][i] || 0; }
   }
   if (o.act && findA(o.act.s, o.act.a)) s.act = { s: o.act.s, a: o.act.a, p: +o.act.p || 0 };
-  if (s.act && s.act.s === 'sailing' && /^voyage/.test(s.act.a)) Object.assign(s.act, { halt: o.act.halt ? 1 : 0, ph: ['out', 'sea', 'home'].includes(o.act.ph) ? o.act.ph : null, ship: o.act.ship || null, hull: +o.act.hull || 0, hold: o.act.hold && typeof o.act.hold === 'object' ? o.act.hold : {}, hauls: +o.act.hauls || 0, legs: +o.act.legs || 0 });
+  if (s.act && s.act.s === 'sailing' && /^voyage/.test(s.act.a)) Object.assign(s.act, { halt: o.act.halt ? 1 : 0, ph: ['out', 'sea', 'home'].includes(o.act.ph) ? o.act.ph : null, ship: o.act.ship || null, hull: +o.act.hull || 0, hold: o.act.hold && typeof o.act.hold === 'object' ? o.act.hold : {}, hauls: +o.act.hauls || 0, legs: +o.act.legs || 0, order: SEA.orders[o.act.order] ? o.act.order : 'haul', dry: Math.max(0, o.act.dry | 0), flop: o.act.flop ? 1 : 0 });
   if (s.act && s.act.s === 'dungeoneering') Object.assign(s.act, { run: o.act.run && Array.isArray(o.act.run.rooms) ? { rooms: o.act.run.rooms.filter(x => DELVE.weights[x]), r: Math.max(0, o.act.run.r | 0), deep: o.act.run.deep ? 1 : 0, bless: o.act.run.bless && DELVE.bless[o.act.run.bless.k] ? { k: o.act.run.bless.k, v: Math.max(0, Math.min(.5, +o.act.run.bless.v || 0)) } : null } : null, foes: Array.isArray(o.act.foes) ? o.act.foes.map(f => Object.assign(f, { cd: f.cd || {} })) : null, tgt: 0, ph: ['boss', 'room'].includes(o.act.ph) ? o.act.ph : null, lit: o.act.lit ? 1 : 0, mh: +o.act.mh || 0, pt: +o.act.pt || 1, mt: +o.act.mt || 1 });
   if (o.act && o.act.s === 'combat' && MON[o.act.a]) s.act = { s: 'combat', a: o.act.a, pt: +o.act.pt || 1, r: 0, tgt: 0, foes: Array.isArray(o.act.foes) ? o.act.foes.filter(f => f && MON[f.id]).map(f => Object.assign(f, { cd: f.cd || {} })) : null };
   if (o.cb && typeof o.cb === 'object') Object.assign(s.cb, o.cb);
@@ -1311,9 +1317,13 @@ function hitRocker() {
 
 /* ============ SEAFARING: crews, battles, islands ============ */
 const rnd = arr => arr[Math.floor(Math.random() * arr.length)];
-const shipStat = sh => SEA.ships[sh] || SEA.ships.raft;
-const crewCap = () => Math.max(1, ...ownedShipsAll().map(id => shipStat(id).crew));
-const aboard = () => S.sea.crews.slice(0, shipStat((S.act && S.act.s === 'sailing' && S.act.ship) || activeShip()).crew);
+const fitOf = (sh, k) => Math.min(SEA.fitMax, ((S && S.sea && S.sea.fit && S.sea.fit[sh]) || {})[k] | 0);
+const shipStat = sh => { const b = SEA.ships[sh]; if (!b) return SEA.ships.raft;
+  return { hold: Math.round(b.hold * (1 + SEA.fit.hold.hold * fitOf(sh, 'hold'))), hp: Math.round(b.hp * (1 + SEA.fit.plate.hp * fitOf(sh, 'plate'))), speed: b.speed * (1 + SEA.fit.sails.speed * fitOf(sh, 'sails')), crew: b.crew }; };
+const crewCap = () => Math.max(1, ...ownedShipsAll().map(id => shipStat(id).crew)) + Math.max(0, ownedShipsAll().length - 1);   // one captain for each spare ship
+const flagship = () => (S.act && S.act.s === 'sailing' && S.act.ship) || activeShip();
+const isCaptain = c => !!(c.ship && S.built[c.ship] && c.ship !== flagship());      // captains of spare ships aren't aboard yours
+const aboard = () => S.sea.crews.filter(c => !isCaptain(c)).slice(0, shipStat(flagship()).crew);
 const crew = () => aboard()[0] || null;
 const hasTrait = t => aboard().some(c => c.traits.includes(t));
 const crewBest = k => Math.max(0, ...aboard().map(c => c[k]));
@@ -1325,7 +1335,7 @@ const ownedShips = () => SHIP_IDS.filter(id => S.built[id]);
 const activeShip = () => S.built[S.sea.ship] ? S.sea.ship : ownedShips().pop() || null;
 const bestShip = activeShip;
 const builtOk = id => SHIP_IDS.includes(id) ? !!activeShip() && SHIP_IDS.indexOf(activeShip()) >= SHIP_IDS.indexOf(id) : !!S.built[id];
-const shipPower = () => { const sh = activeShip(); return sh ? SEA.hull[sh] : 0; };
+const shipPower = () => { const sh = activeShip(); return sh ? SEA.hull[sh] + SEA.fit.ballista.power(SHIP_IDS.indexOf(sh)) * fitOf(sh, 'ballista') : 0; };
 function seaPower() {
   let f = aboard().reduce((n, c) => n + c.fight * 4, 0) * (hasTrait('veteran') ? 1.3 : 1) * (hasTrait('skittish') ? .7 : 1);
   return shipPower() + f + combatLv() * .4;
@@ -1354,9 +1364,87 @@ function hireCrew(i) {
   refreshSpeed(); dirty = true;
 }
 function dismissCrew(idx, reason) { const c = S.sea.crews[idx]; if (!c) return; S.sea.crews.splice(idx, 1); msg(reason || `You part ways with ${c.name}.`, 'sys'); refreshSpeed(); dirty = true; }
-const islandRates = isl => ISLAND_KINDS[isl.k].make(isl.t);
+const islandRates = isl => ISLAND_KINDS[isl.k].make(isl.t).map(([id, r]) => [id, r * (1 + SEA.outpost.mult * (isl.lv || 0))]);
+/* ---------- fittings, outposts, the fleet ---------- */
+const costOk = c => Object.entries(c).every(([id, q]) => have(id) >= q);
+const costChips = c => Object.entries(c).map(([id, q]) => `<span class="chip ${have(id) >= q ? '' : 'no'}" data-item="${id}">${itemSvg(id)}${fmt(q)}</span>`).join('');
+function fitCost(sh, k) {
+  const t = fitOf(sh, k) + 1, F = SEA.fit[k], M = SEA.fitMats[sh], si = SHIP_IDS.indexOf(sh); if (t > SEA.fitMax || !F || !M) return null;
+  const c = { coins: SEA.fitGold[si] * t * t }; c[F.mat === 'linen' ? 'linen' : M[F.mat]] = F.n * t * (si + 1); if (F.mat2) c[M[F.mat2]] = F.n2 * t * (si + 1);
+  return c;
+}
+const fitText = (sh, k, t) => k === 'ballista' ? `+${SEA.fit.ballista.power(SHIP_IDS.indexOf(sh)) * t} battle power` : k === 'plate' ? `+${Math.round(SEA.fit.plate.hp * t * 100)}% hull` : k === 'sails' ? `+${Math.round(SEA.fit.sails.speed * t * 100)}% speed` : `+${Math.round(SEA.fit.hold.hold * t * 100)}% hold`;
+function buyFit(sh, k) {
+  if (!S.built[sh]) return;
+  if ((atSea() && S.act.ship === sh) || (S.sea.runs[sh] && S.sea.runs[sh].on && sh !== activeShip())) return msg('That ship is at sea. Fit it out when it is back in port.', 'warn');
+  const c = fitCost(sh, k); if (!c) return;
+  if (!costOk(c)) return msg(`You need ${Object.entries(c).map(([id, q]) => `${fmt(q)} ${id === 'coins' ? 'gold' : ITEMS[id].name.toLowerCase()}`).join(', ')}.`, 'warn');
+  for (const [id, q] of Object.entries(c)) take(id, q);
+  (S.sea.fit[sh] || (S.sea.fit[sh] = {}))[k] = fitOf(sh, k) + 1;
+  msg(`Your ${shipName(sh)} is fitted with better ${SEA.fit[k].name.toLowerCase()} (${fitText(sh, k, fitOf(sh, k))}). Fittings stay with you even if the ship is lost.`, 'gain'); refreshSpeed(); dirty = true; jver++;
+}
+function outpostCost(isl) {
+  const lv = (isl.lv || 0) + 1; if (lv >= SEA.outpost.names.length) return null;
+  const bar = BARS[Math.min(BARS.length - 1, isl.t)][0] + '_bar';
+  return { coins: SEA.outpost.gold(isl.t, lv), ['plank_' + Math.min(11, isl.t)]: SEA.outpost.planks(lv), [bar]: SEA.outpost.bars(lv) };
+}
+function buildOutpost(i) {
+  const isl = S.sea.isl[i]; if (!isl) return; const c = outpostCost(isl); if (!c) return;
+  if (!costOk(c)) return msg(`You need ${Object.entries(c).map(([id, q]) => `${fmt(q)} ${id === 'coins' ? 'gold' : ITEMS[id].name.toLowerCase()}`).join(', ')}.`, 'warn');
+  for (const [id, q] of Object.entries(c)) take(id, q);
+  isl.lv = (isl.lv || 0) + 1;
+  msg(`You build a ${SEA.outpost.names[isl.lv].toLowerCase()} on ${isl.name}: it now sends ${Math.round(SEA.outpost.mult * isl.lv * 100)}% more.`, 'gain'); dirty = true; jver++;
+}
+// Spare ships sail by themselves: a captain, a destination, rations for a full hold. No xp, no storms or battles, and they bring
+// home SEA.fleetRate of a hold. Trips run on real time, so they carry on while you do other things or are away.
+const fleetShips = () => ownedShips().filter(id => id !== activeShip());
+const runOf = id => S.sea.runs[id] || (S.sea.runs[id] = { dest: 'voyage0', on: 0, at: 0, trips: 0, last: null });
+const captainOf = id => S.sea.crews.find(c => c.ship === id) || null;
+const fleetRations = (id, c, ac) => shipStat(id).hold * Math.max(1, Object.values(ac.in)[0] - (c && c.traits.includes('frugal') ? 1 : 0));
+const fleetTripMs = (id, c, ac) => (2 * SEA.travel + shipStat(id).hold * ac.ticks) / (shipStat(id).speed * (1 + (c ? c.sail * .02 + (c.traits.includes('swift') ? .15 : 0) : 0))) * TICK;
+function fleetWhy(id) {   // why this ship can't be sent out ('' if it can)
+  const r = runOf(id), ac = findA('sailing', r.dest), c = captainOf(id);
+  if (!c) return 'It needs a captain: assign one of your crews.';
+  if (lvl(S.skills.sailing) < ac.lv) return `${ac.place} needs Seafaring ${ac.lv}.`;
+  if (SHIP_IDS.indexOf(id) < SHIP_IDS.indexOf(ac.needBuilt)) return `${ac.place} needs a ${shipName(ac.needBuilt)} or better.`;
+  if (have('rations') < fleetRations(id, c, ac)) return `It needs ${fmt(fleetRations(id, c, ac))} rations for the trip (you have ${fmt(have('rations'))}).`;
+  return '';
+}
+function fleetSend(id, at = Date.now()) {
+  const why = fleetWhy(id); if (why) return why;
+  const r = runOf(id), ac = findA('sailing', r.dest), c = captainOf(id);
+  take('rations', fleetRations(id, c, ac)); r.on = 1; r.at = at; dirty = true; return '';
+}
+function fleetUnload(id) {
+  const r = runOf(id), ac = findA('sailing', r.dest), c = captainOf(id), st = shipStat(id), got = {};
+  const hauls = Math.max(1, Math.round(st.hold * SEA.fleetRate)), share = c && c.pay.type === 'share' ? c.pay.amt : 0, greed = c && c.traits.includes('greedy') ? .1 : 0, lucky = c && c.traits.includes('lucky') ? .25 : 0;
+  for (let h = 0; h < hauls; h++) {
+    for (const [oid, q] of Object.entries(ac.out)) got[oid] = (got[oid] || 0) + Math.max(1, Math.round(rollQ(q) * (1 - share - greed)));
+    for (const [rid, ch, q = 1] of ac.rare) if (Math.random() < ch * (1 + lucky)) { if (rid === 'sea_chest' && Math.random() < share) continue; got[rid] = (got[rid] || 0) + q; }
+  }
+  for (const [gid, q] of Object.entries(got)) give(gid, q);
+  r.trips++; r.last = got;
+  if (c) { c.v++; if (c.v % SEA.crewGrow === 0) { const k = rnd(['fight', 'sail', 'scout']); if (c[k] < 25) c[k]++; c.lv++; if (c.pay.type === 'wage') c.pay.amt = Math.round(c.pay.amt * 1.04); } }
+  msg(`Your ${shipName(id)} comes home from ${ac.place}${c ? ` under ${c.name}` : ''}: ${holdText(got)}.`, 'gain');
+}
+function processFleet(now) {
+  for (const c of S.sea.crews) if (c.ship && (!S.built[c.ship] || c.ship === activeShip())) delete c.ship;
+  for (const id of SHIP_IDS) {
+    const r = S.sea.runs[id]; if (!r || !r.on) continue;
+    if (!S.built[id] || id === activeShip()) { r.on = 0; continue; }
+    if (now - r.at > offlineCap()) r.at = now - offlineCap();
+    for (let g = 0; g < 2000 && r.on; g++) {
+      const c = captainOf(id), ac = findA('sailing', r.dest);
+      if (!c) { r.on = 0; stopWarn(`Your ${shipName(id)} has no captain, so it stays in port.`); break; }
+      const ms = fleetTripMs(id, c, ac); if (now - r.at < ms) break;
+      fleetUnload(id); const back = r.at + ms, why = fleetSend(id, back);
+      if (why) { r.on = 0; stopWarn(`Your ${shipName(id)} stays in port: ${why}`); }
+      dirty = true;
+    }
+  }
+}
 function processSea(now) {
-  refreshOffers(now);
+  refreshOffers(now); processFleet(now);
   for (const c of [...S.sea.crews]) if (c.pay.type === 'wage') {
     while (now - c.pay.at >= 3600e3) {
       if (have('coins') < c.pay.amt) { dismissCrew(S.sea.crews.indexOf(c), `You can't pay ${c.name}'s wages, so they walk off the job.`); break; }
@@ -1383,10 +1471,12 @@ function shipwreck(enemy) {
   const lost = (S.act && S.act.ship) || activeShip(), gone = aboard();
   delete S.built[lost]; if (S.sea.ship === lost) S.sea.ship = null;
   S.sea.crews = S.sea.crews.filter(c => !gone.includes(c));
-  msg(`${enemy} sinks your ${lost ? findA('sailing', lost).name.slice(8).toLowerCase() : 'ship'}! You swim back to shore${gone.length ? `, but ${gone.map(c => c.name).join(' and ')} ${gone.length > 1 ? 'are' : 'is'} lost at sea` : ''}, and the cargo is gone. You can build that ship again.`, 'warn');
+  { const nf = activeShip(); if (nf && S.sea.runs[nf] && S.sea.runs[nf].on) { S.sea.runs[nf].on = 0; const cp = captainOf(nf); if (cp) delete cp.ship; } }
+  msg(`${enemy} sinks your ${lost ? findA('sailing', lost).name.slice(8).toLowerCase() : 'ship'}! You swim back to shore${gone.length ? `, but ${gone.map(c => c.name).join(' and ')} ${gone.length > 1 ? 'are' : 'is'} lost at sea` : ''}, and the cargo is gone. You can build that ship again, and its fittings are waiting for it.`, 'warn');
   stop();
 }
 const shipName = sh => sh ? findA('sailing', sh).name.slice(8).toLowerCase() : 'ship';
+const capShip = sh => { const n = shipName(sh); return n[0].toUpperCase() + n.slice(1); };
 const rationsPerHaul = ac => Math.max(1, Object.values(ac.in)[0] - (hasTrait('frugal') ? 1 : 0));
 const holdText = h => Object.entries(h).map(([id, q]) => `${fmt(q)} ${ITEMS[id].name.toLowerCase()}`).join(', ');
 function headHome(a, why) {
@@ -1406,6 +1496,8 @@ function dock(a, ac) {
   S.st.voyages = (S.st.voyages || 0) + 1; petRoll('sailing', ac.ticks * Math.max(1, n));
   Object.assign(a, { ph: null, p: 0, hold: {}, hauls: 0, legs: 0 }); dirty = true;
   if (queueDone()) return;
+  const flop = a.flop; a.flop = 0;
+  if (flop) return stop(`Your crew found no prey they could beat at ${ac.place}. Try an easier destination, a stronger fighting crew or a ballista.`);
   if (!S.sea.auto || a.halt) { if (a.halt) msg('Your ship stays in port.', 'sys'); stop(); return; }
   if (have('rations') < rationsPerHaul(ac)) return stop(`You don't have enough rations to set sail again.`);
   msg('The crew restocks and you set sail again.', 'sys');
@@ -1416,15 +1508,16 @@ function sailTick(a) {
     if (!builtOk(ac.needBuilt)) return stop(`You need a ${findA('sailing', ac.needBuilt).name.slice(8).toLowerCase()} or better for that voyage.`);
     if (have('rations') < rationsPerHaul(ac)) return stop(`You need ${rationsPerHaul(ac)} ship's rations to set sail.`);
     const sh = activeShip();
-    Object.assign(a, { ph: 'out', p: 0, ship: sh, hull: shipStat(sh).hp, hold: {}, hauls: 0, legs: 0 });
-    msg(`You set sail for ${ac.place} aboard your ${shipName(sh)}${aboard().length ? ` with ${aboard().map(c => c.name).join(' and ')}` : ', alone'}.`, 'sys');
+    Object.assign(a, { ph: 'out', p: 0, ship: sh, hull: shipStat(sh).hp, hold: {}, hauls: 0, legs: 0, order: SEA.orders[S.sea.order] ? S.sea.order : 'haul', dry: 0, flop: 0 });
+    msg(`You set sail for ${ac.place} to ${a.order} aboard your ${shipName(sh)}${aboard().length ? ` with ${aboard().map(c => c.name).join(' and ')}` : ', alone'}.`, 'sys');
     dirty = true; return;
   }
   const st = shipStat(a.ship);
   a.p += SP * st.speed;
   if (a.ph === 'out') { if (a.p >= SEA.travel) { a.ph = 'sea'; a.p = 0; msg(`You reach ${ac.place}. Time to fill the hold (${st.hold} hauls).`, 'sys'); dirty = true; } return; }
   if (a.ph === 'home') { if (a.p >= SEA.travel) dock(a, ac); return; }
-  if (a.p < ac.ticks) return;
+  const ord = SEA.orders[a.order] ? a.order : 'haul', O = SEA.orders[ord];
+  if (a.p < ac.ticks * (O.time || 1)) return;
   a.p = 0; a.legs++; dirty = true;
   const need = rationsPerHaul(ac) + (hasTrait('drunk') && Math.random() < .15 ? 1 : 0);
   if (have('rations') < need) return headHome(a, 'The rations are running out.');
@@ -1437,6 +1530,42 @@ function sailTick(a) {
     if (a.hull <= 0) return shipwreck('A storm');
     msg(`${day} a storm batters the ship. Hull ${a.hull}/${st.hp} (−${dmg}).`, 'fail');
     if (a.hull < st.hp * SEA.homeAt) headHome(a, 'The hull is badly damaged.');
+    return;
+  }
+  // legends: rare, strong, and each carries something no one else does
+  const lg = SEA_LEGENDS.find(l => i >= l.tier && i <= l.tier + 1);
+  if (lg && Math.random() < SEA.legendChance * (ord === 'raid' ? SEA.legendRaid : 1)) {
+    const E = SEA.enemyPower(lg.tier) * SEA.legendPower * (.9 + .2 * Math.random()), P = seaPower() + a.hull * .3, wc = winChance(P, E);
+    if (wc < SEA.legendFlee) { gainXp('sailing', ac.xp * SEA.xp.flee); msg(`${day} ${lg.name} rises on the horizon. Your crew wants no part of it and you steer well clear.`, 'warn'); return; }
+    if (Math.random() < wc) {
+      const loot = Math.round(300 * (lg.tier + 1) ** 2 * (1 - crewShare())), dmg = Math.round(SEA.stormDmg(i) * (.5 + Math.random()));
+      a.hold.coins = (a.hold.coins || 0) + loot; a.hold.sea_chest = (a.hold.sea_chest || 0) + 2; a.hull = Math.max(1, a.hull - dmg);
+      S.sea.legends[lg.id] = (S.sea.legends[lg.id] || 0) + 1; gainXp('sailing', ac.xp * 4);
+      const drop = Math.random() < SEA.legendDrop * (1 + buff('rare') + perk('rare')); if (drop) a.hold[lg.drop] = (a.hold[lg.drop] || 0) + 1;
+      msg(`${day} you meet ${lg.name} and win! ${fmt(loot)} gold and two sea chests go into the hold${drop ? `, along with ${an(ITEMS[lg.drop].name.toLowerCase())}` : ''}. Hull ${a.hull}/${st.hp}.`, 'rare'); jver++;
+    } else {
+      const dmg = Math.min(a.hull - 1, Math.round(st.hp * SEA.legendDmg)); a.hull -= dmg; gainXp('sailing', ac.xp * SEA.xp.flee);
+      msg(`${day} ${lg.name} mauls the ship before you break away. Hull ${a.hull}/${st.hp} (−${dmg}).`, 'fail');
+    }
+    if (a.hull < st.hp * SEA.homeAt) headHome(a, 'The hull is badly damaged.');
+    return;
+  }
+  // raiding: look for prey, and only take on what you should beat
+  if (ord === 'raid') {
+    if (Math.random() >= Math.min(O.sightMax, O.sight + crewBest('fight') * O.perFight)) { if (++a.dry >= 8) { if (!a.hauls) a.flop = 1; headHome(a, 'No prey worth the risk in these waters.'); } else msg(`${day} no sails on the horizon.`, 'sys'); return; }
+    const name = SEA_ENEMIES[Math.min(11, Math.max(0, i + Math.floor(Math.random() * 3) - 1))], E = SEA.enemyPower(i) * (.8 + Math.random() * .5), P = seaPower() + a.hull * .3, wc = winChance(P, E);
+    if (wc < O.min) { gainXp('sailing', ac.xp * SEA.xp.flee * .5); if (++a.dry >= 8) { if (!a.hauls) a.flop = 1; headHome(a, 'No prey worth the risk in these waters.'); } else msg(`${day} you sight a ${name.toLowerCase()}, too strong to take on. You let it pass.`, 'sys'); return; }
+    if (Math.random() < wc) {
+      const share = crewShare(), loot = Math.round(50 * (i + 1) ** 2 * O.plunder * (1 - share - (hasTrait('greedy') ? .1 : 0))), dmg = Math.round(SEA.stormDmg(i) * .5 * Math.random()), chest = Math.random() < O.chest * (1 + (hasTrait('lucky') ? .25 : 0)) && Math.random() >= share;
+      a.hold.coins = (a.hold.coins || 0) + loot; if (chest) a.hold.sea_chest = (a.hold.sea_chest || 0) + 1;
+      a.hull = Math.max(1, a.hull - dmg); a.hauls++; a.dry = 0; gainXp('sailing', ac.xp * SEA.xp.fight);
+      msg(`${day} you run down a ${name.toLowerCase()} and plunder ${fmt(loot)} gold${chest ? ' and a sea chest' : ''}. Hold ${a.hauls}/${st.hold}.${dmg ? ` Hull ${a.hull}/${st.hp}.` : ''}`, 'rare');
+    } else {
+      const dmg = Math.round(SEA.stormDmg(i) * O.lossDmg * (.7 + .6 * Math.random())); a.hull -= dmg; gainXp('sailing', ac.xp * SEA.xp.flee);
+      if (a.hull <= 0) return shipwreck(`A ${name.toLowerCase()}`);
+      msg(`${day} a ${name.toLowerCase()} beats you off. Hull ${a.hull}/${st.hp} (−${dmg}).`, 'fail');
+    }
+    if (a.hull < st.hp * SEA.homeAt) headHome(a, 'The hull is badly damaged.'); else if (a.hauls >= st.hold) headHome(a, 'The hold is full.');
     return;
   }
   // sea battles
@@ -1455,15 +1584,16 @@ function sailTick(a) {
   }
   // a normal day's haul
   const share = crewShare(), greed = hasTrait('greedy') ? .1 : 0, haul = {};
-  for (const [id, q] of Object.entries(ac.out)) haul[id] = Math.max(1, Math.round(rollQ(q) * (1 - share - greed)));
-  for (const [id, ch, q = 1, note] of ac.rare) if (Math.random() < ch * (1 + buff('rare') + (hasTrait('lucky') ? .25 : 0))) {
+  const dive = ord === 'dive', scoutM = dive ? 1 + crewBest('scout') * O.perScout : 1;
+  for (const [id, q] of Object.entries(ac.out)) haul[id] = Math.max(1, Math.round(rollQ(q) * (1 - share - greed) * (dive ? O.gold : 1)));
+  for (const [id, ch, q = 1, note] of ac.rare) if (Math.random() < Math.min(.95, ch * (dive && id === 'sea_chest' ? O.chest * scoutM : dive && id === 'pearl' ? O.pearl * scoutM : 1) * (1 + buff('rare') + (hasTrait('lucky') ? .25 : 0)))) {
     if (id === 'sea_chest' && Math.random() < share) continue;
-    haul[id] = (haul[id] || 0) + q;
+    haul[id] = (haul[id] || 0) + q * (dive && id === 'coral' ? O.coral : 1);
   }
   for (const [id, q] of Object.entries(haul)) a.hold[id] = (a.hold[id] || 0) + q;
   a.hauls++; gainXp('sailing', ac.xp * SEA.xp.haul);
   msg(`${day} you haul in ${holdText(haul)}. Hold ${a.hauls}/${st.hold}.`, haul.sea_chest || haul.pearl ? 'rare' : 'gain');
-  if (Math.random() < (.03 + .002 * i) * (1 + crewBest('scout') * .08) * (hasTrait('keen') ? 1.5 : 1)) {
+  if (Math.random() < (.03 + .002 * i) * (1 + crewBest('scout') * .08) * (hasTrait('keen') ? 1.5 : 1) * (dive ? O.island : 1)) {
     const isl = { name: `${rnd(ISLAND_NAMES[0])}${rnd(ISLAND_NAMES[1])}`, k: Math.floor(Math.random() * ISLAND_KINDS.length), t: i };
     S.sea.found.unshift(isl); S.sea.found = S.sea.found.slice(0, SEA.keepFound);
     gainXp('sailing', ac.xp * SEA.xp.island);
@@ -2275,6 +2405,9 @@ function card(s, ac) {
   if (ac.req) { const miss = Object.entries(ac.req).filter(([k, l]) => Rq(k) < l); extra += `<span class="wk ${miss.length ? 'rs' : ''}" style="${miss.length ? '' : 'color:var(--ink)'}">${miss.length ? `Needs ${miss.length > 3 ? `99 in all skills (${miss.length} to go)` : miss.map(([k, l]) => `${SKILLS[k].name} ${l}`).join(', ')}` : 'Mastery reached'}</span>`; }
   if (ac.needItem) extra += `<span class="wk ${hasKit(ac.needItem) ? '' : 'rs'}" style="${hasKit(ac.needItem) ? 'color:var(--ink)' : ''}">Needs ${an(ITEMS[ac.needItem].name.toLowerCase())}${hasKit(ac.needItem) ? '' : ` (make one with ${SKILL_ORDER.map(k => SKILLS[k]).find(x => x.actions.some(y => y.out && y.out[ac.needItem])).name})`}</span>`;
   if (s === 'sailing' && ac.tier != null && S.sea.dest === ac.id) extra += '<span class="wk good">Chosen destination</span>';
+  if (s === 'sailing' && ac.tier != null && !locked) { const lg = SEA_LEGENDS.find(l => ac.tier >= l.tier && ac.tier <= l.tier + 1);
+    if (lg) { const wcl = winChance(seaPower() + shipStat(activeShip()).hp * .3, SEA.enemyPower(lg.tier) * SEA.legendPower), own = S.clog[lg.drop];
+      extra += `<span class="wk trait"><b>Legend:</b> ${esc(lg.name)} haunts these waters${S.sea.legends[lg.id] ? ` (beaten ${S.sea.legends[lg.id]}×)` : ''}. <i class="${wcl >= SEA.legendFlee ? 'good' : 'fail'}">${wcl >= SEA.legendFlee ? `You would win about ${Math.round(wcl * 100)}% of the time` : 'Your crew would steer clear'}.</i> ${itemSvg(lg.drop)} ${esc(ITEMS[lg.drop].name)}${own ? ' <i class="good">found</i>' : ''}</span>`; } }
   if (s === 'sailing' && ac.tier != null && !locked) {
     const E = SEA.enemyPower(ac.tier) * 1.05, wc = winChance(seaPower(), E);
     extra += `<span class="wk" style="color:var(--ink)">Encounter ${Math.round(encounterChance(ac.tier) * 100)}% · win ${Math.round(wc * 100)}%${wc < .5 ? ` · flee ${Math.round(Math.min(1, fleeChance()) * 100)}%` : ''}</span>`;
@@ -2536,7 +2669,7 @@ function crewCard(c, hireIdx, crewIdx) {
     ${bar('Fighting', c.fight)}${bar('Seamanship', c.sail)}${bar('Scouting', c.scout)}
     <span class="traits">${c.traits.map(t => `<span class="tag ${CREW_TRAITS[t].good ? 'weak' : 'resist'}" title="${esc(CREW_TRAITS[t].desc)}">${esc(CREW_TRAITS[t].name)}: ${esc(CREW_TRAITS[t].desc)}</span>`).join('')}</span>
     <span class="dim">${c.pay.type === 'wage' ? `Wage: ${fmt(c.pay.amt)} gold an hour` : `Pay: ${Math.round(c.pay.amt * 100)}% share of gold and sea chests`}</span>
-    ${hireIdx != null ? `<button class="btn" data-hire="${hireIdx}">Hire</button>` : `${crewIdx >= shipStat(activeShip()).crew ? '<span class="dim">Stays ashore: no room on this ship.</span>' : ''}<button class="btn" data-dismiss="${crewIdx}">Dismiss</button>`}</div>`;
+    ${hireIdx != null ? `<button class="btn" data-hire="${hireIdx}">Hire</button>` : `${isCaptain(c) ? `<span class="good">Captains your ${shipName(c.ship)} (Fleet).</span>` : aboard().includes(c) ? '' : '<span class="dim">Stays ashore: no room on this ship. They could captain a spare ship (Fleet).</span>'}<button class="btn" data-dismiss="${crewIdx}">Dismiss</button>`}</div>`;
 }
 function renderPrayer() {
   if (shownView !== 'prayer') {
@@ -2575,30 +2708,32 @@ function renderSail() {
   document.getElementById('skh').innerHTML = skillHead('sailing');
   const sh = activeShip(), a = S.act && S.act.s === 'sailing' && S.act.ph ? S.act : null, here = !a;
   const dest = findA('sailing', S.sea.dest) || findA('sailing', 'voyage0'), st = shipStat(a ? a.ship : sh);
-  const owned = S.sea.isl.map((isl, i) => `<div class="isle"><b>${esc(isl.name)}</b> <span class="dim">tier ${isl.t + 1} ${ISLAND_KINDS[isl.k].kind.toLowerCase()}</span><span class="req">${islandRates(isl).map(([id, r]) => `<span class="chip">${itemSvg(id)}${fmt(Math.round(r * 10) / 10)}/h</span>`).join('')}</span><button class="btn mini" data-release="${i}">Release</button></div>`).join('');
+  const owned = S.sea.isl.map((isl, i) => `<div class="isle"><b>${esc(isl.name)}</b> <span class="dim">tier ${isl.t + 1} ${ISLAND_KINDS[isl.k].kind.toLowerCase()}</span><span class="req">${islandRates(isl).map(([id, r]) => `<span class="chip">${itemSvg(id)}${fmt(Math.round(r * 10) / 10)}/h</span>`).join('')}</span>${(() => { const c = outpostCost(isl); return `<span class="dim">${SEA.outpost.names[isl.lv || 0]}${isl.lv ? ` · +${Math.round(SEA.outpost.mult * isl.lv * 100)}%` : ''}</span>${c ? `<button class="btn mini" data-outpost="${i}" ${costOk(c) ? '' : 'aria-disabled="true"'}>Build ${SEA.outpost.names[(isl.lv || 0) + 1].toLowerCase()} <small>+${Math.round(SEA.outpost.mult * 100)}%</small></button><span class="req">${costChips(c)}</span>` : '<span class="dim">fully built</span>'}`; })()}<button class="btn mini" data-release="${i}" title="Giving up an island also gives up what you built there">Release</button></div>`).join('');
   const found = S.sea.found.map((isl, i) => `<div class="isle"><b>${esc(isl.name)}</b> <span class="dim">tier ${isl.t + 1} ${ISLAND_KINDS[isl.k].kind.toLowerCase()}</span><span class="req">${islandRates(isl).map(([id, r]) => `<span class="chip">${itemSvg(id)}${fmt(Math.round(r * 10) / 10)}/h</span>`).join('')}</span><button class="btn mini" data-claim="${i}">Claim</button></div>`).join('');
   const shipInfo = id => { const x = shipStat(id); return `hold ${x.hold} hauls · hull ${x.hp} · speed ${Math.round(x.speed * 100)}% · ${x.crew} crew${x.crew > 1 ? 's' : ''}`; };
   const bar = (label, cur, max, cls = '') => `<div class="hp ${cls}"><span>${label}</span><span class="bar ${cls}"><i style="width:${Math.max(0, Math.min(1, cur / max)) * 100}%"></i></span><b>${typeof cur === 'number' && max > 1 ? `${Math.floor(cur)}/${max}` : ''}</b></div>`;
   let voy;
   if (a) {
     const ac = findA('sailing', a.a), phase = { out: `Seafaring to ${ac.place}`, sea: `At ${ac.place}`, home: 'Seafaring home' }[a.ph], prog = a.ph === 'sea' ? a.p / ac.ticks : a.p / SEA.travel;
-    voy = `<div class="crew"><b class="cn">${phase}</b> <span class="dim">aboard your ${shipName(a.ship)} · day ${a.legs}</span>
+    voy = `<div class="crew"><b class="cn">${phase}</b> <span class="dim">aboard your ${shipName(a.ship)} · day ${a.legs} · orders: ${(SEA.orders[a.order] || SEA.orders.haul).name.toLowerCase()}</span>
       ${bar(a.ph === 'sea' ? 'Next haul' : 'Journey', prog, 1, 'st')}${bar('Hull', a.hull, st.hp)}${bar('Hold', a.hauls, st.hold, 'heat')}
       ${Object.keys(a.hold).length ? `<div class="req">${Object.entries(a.hold).map(([id, q]) => `<span class="chip" data-item="${id}">${itemSvg(id)}${fmt(q)}</span>`).join('')}</div>` : '<p class="dim">The hold is empty.</p>'}
       <p class="dim">Rations: ${fmt(have('rations'))} (${rationsPerHaul(ac)} per haul). You head home by yourself when the hold is full, the hull drops below ${Math.round(SEA.homeAt * 100)}% or the rations run out.</p>
       <div class="btns">${a.ph !== 'home' ? '<button class="btn" data-do="sailhome">Return home</button>' : '<span class="dim">On the way home…</span>'}${a.halt ? '<span class="dim">Stopping: the ship stays in port once it docks.</span>' : '<button class="btn" data-do="sailstop">Stop sailing</button>'}</div>
       <p class="dim">Return home unloads and, with "set sail again" on, heads straight back out. Stop sailing brings the ship home and keeps it there.</p></div>`;
   } else {
-    const ok = sh && builtOk(dest.needBuilt) && lvl(S.skills.sailing) >= dest.lv;
+    const ok = sh && builtOk(dest.needBuilt) && lvl(S.skills.sailing) >= dest.lv, OR = SEA.orders[S.sea.order] || SEA.orders.haul;
     voy = `<div class="crew"><b class="cn">In port</b> <span class="dim">Destination: ${esc(dest.name.replace('Voyage: ', ''))} (tap a voyage below to change)</span>
+      <div class="wdep"><span class="lab">Orders</span><span class="styles" role="group" aria-label="Orders">${Object.entries(SEA.orders).map(([k2, o]) => `<button data-seaorder="${k2}" aria-pressed="${S.sea.order === k2}" title="${esc(o.desc)}">${o.name}<small>${{ sail: 'seamanship', scout: 'scouting', fight: 'fighting' }[o.stat]} ${crewBest(o.stat)}</small></button>`).join('')}</span></div>
+      <p class="dim" style="margin:0">${esc(OR.desc)}</p>
       <div class="btns"><button class="btn" data-do="setsail" ${ok && have('rations') >= rationsPerHaul(dest) ? '' : 'aria-disabled="true"'}>Set sail</button></div>
       <p class="dim">${!sh ? 'Build a ship in the shipyard first.' : !ok ? `That voyage needs a ${shipName(dest.needBuilt)} or better and Seafaring ${dest.lv}.` : `Rations: ${fmt(have('rations'))} (${rationsPerHaul(dest)} per haul).`}</p>
       <div class="row"><span>Set sail again after docking (keep sailing while idle)</span><button class="tog" role="switch" data-do="sailauto" aria-checked="${!!S.sea.auto}" aria-label="Keep sailing"></button></div></div>`;
   }
   document.getElementById('sea').innerHTML = tabbed('sailing:sec', `
     <div class="bin"><span class="pi">${svg(SKICON.sailing)}</span><div><b>${sh ? `Your ${esc(shipName(sh))}` : 'No ship'}</b> <span class="dim">${sh ? `${shipInfo(sh)} · fleet power ${Math.round(seaPower())}` : 'Build one in the shipyard below.'}</span></div></div>
-    ${ownedShipsAll().length > 1 ? `<div class="styles" role="group" aria-label="Choose ship">${ownedShipsAll().map(id => `<button data-ship="${id}" aria-pressed="${id === sh}" ${a ? 'disabled' : ''}>${esc(findA('sailing', id).name.slice(8))}<small>${shipInfo(id)}</small></button>`).join('')}</div>` : ''}
-    <p class="dim">Bigger ships hold more, survive worse storms and carry more crews, but they're slower.</p>
+    ${ownedShipsAll().length > 1 ? `<div class="styles" role="group" aria-label="Choose ship">${ownedShipsAll().map(id => `<button data-ship="${id}" aria-pressed="${id === sh}" ${a || (S.sea.runs[id] && S.sea.runs[id].on && id !== sh) ? 'disabled' : ''}>${esc(findA('sailing', id).name.slice(8))}<small>${shipInfo(id)}</small></button>`).join('')}</div>` : ''}
+    <p class="dim">Bigger ships hold more, survive worse storms and carry more crews, but they're slower. The ship chosen here is the one you sail; the others can be sent out from the Fleet tab.</p>
     ${voy}
     <h4 class="grp" style="margin:4px 0 0">Your crews <small class="dim">${S.sea.crews.length}/${crewCap()} hired · your ${shipName(sh)} carries ${shipStat(sh).crew}</small></h4>
     ${S.sea.crews.length ? `<div class="crews">${S.sea.crews.map((c, i) => crewCard(c, null, i)).join('')}</div>` : '<p class="info">No crew. You can sail alone, but you fight and flee poorly.</p>'}
@@ -2606,7 +2741,18 @@ function renderSail() {
     <div class="crews">${S.sea.offers.map((o, i) => crewCard(o, i)).join('') || '<p class="dim">No one is looking for work right now.</p>'}</div>
     <h4 class="grp" style="margin:4px 0 0">Islands <small class="dim">${S.sea.isl.length}/${SEA.maxIslands} claimed</small></h4>
     ${owned || '<p class="dim">You own no islands. Discover them on voyages.</p>'}
-    ${found ? `<h4 class="grp sub" style="margin:4px 0 0;font-size:18px">Discovered</h4>${found}` : ''}`);
+    ${found ? `<h4 class="grp sub" style="margin:4px 0 0;font-size:18px">Discovered</h4>${found}` : ''}
+    <h4 class="grp" style="margin:4px 0 0">Fittings <small class="dim">upgrades for each ship you own; they survive a wreck</small></h4>
+    ${ownedShipsAll().length ? ownedShipsAll().map(id => `<div class="crew"><b class="cn">${esc(capShip(id))}</b> <span class="dim">${shipInfo(id)} · battle power ${SEA.hull[id] + SEA.fit.ballista.power(SHIP_IDS.indexOf(id)) * fitOf(id, 'ballista')}</span>
+      <div class="wshop">${Object.keys(SEA.fit).map(k2 => { const t = fitOf(id, k2), c = fitCost(id, k2); return `<div class="wrow"><span><b>${SEA.fit[k2].name}</b> <small class="dim">${t}/${SEA.fitMax}</small></span><span class="dim">${t ? fitText(id, k2, t) : 'none'}${c ? ` → ${fitText(id, k2, t + 1)} <span class="req" style="display:inline-flex;gap:4px;flex-wrap:wrap;vertical-align:middle">${costChips(c)}</span>` : ''}</span>${c ? `<button class="btn mini" data-fit="${k2}" data-fs="${id}" ${costOk(c) ? '' : 'aria-disabled="true"'}>Fit</button>` : '<span class="dim">Max</span>'}</div>`; }).join('')}</div></div>`).join('') : '<p class="dim">Build a ship in the shipyard first.</p>'}
+    <h4 class="grp" style="margin:4px 0 0">Fleet <small class="dim">${fleetShips().filter(id => S.sea.runs[id] && S.sea.runs[id].on).length}/${fleetShips().length} spare ships out</small></h4>
+    <p class="info">Spare ships sail by themselves, in real time, even while you train something else or are away. Each needs a captain (one of your crews) and rations for a full hold. They take safe routes: no storms, battles or xp, and they bring home ${Math.round(SEA.fleetRate * 100)}% of a hold. You can own 2 ships at Seafaring 45 and 3 at 81.</p>
+    ${fleetShips().length ? fleetShips().map(id => { const r = runOf(id), ac = findA('sailing', r.dest), c = captainOf(id), why = r.on ? '' : fleetWhy(id), ms = c ? fleetTripMs(id, c, ac) : 0, left = r.on ? Math.max(0, r.at + ms - now) : 0;
+      return `<div class="crew"><b class="cn">${esc(capShip(id))}</b> <span class="dim">${shipInfo(id)}</span>
+        <span>${r.on ? `<span class="good">At sea</span> · back from ${esc(ac.place)} in ${dur(left)}` : 'In port'} <span class="dim">· ${fmt(r.trips)} trip${r.trips === 1 ? '' : 's'} made${c ? ` · a trip takes ${dur(ms)} and ${fmt(fleetRations(id, c, ac))} rations` : ''}</span></span>
+        ${r.last ? `<span class="req">Last trip: ${Object.entries(r.last).map(([id2, q]) => `<span class="chip" data-item="${id2}">${itemSvg(id2)}${fmt(q)}</span>`).join('')}</span>` : ''}
+        <div class="btns"><button class="btn mini" data-fleet="dest" data-fs="${id}" ${r.on ? 'aria-disabled="true"' : ''}>Destination: ${esc(ac.place)}</button><button class="btn mini" data-fleet="cap" data-fs="${id}" ${r.on ? 'aria-disabled="true"' : ''}>Captain: ${c ? esc(c.name) : 'none'}</button><button class="btn mini" data-fleet="go" data-fs="${id}" ${r.on || !why ? '' : 'aria-disabled="true"'}>${r.on ? 'Recall' : 'Send out'}</button></div>
+        ${why ? `<span class="dim" style="color:#ff9a7a">${esc(why)}</span>` : r.on ? '<span class="dim">Recalling abandons the trip under way.</span>' : ''}</div>`; }).join('') : `<p class="dim">${ownedShipsAll().length ? 'You have one ship, and you sail it yourself. Build another in the shipyard to send it out from here.' : 'Build a ship in the shipyard first.'}</p>`}`);
   document.getElementById('acts').innerHTML = actionsHtml('sailing');
 }
 function skillHead(k) {
@@ -3348,7 +3494,21 @@ document.addEventListener('click', e => {
   const rmr = t.closest('[data-rmroom]'); if (rmr) { if (rmr.dataset.armed && Date.now() - rmr.dataset.armed < 4000) { removeRoom(rmr.dataset.rmroom); save(); render(); } else { rmr.dataset.armed = Date.now(); rmr.textContent = 'Tap again: destroys its furnishings'; } return; }
   const cpr = t.closest('[data-cpray]'); if (cpr) { flickPrayer(cpr.dataset.cpray); dirty = true; render(); return; }
   const gd = t.closest('[data-god]'); if (gd) { S.pray.god = gd.dataset.god; msg(`You pledge yourself to ${GOD[S.pray.god].name}.`, 'lvl'); save(); render(); return; }
-  const shp = t.closest('[data-ship]'); if (shp) { S.sea.ship = shp.dataset.ship; refreshSpeed(); save(); render(); return; }
+  const shp = t.closest('[data-ship]'); if (shp) { S.sea.ship = shp.dataset.ship; processFleet(Date.now()); refreshSpeed(); save(); render(); return; }
+  const sor = t.closest('[data-seaorder]'); if (sor) { if (SEA.orders[sor.dataset.seaorder]) S.sea.order = sor.dataset.seaorder; save(); render(); return; }
+  const fitb = t.closest('[data-fit]'); if (fitb) { buyFit(fitb.dataset.fs, fitb.dataset.fit); save(); render(); return; }
+  const opb = t.closest('[data-outpost]'); if (opb) { buildOutpost(+opb.dataset.outpost); save(); render(); return; }
+  const flb = t.closest('[data-fleet]');
+  if (flb) {
+    const id = flb.dataset.fs, op = flb.dataset.fleet; if (!S.built[id] || id === activeShip()) return;
+    const r = runOf(id), L = lvl(S.skills.sailing);
+    if (op === 'go') { if (r.on) { r.on = 0; msg(`You recall your ${shipName(id)}. It comes home empty.`, 'sys'); } else { const why = fleetSend(id); if (why) msg(why, 'warn'); else msg(`Your ${shipName(id)} sets out for ${findA('sailing', r.dest).place} under ${captainOf(id).name}.`, 'sys'); } save(); render(); return; }
+    if (r.on) return msg('Recall the ship before changing its orders.', 'warn');
+    if (op === 'dest') menu(e.clientX, e.clientY, SKILLS.sailing.actions.filter(x => x.tier != null && L >= x.lv && SHIP_IDS.indexOf(id) >= SHIP_IDS.indexOf(x.needBuilt)).map(x => ['Sail to', `${x.place} (level ${x.lv})`, () => { r.dest = x.id; save(); render(); }]));
+    if (op === 'cap') { const free = S.sea.crews.filter(c => !c.ship || c.ship === id);
+      menu(e.clientX, e.clientY, free.map(c => [c.ship === id ? 'Keep' : 'Make captain', `${c.name} (seamanship ${c.sail}${c.pay.type === 'share' ? `, ${Math.round(c.pay.amt * 100)}% share` : ''})`, () => { for (const x of S.sea.crews) if (x.ship === id) delete x.ship; c.ship = id; refreshSpeed(); save(); render(); }]).concat(captainOf(id) ? [['Remove', 'the captain', () => { for (const x of S.sea.crews) if (x.ship === id) delete x.ship; refreshSpeed(); save(); render(); }]] : free.length ? [] : [['No crews', 'free: hire one at the tavern', () => {}]])); }
+    return;
+  }
   const blt = t.closest('[data-belt]');
   const kt = t.closest('[data-kit]'); if (kt) { const id = kt.dataset.kit, n = ITEMS[id].name; if (!S.tkit[id]) return msg(have(id) ? `Tap the ${n.toLowerCase()} in your bank and choose Add to toolbelt.` : `You don't have a ${n.toLowerCase()} yet.`, 'sys'); menu(e.clientX, e.clientY, [['Take off', n, () => unbeltKit(id)], ['Examine', n, () => examine(id)]]); return; }
   if (blt) { const id = S.belt[blt.dataset.belt]; if (!id) return msg(`No ${SKILLS[blt.dataset.belt].tool || 'tool'} on your belt. Tap one in your bank to hang it here.`, 'sys'); menu(e.clientX, e.clientY, [['Remove', ITEMS[id].name, () => unbelt(blt.dataset.belt)], ['Examine', ITEMS[id].name, () => examine(id)]]); return; }

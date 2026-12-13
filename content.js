@@ -85,7 +85,7 @@ const SKILL_DESC = {
   dungeoneering: 'Clear dungeon rooms and bosses for loot boxes and unique rewards. Rooms lean on your other skills: Athletics for traps, Thievery for vaults, Mining for cave-ins, Prayer for shrines.',
   divination: 'Siphon starlight from wisps and weave it into signs, portents and charms.',
   archaeology: 'Excavate dig sites for relic shards and artefacts, then restore them.',
-  sailing: 'Sail voyages with your crew for loot, islands and sea chests.',
+  sailing: 'Sail voyages with your crew for loot, islands and sea chests. Give orders (haul, dive or raid), fit out your ships, send spare ships out by themselves and build up your islands.',
   firemaking: 'Burn logs on bonfires for buffs, and make incense.',
   cooking: 'Cook raw food so it heals you. Higher levels burn less.',
   smithing: 'Smelt ores into bars and forge tools, weapons and armour.',
@@ -991,8 +991,35 @@ const ISLAND_KINDS = [
   { kind: 'Reef', make: i => [['coral', 6 + i], ['pearl', .5 + .15 * i]] },
   { kind: 'Herb', make: i => [['grimy_' + HERBS[i][0], 6 + i], [HERBS[i][0] + '_seed', 1 + .2 * i]] },
   { kind: 'Treasure', make: i => [['coins', Math.round(250 * (i + 1) ** 1.5)]] }];
+/* ---------- SEAFARING: orders, fittings, the fleet, outposts and legends ----------
+   Orders are set once in port and decide what each day at the grounds is spent on. Each leans on one crew stat.
+   Fittings belong to the ship type and survive a wreck. Fleet ships sail by themselves (see fleetTick): slower, no xp, no risk.
+   Outposts raise a claimed island's output. Legends are rare, strong encounters with a unique each. */
+SEA.orders = {
+  haul: { name: 'Haul', stat: 'sail', desc: 'Work the grounds for gold and goods. Steady, and seamanship keeps you fast and dry.' },
+  dive: { name: 'Dive', stat: 'scout', time: 1.5, gold: .75, chest: 4, pearl: 4, coral: 2, island: 2, perScout: .04, desc: 'Dive on wrecks: each day takes half as long again, with less gold but four times the sea chests and pearls and twice the islands. Scouting finds more.' },
+  raid: { name: 'Raid', stat: 'fight', sight: .5, perFight: .02, sightMax: .95, min: .7, plunder: 1.15, chest: .3, lossDmg: 2.5, desc: 'Hunt other ships. You only attack prey you should beat; a lost fight costs hull, not the ship, unless the hull gives out. Fighting crews sight more prey and win more.' } };
+SEA.fit = {
+  plate: { name: 'Hull plating', mat: 'bar', n: 12, hp: .2, text: '+20% hull' },
+  sails: { name: 'Sails', mat: 'linen', n: 20, speed: .06, text: '+6% speed' },
+  hold: { name: 'Hold', mat: 'plank', n: 15, hold: .15, text: '+15% hold' },
+  ballista: { name: 'Ballista', mat: 'bar', n: 8, mat2: 'plank', n2: 10, power: si => 8 + 6 * si, text: 'battle power' } };
+SEA.fitMax = 3; SEA.fitGold = [400, 3000, 15000, 60000];           // gold for tier 1 by ship; tiers cost ×1, ×4, ×9
+SEA.fitMats = { raft: { bar: 'bronze_bar', plank: 'plank_0' }, sloop: { bar: 'iron_bar', plank: 'plank_3' }, brig: { bar: 'verdite_bar', plank: 'plank_6' }, galleon: { bar: 'embersteel_bar', plank: 'plank_9' } };
+SEA.fleetRate = .3;                                                  // share of a full hold a ship sailing by itself brings home
+SEA.outpost = { names: ['Landing', 'Jetty', 'Outpost', 'Colony'], mult: .5, gold: (t, lv) => Math.round(1500 * (t + 1) ** 1.5 * lv * lv / 100) * 100, planks: lv => 20 * lv, bars: lv => 10 * lv };
+SEA.legendChance = .004; SEA.legendRaid = 2; SEA.legendDrop = .2; SEA.legendPower = 2.2; SEA.legendFlee = .5; SEA.legendDmg = .4;   // chance per day at sea (doubled when raiding); below legendFlee odds the crew steers clear; a lost fight costs legendDmg of the hull but never the ship
+const SEA_LEGENDS = [
+  { id: 'serpent', name: 'the Mother of Serpents', tier: 5, drop: 'serpent_buckler' },
+  { id: 'lantern', name: 'the Lantern Fleet', tier: 7, drop: 'ghostlight_cowl' },
+  { id: 'kraken', name: 'the Elder Kraken', tier: 9, drop: 'kraken_grips' },
+  { id: 'admiral', name: 'the Drowned Admiral', tier: 11, drop: 'admirals_mantle' }];
+add('serpent_buckler', 'Serpent-scale buckler', 'shield', '#3a8a6a', val(5, 12), 'Cut from the Mother of Serpents.'); wear('serpent_buckler', 'shield', { def: 24, rdef: 28, mdef: 20 }, { sailing: 45 });
+add('ghostlight_cowl', 'Ghostlight cowl', 'hood', '#9ad0e0', val(7, 12), 'It still glows faintly, like the lanterns of the fleet it came from.'); wear('ghostlight_cowl', 'head', { def: 8, mdef: 12, macc: 12, mdmg: 4 }, { sailing: 63 });
+add('kraken_grips', 'Kraken-hide grips', 'gloves', '#2a4a6a', val(9, 12), 'They never quite dry out.'); wear('kraken_grips', 'hands', { def: 12, acc: 10, str: 14, leech: 2 }, { sailing: 81 });
+add('admirals_mantle', "Drowned admiral's mantle", 'cape', '#1a3a4a', val(11, 12), 'Heavy with salt and old command.'); wear('admirals_mantle', 'cape', { def: 18, acc: 12, racc: 12, macc: 12, dr: 3, spd: 3 }, { sailing: 99 });
 // ships no longer need the previous ship: after a wreck you can rebuild any ship you have the level for
-SKILLS.sailing.actions.forEach(a => { if (a.group === 'Shipyard') a.desc += `. Hull ${SEA.hull[a.id]}, ${SEA.ships[a.id].speed ? `+${SEA.ships[a.id].speed * 100}% speed, ` : ''}cargo ×${SEA.ships[a.id].cargo}`; });
+SKILLS.sailing.actions.forEach(a => { if (a.group === 'Shipyard') { const x = SEA.ships[a.id]; a.desc += `. Hold ${x.hold} hauls, hull ${x.hp}, speed ${Math.round(x.speed * 100)}%, ${x.crew} crew${x.crew > 1 ? 's' : ''}, battle power ${SEA.hull[a.id]}`; } });
 
 /* ---------- charms drop from monsters (bosses always drop two) ---------- */
 // charm drops: a mix by monster level
@@ -1067,7 +1094,7 @@ for (const id in ITEMS) {
   const it = ITEMS[id];
   if (it.stack || it.attune || id === 'coins') continue;
   let comp = null;
-  if (/^(bounty|delver|deepstone|hollow_greaves|mariner|kraken|leechtooth|gloomwing|shardglass|hulkbreaker|voidstep|tyrant)/.test(id) || ['leechtooth_charm', 'gloomwing_cape', 'shardglass_wand', 'hulkbreaker_maul', 'voidstep_boots', 'tyrant_signet', 'delver_band', 'deepstone_amulet', 'hollow_greaves', 'mariner_ring', 'kraken_necklace'].includes(id) || Object.values(BOSS_UNIQUE).includes(id)) comp = 'rare_essence';
+  if (/^(bounty|delver|deepstone|hollow_greaves|mariner|kraken|leechtooth|gloomwing|shardglass|hulkbreaker|voidstep|tyrant)/.test(id) || ['leechtooth_charm', 'gloomwing_cape', 'shardglass_wand', 'hulkbreaker_maul', 'voidstep_boots', 'tyrant_signet', 'delver_band', 'deepstone_amulet', 'hollow_greaves', 'mariner_ring', 'kraken_necklace', 'serpent_buckler', 'ghostlight_cowl', 'kraken_grips', 'admirals_mantle'].includes(id) || Object.values(BOSS_UNIQUE).includes(id)) comp = 'rare_essence';
   else if (it.shape === 'potion' && id.startsWith('potion_')) comp = 'alch_residue';
   else if (['ring', 'amulet', 'crown', 'lens', 'gem', 'ugem'].includes(it.shape)) comp = 'gem_dust';
   else if (['robe', 'skirt', 'orb'].includes(it.shape) || /^(staff|wand|orb)_/.test(id)) comp = 'arcane_thread';
@@ -1632,6 +1659,7 @@ const CLOG = [];
   CLOG.push({ id: 'monsters', name: 'Monster drops', items: uniq(MONSTERS.filter(m => !m.bounty).flatMap(m => rareOf(m.drops))) });
   CLOG.push({ id: 'bounty', name: 'Bounty trophies', items: uniq(MONSTERS.filter(m => m.bounty).map(m => m.drops[0][0])) });
   CLOG.push({ id: 'delving', name: 'Delving', items: uniq(SKILLS.dungeoneering.actions.flatMap(a => rareOf(a.rare)).concat(Object.values(BOSS_UNIQUE))) });
+  CLOG.push({ id: 'sea', name: 'Sea legends', items: SEA_LEGENDS.map(l => l.drop) });
   CLOG.push({ id: 'gathering', name: 'Gathering finds', items: uniq(Object.keys(GATHER).flatMap(k => SKILLS[k].actions.flatMap(a => rareOf(a.rare).concat(a.loot ? a.loot.map(l => l[0]) : [])))) });
   CLOG.push({ id: 'skilling', name: 'Other skilling finds', items: uniq(SKILL_ORDER.filter(k => !GATHER[k] && k !== 'dungeoneering').flatMap(k => SKILLS[k].actions.flatMap(a => rareOf(a.rare)))) });
   CLOG.push({ id: 'pets', name: 'Pets', items: PETS.map(p => p.id) });
@@ -2154,6 +2182,7 @@ const GUIDE = [
 const GAME_VERSION = '0.10.0-beta';
 const CHANGELOG = [
   ['0.10.0-beta', [
+    'Seafaring: voyage orders (haul, dive, raid), ship fittings that survive a wreck, spare ships that sail by themselves, island outposts and four legendary sea monsters with their own uniques.',
     'Workers: choose whether each worker deposits into the skill\'s storage box (or furnace) or straight into your bank. They pause when the box is full or a bank stack hits its limit.',
     'Delving: five new room kinds (trapped corridors, locked vaults, cave-ins, shrines, camps) settled by your other skills; every boss has a signature trait and its own unique drop; a pace setting; and deeper runs after 10 clears of a ruin.',
     'Cultivation: grown crops rot if you don\'t pick them in time (clear rotten crops into the compost bin); no more auto harvest. The Cultivation worker plants and harvests for you.',
