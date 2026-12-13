@@ -2220,11 +2220,8 @@ const GUIDE = [
 const GAME_VERSION = '0.12.0-beta';
 const CHANGELOG = [
   ['0.12.0-beta', [
-    'Mining: every rock has a technique. Mine for ore, Prospect for three times the gems and stone spirits (slower), or Quarry for stone blocks (faster) that Building carves into stonework.',
-    'Mining: breaks can turn up sand, clay or a pocket of coal; rich veins give a second ore; staying on one rock builds a Deep vein bar; now and then you hit a motherlode.',
-    'Fishing: every fish has a technique. Catch for fish, Cut bait (faster) for bait that can land an extra fish at bait and fly spots, or Dive on reef and open-sea spots for coral and eight times the pearls.',
-    'Fishing: catches can bring up seaweed, driftwood or coral; big catches give a second fish; staying on one spot builds a Patience bar; now and then a feeding frenzy boils up.',
-    'Your workers use the technique you set on each rock and spot.']],
+    'Mining: a Stone quarry (level 12) gives stone blocks, which Building carves into stonework to sell.',
+    'Fishing: Net baitfish (level 5) gives cut bait, used at bait and fly spots for a chance at an extra fish. Dive for coral (level 50) on the reef, with a good chance of pearls.']],
   ['0.11.0-beta', [
     'Woodcutting rework: fell, tap or coppice each tree; byproducts (kindling, leaves, honeycomb); heartwood and clear-grain logs; old growth for staying on one tree; and ancient trees.',
     'Xp balance: Delving gives about four times the xp it did, Slayer three times; smithing recipes need 40% more strikes (white-hot metal had made them twice as fast as meant); Invocation pouches give a little less.',
@@ -2364,39 +2361,15 @@ act('fletching', { id: 'stick_shafts', group: 'Arrows', name: 'Shafts from stick
 { const fa = SKILLS.fletching.actions, j = fa.findIndex(a => a.id === 'stick_shafts'), x = fa.splice(j, 1)[0]; fa.splice(fa.findIndex(a => a.id === 'shafts') + 1, 0, x); }
 { const fm = SKILLS.firemaking.actions, j = fm.findIndex(a => a.id === 'kindling_charcoal'), x = fm.splice(j, 1)[0]; fm.splice(fm.findIndex(a => a.group === 'Charcoal'), 0, x); }
 
-/* ---------- MINING and FISHING depth (Dec 2026), the same shape as Woodcutting above ----------
-   Each rock and each fish has a technique. Every break or catch can drop byproducts; with the main technique it may come out
-   graded (a second ore or fish). Staying on one rock or spot builds a streak bar that raises grades, rare finds and byproducts.
-   Now and then a motherlode or a feeding frenzy appears: tap it for a big haul (it is taken anyway if you leave it). */
-const MN = { key: 'mn', idx: 'ore', def: 'mine',
-  tech: { mine: { name: 'Mine', small: 'ore', speed: 1, xp: 1, desc: 'Ore at the normal rate.' },
-    prospect: { name: 'Prospect', small: 'gems ×3, slower', speed: 1 / 1.3, xp: .85, desc: 'Work the rock slowly for its gems: still gives ore, but three times the gems and stone spirits.' },
-    quarry: { name: 'Quarry', small: 'stone, faster', speed: 1.5, xp: .6, out: i => ({ stone_block: 2 + Math.floor(i / 4) }), msg: 'You split off some stone blocks.', desc: 'Stone blocks instead of ore: half as fast again, less xp. Building carves the blocks into stonework.' } },
-  by: [['sand', .06, [1, 2]], ['clay', .04, 1], ['coal', .03, 1]],
-  second: .04, perLv: .01, perTool: .1, lvMax: .5, streak: 500, streakMax: 1,
-  rare: (id, t, g) => id.startsWith('rough_') ? (t === 'prospect' ? 3 : t === 'quarry' ? .5 : 1) * g : id.endsWith('_spirit') ? (t === 'prospect' ? 3 : t === 'quarry' ? 0 : 1) * g : 1,
-  big: { ch: 1 / 400, ticks: 25, n: 12, xp: 25, tap: 1.5, extra: (ac, tapped) => { const k = Object.keys(ac.out)[0].replace(/_ore$/, '') + '_spirit'; return ITEMS[k] ? { [k]: tapped ? 2 : 1 } : { rough_garnet: 1 }; } }, worker: .5,
-  text: { node: 'rock', nodes: 'rocks', streak: 'Deep vein', unit: 'breaks', second: 'rich vein (a second ore)', secondShort: 'a rich vein', secondMsg: 'Rich vein: you get a second ore from that rock.',
-    rares: 'gems', rares2: 'grades, gems, spirits and byproducts', byp: 'sand, clay or a pocket of coal',
-    big: ac => `motherlode of ${ac.name.toLowerCase().replace(/ (rock|seam)$/, '')}`, spawn: ac => `You break into a motherlode of ${ac.name.toLowerCase().replace(/ (rock|seam)$/, '')}! Tap it for a bigger haul.`,
-    btn: 'Tap to mine it out now', done: (tap, n) => `${tap ? 'You clear out' : 'Your pick works through'} the motherlode: ${n}× the usual haul and a stone spirit${tap ? ', with a bonus for being quick' : ''}.` } };
-const FS = { key: 'fs', idx: 'fish', def: 'catch',
-  tech: { catch: { name: 'Catch', small: 'fish', speed: 1, xp: 1, desc: 'Fish at the normal rate.' },
-    bait: { name: 'Cut bait', small: 'bait, faster', speed: 1.5, xp: .6, out: i => ({ cut_bait: 1 + Math.floor(i / 4) }), msg: 'You cut your catch into bait.', desc: 'Cut bait instead of fish: half as fast again, less xp. Bait is used up at bait and fly spots for a chance at an extra fish.' },
-    dive: { name: 'Dive', small: 'coral, pearls ×8', only: ac => ac.spot === 'Reef' || ac.spot === 'Open sea', onlyWhy: 'reef and open-sea spots only', speed: 1 / 1.3, xp: .8, out: () => ({ coral: 1 }), msg: 'You dive and come up with some coral.', desc: 'Dive instead of fishing: slower, coral instead of fish, eight times the pearls and three times the sea chests. Reef and open-sea spots only.' } },
-  baitCh: .3,
-  by: [['seaweed', .07, [1, 2]], ['pine_logs', .03, [1, 2]], ['coral', .015, 1]],
-  second: .04, perLv: .01, perTool: .1, lvMax: .5, streak: 500, streakMax: 1,
-  rare: (id, t, g) => id.endsWith('_roe') ? (t === 'catch' ? g : 0) : id === 'pearl' ? (t === 'dive' ? 8 : 1) * g : id === 'sea_chest' ? (t === 'dive' ? 3 : 1) : 1,
-  big: { ch: 1 / 400, ticks: 25, n: 12, xp: 25, tap: 1.5, extra: (ac, tapped) => ({ [FISH[ac.fish][0] + '_roe']: tapped ? 2 : 1 }) }, worker: .5,
-  text: { node: 'spot', nodes: 'spots', streak: 'Patience', unit: 'catches', second: 'a big catch (a second fish)', secondShort: 'a big catch', secondMsg: 'A big catch: you land a second fish.',
-    rares: 'roe and pearls', rares2: 'big catches, roe, pearls and byproducts', byp: 'seaweed, driftwood or coral',
-    big: ac => `feeding frenzy of ${FISH[ac.fish][1].toLowerCase()}`, spawn: ac => `A feeding frenzy of ${FISH[ac.fish][1].toLowerCase()} boils up! Tap it for a bigger haul.`,
-    btn: 'Tap to cast into it now', done: (tap, n) => `${tap ? 'You haul in' : 'Your line works through'} the feeding frenzy: ${n}× the usual catch and some roe${tap ? ', with a bonus for being quick' : ''}.` } };
+/* ---------- Mining and Fishing extras (Dec 2026): plain actions with their own level requirements ---------- */
+const CUT_BAIT = .3;   // extra-fish chance per cut bait used at bait and fly spots (used before worms)
 add('stone_block', 'Stone block', 'ore', '#a09a8e', 2, 'A rough-split block of stone from quarrying. Building carves it into stonework.', { stack: true });
 add('cut_bait', 'Cut bait', 'herb', '#c8705a', 1, 'Chopped fish. Used up while bait or fly fishing for a chance at an extra fish (before your worms).', { stack: true });
-SKILLS.mining.actions.forEach(a => { if (a.loot || !a.out) return; const k = Object.keys(a.out)[0], i = ORES.findIndex(o => oreId(o[0]) === k); if (i >= 0) a.ore = ORES[i][2]; });
-SKILLS.fishing.actions.forEach(a => { const i = FISH.findIndex(f => a.out && a.out['raw_' + f[0]]); if (i >= 0) a.fish = i; });
+{ const ms = SKILLS.mining.actions, at = ms.findIndex(a => a.id === 'iron_ore');
+  ms.splice(at < 0 ? ms.length : at + 1, 0, { id: 'stone', group: 'Rocks', name: 'Stone quarry', lv: 12, ticks: gt(1), xp: xpOf(1, gt(1), .9), out: { stone_block: 2 }, msg: 'You split off some stone blocks.' }); }
+act('fishing', { id: 'baitfish', group: 'Shallows (net)', spot: 'Shallows', needItem: 'fishing_net', name: 'Net baitfish', lv: 5, ticks: gt(0), xp: xpOf(0, gt(0), .9), out: { cut_bait: 2 }, msg: 'You net some baitfish and cut them up.' });
+act('fishing', { id: 'coral_dive', group: 'Reef (trap)', spot: 'Reef', needItem: 'crab_cage', name: 'Dive for coral', lv: 50, ticks: gt(5) + 1, xp: xpOf(5, gt(5) + 1, .85), out: { coral: 1 },
+  rare: [['pearl', .03, 1, 'You prise a pearl from the reef!'], ['sea_chest', .004, 1, 'You haul up a barnacled sea chest!']], msg: 'You dive and come up with some coral.' });
 [[1, 'Stone birdbath', 8, 6, 26], [30, 'Garden statue', 20, 10, 70], [60, 'Stone fountain', 40, 14, 150]].forEach(([lv, n, q, ticks, v], j) => {
   const id = 'stonework_' + j, i = TIERS.findIndex(t => t >= lv);
   add(id, n, 'furniture', '#a8a294', v, 'Carved stonework. Merchants pay well.');
@@ -2418,8 +2391,6 @@ SKILLS.summoning.actions.forEach(a => { if (Object.keys(a.out || {}).some(id => 
  ['vat1', 'Skills', 'Slow brew', 'Collect a brewing vat.', 2, () => (S.st.vats || 0) >= 1],
  ['vat100', 'Skills', 'Master brewer', 'Collect 100 brewing vats.', 5, () => (S.st.vats || 0) >= 100],
  ['ancient1', 'Skills', 'Old giant', 'Fell an ancient tree.', 3, () => (S.st.ancient || 0) >= 1],
- ['motherlode1', 'Skills', 'Struck it rich', 'Mine out a motherlode.', 3, () => (S.st.big_mining || 0) >= 1],
- ['frenzy1', 'Skills', 'Feeding time', 'Fish a feeding frenzy.', 3, () => (S.st.big_fishing || 0) >= 1],
  ['prize1', 'Skills', 'Blue ribbon', 'Grow a prize-winning harvest.', 3, () => (S.st.prize || 0) >= 1],
  ['tele1', 'Exploration', 'Blink', 'Teleport for the first time.', 2, () => (S.st.teles || 0) >= 1],
  ['superior1', 'Combat', 'A cut above', 'Slay a superior creature.', 3, () => (S.slay.sup || 0) >= 1],

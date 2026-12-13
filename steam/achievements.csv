@@ -139,8 +139,6 @@ api_name,display_name,description,group,points
 "vat1","Slow brew","Collect a brewing vat.","Skills","2"
 "vat100","Master brewer","Collect 100 brewing vats.","Skills","5"
 "ancient1","Old giant","Fell an ancient tree.","Skills","3"
-"motherlode1","Struck it rich","Mine out a motherlode.","Skills","3"
-"frenzy1","Feeding time","Fish a feeding frenzy.","Skills","3"
 "prize1","Blue ribbon","Grow a prize-winning harvest.","Skills","3"
 "tele1","Blink","Teleport for the first time.","Exploration","2"
 "superior1","A cut above","Slay a superior creature.","Combat","3"
