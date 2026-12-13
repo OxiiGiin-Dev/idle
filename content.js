@@ -2276,8 +2276,10 @@ const GUIDE = [
 ];
 
 /* ======================= VERSION AND CHANGELOG ======================= */
-const GAME_VERSION = '0.25.0-beta';
+const GAME_VERSION = '0.25.1-beta';
 const CHANGELOG = [
+  ['0.25.1-beta', [
+    'A fourth gear set, Skilling, on the Gear tab: save what you train in and put it back on in one tap.']],
   ['0.25.0-beta', [
     'Gear sets: save a melee, a ranged and a magic loadout on the Gear tab and switch between them in one tap. Each set remembers your worn gear, the arrows in your quiver, your ability bar and (for magic) your spell.',
     'The fight screen has the same three buttons, so you can change sets in the middle of a battle. Changing over costs about a second before your next attack.']],

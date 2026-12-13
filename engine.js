@@ -196,7 +196,7 @@ function merge(o) {
   s.rp = {}; if (o.rp && typeof o.rp === 'object') for (const k in o.rp) if (ITEMS[k] && ITEMS[k].shape === 'rune' && o.rp[k] > 0) s.rp[k] = Math.floor(o.rp[k]);
   s.qv = o.qv && ITEMS[o.qv.id] && ITEMS[o.qv.id].slot === 'ammo' && ITEMS[o.qv.id].stats.rstr != null && o.qv.q > 0 ? { id: o.qv.id, q: Math.floor(o.qv.q) } : null;
   s.mig22 = o.mig22 ? 1 : 0;
-  s.sets = {}; if (o.sets && typeof o.sets === 'object') for (const k of ['melee', 'ranged', 'magic']) { const T = o.sets[k]; if (!T || typeof T.eq !== 'object') continue;
+  s.sets = {}; if (o.sets && typeof o.sets === 'object') for (const k of ['melee', 'ranged', 'magic', 'skilling']) { const T = o.sets[k]; if (!T || typeof T.eq !== 'object') continue;
     const eq = {}; for (const sl in T.eq) if (GEAR.includes(sl) && sl && ITEMS[T.eq[sl]] && ITEMS[T.eq[sl]].slot) eq[sl] = T.eq[sl];
     s.sets[k] = { eq, qv: ITEMS[T.qv] ? T.qv : null, spell: typeof T.spell === 'string' ? T.spell : null, bar: Array.isArray(T.bar) ? T.bar.filter(id => ABILITIES.some(x => x.id === id)).slice(0, ABILITY_BAR) : null }; }
   s.kit = { th: {}, x: {}, fd: {} };
@@ -2160,13 +2160,13 @@ function quiverLoad(id) {
   msg(`You load ${fmt(n)} ${nm}s into your ${Q.name.toLowerCase()} (${fmt(S.qv.q)}/${fmt(Q.cap)}).`, 'sys');
 }
 /* ---------- gear sets: one saved loadout each for melee, ranged and magic ---------- */
-const GSETS = [['melee', 'Melee', 'sword'], ['ranged', 'Ranged', 'bow'], ['magic', 'Magic', 'wand']];
+const GSETS = [['melee', 'Melee', 'sword'], ['ranged', 'Ranged', 'bow'], ['magic', 'Magic', 'wand'], ['skilling', 'Skilling', 'hatchet']];
 const setOn = k => { const T = S.sets[k]; if (!T) return false; const sl = GEAR.filter(Boolean); return sl.every(x => (S.equip[x] ? S.equip[x].id : undefined) === T.eq[x]) && (!T.qv || !quiverWorn() || (S.qv && S.qv.id === T.qv)); };
 function setSave(k) {
   const eq = {}; for (const sl in S.equip) eq[sl] = S.equip[sl].id;
   if (!Object.keys(eq).length) return msg('You are not wearing anything to save.', 'warn');
-  S.sets[k] = { eq, qv: quiverWorn() && S.qv ? S.qv.id : null, spell: k === 'magic' ? S.cb.spell : null, bar: [...S.bar] };
-  msg(`Saved what you are wearing as your ${k} set (${Object.keys(eq).length} items, with your ability bar${k === 'magic' && SPELL[S.cb.spell] ? ' and spell' : ''}).`, 'sys');
+  S.sets[k] = { eq, qv: quiverWorn() && S.qv ? S.qv.id : null, spell: k === 'magic' ? S.cb.spell : null, bar: k === 'skilling' ? null : [...S.bar] };
+  msg(`Saved what you are wearing as your ${k} set (${Object.keys(eq).length} item${Object.keys(eq).length === 1 ? "" : "s"}${k === 'skilling' ? '' : ', with your ability bar'}${k === 'magic' && SPELL[S.cb.spell] ? ' and spell' : ''}).`, 'sys');
 }
 function setEquip(k) {
   const T = S.sets[k], nm = GSETS.find(g => g[0] === k)[1]; if (!T) return msg(`You have not saved a ${nm.toLowerCase()} set yet. Wear the gear, then save it on the Gear tab.`, 'warn');
@@ -2185,7 +2185,7 @@ function setEquip(k) {
   refreshSpeed(); sfx('equip');
   msg(miss.length ? `${nm} set on, but you are missing: ${miss.join(', ')}.` : `${nm} set on.`, miss.length ? 'warn' : 'sys');
 }
-const setBarHtml = () => `<div class="gsets"><span class="sl">Gear set</span>${GSETS.map(([k, n, sh]) => { const T = S.sets[k], on = T && setOn(k);
+const setBarHtml = () => `<div class="gsets"><span class="sl">Gear set</span>${GSETS.filter(g => g[0] !== 'skilling').map(([k, n, sh]) => { const T = S.sets[k], on = T && setOn(k);
   return `<button class="btn mini ${on ? 'on' : ''}" data-do="setwear" data-k="${k}" aria-pressed="${!!on}" ${T ? '' : 'aria-disabled="true" title="Save this set on the Gear tab first"'}>${svg(SHAPE[sh]('#c8ccd4'))}${n}${T ? '' : ' <small>not saved</small>'}</button>`; }).join('')}</div>`;
 let uiSet = 'melee';
 function setTabHtml() {
@@ -2193,9 +2193,9 @@ function setTabHtml() {
   return `<div class="ph" style="margin-top:10px"><h3>Gear sets</h3></div>
     <div class="cbtabs" role="tablist">${GSETS.map(([k, n]) => `<button role="tab" data-do="settab" data-k="${k}" aria-selected="${uiSet === k}" class="${uiSet === k ? 'on' : ''}">${n}${S.sets[k] && setOn(k) ? ' <small>on</small>' : S.sets[k] ? '' : ' <small>empty</small>'}</button>`).join('')}</div>
     ${T ? `<div class="grid comp">${GEAR.filter(x => T.eq[x]).map(x => `<span class="slot ${have(T.eq[x]) || (S.equip[x] && S.equip[x].id === T.eq[x]) ? '' : 'missing'}" data-item="${T.eq[x]}" aria-label="${x}: ${esc(ITEMS[T.eq[x]].name)}">${itemSvg(T.eq[x])}</span>`).join('')}${T.qv ? `<span class="slot" data-item="${T.qv}">${itemSvg(T.qv)}</span>` : ''}</div>
-      <p class="empty">${Object.keys(T.eq).length} items${T.spell && SPELL[T.spell] ? ` · casts ${esc(SPELL[T.spell].name)}` : ''}${T.bar ? ` · ability bar: ${T.bar.filter(id => ABIL[id]).map(id => esc(ABIL[id].name)).join(', ') || 'empty'}` : ''}</p>` : `<p class="empty">No ${nm.toLowerCase()} set saved. Put on the gear you fight with in ${nm.toLowerCase()}, set up your ability bar, then save it here.</p>`}
+      <p class="empty">${Object.keys(T.eq).length} items${T.spell && SPELL[T.spell] ? ` · casts ${esc(SPELL[T.spell].name)}` : ''}${T.bar ? ` · ability bar: ${T.bar.filter(id => ABIL[id]).map(id => esc(ABIL[id].name)).join(', ') || 'empty'}` : ''}</p>` : `<p class="empty">${uiSet === 'skilling' ? 'No skilling set saved. Put on what you train in (an expert kit, a skill cape, your pouch or quiver), then save it here.' : `No ${nm.toLowerCase()} set saved. Put on the gear you fight with in ${nm.toLowerCase()}, set up your ability bar, then save it here.`}</p>`}
     <div class="btns"><button class="btn" data-do="setwear" data-k="${uiSet}" ${T && !on ? '' : 'aria-disabled="true"'}>${on ? 'Wearing it now' : `Put on ${nm.toLowerCase()} set`}</button><button class="btn" data-do="setsave" data-k="${uiSet}" ${worn ? '' : 'aria-disabled="true"'}>${T ? 'Replace with what I am wearing' : 'Save what I am wearing'}</button></div>
-    <p class="empty">Putting on a set takes off anything that is not part of it. You can also switch sets from the fight screen.</p>`;
+    <p class="empty">Putting on a set takes off anything that is not part of it. You can also switch combat sets from the fight screen.</p>`;
 }
 function quiverEmpty() { if (!S.qv) return; bankAdd(S.qv.id, S.qv.q); S.qv = null; msg('You empty your quiver into your bank.', 'sys'); }
 function equipItem(id) {
