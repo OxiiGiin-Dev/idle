@@ -2491,7 +2491,7 @@ function upgradesHtml(k) {
     }
     if (nx) {
       const okLv = L >= nx.lv, okMat = Object.entries(nx.mats).every(([m, q]) => have(m) >= q);
-      h += `<div class="req" style="margin-top:4px"><span class="chip ${okLv ? '' : 'no'}">${SKILLS[k].name} ${nx.lv}</span>${Object.entries(nx.mats).map(([m, q]) => `<span class="chip ${have(m) < q ? 'no' : ''}" data-item="${m}">${itemSvg(m)}${fmt(q)}</span>`).join('')}</div>
+      h += `<div class="req" style="margin-top:4px"><span class="chip ${okLv ? '' : 'no'}">${svg(SKICON[k])}${SKILLS[k].name} ${nx.lv}</span>${Object.entries(nx.mats).map(([m, q]) => `<span class="chip ${have(m) < q ? 'no' : ''}" data-item="${m}">${itemSvg(m)}${fmt(q)}</span>`).join('')}</div>
         <button class="btn" data-upg="${u.id}" ${okLv && okMat ? '' : 'aria-disabled="true"'}>${t ? 'Upgrade to' : 'Build'} ${esc(nx.name.toLowerCase())}: ${eff(nx)}</button>`;
     } else h += '<p class="good">Fully upgraded.</p>';
     return h + '</div>';
