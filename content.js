@@ -246,8 +246,58 @@ BARS.forEach(([k, n, c, i, inp]) => act('smithing', { id: k + '_bar', group: 'Sm
 // Silver and gold are hard to refine: a good chance the smelt fails and the ore is lost in the slag (less often as your level rises).
 [['silver_bar', .5, .15], ['gold_bar', .55, .2]].forEach(([id, fail, failMin]) => Object.assign(SKILLS.smithing.actions.find(a => a.id === id), { fail, failMin, failDrop: .01,
   failMsg: `The ${id.replace('_bar', '')} isn't refined enough: the ore is lost in the slag.` }));
+/* ======================= WEAPON CLASSES =======================
+   Every weapon belongs to a class. The class sets its speed (ticks between attacks), how its stats compare with a sword of the same
+   metal (acc/str multipliers; for bows racc/rstr, for wands macc/mdmg), its damage type, and:
+     reach   free attacks you get as a fight starts, before the enemy closes in (they wait reach x your attack speed)
+     crit    extra critical-hit chance (%)
+     bleed   chance a hit makes the target bleed (replaces slash's usual 12%)
+     pen     share of the enemy's defence your hits ignore
+     stunCh  chance a hit stuns the target for 2 ticks
+     dmg     extra damage on every hit (staffs: their spells hit harder)
+     off     one-handed melee weapons that can go in your off-hand (dual wielding: the off-hand adds half its accuracy and strength)
+     spec    the class's special attack (WSPECIALS): tap it in a fight, or let auto-special use it when your stamina is high */
+const WCLASS = {
+  dagger: { name: 'Dagger', style: 'melee', speed: 3, acc: 1.05, str: .55, dtype: 'pierce', crit: 8, off: 1, spec: 'twin_stab', desc: 'Fast and accurate; crits often.' },
+  sword: { name: 'Sword', style: 'melee', speed: 4, acc: 1.08, str: 1.08, dtype: 'slash', off: 1, spec: 'riposte', desc: 'A reliable all-rounder.' },
+  scimitar: { name: 'Scimitar', style: 'melee', speed: 3, acc: 1, str: .6, dtype: 'slash', bleed: .2, off: 1, spec: 'flurry', desc: 'Quick slashes that often cause bleeding.' },
+  mace: { name: 'Mace', style: 'melee', speed: 5, acc: 1, str: 1.4, dtype: 'crush', pen: .2, off: 1, spec: 'sunder', desc: 'Slow, but ignores a fifth of armour.' },
+  warhammer: { name: 'Warhammer', style: 'melee', speed: 6, acc: 1, str: 2.15, dtype: 'crush', stunCh: .1, twoHand: true, spec: 'earthshaker', desc: 'Very slow, huge hits; can stun.' },
+  spear: { name: 'Spear', style: 'melee', speed: 5, acc: 1.1, str: 1.35, dtype: 'pierce', reach: 1, twoHand: true, spec: 'lunge', desc: 'Long reach: strikes first as enemies close in.' },
+  whip: { name: 'Whip', style: 'melee', dtype: 'slash', reach: 1, spec: 'bind', desc: 'Lashes from a distance.' },
+  shortbow: { name: 'Shortbow', style: 'ranged', speed: 4, reach: 1, twoHand: true, spec: 'snap_shot', desc: 'Quick shots; one free shot as a fight starts.' },
+  longbow: { name: 'Longbow', style: 'ranged', speed: 6, racc: 1.1, rstr: .4, reach: 2, twoHand: true, spec: 'aimed_shot', desc: 'Slow, heavy shots from far away: two free shots as a fight starts.' },
+  staff: { name: 'Staff', style: 'magic', speed: 5, reach: 1, twoHand: true, dmg: .25, spec: 'arcane_surge', desc: 'Slow but powerful: +25% spell damage and a free cast as a fight starts.' },
+  wand: { name: 'Wand', style: 'magic', speed: 4, macc: .85, mdmg: .6, spec: 'quickcast', desc: 'Fast casting in one hand: pair it with an orb.' }
+};
+// Weapon specials: stamina cost, cooldown (ticks), hits (each at mult damage), plus acc (bonus accuracy), sure (can't miss), stun (ticks),
+// dot (applies it), sunder (target's defence lowered for the rest of the fight), aoe (every enemy), guard (damage taken lowered for a few ticks).
+const WSPECIALS = {
+  twin_stab: { name: 'Twin Stab', stam: 6, cd: 10, hits: 2, mult: .8, desc: 'Two quick stabs at 80% damage.' },
+  riposte: { name: 'Riposte', stam: 6, cd: 12, mult: 1.3, acc: .5, guard: .3, desc: 'A 130% counter-strike with +50% accuracy, then take 30% less damage for 3s.' },
+  flurry: { name: 'Flurry', stam: 7, cd: 14, hits: 3, mult: .55, dot: 'bleed', desc: 'Three slashes at 55% damage that make the target bleed.' },
+  sunder: { name: 'Sunder', stam: 6, cd: 15, mult: 1.4, sunder: .25, desc: 'A 140% blow that cracks armour: the target loses 25% defence for the rest of the fight.' },
+  earthshaker: { name: 'Earthshaker', stam: 8, cd: 18, mult: 2, stun: 4, desc: 'A 200% smash that stuns for 2.4s.' },
+  lunge: { name: 'Lunge', stam: 6, cd: 12, mult: 1.5, acc: .3, stun: 2, desc: 'A 150% lunge that staggers the target for 1.2s.' },
+  bind: { name: 'Bind', stam: 6, cd: 14, mult: 1.2, stun: 3, desc: 'A 120% lash that binds the target for 1.8s.' },
+  snap_shot: { name: 'Snap Shot', stam: 5, cd: 10, hits: 2, mult: .75, desc: 'Two shots in quick succession at 75% damage.' },
+  aimed_shot: { name: 'Aimed Shot', stam: 6, cd: 14, mult: 1.6, sure: 1, desc: "A 160% shot that can't miss." },
+  arcane_surge: { name: 'Arcane Surge', stam: 7, cd: 16, mult: .9, aoe: 1, desc: 'A burst of magic that hits every enemy for 90%.' },
+  quickcast: { name: 'Quickcast', stam: 5, cd: 10, hits: 2, mult: .8, desc: 'Two casts at once, 80% damage each.' }
+};
+// give a weapon its class; scale=true adjusts its stats against the sword baseline (crafted weapons only)
+const wclassify = (id, cls, scale) => {
+  const it = ITEMS[id], k = WCLASS[cls];
+  if (scale) for (const s of ['acc', 'str', 'racc', 'macc', 'mdmg']) if (k[s] != null && it.stats[s] != null) it.stats[s] = Math.max(1, Math.round(it.stats[s] * k[s]));
+  Object.assign(it, { wclass: cls }, k.dtype ? { dtype: k.dtype } : {}, k.twoHand ? { twoHand: true } : {}, scale && k.speed ? { speed: k.speed } : {});
+};
 const PLATE = [
   ['sword', 'sword', 'sword', 'weapon', 2, { acc: [8, 9], str: [7, 8] }, 'attack', 'Weapons', { style: 'melee', speed: 4 }],
+  ['dagger', 'dagger', 'dagger', 'weapon', 1, { acc: [8, 9], str: [7, 8] }, 'attack', 'Weapons', { style: 'melee' }],
+  ['scimitar', 'scimitar', 'scimitar', 'weapon', 2, { acc: [8, 9], str: [7, 8] }, 'attack', 'Weapons', { style: 'melee' }],
+  ['mace', 'mace', 'mace', 'weapon', 2, { acc: [8, 9], str: [7, 8] }, 'attack', 'Weapons', { style: 'melee' }],
+  ['spear', 'spear', 'spear', 'weapon', 3, { acc: [8, 9], str: [7, 8] }, 'attack', 'Weapons', { style: 'melee' }],
+  ['warhammer', 'warhammer', 'warhammer', 'weapon', 3, { acc: [8, 9], str: [7, 8] }, 'attack', 'Weapons', { style: 'melee' }],
   ['full_helm', 'greathelm', 'helm', 'head', 2, { def: [3, 3] }, 'defence', 'Armour'],
   ['platebody', 'cuirass', 'platebody', 'body', 5, { def: [10, 8] }, 'defence', 'Armour'],
   ['platelegs', 'greaves', 'platelegs', 'legs', 3, { def: [7, 6] }, 'defence', 'Armour'],
@@ -257,6 +307,7 @@ PLATE.forEach(([key, nm, shape, slot, bars, st, reqSkill, group, extra]) => TOOL
   const id = `${k}_${key}`, stats = Object.fromEntries(Object.entries(st).map(([s, [a, b]]) => [s, lin(a, b, i)]));
   add(id, `${n} ${nm}`, shape, c, val(i, 2.4 * bars), `Forged from ${low(n)}.`);
   wear(id, slot, stats, { [reqSkill]: TIERS[i] }, extra);
+  if (WCLASS[key]) wclassify(id, key, true);
   act('smithing', { id, group, name: `${n} ${nm}`, lv: TIERS[i], ticks: 3 + bars, xp: xpOf(i, 3 + bars, 1.35), in: { [k + '_bar']: bars }, out: { [id]: 1 }, msg: `You hammer out a ${low(n)} ${nm}.` });
 }));
 // Upgrades (+1 to +3): reforge a finished piece with more bars for better stats. Higher upgrades need more Smithing.
@@ -269,6 +320,7 @@ PLATE.forEach(([key, nm, shape, slot, bars, st, reqSkill]) => TOOLMETALS.forEach
     const base = u === 1 ? `${k}_${key}` : `${k}_${key}_p${u - 1}`, id = `${k}_${key}_p${u}`, b = ITEMS[`${k}_${key}`];
     add(id, `${n} ${nm} +${u}`, shape, c, Math.round(b.value * (1 + .6 * u)), `Reforged ${u} time${u > 1 ? 's' : ''} for better stats.`);
     wear(id, slot, Object.fromEntries(Object.entries(b.stats).map(([s, v]) => [s, Math.round(v * (1 + .12 * u))])), { [reqSkill]: TIERS[i] }, { style: b.style, speed: b.speed, upgrade: u });
+    if (b.wclass) wclassify(id, b.wclass, false);
     act('smithing', { id, group: `Upgrades +${u}`, name: `${n} ${nm} +${u}`, lv: Math.min(99, TIERS[i] + 3 * u), ticks: 4 + bars, xp: xpOf(i, 4 + bars, 1.35 + .15 * u),
       in: { [base]: 1, [k + '_bar']: bars * u }, out: { [id]: 1 }, msg: `You reforge it into a ${low(n)} ${nm} +${u}.` });
   }
@@ -289,11 +341,18 @@ TOOLMETALS.forEach(([k, n, c, i]) => {
   wear(k + '_arrow', 'ammo', { rstr: lin(7, 8, i) }, { ranged: TIERS[i] });
   act('fletching', { id: k + '_arrow', group: 'Arrows', name: `${n} arrows`, lv: TIERS[i], ticks: 3, xp: xpOf(i, 3, 1.1), in: { headless_arrow: 10, [k + '_arrowheads']: 10 }, out: { [k + '_arrow']: 10 }, msg: `You tip the arrows with ${low(n)}.` });
 });
-const BOWS = ['Pine shortbow', 'Birch shortbow', 'Alder shortbow', 'Elm longbow', 'Cedar longbow', 'Blackthorn longbow', 'Ironbark warbow', 'Silverleaf warbow', 'Duskwood warbow', 'Emberwood greatbow', 'Starwood greatbow', 'Worldroot greatbow'];
+const BOWS = WOODS.map(w => w[1] + ' shortbow');
 BOWS.forEach((n, i) => {
   add('bow_' + i, n, 'bow', WOODS[i][2], val(i, 2), 'A sturdy bow.');
   wear('bow_' + i, 'weapon', { racc: lin(8, 9, i) }, { ranged: TIERS[i] }, { style: 'ranged', speed: 4, twoHand: true });
   act('fletching', { id: 'bow_' + i, group: 'Bows', name: n, lv: TIERS[i], ticks: 4, xp: xpOf(i, 4, 1.3), in: { [logId(i)]: 1, linen: 1 }, out: { ['bow_' + i]: 1 }, msg: `You string a ${low(n)}.` });
+  wclassify('bow_' + i, 'shortbow', false);
+  // longbows: slower and harder-hitting (their own strength bonus, about 40% on top of your arrows), with two free shots as a fight starts
+  const ln = WOODS[i][1] + ' longbow';
+  add('longbow_' + i, ln, 'longbow', WOODS[i][2], val(i, 2.6), 'A tall bow that shoots slow, heavy arrows from far away.');
+  wear('longbow_' + i, 'weapon', { racc: Math.round(lin(8, 9, i) * WCLASS.longbow.racc), rstr: Math.round(WCLASS.longbow.rstr * (lin(7, 8, i) + 64)) }, { ranged: TIERS[i] }, { style: 'ranged' });
+  wclassify('longbow_' + i, 'longbow', true);
+  act('fletching', { id: 'longbow_' + i, group: 'Longbows', name: ln, lv: Math.min(99, TIERS[i] + 2), ticks: 5, xp: xpOf(i, 5, 1.35), in: { [logId(i)]: 2, linen: 1 }, out: { ['longbow_' + i]: 1 }, msg: `You string a ${low(ln)}.` });
 });
 WOODS.forEach(([k, n], i) => {
   add('stave_' + i, n + ' stave', 'stave', WOODS[i][2], val(i, 1.5), 'A carved stave, ready to be bound with runes.');
@@ -382,6 +441,15 @@ RUNES.forEach(([k, n, c], i) => {
     need: 'You need blank runestones. Quarry them first.', msg: `You bind the stone into ${low(n)} runes.` });
   add('staff_' + i, `${n} staff`, 'staff', c, val(i, 5), `A stave bound with ${low(n)} runes.`);
   wear('staff_' + i, 'weapon', { macc: lin(8, 9, i), mdmg: lin(2, 2, i) }, { magic: TIERS[i] }, { style: 'magic', speed: 5, twoHand: true });
+  wclassify('staff_' + i, 'staff', false);
+  // wands (one-handed, fast) and orbs (off-hand: more magic accuracy and damage)
+  add('wand_' + i, `${n} wand`, 'wand', c, val(i, 3.5), `A slim wand charged with ${low(n)} runes.`);
+  wear('wand_' + i, 'weapon', { macc: lin(8, 9, i), mdmg: lin(2, 2, i) }, { magic: TIERS[i] }, { style: 'magic' });
+  wclassify('wand_' + i, 'wand', true);
+  act('runecrafting', { id: 'wand_' + i, group: 'Wands & orbs', name: `${n} wand`, lv: TIERS[i], ticks: 5, xp: xpOf(i, 5, 1.3), in: { [logId(i)]: 1, [r]: 12 }, out: { ['wand_' + i]: 1 }, msg: `You charge a ${low(n)} wand.` });
+  add('orb_' + i, `${n} orb`, 'orb', c, val(i, 3), `A glass orb swirling with ${low(n)} magic. Held in your off-hand.`);
+  wear('orb_' + i, 'shield', { macc: Math.round(lin(8, 9, i) * .3), mdmg: Math.max(1, Math.round(lin(2, 2, i) * .5)), def: lin(1, 1, i) }, { magic: TIERS[i] });
+  act('runecrafting', { id: 'orb_' + i, group: 'Wands & orbs', name: `${n} orb`, lv: TIERS[i], ticks: 5, xp: xpOf(i, 5, 1.3), in: { glass: 1, [r]: 15 }, out: { ['orb_' + i]: 1 }, msg: `You fill a ${low(n)} orb.` });
   act('runecrafting', { id: 'staff_' + i, group: 'Staves', name: `${n} staff`, lv: TIERS[i], ticks: 5, xp: xpOf(i, 5, 1.4), in: { ['stave_' + i]: 1, [r]: 20 }, out: { ['staff_' + i]: 1 }, msg: `You bind the stave into a ${low(n)} staff.` });
   add('robe_top_' + i, `${n} vestment`, 'robe', c, val(i, 4), 'Linen humming with rune magic.');
   wear('robe_top_' + i, 'body', { def: lin(4, 3, i), macc: lin(4, 3, i) }, { magic: TIERS[i] });
@@ -1905,6 +1973,7 @@ const GAME_VERSION = '0.9.0-beta';
 const CHANGELOG = [
   ['0.9.0-beta', [
     'Cultivation: grown crops rot if you don\'t pick them in time (clear rotten crops into the compost bin); no more auto harvest. The Cultivation worker plants and harvests for you.',
+    'Weapon classes: daggers, scimitars, maces, spears, warhammers, longbows, wands and orbs, each with its own speed, damage type, reach, passive and special attack. Dual-wield one-handed melee weapons.',
     'Smelting: iron bars take 2 iron ore, higher metals need much more coal, and silver and gold often fail to refine.',
     'Workers need a Bunkhouse before they can work.',
     'Workers: switch each job on or off; they take turns between the jobs that are on.',
@@ -1921,3 +1990,7 @@ const CHANGELOG = [
     'Chickens, cows and sheep for new players; a 12-step guide for the first hour.',
     'Prestige resets for renown; sound effects and music; desktop layout that fits the screen.']],
 ];
+
+// weapons that don't have a class yet (uniques, ranged and necro variants): pick the closest one, keeping their own stats and speed
+for (const id in ITEMS) { const it = ITEMS[id]; if (it.slot !== 'weapon' || it.wclass || it.style === 'necro') continue;
+  wclassify(id, it.style === 'ranged' ? (/longbow/.test(id) ? 'longbow' : 'shortbow') : it.style === 'magic' ? (it.twoHand ? 'staff' : 'wand') : it.shape === 'maul' ? 'warhammer' : it.shape === 'wand' ? 'whip' : 'sword', false); }
