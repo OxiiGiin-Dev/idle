@@ -725,6 +725,7 @@ const CHARM_INFO = {
   storm_charm: ['Storm charm', '#c0a0ff', 'Binds elite familiars.'], elder_charm: ['Elder charm', '#ff5a8a', 'Only bosses and slayer creatures drop these. Binds legendary familiars.'] };
 for (const [id, [n, c, ex]] of Object.entries(CHARM_INFO)) add(id, n, 'charm', c, id === 'elder_charm' ? 200 : id === 'gold_charm' ? 6 : 15, `${ex} Monsters drop charms; you can also find them while gathering, or weave them with Starlore.`, { stack: true });
 const charmOf = tier => CHARMS[Math.min(3, Math.floor(tier / 3))][0];
+const FAM_SLOTS = [1, 50, 90];   // Invocation levels at which you can have 1, 2 and 3 familiars out at once
 const FAMILIARS = [
   ['Spirit hare', '#d9cbb4', { skill: 'hunter', speed: .12 }, 'rabbit_fur', '+12% Trapping speed'],
   ['Ember sprite', '#ff8a3a', { skill: 'firemaking', speed: .12 }, 'ashes', '+12% Pyrecraft speed'],
@@ -2046,7 +2047,7 @@ const CHANGELOG = [
     'Cultivation: grown crops rot if you don\'t pick them in time (clear rotten crops into the compost bin); no more auto harvest. The Cultivation worker plants and harvests for you.',
     'Level-up banners list what you just unlocked. Back buttons on Market, Journal, Workers, Map, Prestige and Slayer pages.',
     'Bank: Auto-organize files every item into tabs and sorts them.',
-    'Familiars appear beside you in combat with a timer; sacrifice a matching pouch to renew one.',
+    'Familiars appear beside you in combat with a timer; sacrifice a matching pouch to renew one. One familiar at a time, two from Invocation 50 and three from 90.',
     'Weeding (Cultivation): pull weeds for xp and compost. Compost now comes in three grades with their own stats; empty the bin into buckets you can sell.',
     'Production chains: see every step and raw material behind an item (bank menu, or the Chains button in a skill).',
     'Search and a compact view in every skill; skill banners show their full art again.',

@@ -56,10 +56,13 @@ function perk(key, sk) {
 }
 const offlineCap = () => (OFFLINE_BASE + perk('offline') + ((upCur('hourglass') || {}).hours || 0)) * 3600e3;
 // ---- familiars ----
-const fam = () => S.fam && ITEMS[S.fam.id].fam;
-const famSpeed = s => { const f = fam(); return f && f.skill === s ? f.speed || 0 : 0; };
+// Familiars: S.fams holds the ones you have out. Slots come with Invocation level (FAM_SLOTS in content.js): 1, then 2, then 3.
+const famDefs = () => S.fams.map(x => ITEMS[x.id].fam);
+const famSlots = () => FAM_SLOTS.filter(lv => lvl(S.skills.summoning) >= lv).length;
+const famSpeed = s => famDefs().reduce((n, f) => n + (f.skill === s ? f.speed || 0 : 0), 0);
 const regionBonus = s => { const R = !S.trav && MAPR[S.loc]; return (R && R.skills[s]) || 0; };   // while you're in a region that suits the skill
-const famFx = k => { const f = fam(); return (f && f[k]) || 0; };
+const famFx = k => famDefs().reduce((n, f) => n + (typeof f[k] === 'number' ? f[k] : 0), 0);
+const famXp = sk => famDefs().reduce((n, f) => n + (f.xpSkill === sk ? f.xp || 0 : 0), 0);
 const buffImmune = t => Object.keys(S.buffs).some(i => ((ITEMS['potion_' + i].fx.buff || {}).immune || []).includes(t));
 const TOOLS = Object.keys(ITEMS).filter(id => ITEMS[id].tool);
 const findA = (s, a) => SKILLS[s] && SKILLS[s].actions.find(x => x.id === a);
@@ -78,7 +81,7 @@ const questDone = id => !!(S && S.qdone[id]);
 // a skill can need levels in other skills before it can be trained
 const Rq = k => lvl(S.skills[k]);
 const skillLock = k => { const sk = SKILLS[k]; if (sk.quest && !questDone(sk.quest)) return `complete the quest ${QUEST[sk.quest].name}`; const miss = Object.entries(sk.needs || {}).filter(([s, l]) => Rq(s) < l); return miss.length ? `reach level ${miss.map(([s, l]) => `${l} ${SKILLS[s].name}`).join(', ')}` : ''; };
-const fresh = () => ({ v: 15, bar: ['cleave', 'heavy_blow', 'brace'], cd: {}, inc: {}, heat: { v: 100, re: 0, at: 25, fuel: 0 }, mine: { stam: 41, rest: 0 }, belt: { woodcutting: 'bronze_axe', mining: 'bronze_pick', farming: 'bronze_trowel', fishing: 'pine_rod', hunter: 'pine_trap', divination: 'glass_lens', archaeology: 'bronze_mattock' }, pray: { on: [], bar: [], quick: [], fl: {}, pp: 10, god: null, adm: {}, d: {} }, bonfire: null, coll: {}, att: {}, sea: { crews: [], offers: [], offAt: 0, isl: [], found: [], dest: 'voyage0', auto: 1 }, kit: 2, built: {}, fam: null, buffs: {}, delve: {}, starter: true, bty: null, farm: { p: {}, bin: { n: 0, r: 0, k: 'compost' }, auto: true, useC: true }, cb: { hp: 10, style: 'accurate', spell: 'wind', regen: 0, stun: 0, tb: [] }, kills: {}, skills: Object.fromEntries(ORDER.map(k => [k, startXp(k)])), bankX: 0, comp: {}, slay: { tokens: 0, streak: 0, tasks: 0, perks: {}, blocks: [], drops: {} }, dbox: { items: {}, streak: 0, auto: 'loot' }, guide: { i: 0, on: 1 }, tkit: {}, wk: {}, btabs: [], btab: 0, loc: 'farms', trav: null, seen: { farms: 1 }, chal: {}, prestN: 0, prestBest: 0, renown: 0, renownAll: 0, rshop: {}, streak: 1, up: {}, box: {}, boxSell: {}, pets: {}, clog: {}, ach: {}, st: {}, quests: {}, qdone: {}, queue: [], qHold: 0, hire: [], bank: { coins: 25 }, equip: {}, act: null, view: 'woodcutting', tab: 'skills', opt: { autoBank: false, autoPotC: true, autoPotS: false, autoFam: true, autoInc: true }, t: Date.now() });
+const fresh = () => ({ v: 15, bar: ['cleave', 'heavy_blow', 'brace'], cd: {}, inc: {}, heat: { v: 100, re: 0, at: 25, fuel: 0 }, mine: { stam: 41, rest: 0 }, belt: { woodcutting: 'bronze_axe', mining: 'bronze_pick', farming: 'bronze_trowel', fishing: 'pine_rod', hunter: 'pine_trap', divination: 'glass_lens', archaeology: 'bronze_mattock' }, pray: { on: [], bar: [], quick: [], fl: {}, pp: 10, god: null, adm: {}, d: {} }, bonfire: null, coll: {}, att: {}, sea: { crews: [], offers: [], offAt: 0, isl: [], found: [], dest: 'voyage0', auto: 1 }, kit: 2, built: {}, fams: [], buffs: {}, delve: {}, starter: true, bty: null, farm: { p: {}, bin: { n: 0, r: 0, k: 'compost' }, auto: true, useC: true }, cb: { hp: 10, style: 'accurate', spell: 'wind', regen: 0, stun: 0, tb: [] }, kills: {}, skills: Object.fromEntries(ORDER.map(k => [k, startXp(k)])), bankX: 0, comp: {}, slay: { tokens: 0, streak: 0, tasks: 0, perks: {}, blocks: [], drops: {} }, dbox: { items: {}, streak: 0, auto: 'loot' }, guide: { i: 0, on: 1 }, tkit: {}, wk: {}, btabs: [], btab: 0, loc: 'farms', trav: null, seen: { farms: 1 }, chal: {}, prestN: 0, prestBest: 0, renown: 0, renownAll: 0, rshop: {}, streak: 1, up: {}, box: {}, boxSell: {}, pets: {}, clog: {}, ach: {}, st: {}, quests: {}, qdone: {}, queue: [], qHold: 0, hire: [], bank: { coins: 25 }, equip: {}, act: null, view: 'woodcutting', tab: 'skills', opt: { autoBank: false, autoPotC: true, autoPotS: false, autoFam: true, autoInc: true }, t: Date.now() });
 function merge(o) {
   const s = fresh();
   if (!o || typeof o !== 'object') return s;
@@ -141,7 +144,7 @@ function merge(o) {
     s.sea.isl = Array.isArray(o.sea.isl) ? o.sea.isl.filter(x => x && ISLAND_KINDS[x.k]).slice(0, SEA.maxIslands) : [];
     s.sea.found = Array.isArray(o.sea.found) ? o.sea.found.filter(x => x && ISLAND_KINDS[x.k]).slice(0, SEA.keepFound) : [];
   }
-  if (o.fam && ITEMS[o.fam.id] && ITEMS[o.fam.id].fam && o.fam.left > 0) s.fam = { id: o.fam.id, left: o.fam.left | 0, fg: 0, pt: 0, ht: 0, st: 0 };
+  for (const x of [...(Array.isArray(o.fams) ? o.fams : []), o.fam]) if (x && ITEMS[x.id] && ITEMS[x.id].fam && x.left > 0 && s.fams.length < 3 && !s.fams.some(y => y.id === x.id)) s.fams.push({ id: x.id, left: x.left | 0, full: Math.max(x.left | 0, x.full | 0), fg: 0, pt: 0, ht: 0, st: 0 });
   if (o.bty && MON[o.bty.m] && o.bty.left > 0) s.bty = { m: o.bty.m, left: o.bty.left | 0, n: o.bty.n | 0, master: SLAYER_MASTERS.some(M => M.id === o.bty.master) ? o.bty.master : 'wren' };
   if (o.slay && typeof o.slay === 'object') {
     s.slay.tokens = Math.max(0, +o.slay.tokens || 0); s.slay.streak = Math.max(0, o.slay.streak | 0); s.slay.tasks = Math.max(0, o.slay.tasks | 0);
@@ -421,7 +424,7 @@ function msg(t, cls = '') {
 }
 function gainXp(sk, amt) {
   const b = lvl(S.skills[sk]);
-  amt *= 1 + buff('xp') + perk('xp', sk) + perk('xpAll') + gearStats().xpb / 100 + (S.equip.cape && ITEMS[S.equip.cape.id].capeSkill === sk ? SKILLCAPE.xp : 0) + (famFx('xpSkill') === sk ? famFx('xp') : 0) + regionBonus(sk);
+  amt *= 1 + buff('xp') + perk('xp', sk) + perk('xpAll') + gearStats().xpb / 100 + (S.equip.cape && ITEMS[S.equip.cape.id].capeSkill === sk ? SKILLCAPE.xp : 0) + famXp(sk) + regionBonus(sk);
   if (S.streak > 1 && S.act && S.act.s === sk && GATHER[sk]) amt *= S.streak;
   S.skills[sk] = Math.min(XPCAP, S.skills[sk] + amt);
   const a = lvl(S.skills[sk]);
@@ -495,7 +498,7 @@ function completeInner(ac, s) {
     if (ac.boostXp) { boostXp = 2; msg(`Your ${ITEMS[ac.boost].name.toLowerCase()} doubles the xp.`, 'rare'); }
     else { const o = Object.entries(ac.out)[0]; if (o) { give(o[0], maxQ(o[1])); msg(`Your ${ITEMS[ac.boost].name.toLowerCase()} gives you an extra ${ITEMS[o[0]].name.toLowerCase()}.`, 'rare'); } }
   }
-  if (ac.rare) for (const [id, ch, q = 1, note] of ac.rare) if (Math.random() < ch * (1 + buff('rare') + perk('rare') + ((fam() && fam().rare) || 0))) { give(id, q); msg(note || `You also find ${q > 1 ? fmt(q) + ' × ' : ''}${ITEMS[id].name.toLowerCase()}!`, 'rare'); }
+  if (ac.rare) for (const [id, ch, q = 1, note] of ac.rare) if (Math.random() < ch * (1 + buff('rare') + perk('rare') + famFx('rare'))) { give(id, q); msg(note || `You also find ${q > 1 ? fmt(q) + ' × ' : ''}${ITEMS[id].name.toLowerCase()}!`, 'rare'); }
   msg(ac.msg || 'You make something.', ac.once ? 'rare' : 'gain'); sfx('skill', s);
   gainXp(s, (ac.xpR ? ac.xpR[0] + Math.random() * (ac.xpR[1] - ac.xpR[0]) : ac.xp) * boostXp * (ac.offering && altarLit() ? ALTAR.mult : 1));
   for (const [k, x] of Object.entries(ac.xpAlso || {})) gainXp(k, x);
@@ -541,27 +544,30 @@ function potUseful(b, a) {
 }
 const famTime = () => Math.round(3000 * (1 + perk('fam')));
 // sacrifice another pouch of the familiar you have out to renew its time (up to twice the normal time banked)
-function renewFamiliar() {
-  if (!S.fam) return;
-  const id = S.fam.id, f = ITEMS[id].fam, cap = famTime() * 2;
+function renewFamiliar(id) {
+  const x = S.fams.find(y => y.id === id); if (!x) return;
+  const f = ITEMS[id].fam, cap = famTime() * 2;
   if (!have(id)) return msg(`You need another ${ITEMS[id].name.toLowerCase()} to renew your ${f.name.toLowerCase()}.`, 'warn');
-  if (S.fam.left > cap - famTime() * .25) return msg(`Your ${f.name.toLowerCase()} already has plenty of time left.`, 'warn');
-  take(id, 1); S.fam.left = Math.min(cap, S.fam.left + famTime()); S.fam.full = Math.max(S.fam.full || 0, S.fam.left);
-  gainXp('summoning', f.sxp * .5); msg(`You sacrifice a pouch: your ${f.name.toLowerCase()} stays for ${dur(S.fam.left * TICK)}.`, 'gain'); dirty = true;
+  if (x.left > cap - famTime() * .25) return msg(`Your ${f.name.toLowerCase()} already has plenty of time left.`, 'warn');
+  take(id, 1); x.left = Math.min(cap, x.left + famTime()); x.full = Math.max(x.full || 0, x.left);
+  gainXp('summoning', f.sxp * .5); msg(`You sacrifice a pouch: your ${f.name.toLowerCase()} stays for ${dur(x.left * TICK)}.`, 'gain'); dirty = true;
 }
+function dismissFamiliar(id) { const x = S.fams.find(y => y.id === id); if (!x) return; S.fams = S.fams.filter(y => y !== x); msg(`You send your ${ITEMS[id].fam.name.toLowerCase()} back to the spirit realm.`, 'sys'); refreshSpeed(); dirty = true; }
 const famKind = f => /drake|wyrm|dragon|serpent|phoenix/i.test(f.name) ? 'dragon' : /wisp|wraith|ghost|shade|sprite|spectre|phantom/i.test(f.name) ? 'wraith' : /golem|titan|giant|ogre|colossus|bear/i.test(f.name) ? 'giant' : /skelet|bone|zombie|lich/i.test(f.name) ? 'undead' : /imp|minion|guard|knight|squire|man\b/i.test(f.name) ? 'humanoid' : 'critter';
 function partyHtml() {
-  const me = `<span class="pface" title="You">${svg(MONART.humanoid('#d8b48a'), '0 0 64 64')}<small>You</small></span>`;
-  if (!S.fam) return `<div class="party">${me}</div>`;
-  const id = S.fam.id, f = ITEMS[id].fam, full = Math.max(S.fam.full || famTime(), S.fam.left);
-  return `<div class="party">${me}<span class="pface fam" data-item="${id}">${svg(MONART[famKind(f)](ITEMS[id].color), '0 0 64 64')}<small>${esc(f.name)}</small></span>
-    <div class="pfi"><div class="hp fm"><span>Familiar</span><span class="bar"><i style="width:${S.fam.left / full * 100}%"></i></span><b>${dur(S.fam.left * TICK)}</b></div>
-    <small class="dim">${esc(f.desc)}</small></div><button class="btn mini" data-do="famrenew" ${have(id) ? '' : 'aria-disabled="true"'} title="Sacrifice another ${esc(ITEMS[id].name.toLowerCase())} to add ${dur(famTime() * TICK)}">Renew <small>${fmt(have(id))} pouch${have(id) === 1 ? '' : 'es'}</small></button></div>`;
+  const me = `<span class="pface" title="You">${svg(MONART.humanoid('#d8b48a'), '0 0 64 64')}<small>You</small></span>`, slots = famSlots();
+  return `<div class="party">${me}${S.fams.map(x => { const id = x.id, f = ITEMS[id].fam, full = Math.max(x.full || famTime(), x.left);
+    return `<div class="pfam"><span class="pface fam" data-item="${id}">${svg(MONART[famKind(f)](ITEMS[id].color), '0 0 64 64')}<small>${esc(f.name)}</small></span>
+      <div class="pfi"><div class="hp fm"><span class="bar"><i style="width:${x.left / full * 100}%"></i></span><b>${dur(x.left * TICK)}</b></div><small class="dim">${esc(f.desc)}</small>
+      <span class="btns" style="margin:2px 0 0"><button class="btn mini" data-famrenew="${id}" ${have(id) ? '' : 'aria-disabled="true"'} title="Sacrifice another ${esc(ITEMS[id].name.toLowerCase())} to add ${dur(famTime() * TICK)}">Renew <small>${fmt(have(id))}</small></button><button class="btn mini" data-famdismiss="${id}">Dismiss</button></span></div></div>`; }).join('')}
+    <small class="dim pslots">Familiars ${S.fams.length}/${slots}${slots < FAM_SLOTS.length ? ` · next slot at ${SKILLS.summoning.name} ${FAM_SLOTS[slots]}` : ''}</small></div>`;
 }
 function summon(id, auto) {
   const f = ITEMS[id].fam; if (!f || !have(id)) return false;
   if (Lv('summoning') < f.lv) return msg(`You need ${SKILLS.summoning.name} level ${f.lv} to summon a ${f.name.toLowerCase()}.`, 'warn'), false;
-  take(id, 1); S.fam = { id, left: famTime(), full: famTime(), fg: 0, pt: 0, ht: 0, st: 0 };
+  if (S.fams.some(x => x.id === id)) return auto ? false : (renewFamiliar(id), false);
+  if (S.fams.length >= famSlots()) return msg(`You can only have ${famSlots()} familiar${famSlots() > 1 ? 's' : ''} out at once${famSlots() < FAM_SLOTS.length ? ` (another slot opens at ${SKILLS.summoning.name} ${FAM_SLOTS[famSlots()]})` : ''}. Dismiss one first, on the Combat screen.`, 'warn'), false;
+  take(id, 1); S.fams.push({ id, left: famTime(), full: famTime(), fg: 0, pt: 0, ht: 0, st: 0 });
   gainXp('summoning', f.sxp); if (!auto) msg(`You summon a ${f.name.toLowerCase()}. ${f.desc}.`, 'sys');
   refreshSpeed(); dirty = true; return true;
 }
@@ -658,17 +664,17 @@ function tickBuffs() {
   for (const id in S.inc) if (--S.inc[id] <= 0) { delete S.inc[id]; refreshSpeed(); dirty = true; if (S.opt.autoInc && have(id)) lightIncense(id, 1, true); else msg(`Your ${ITEMS[id].name.toLowerCase()} burns out.`, 'sys'); }
   if (!inFight() && !(S.act && (findA(S.act.s, S.act.a) || {}).stam) && S.mine.stam < maxStam()) { S.mine.stam = Math.min(maxStam(), S.mine.stam + 2); S.mine.rest = 0; }
   if (S.bonfire && --S.bonfire.left <= 0) { S.bonfire = null; msg('Your bonfire burns down to embers.', 'sys'); dirty = true; }
-  if (S.fam) {   // familiar abilities that work over time
-    const f = fam();
-    if (f.forage && ++S.fam.fg >= f.forage.every) { S.fam.fg = 0; const [id, q] = f.forage.pool[Math.floor(Math.random() * f.forage.pool.length)]; if (give(id, q) > 0) msg(`Your ${f.name.toLowerCase()} brings you ${q > 1 ? q + ' × ' : ''}${ITEMS[id].name.toLowerCase()}.`, 'gain'); }
-    if (f.pray && S.pray.pp < maxPP() && ++S.fam.pt >= f.pray) { S.fam.pt = 0; S.pray.pp++; dirty = true; }
-    if (f.heal && inFight() && S.cb.hp > 0 && S.cb.hp < maxHp() && ++S.fam.ht >= 10) { S.fam.ht = 0; S.cb.hp = Math.min(maxHp(), S.cb.hp + f.heal); splat(f.heal, 'you', 'heal'); dirty = true; }
-    if (f.stam && S.mine.stam < maxStam() && ++S.fam.st >= 5) { S.fam.st = 0; S.mine.stam = Math.min(maxStam(), S.mine.stam + f.stam); }
-  }
-  if (S.fam && --S.fam.left <= 0) {
-    const id = S.fam.id; S.fam = null; msg(`Your ${ITEMS[id].fam.name.toLowerCase()} fades back to the spirit realm.`, 'sys');
-    if (S.opt.autoFam) summon(id, true);
-    refreshSpeed(); dirty = true;
+  for (const x of [...S.fams]) {   // familiar abilities that work over time
+    const f = ITEMS[x.id].fam;
+    if (f.forage && ++x.fg >= f.forage.every) { x.fg = 0; const [id, q] = f.forage.pool[Math.floor(Math.random() * f.forage.pool.length)]; if (give(id, q) > 0) msg(`Your ${f.name.toLowerCase()} brings you ${q > 1 ? q + ' × ' : ''}${ITEMS[id].name.toLowerCase()}.`, 'gain'); }
+    if (f.pray && S.pray.pp < maxPP() && ++x.pt >= f.pray) { x.pt = 0; S.pray.pp++; dirty = true; }
+    if (f.heal && inFight() && S.cb.hp > 0 && S.cb.hp < maxHp() && ++x.ht >= 10) { x.ht = 0; S.cb.hp = Math.min(maxHp(), S.cb.hp + f.heal); splat(f.heal, 'you', 'heal'); dirty = true; }
+    if (f.stam && S.mine.stam < maxStam() && ++x.st >= 5) { x.st = 0; S.mine.stam = Math.min(maxStam(), S.mine.stam + f.stam); }
+    if (--x.left <= 0) {
+      const id = x.id; S.fams = S.fams.filter(y => y !== x); msg(`Your ${f.name.toLowerCase()} fades back to the spirit realm.`, 'sys');
+      if (S.opt.autoFam) summon(id, true);
+      refreshSpeed(); dirty = true;
+    }
   }
   for (const i in S.buffs) if (--S.buffs[i] <= 0) { delete S.buffs[i]; msg(`Your ${ITEMS['potion_' + i].name.toLowerCase()} wears off.`, 'sys'); refreshSpeed(); dirty = true; }
   const a = S.act; if (!a) return;
@@ -1211,7 +1217,7 @@ function gatherSwing(a, ac, mult) {
       for (const [id, q] of Object.entries(ac.out)) give(id, rollQ(q));
       if (s === 'fishing' && (ac.spot === 'Riverbank' || ac.spot === 'Fast stream') && have('bait_worms')) { take('bait_worms', 1); if (Math.random() < WORMS.bait) { const [fid] = Object.keys(ac.out); give(fid, 1); msg(`The worm bait lands you an extra ${ITEMS[fid].name.toLowerCase()}.`, 'gain'); } }
       if (ac.loot) { const g = rollLoot(ac.loot); give(g[0], 1); msg(`You chip out a ${ITEMS[g[0]].name.toLowerCase()}.`, 'gain'); }
-      if (ac.rare) for (const [id, ch, q = 1, note] of ac.rare) if (Math.random() < ch * (1 + buff('rare') + perk('rare') + ((fam() && fam().rare) || 0))) { give(id, q); msg(note || `You also find ${ITEMS[id].name.toLowerCase()}!`, 'rare'); }
+      if (ac.rare) for (const [id, ch, q = 1, note] of ac.rare) if (Math.random() < ch * (1 + buff('rare') + perk('rare') + famFx('rare'))) { give(id, q); msg(note || `You also find ${ITEMS[id].name.toLowerCase()}!`, 'rare'); }
       rollArtefact(ac);
     } finally { routeBox = null; }
     if (!GATHER_TOOL.xpPerSwing) gainXp(s, ac.xp);
@@ -1727,10 +1733,11 @@ function fightTick(a, onDie) {
     if (!f.enr && def.abil && def.abil.some(x => x.k === 'enrage') && f.hp > 0 && f.hp < def.hp * .3) { f.enr = 1; msg(`${def.name} becomes enraged!`, 'warn'); }
   }
   // familiar
-  const fm = fam(), ft = target(a);
-  if (fm && fm.hit && ft && (a.ft = (a.ft || 4) - 1) <= 0) {
-    a.ft = 4; const fd = Math.random() < .8 ? Math.min(ft.hp, 1 + Math.floor(Math.random() * fm.hit)) : 0;
-    ft.hp -= fd; splat(fd, 'mon', 'fam'); if (fd) gainXp('summoning', fd * .5); dirty = true;
+  const fighters = famDefs().filter(f => f.hit);
+  if (fighters.length && target(a) && (a.fmt = (a.fmt || 4) - 1) <= 0) {
+    a.fmt = 4;
+    for (const fm of fighters) { const ft = target(a); if (!ft) break; const fd = Math.random() < .8 ? Math.min(ft.hp, 1 + Math.floor(Math.random() * fm.hit)) : 0;
+      ft.hp -= fd; splat(fd, 'mon', 'fam'); if (fd) gainXp('summoning', fd * .5); dirty = true; }
   }
   // player: stunned, resting, or attacking
   if (S.cb.stun > 0) S.cb.stun--;
@@ -1898,7 +1905,7 @@ function loop() {
   const now = Date.now(), n = Math.floor((now - lastTick) / TICK);
   if (n <= 0) return;
   processFarm(now); processSea(now);
-  if ((S.view === 'workers' || S.view === 'market' || S.view === 'farming' || S.view === 'sailing' || S.view === 'dungeoneering' || S.view === 'prayer' || S.view === 'smithing' || isGather(S.view) || Object.keys(S.inc).length || S.pray.on.length || S.bonfire || S.fam || Object.keys(S.buffs).length) && now - lastFarmPaint > 1000) { lastFarmPaint = now; dirty = true; }
+  if ((S.view === 'workers' || S.view === 'market' || S.view === 'farming' || S.view === 'sailing' || S.view === 'dungeoneering' || S.view === 'prayer' || S.view === 'smithing' || isGather(S.view) || Object.keys(S.inc).length || S.pray.on.length || S.bonfire || S.fams.length || Object.keys(S.buffs).length) && now - lastFarmPaint > 1000) { lastFarmPaint = now; dirty = true; }
   if (n > 100) { const r = catchUp(n * TICK); lastTick = now; if (r) awayModal(r, 'While the tab slept'); }
   else { for (let i = 0; i < n; i++) step(); lastTick += n * TICK; }
   if (dirty) render();
@@ -2007,7 +2014,7 @@ function perkList(k) {
   if (pe) parts.push(`${Math.round(pe * 100)}% chance of a second batch`);
   if (pf) parts.push(`${Math.round(pf * 100)}% fewer failures`);
   if (!SKILLS[k].combat && !SKILLS[k].passive && k !== 'prayer') {
-    const bs = buff('speed') + famSpeed(k) + gearStats().spd / 100, bx = buff('xp') + gearStats().xpb / 100 + (S.equip.cape && ITEMS[S.equip.cape.id].capeSkill === k ? SKILLCAPE.xp : 0) + (famFx('xpSkill') === k ? famFx('xp') : 0);
+    const bs = buff('speed') + famSpeed(k) + gearStats().spd / 100, bx = buff('xp') + gearStats().xpb / 100 + (S.equip.cape && ITEMS[S.equip.cape.id].capeSkill === k ? SKILLCAPE.xp : 0) + famXp(k);
     if (bs) parts.push(`Prayers, incense, familiar and gear: +${Math.round(bs * 100)}% speed`);
     if (bx) parts.push(`Prayers, potions, cape and familiar: +${Math.round(bx * 100)}% xp`);
     const tot = speedOf(k); if (tot > 1.005) parts.push(`Total: ×${tot.toFixed(2)} speed`);
@@ -2516,7 +2523,7 @@ function renderStage() {
 const total = () => ORDER.reduce((n, k) => n + lvl(S.skills[k]), 0);
 function renderHeader() {
   document.getElementById('tot').textContent = `Total level ${total()} · Combat ${combatLv()}`;
-  document.getElementById('buffs').innerHTML = (S.pray.on.length ? `<span class="buff" title="${esc(S.pray.on.map(id => PRAYER[id].name).join(', '))}">${svg(SKICON.prayer)}Prayer <b>${S.pray.pp}/${maxPP()}</b></span>` : '') + (S.bonfire ? `<span class="buff" title="Lights delves and fires the smithing forge">${itemSvg(logId(S.bonfire.t))}Bonfire <b>${dur(S.bonfire.left * TICK)}</b></span>` : '') + Object.entries(S.inc).map(([id, t]) => `<span class="buff" title="${esc(ITEMS[id].incense.desc)}">${itemSvg(id)}${esc(ITEMS[id].name)} <b>${dur(t * TICK)}</b></span>`).join('') + (S.fam ? `<span class="buff" title="${esc(fam().desc)}">${itemSvg(S.fam.id)}${esc(fam().name)} <b>${dur(S.fam.left * TICK)}</b></span>` : '') + Object.entries(S.buffs).map(([i, t]) => `<span class="buff" title="${esc(ITEMS['potion_' + i].fx.desc)}">${itemSvg('potion_' + i)}${esc(ITEMS['potion_' + i].name)} <b>${dur(t * TICK)}</b></span>`).join('');
+  document.getElementById('buffs').innerHTML = (S.pray.on.length ? `<span class="buff" title="${esc(S.pray.on.map(id => PRAYER[id].name).join(', '))}">${svg(SKICON.prayer)}Prayer <b>${S.pray.pp}/${maxPP()}</b></span>` : '') + (S.bonfire ? `<span class="buff" title="Lights delves and fires the smithing forge">${itemSvg(logId(S.bonfire.t))}Bonfire <b>${dur(S.bonfire.left * TICK)}</b></span>` : '') + Object.entries(S.inc).map(([id, t]) => `<span class="buff" title="${esc(ITEMS[id].incense.desc)}">${itemSvg(id)}${esc(ITEMS[id].name)} <b>${dur(t * TICK)}</b></span>`).join('') + S.fams.map(x => `<span class="buff" title="${esc(ITEMS[x.id].fam.desc)}">${itemSvg(x.id)}${esc(ITEMS[x.id].fam.name)} <b>${dur(x.left * TICK)}</b></span>`).join('') + Object.entries(S.buffs).map(([i, t]) => `<span class="buff" title="${esc(ITEMS['potion_' + i].fx.desc)}">${itemSvg('potion_' + i)}${esc(ITEMS['potion_' + i].name)} <b>${dur(t * TICK)}</b></span>`).join('');
   const a = S.act, ac = a && findA(a.s, a.a);
   document.getElementById('doing').textContent = S.trav ? `Travelling to ${MAPR[S.trav.to].name} (${dur(S.trav.left * TICK)})` : a && a.s === 'combat' ? `Fighting: ${MON[a.a].name}` : a && a.s === 'dungeoneering' && a.ph === 'boss' ? `Boss fight: ${BOSSES[ruinIdx(a.a)].name}` : ac ? `${SKILLS[a.s].verb}: ${ac.name}` : 'Idle';
 }
@@ -2866,6 +2873,7 @@ function unlocksAt(sk, b, a) {
   if (sk === 'magic') for (const s of SPELLS) if (inR(s.lv)) out.push(`spell: ${s.name}`);
   for (const x of ABILITIES) if (x.skill === sk && inR(x.lv)) out.push(`ability: ${x.name}`);
   if (sk === 'slayer') for (const m of MONSTERS) if (m.bounty && inR(m.bounty)) out.push(`slayer creature: ${m.name}`);
+  if (sk === 'summoning') FAM_SLOTS.forEach((lv, i) => { if (i && inR(lv)) out.push(`${i + 1} familiars out at once`); });
   if (sk === 'summoning') for (const id in ITEMS) if (ITEMS[id].fam && inR(ITEMS[id].fam.lv) && !out.some(o => o.includes(ITEMS[id].fam.name))) out.push(`familiar: ${ITEMS[id].fam.name}`);
   const gear = Object.keys(ITEMS).filter(id => ITEMS[id].req && inR(ITEMS[id].req[sk] || 0) && !ITEMS[id].upgrade && !ITEMS[id].tool);
   if (gear.length) out.push(gear.length <= 3 ? `gear: ${gear.map(id => ITEMS[id].name).join(', ')}` : `${gear.length} new pieces of gear (${ITEMS[gear[0]].name} and more)`);
@@ -2962,6 +2970,8 @@ document.addEventListener('click', e => {
     const sv = act.dataset.skillAct || S.view, on = S.act && S.act.s === sv && S.act.a === act.dataset.act;
     if (on) { stop(); if (S.queue.length) S.qHold = 1; msg(`You stop what you were doing.${S.queue.length ? ' Your queue is paused.' : ''}`, 'sys'); render(); renderSide(true); } else start(sv, act.dataset.act); save(); return; }
   const pr = t.closest('[data-prayer]'); if (pr) { togglePrayer(pr.dataset.prayer); save(); render(); return; }
+  const frn = t.closest('[data-famrenew]'); if (frn) { renewFamiliar(frn.dataset.famrenew); save(); render(); return; }
+  const fdm = t.closest('[data-famdismiss]'); if (fdm) { dismissFamiliar(fdm.dataset.famdismiss); save(); render(); return; }
   const cpr = t.closest('[data-cpray]'); if (cpr) { flickPrayer(cpr.dataset.cpray); dirty = true; render(); return; }
   const gd = t.closest('[data-god]'); if (gd) { S.pray.god = gd.dataset.god; msg(`You pledge yourself to ${GOD[S.pray.god].name}.`, 'lvl'); save(); render(); return; }
   const shp = t.closest('[data-ship]'); if (shp) { S.sea.ship = shp.dataset.ship; refreshSpeed(); save(); render(); return; }
@@ -3041,7 +3051,7 @@ document.addEventListener('click', e => {
     if (it.loot) opts.push(['Open', n, () => openItem(id, 1)], ['Open-All', `${n} (${fmt(q)})`, () => openItem(id, S.bank[id] || 0)]);
     if (it.fx) opts.push(['Drink', n, () => drink(id)]);
     if (it.incense) opts.push(['Light', n, () => lightIncense(id, 1)], ['Light-6', `${n} (1 hour)`, () => lightIncense(id, 6)]);
-    if (it.fam) opts.push(S.fam && S.fam.id === id ? ['Sacrifice to renew', n, () => renewFamiliar()] : ['Summon', n, () => summon(id)]);
+    if (it.fam) opts.push(S.fams.some(x => x.id === id) ? ['Sacrifice to renew', n, () => renewFamiliar(id)] : ['Summon', n, () => summon(id)]);
     if (it.tool) opts.push(['Put on toolbelt', n, () => beltTool(id)]);
     if (KIT.includes(id) && !S.tkit[id]) opts.push(['Add to toolbelt', n, () => beltKit(id)]);
     if (BONE_IDS.has(id)) opts.push(['Bury', n, () => bury(id, 1)], ['Bury-All', n, () => bury(id, S.bank[id] || 0)]);
@@ -3104,7 +3114,6 @@ document.addEventListener('click', e => {
     case 'flee': runAway(); render(); save(); break;
     case 'spec': useSpecial(false); save(); break;
     case 'navback': { const v = navHist.pop(); if (v) { navBack = true; S.view = v; stageEl.scrollTop = 0; save(); render(); renderSide(true); } break; }
-    case 'famrenew': renewFamiliar(); save(); render(); break;
     case 'btorg': bankOrganize(); save(); renderSide(true); break;
     case 'compact': S.opt.compact = !S.opt.compact; d.setAttribute('aria-pressed', !!S.opt.compact); save(); render(); break;
     case 'chains': { const a = S.act && S.act.s === S.view && findA(S.act.s, S.act.a); chainModal(a ? Object.keys(a.out || {})[0] : null); break; }

@@ -18,8 +18,8 @@ with sync_playwright() as p:
     # familiar
     pg.click(f'[data-bank="{pouch}"]'); pg.wait_for_timeout(200); o=pg.evaluate("[...document.querySelectorAll('.menu [data-mi]')].map(x=>x.textContent)"); pg.click('.menu [data-mi="%d"]'%[i for i,x in enumerate(o) if x.startswith('Summon')][0]); pg.wait_for_timeout(400)
     print('party', pg.inner_text('.party').replace('\n',' | ')[:200])
-    run(pg,"S.fam.left=500; return 1"); pg.wait_for_timeout(700); pg.click('[data-do=famrenew]'); pg.wait_for_timeout(300)
-    print('renewed', run(pg,"return JSON.stringify([S.fam.left, S.bank['%s']])"%pouch))
+    run(pg,"S.fams[0].left=500; return 1"); pg.wait_for_timeout(700); pg.click('[data-famrenew]'); pg.wait_for_timeout(300)
+    print('renewed', run(pg,"return JSON.stringify([S.fams[0].left, S.bank['%s']])"%pouch))
     pg.screenshot(path='/tmp/party.png', clip={'x':0,'y':150,'width':980,'height':330})
     # back button
     pg.click('[data-tab=skills]'); pg.click('[data-view=workers]'); pg.wait_for_timeout(300); print('back btn', pg.inner_text('#navback'))
