@@ -78,7 +78,7 @@ const questDone = id => !!(S && S.qdone[id]);
 // a skill can need levels in other skills before it can be trained
 const Rq = k => lvl(S.skills[k]);
 const skillLock = k => { const sk = SKILLS[k]; if (sk.quest && !questDone(sk.quest)) return `complete the quest ${QUEST[sk.quest].name}`; const miss = Object.entries(sk.needs || {}).filter(([s, l]) => Rq(s) < l); return miss.length ? `reach level ${miss.map(([s, l]) => `${l} ${SKILLS[s].name}`).join(', ')}` : ''; };
-const fresh = () => ({ v: 15, bar: ['cleave', 'heavy_blow', 'brace'], cd: {}, inc: {}, heat: { v: 100, re: 0, at: 25, fuel: 0 }, mine: { stam: 41, rest: 0 }, belt: { woodcutting: 'bronze_axe', mining: 'bronze_pick', farming: 'bronze_trowel', fishing: 'pine_rod', hunter: 'pine_trap', divination: 'glass_lens', archaeology: 'bronze_mattock' }, pray: { on: [], bar: [], pp: 10, god: null, adm: {}, d: {} }, bonfire: null, coll: {}, att: {}, sea: { crews: [], offers: [], offAt: 0, isl: [], found: [], dest: 'voyage0', auto: 1 }, kit: 2, built: {}, fam: null, buffs: {}, delve: {}, starter: true, bty: null, farm: { p: {}, bin: { n: 0, r: 0 }, auto: true, useC: true }, cb: { hp: 10, style: 'accurate', spell: 'wind', regen: 0, stun: 0, tb: [] }, kills: {}, skills: Object.fromEntries(ORDER.map(k => [k, startXp(k)])), bankX: 0, comp: {}, slay: { tokens: 0, streak: 0, tasks: 0, perks: {}, blocks: [], drops: {} }, dbox: { items: {}, streak: 0, auto: 'loot' }, guide: { i: 0, on: 1 }, tkit: {}, wk: {}, btabs: [], btab: 0, loc: 'farms', trav: null, seen: { farms: 1 }, chal: {}, prestN: 0, prestBest: 0, renown: 0, renownAll: 0, rshop: {}, streak: 1, up: {}, box: {}, boxSell: {}, pets: {}, clog: {}, ach: {}, st: {}, quests: {}, qdone: {}, queue: [], qHold: 0, hire: [], bank: { coins: 25 }, equip: {}, act: null, view: 'woodcutting', tab: 'skills', opt: { autoBank: false, autoPotC: true, autoPotS: false, autoFam: true, autoInc: true }, t: Date.now() });
+const fresh = () => ({ v: 15, bar: ['cleave', 'heavy_blow', 'brace'], cd: {}, inc: {}, heat: { v: 100, re: 0, at: 25, fuel: 0 }, mine: { stam: 41, rest: 0 }, belt: { woodcutting: 'bronze_axe', mining: 'bronze_pick', farming: 'bronze_trowel', fishing: 'pine_rod', hunter: 'pine_trap', divination: 'glass_lens', archaeology: 'bronze_mattock' }, pray: { on: [], bar: [], quick: [], fl: {}, pp: 10, god: null, adm: {}, d: {} }, bonfire: null, coll: {}, att: {}, sea: { crews: [], offers: [], offAt: 0, isl: [], found: [], dest: 'voyage0', auto: 1 }, kit: 2, built: {}, fam: null, buffs: {}, delve: {}, starter: true, bty: null, farm: { p: {}, bin: { n: 0, r: 0 }, auto: true, useC: true }, cb: { hp: 10, style: 'accurate', spell: 'wind', regen: 0, stun: 0, tb: [] }, kills: {}, skills: Object.fromEntries(ORDER.map(k => [k, startXp(k)])), bankX: 0, comp: {}, slay: { tokens: 0, streak: 0, tasks: 0, perks: {}, blocks: [], drops: {} }, dbox: { items: {}, streak: 0, auto: 'loot' }, guide: { i: 0, on: 1 }, tkit: {}, wk: {}, btabs: [], btab: 0, loc: 'farms', trav: null, seen: { farms: 1 }, chal: {}, prestN: 0, prestBest: 0, renown: 0, renownAll: 0, rshop: {}, streak: 1, up: {}, box: {}, boxSell: {}, pets: {}, clog: {}, ach: {}, st: {}, quests: {}, qdone: {}, queue: [], qHold: 0, hire: [], bank: { coins: 25 }, equip: {}, act: null, view: 'woodcutting', tab: 'skills', opt: { autoBank: false, autoPotC: true, autoPotS: false, autoFam: true, autoInc: true }, t: Date.now() });
 function merge(o) {
   const s = fresh();
   if (!o || typeof o !== 'object') return s;
@@ -110,7 +110,7 @@ function merge(o) {
   if (typeof o.kit === 'object' && o.kit) { if (!(s.bank.glass_lens || s.bank.bronze_mattock || Object.values(s.belt).some(t => t === 'glass_lens' || t === 'bronze_mattock'))) for (const id in STARTER_KIT_2) s.bank[id] = (s.bank[id] || 0) + STARTER_KIT_2[id]; }
   else if ((o.kit || 0) < 2) for (const id in STARTER_KIT_2) s.bank[id] = (s.bank[id] || 0) + STARTER_KIT_2[id];
   if (o.pray && typeof o.pray === 'object') {
-    s.pray.on = (o.pray.on || []).filter(id => PRAYER[id]); s.pray.bar = (o.pray.bar || []).filter(id => PRAYER[id]).slice(0, PRAYER_BAR); s.pray.pp = Math.max(0, +o.pray.pp || 0); s.pray.god = GOD[o.pray.god] ? o.pray.god : null;
+    s.pray.on = (o.pray.on || []).filter(id => PRAYER[id]); s.pray.quick = (o.pray.quick || []).filter(id => PRAYER[id]).slice(0, 4); s.pray.bar = (o.pray.bar || []).filter(id => PRAYER[id]).slice(0, PRAYER_BAR); s.pray.pp = Math.max(0, +o.pray.pp || 0); s.pray.god = GOD[o.pray.god] ? o.pray.god : null;
     for (const g in o.pray.adm || {}) if (GOD[g]) s.pray.adm[g] = Math.max(0, +o.pray.adm[g] || 0);
   }
   if (o.belt && typeof o.belt === 'object') { s.belt = {}; for (const k in o.belt) { const id = mig(o.belt[k]); if (ITEMS[id] && ITEMS[id].tool && ITEMS[id].tool.skill === k) s.belt[k] = id; } }
@@ -499,6 +499,21 @@ function prayOn(id, quietly) {
   if (P.on.length >= prayCap()) P.on = P.on.slice(1);
   P.on.push(id); return 1;
 }
+// Prayer flicking: a prayer you switch on yourself costs nothing for its first tick (it still works that tick), so switching it
+// on just before an attack lands and off right after keeps you protected for free. Idle-bar prayers don't get this.
+let gTick = 0;
+function flickPrayer(id) {   // the combat screen's prayer buttons
+  const P = S.pray;
+  if (P.on.includes(id)) { P.on = P.on.filter(x => x !== id); return; }
+  if (prayOn(id)) P.fl[id] = gTick;
+}
+function quickPrayers() {
+  const P = S.pray, q = P.quick.filter(id => lvl(S.skills.prayer) >= PRAYER[id].lv);
+  if (!q.length) return msg('Set your quick prayers first: switch on the prayers you want and tap Save as quick.', 'warn');
+  if (q.some(id => P.on.includes(id))) { P.on = P.on.filter(x => !q.includes(x)); return; }
+  for (const id of q) if (prayOn(id, true)) P.fl[id] = gTick;
+  if (!P.on.length) msg('You have no prayer points left.', 'warn');
+}
 function togglePrayer(id) {
   const P = S.pray;
   if (uiPB) { if (P.bar.includes(id)) P.bar = P.bar.filter(x => x !== id); else if (P.bar.length >= PRAYER_BAR) msg(`Your idle prayer bar is full (${PRAYER_BAR}). Remove one first.`, 'warn'); else if (lvl(S.skills.prayer) < PRAYER[id].lv) msg(`You need ${SKILLS.prayer.name} level ${PRAYER[id].lv} for that.`, 'warn'); else P.bar.push(id); return; }
@@ -522,6 +537,8 @@ function tickPrayers() {
   if (P.on.length && busy) {
     for (const id of P.on) {
       const p = PRAYER[id];
+      if (P.fl[id] === gTick - 1) { delete P.fl[id]; continue; }   // flicked on since the last tick: free
+      delete P.fl[id];
       if ((P.d[id] = (P.d[id] || 0) + 1) >= p.drain * (1 + gearStats().pdr / 100)) { P.d[id] = 0; P.pp--; }
       gainXp('prayer', XPH(p.tier) * TICK / 3600e3 * .5);
     }
@@ -588,7 +605,7 @@ function tickBuffs() {
 }
 let achT = 0, qT = 0;
 function step() {
-  pendingWarn = '';
+  pendingWarn = ''; gTick++;
   if (!quiet && ++achT >= 20) { achT = 0; checkAch(); }
   if (++qT >= 20) { qT = 0; questTick(); }
   wkTick();
@@ -1898,6 +1915,11 @@ function fightPanel(a) {
       : `<button class="ab" data-abil="${id}" data-ab="${id}" ${off ? 'aria-disabled="true"' : ''}>${esc(x.name)}<small>${cd > 0 ? secs(cd) : `${x.stam} stam`}</small>${cd > 0 ? `<i style="height:${cd / x.cd * 100}%"></i>` : ''}</button>`;
   }).join('')}${(() => { const x = wSpec(); if (!x) return ''; const cd = S.cd.spec || 0, off = !inFight() || cd > 0 || S.mine.stam < x.stam;
     return `<button class="ab spec" data-do="spec" title="${esc(x.desc)}" ${off ? 'aria-disabled="true"' : ''}>★ ${esc(x.name)}<small>${cd > 0 ? secs(cd) : `${x.stam} stam`}</small>${cd > 0 ? `<i style="height:${cd / x.cd * 100}%"></i>` : ''}</button><button class="tog mini" role="switch" data-do="autospec" aria-checked="${S.opt.autoSpec !== false}" title="Auto-special: use it whenever your stamina is above 70%" aria-label="Auto-special"></button>`; })()}<button class="btn mini" data-do="book">${uiBook ? 'Done' : 'Edit abilities'}</button></div>`;
+  { const L = lvl(S.skills.prayer), list = PRAYERS.filter(p => p.combat && L >= p.lv && !PRAYERS.some(q => q.fam === p.fam && q.lv > p.lv && L >= q.lv)), qOn = P.quick.some(id => P.on.includes(id));
+    if (list.length) h += `<div class="cpray"><div class="cph"><b>Prayers</b> <span class="dim">${P.pp}/${maxPP()} pts · ${P.on.length}/${prayCap()} on</span><i class="tickdot ${gTick % 2 ? 'a' : ''}" title="Game tick (0.6s)"></i>
+      <button class="btn mini ${qOn ? 'on' : ''}" data-do="qpray" aria-pressed="${qOn}">Quick prayers</button><button class="btn mini" data-do="qpsave" ${P.on.length ? '' : 'aria-disabled="true"'}>Save as quick</button></div>
+      <div class="cpl">${list.map(p => `<button class="cp ${P.on.includes(p.id) ? 'on' : ''}" data-cpray="${p.id}" aria-pressed="${P.on.includes(p.id)}" title="${esc(p.desc)}">${esc(p.name)}</button>`).join('')}</div>
+      <small class="dim">Flick them: a prayer you switch on costs nothing for its first tick, so switch it on just before an attack lands and off right after.</small></div>`; }
   if (uiBook) {
     h += `<div class="book">${['attack', 'strength', 'defence', 'vitality', 'ranged', 'magic', 'necromancy', 'prayer'].map(k => `<h4 class="grp" style="margin:4px 0 0;font-size:18px">${SKILLS[k].name}</h4><div class="prayers">${ABILITIES.filter(x => x.skill === k).map(x => {
       const on = S.bar.includes(x.id), open = abilOpen(x);
@@ -2741,6 +2763,7 @@ document.addEventListener('click', e => {
     const sv = act.dataset.skillAct || S.view, on = S.act && S.act.s === sv && S.act.a === act.dataset.act;
     if (on) { stop(); if (S.queue.length) S.qHold = 1; msg(`You stop what you were doing.${S.queue.length ? ' Your queue is paused.' : ''}`, 'sys'); render(); renderSide(true); } else start(sv, act.dataset.act); save(); return; }
   const pr = t.closest('[data-prayer]'); if (pr) { togglePrayer(pr.dataset.prayer); save(); render(); return; }
+  const cpr = t.closest('[data-cpray]'); if (cpr) { flickPrayer(cpr.dataset.cpray); dirty = true; render(); return; }
   const gd = t.closest('[data-god]'); if (gd) { S.pray.god = gd.dataset.god; msg(`You pledge yourself to ${GOD[S.pray.god].name}.`, 'lvl'); save(); render(); return; }
   const shp = t.closest('[data-ship]'); if (shp) { S.sea.ship = shp.dataset.ship; refreshSpeed(); save(); render(); return; }
   const blt = t.closest('[data-belt]');
@@ -2876,6 +2899,8 @@ document.addEventListener('click', e => {
     case 'rocker': hitRocker(); save(); break;
     case 'flee': runAway(); render(); save(); break;
     case 'spec': useSpecial(false); save(); break;
+    case 'qpray': quickPrayers(); dirty = true; render(); break;
+    case 'qpsave': if (S.pray.on.length) { S.pray.quick = [...S.pray.on]; msg(`Quick prayers set: ${S.pray.quick.map(id => PRAYER[id].name).join(', ')}.`, 'sys'); } save(); render(); break;
     case 'autospec': S.opt.autoSpec = S.opt.autoSpec === false; save(); render(); break;
     case 'book': uiBook = !uiBook; render(); break;
     case 'closemodal': d.closest('.modal').remove(); break;

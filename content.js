@@ -1973,6 +1973,7 @@ const GAME_VERSION = '0.9.0-beta';
 const CHANGELOG = [
   ['0.9.0-beta', [
     'Cultivation: grown crops rot if you don\'t pick them in time (clear rotten crops into the compost bin); no more auto harvest. The Cultivation worker plants and harvests for you.',
+    'Prayers on the combat screen, with quick prayers and prayer flicking (a prayer costs nothing for its first tick).',
     'Bank tabs: make up to 9 tabs, move items between them, or sort the bank into tabs automatically.',
     'Shorter save codes (compressed), plus loading a downloaded save file. Old codes still work.',
     'Workers screen lists every skill\'s worker; gathering cards name the tool you need; a tidier ability bar.',
