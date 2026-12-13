@@ -94,10 +94,10 @@ const oreId = k => k === 'coal' ? 'coal' : k + '_ore';
 ORES.forEach(([k, n, i, c]) => add(oreId(k), k === 'coal' ? 'Coal' : n + ' ore', 'ore', c, val(i), k === 'coal' ? 'Fuel for hotter forges.' : `A chunk of ${low(n)} ore.`));
 
 const BARS = [
-  ['bronze', 'Bronze', '#b8823d', 0, { copper_ore: 1, tin_ore: 1 }], ['iron', 'Iron', '#9097a0', 1, { iron_ore: 1 }], ['steel', 'Steel', '#c2c8d0', 2, { iron_ore: 1, coal: 1 }],
-  ['silver', 'Silver', '#e4ecf0', 3, { silver_ore: 1 }], ['cobalt', 'Cobalt', '#3a5fcd', 4, { cobalt_ore: 1, coal: 2 }], ['gold', 'Gold', '#e8b923', 5, { gold_ore: 1 }],
-  ['verdite', 'Verdite', '#3fae6a', 6, { verdite_ore: 1, coal: 2 }], ['duskiron', 'Duskiron', '#7a5aa8', 7, { duskiron_ore: 1, coal: 3 }], ['azurite', 'Azurite', '#2a8fd6', 8, { azurite_ore: 1, coal: 3 }],
-  ['embersteel', 'Embersteel', '#e0562a', 9, { emberstone_ore: 1, coal: 4 }], ['lunarite', 'Lunarite', '#b9c8ff', 10, { lunarite_ore: 1, coal: 4 }], ['celestium', 'Celestium', '#f2eeb0', 11, { celestium_ore: 1, coal: 5 }]];
+  ['bronze', 'Bronze', '#b8823d', 0, { copper_ore: 1, tin_ore: 1 }], ['iron', 'Iron', '#9097a0', 1, { iron_ore: 2 }], ['steel', 'Steel', '#c2c8d0', 2, { iron_ore: 1, coal: 2 }],
+  ['silver', 'Silver', '#e4ecf0', 3, { silver_ore: 1 }], ['cobalt', 'Cobalt', '#3a5fcd', 4, { cobalt_ore: 1, coal: 3 }], ['gold', 'Gold', '#e8b923', 5, { gold_ore: 1 }],
+  ['verdite', 'Verdite', '#3fae6a', 6, { verdite_ore: 1, coal: 4 }], ['duskiron', 'Duskiron', '#7a5aa8', 7, { duskiron_ore: 1, coal: 5 }], ['azurite', 'Azurite', '#2a8fd6', 8, { azurite_ore: 1, coal: 6 }],
+  ['embersteel', 'Embersteel', '#e0562a', 9, { emberstone_ore: 1, coal: 7 }], ['lunarite', 'Lunarite', '#b9c8ff', 10, { lunarite_ore: 1, coal: 8 }], ['celestium', 'Celestium', '#f2eeb0', 11, { celestium_ore: 1, coal: 8 }]];
 BARS.forEach(([k, n, c, i]) => add(k + '_bar', n + ' bar', 'bar', c, val(i, 2.2), `A bar of ${low(n)}.`));
 const TOOLMETALS = BARS.filter(b => b[0] !== 'silver' && b[0] !== 'gold'); // 10 metals for tools, weapons and armour
 
@@ -154,7 +154,7 @@ WOODS.forEach(([k, n, c], i) => {
   add(k + '_rod', `${n} rod`, 'rod', c, val(i, 3), toolDesc('fishing', bonus, TIERS[i]), { tool: { skill: 'fishing', bonus, lv: TIERS[i] } });
   add(k + '_trap', `${n} trap kit`, 'trap', c, val(i, 3), toolDesc('hunter', bonus, TIERS[i]), { tool: { skill: 'hunter', bonus, lv: TIERS[i] } });
 });
-const STARTER_KIT = { bronze_axe: 1, bronze_pick: 1, bronze_trowel: 1, pine_rod: 1, pine_trap: 1, fishing_net: 1 };
+const STARTER_KIT = { bronze_axe: 1, bronze_pick: 1, bronze_trowel: 1, pine_rod: 1, pine_trap: 1, fishing_net: 1, turnip_seed: 15, flax_seed: 10 };
 const STARTER_KIT_2 = { glass_lens: 1, bronze_mattock: 1 }; // given once to every save, new or old
 
 /* ======================= GATHERING ======================= */
@@ -243,6 +243,9 @@ FISH.forEach(([k, n], i) => act('cooking', { id: k, name: n, lv: TIERS[i], ticks
 /* ======================= METALWORK (smithing) ======================= */
 BARS.forEach(([k, n, c, i, inp]) => act('smithing', { id: k + '_bar', group: 'Smelting', name: n + ' bar', lv: TIERS[i], ticks: 4, xp: xpOf(i, 4, 1.1), in: inp, out: { [k + '_bar']: 1 },
   msg: `You smelt a ${low(n)} bar.` }));
+// Silver and gold are hard to refine: a good chance the smelt fails and the ore is lost in the slag (less often as your level rises).
+[['silver_bar', .5, .15], ['gold_bar', .55, .2]].forEach(([id, fail, failMin]) => Object.assign(SKILLS.smithing.actions.find(a => a.id === id), { fail, failMin, failDrop: .01,
+  failMsg: `The ${id.replace('_bar', '')} isn't refined enough: the ore is lost in the slag.` }));
 const PLATE = [
   ['sword', 'sword', 'sword', 'weapon', 2, { acc: [8, 9], str: [7, 8] }, 'attack', 'Weapons', { style: 'melee', speed: 4 }],
   ['full_helm', 'greathelm', 'helm', 'head', 2, { def: [3, 3] }, 'defence', 'Armour'],
@@ -544,7 +547,7 @@ const PATCH_TYPES = {
   tree: { name: 'Grove plot', blurb: 'Trees. Checking their health gives big xp and logs.' },
   fibre: { name: 'Fibre bed', blurb: 'Flax for weaving linen.' }
 };
-const PATCHES = [['allot1', 'allotment', 9], ['herb1', 'herb', 9], ['fibre1', 'fibre', 9], ['tree1', 'tree', 9], ['allot2', 'allotment', 18],
+const PATCHES = [['allot1', 'allotment', 1], ['herb1', 'herb', 9], ['fibre1', 'fibre', 1], ['tree1', 'tree', 9], ['allot2', 'allotment', 18],
   ['herb2', 'herb', 27], ['tree2', 'tree', 45], ['allot3', 'allotment', 54], ['herb3', 'herb', 63], ['herb4', 'herb', 81]].map(([id, type, lv]) => ({ id, type, lv }));
 const fb = i => 8 * 1.25 ** i;
 const CROPS = [
@@ -553,9 +556,10 @@ const CROPS = [
   { id: 'flax', type: 'fibre', name: 'Flax', lv: 1, tier: 0, seed: 'flax_seed', seeds: 2, prod: 'flax', yield: [6, 12], grow: 3, plantXp: 6, harvestXp: 1.5 },
   ...WOODS.map((w, i) => ({ id: 'tree' + i, type: 'tree', name: w[1], lv: TIERS[i], tier: i, seed: treeSeed(i), seeds: 1, prod: logId(i), yield: [12, 24], grow: 15 + 5 * i, plantXp: fb(i) * 2, harvestXp: fb(i) * .3, checkXp: fb(i) * 20 }))
 ].map(cr => Object.assign(cr, { plantXp: Math.round(cr.plantXp * 2) / 2, harvestXp: Math.round(cr.harvestXp * 2) / 2, checkXp: cr.checkXp && Math.round(cr.checkXp) }));
-const FARM = { disease: .22, diseaseDrop: .003, diseaseMin: .05, compostDisease: .4, compostYield: 1.4, binCap: 15, binRot: 5 };
+// ripe: minutes a grown crop waits to be picked before it rots (twice its growing time, 30 minutes to 12 hours).
+// workTicks: ticks the Cultivation worker takes to replant a plot after harvesting or clearing it (divided by their speed).
+const FARM = { ripe: grow => Math.min(720, Math.max(30, grow * 2)), workTicks: 20, disease: .22, diseaseDrop: .003, diseaseMin: .05, compostDisease: .4, compostYield: 1.4, binCap: 15, binRot: 5 };
 add('bait_worms', 'Bait worms', 'herb', '#c07a6a', 2, 'Wriggly worms from the soil. Used up while bait or fly fishing for a chance at an extra fish.', { stack: true });
-act('farming', { id: 'pick_flax', name: 'Pick wild flax', lv: 1, ticks: 4, xp: xpOf(0, 4, 1.2), out: { flax: 1 }, rare: [['flax_seed', .05, 1, 'You find a flax seed!'], ['bait_worms', .08, 3, 'You turn up some worms in the soil.']], msg: 'You pick some flax.' });
 const WORMS = { harvest: .35, qty: [3, 8], bait: .5 }; // chance per harvest; worms found; extra-fish chance per worm used
 SKILLS.farming.extraUnlocks = [...CROPS, ...PATCHES.filter(p => p.lv > 1).map(p => ({ lv: p.lv, name: `a new ${low(PATCH_TYPES[p.type].name)}` }))];
 SKILLS.thieving.actions.forEach((a, i) => { a.rare.push([VEG[i][0] + '_seed', .25, 3]); if (i < 2) a.rare.push(['flax_seed', .35, 2]); });
@@ -666,8 +670,8 @@ ROOMS.forEach(([id, n, spots, perk, what, extra], i) => {
 });
 
 // Bunkhouse: houses your workers. Built: +1 worker at a time; each furnishing (3 spots x Basic/Fine/Grand) adds +1 more (see WORKER.capBase).
-act('construction', { id: 'bunkhouse', group: 'Bunkhouse', name: 'Build the bunkhouse', lv: 5, ticks: 30, xp: xpOf(0, 30, 1.3), in: { plank_0: 12 }, out: {}, once: true, bunk: true, icon: 'plank_0',
-  desc: 'Room for your workers: +1 worker at a time once built, and +1 more for each furnishing.', msg: 'The bunkhouse is built! Your workers have somewhere to sleep.' });
+act('construction', { id: 'bunkhouse', group: 'Bunkhouse', name: 'Build the bunkhouse', lv: 1, ticks: 30, xp: xpOf(0, 30, 1.3), in: { plank_0: 12 }, out: {}, once: true, bunk: true, icon: 'plank_0',
+  desc: 'Workers need somewhere to live: building it lets 1 worker work at a time, and each furnishing adds 1 more.', msg: 'The bunkhouse is built! Your workers have somewhere to sleep.' });
 ['Bunk beds', 'Lockers', 'Mess table'].forEach((sp, j) => ROOM_TIERS.forEach((tn, t) => {
   const w = Math.min(11, 3 * t + j + 1), inp = { ['plank_' + w]: 8 + 4 * t + 2 * j };
   if (t === 1) inp.linen = 8 + 2 * j;
@@ -1446,7 +1450,7 @@ const WORKER = {
   names: { woodcutting: 'Bram', mining: 'Dunstan', fishing: 'Lark', hunter: 'Rook', divination: 'Ilse', archaeology: 'Pell' },
   hire: 150,                                   // gold to hire
   skip: new Set(['attack', 'strength', 'defence', 'vitality', 'ranged', 'magic', 'prayer', 'slayer', 'dungeoneering', 'sailing', 'agility']),
-  capBase: 1, thriftStep: .06,
+  capBase: 0, thriftStep: .06,
   base: .35, speedStep: .05, speedMax: 10,      // speed: share of a player's swing (same tool), +5% each upgrade, up to 85%
   speedCost: n => 250 * 2 ** n,
   haulStep: .08, haulMax: 5, haulCost: n => 1500 * 3 ** n,   // chance of a double
@@ -1900,6 +1904,10 @@ const GUIDE = [
 const GAME_VERSION = '0.9.0-beta';
 const CHANGELOG = [
   ['0.9.0-beta', [
+    'Cultivation: grown crops rot if you don\'t pick them in time (clear rotten crops into the compost bin); no more auto harvest. The Cultivation worker plants and harvests for you.',
+    'Smelting: iron bars take 2 iron ore, higher metals need much more coal, and silver and gold often fail to refine.',
+    'Workers need a Bunkhouse before they can work.',
+    'Workers: switch each job on or off; they take turns between the jobs that are on.',
     'Workers rebuilt: every skill has its own worker on its Worker tab, with Speed, Haul/Thrift and Reach upgrades. No wages, no xp, no rare drops.',
     'Gathering workers need their own tool (and fishing gear); old hires became free workers in their skill.',
     'New Bunkhouse room (Building) sets how many workers can work at once.',

@@ -78,7 +78,7 @@ const questDone = id => !!(S && S.qdone[id]);
 // a skill can need levels in other skills before it can be trained
 const Rq = k => lvl(S.skills[k]);
 const skillLock = k => { const sk = SKILLS[k]; if (sk.quest && !questDone(sk.quest)) return `complete the quest ${QUEST[sk.quest].name}`; const miss = Object.entries(sk.needs || {}).filter(([s, l]) => Rq(s) < l); return miss.length ? `reach level ${miss.map(([s, l]) => `${l} ${SKILLS[s].name}`).join(', ')}` : ''; };
-const fresh = () => ({ v: 15, bar: ['cleave', 'heavy_blow', 'brace'], cd: {}, inc: {}, heat: { v: 100, re: 0, at: 25, fuel: 0 }, mine: { stam: 41, rest: 0 }, belt: { woodcutting: 'bronze_axe', mining: 'bronze_pick', farming: 'bronze_trowel', fishing: 'pine_rod', hunter: 'pine_trap', divination: 'glass_lens', archaeology: 'bronze_mattock' }, pray: { on: [], bar: [], pp: 10, god: null, adm: {}, d: {} }, bonfire: null, coll: {}, att: {}, sea: { crews: [], offers: [], offAt: 0, isl: [], found: [], dest: 'voyage0', auto: 1 }, kit: 2, built: {}, fam: null, buffs: {}, delve: {}, starter: true, bty: null, farm: { p: {}, bin: { n: 0, r: 0 }, auto: true, useC: true }, cb: { hp: 10, style: 'accurate', spell: 'wind', regen: 0, stun: 0, tb: [] }, kills: {}, skills: Object.fromEntries(ORDER.map(k => [k, startXp(k)])), bankX: 0, comp: {}, slay: { tokens: 0, streak: 0, tasks: 0, perks: {}, blocks: [], drops: {} }, dbox: { items: {}, streak: 0, auto: 'loot' }, guide: { i: 0, on: 1 }, kit: {}, wk: {}, loc: 'farms', trav: null, seen: { farms: 1 }, chal: {}, prestN: 0, prestBest: 0, renown: 0, renownAll: 0, rshop: {}, streak: 1, up: {}, box: {}, boxSell: {}, pets: {}, clog: {}, ach: {}, st: {}, quests: {}, qdone: {}, queue: [], qHold: 0, hire: [], bank: { coins: 25 }, equip: {}, act: null, view: 'woodcutting', tab: 'skills', opt: { autoBank: false, autoPotC: true, autoPotS: false, autoFam: true, autoInc: true }, t: Date.now() });
+const fresh = () => ({ v: 15, bar: ['cleave', 'heavy_blow', 'brace'], cd: {}, inc: {}, heat: { v: 100, re: 0, at: 25, fuel: 0 }, mine: { stam: 41, rest: 0 }, belt: { woodcutting: 'bronze_axe', mining: 'bronze_pick', farming: 'bronze_trowel', fishing: 'pine_rod', hunter: 'pine_trap', divination: 'glass_lens', archaeology: 'bronze_mattock' }, pray: { on: [], bar: [], pp: 10, god: null, adm: {}, d: {} }, bonfire: null, coll: {}, att: {}, sea: { crews: [], offers: [], offAt: 0, isl: [], found: [], dest: 'voyage0', auto: 1 }, kit: 2, built: {}, fam: null, buffs: {}, delve: {}, starter: true, bty: null, farm: { p: {}, bin: { n: 0, r: 0 }, auto: true, useC: true }, cb: { hp: 10, style: 'accurate', spell: 'wind', regen: 0, stun: 0, tb: [] }, kills: {}, skills: Object.fromEntries(ORDER.map(k => [k, startXp(k)])), bankX: 0, comp: {}, slay: { tokens: 0, streak: 0, tasks: 0, perks: {}, blocks: [], drops: {} }, dbox: { items: {}, streak: 0, auto: 'loot' }, guide: { i: 0, on: 1 }, tkit: {}, wk: {}, loc: 'farms', trav: null, seen: { farms: 1 }, chal: {}, prestN: 0, prestBest: 0, renown: 0, renownAll: 0, rshop: {}, streak: 1, up: {}, box: {}, boxSell: {}, pets: {}, clog: {}, ach: {}, st: {}, quests: {}, qdone: {}, queue: [], qHold: 0, hire: [], bank: { coins: 25 }, equip: {}, act: null, view: 'woodcutting', tab: 'skills', opt: { autoBank: false, autoPotC: true, autoPotS: false, autoFam: true, autoInc: true }, t: Date.now() });
 function merge(o) {
   const s = fresh();
   if (!o || typeof o !== 'object') return s;
@@ -106,7 +106,9 @@ function merge(o) {
   if (o.boxSell && typeof o.boxSell === 'object') for (const k in o.boxSell) if (GATHER[k] && o.boxSell[k]) s.boxSell[k] = 1;
   if (o.box && typeof o.box === 'object') for (const sk in o.box) if ((GATHER[sk] || sk === 'smithing') && o.box[sk]) { s.box[sk] = {}; for (const k in o.box[sk]) if (ITEMS[mig(k)] && o.box[sk][k] > 0) s.box[sk][mig(k)] = Math.floor(o.box[sk][k]); }
   if (!o.starter) for (const id in STARTER_KIT) s.bank[id] = (s.bank[id] || 0) + STARTER_KIT[id];
-  if ((o.kit || 0) < 2) for (const id in STARTER_KIT_2) s.bank[id] = (s.bank[id] || 0) + STARTER_KIT_2[id];
+  // (a build on 2026-12-12 briefly stored the toolbelt's fishing gear in o.kit, clobbering this version number)
+  if (typeof o.kit === 'object' && o.kit) { if (!(s.bank.glass_lens || s.bank.bronze_mattock || Object.values(s.belt).some(t => t === 'glass_lens' || t === 'bronze_mattock'))) for (const id in STARTER_KIT_2) s.bank[id] = (s.bank[id] || 0) + STARTER_KIT_2[id]; }
+  else if ((o.kit || 0) < 2) for (const id in STARTER_KIT_2) s.bank[id] = (s.bank[id] || 0) + STARTER_KIT_2[id];
   if (o.pray && typeof o.pray === 'object') {
     s.pray.on = (o.pray.on || []).filter(id => PRAYER[id]); s.pray.bar = (o.pray.bar || []).filter(id => PRAYER[id]).slice(0, PRAYER_BAR); s.pray.pp = Math.max(0, +o.pray.pp || 0); s.pray.god = GOD[o.pray.god] ? o.pray.god : null;
     for (const g in o.pray.adm || {}) if (GOD[g]) s.pray.adm[g] = Math.max(0, +o.pray.adm[g] || 0);
@@ -158,18 +160,20 @@ function merge(o) {
   if (o.delve && typeof o.delve === 'object') for (const k in o.delve) if (BOSSES[k]) s.delve[k] = Math.max(0, o.delve[k] | 0);
   if (o.dbox && typeof o.dbox === 'object') { s.dbox.auto = o.dbox.auto === 'press' ? 'press' : 'loot'; s.dbox.streak = Math.max(0, o.dbox.streak | 0); if (o.dbox.items) for (const k in o.dbox.items) if (ITEMS[k] && +o.dbox.items[k] > 0) s.dbox.items[k] = Math.floor(o.dbox.items[k]); }
   if (o.farm && typeof o.farm === 'object') {
-    for (const pid in o.farm.p || {}) { const x = o.farm.p[pid]; if (x && CROP_MIGRATE[x.c]) x.c = CROP_MIGRATE[x.c]; if (PATCH[pid] && x && CROP[x.c] && CROP[x.c].type === PATCH[pid].type) s.farm.p[pid] = { c: x.c, t: +x.t || Date.now(), r: +x.r || Date.now(), cp: !!x.cp, st: ['grow', 'ready', 'dead'].includes(x.st) ? x.st : 'grow' }; }
+    for (const pid in o.farm.p || {}) { const x = o.farm.p[pid]; if (x && CROP_MIGRATE[x.c]) x.c = CROP_MIGRATE[x.c]; if (PATCH[pid] && x && CROP[x.c] && CROP[x.c].type === PATCH[pid].type) s.farm.p[pid] = { c: x.c, t: +x.t || Date.now(), r: +x.r || Date.now(), cp: !!x.cp, st: ['grow', 'ready', 'dead'].includes(x.st) ? x.st : 'grow', ...(x.d ? { d: +x.d } : {}), ...(x.why === 'rot' || x.why === 'dis' ? { why: x.why } : {}) };
+      const q = s.farm.p[pid]; if (q && q.st === 'ready' && !q.d) q.d = Math.max(Date.now(), q.r) + FARM.ripe(CROP[q.c].grow) * 60000; }
     if (o.farm.bin) s.farm.bin = { n: Math.max(0, Math.min(FARM.binCap, o.farm.bin.n | 0)), r: +o.farm.bin.r || 0 };
-    if ('auto' in o.farm) s.farm.auto = !!o.farm.auto;
     if ('useC' in o.farm) s.farm.useC = !!o.farm.useC;
   }
   if (SKILLS[o.view] || ['combat', 'market', 'journal', 'workers', 'prestige', 'map'].includes(o.view)) s.view = o.view;
   if (MAPR[o.loc]) s.loc = o.loc;
   if (o.wk && typeof o.wk === 'object') for (const sk in o.wk) if (SKILLS[sk] && wSkill(sk) && o.wk[sk]) { const w = o.wk[sk], acs = wActs(sk);
-    s.wk[sk] = { a: acs.some(x => x.id === w.a) ? w.a : '', on: w.on ? 1 : 0, p: Math.max(0, +w.p || 0), made: Math.max(0, +w.made || 0), sp: Math.min(WORKER.speedMax, Math.max(0, w.sp | 0)), ha: Math.min(WORKER.haulMax, Math.max(0, w.ha | 0)),
-      re: Math.min(wTiers(sk).length - 1, Math.max(0, w.re | 0)), tool: ITEMS[w.tool] && ITEMS[w.tool].tool && ITEMS[w.tool].tool.skill === sk ? w.tool : '', kit: {} };
+    const en = {}; if (w.en && typeof w.en === 'object') { for (const k in w.en) if (acs.some(x => x.id === k)) en[k] = 1; } else if (acs.some(x => x.id === w.a)) en[w.a] = 1;
+    s.wk[sk] = { en, a: acs.some(x => x.id === w.a) ? w.a : '', on: w.on ? 1 : 0, p: Math.max(0, +w.p || 0), made: Math.max(0, +w.made || 0), sp: Math.min(WORKER.speedMax, Math.max(0, w.sp | 0)), ha: Math.min(WORKER.haulMax, Math.max(0, w.ha | 0)),
+      re: Math.min(wTiers(sk).length - 1, Math.max(0, w.re | 0)), since: +w.since || 0, tool: ITEMS[w.tool] && ITEMS[w.tool].tool && ITEMS[w.tool].tool.skill === sk ? w.tool : '', kit: {} };
+    if (s.wk[sk].on && !Object.keys(en).length) s.wk[sk].on = 0;
     if (w.kit && typeof w.kit === 'object') for (const k in w.kit) if (ITEMS[k]) s.wk[sk].kit[k] = 1; }
-  if (o.kit && typeof o.kit === 'object') for (const k in o.kit) if (ITEMS[k]) s.kit[k] = 1;
+  for (const src of [o.tkit, typeof o.kit === 'object' ? o.kit : null]) if (src && typeof src === 'object') for (const k in src) if (ITEMS[k]) s.tkit[k] = 1;
   s.guide = o.guide && typeof o.guide === 'object' ? { i: Math.max(0, o.guide.i | 0), on: o.guide.on ? 1 : 0, sawChal: o.guide.sawChal ? 1 : 0 } : { i: 0, on: 0 };   // older saves: guide off unless restarted
   if (o.chal && typeof o.chal === 'object') for (const k in o.chal) { const [r, t] = k.split(':'); if (CHALLENGES[r] && CHALLENGES[r][+t]) s.chal[k] = 1; }
   if (o.seen && typeof o.seen === 'object') for (const k in o.seen) if (MAPR[k]) s.seen[k] = 1;
@@ -325,9 +329,9 @@ const agiBonus = () => (S.skills.agility != null ? lvl(S.skills.agility) - 1 : 0
 // tools only work from the toolbelt
 // Kit (fishing gear and the like) can live on the toolbelt: one spot per kit item, no bank space, works everywhere.
 const KIT = [...new Set(Object.values(SKILLS).flatMap(sk => sk.actions.map(a => a.needItem).filter(Boolean)))];
-const hasKit = id => !!S.kit[id] || have(id) > 0;
-function beltKit(id) { if (!have(id)) return; take(id, 1); S.kit[id] = 1; msg(`You add the ${ITEMS[id].name.toLowerCase()} to your toolbelt.`, 'sys'); jver++; }
-function unbeltKit(id) { if (!S.kit[id]) return; if (give(id, 1) <= 0) return msg('Your bank is full.', 'warn'); delete S.kit[id]; msg(`You put the ${ITEMS[id].name.toLowerCase()} in your bank.`, 'sys'); jver++; }
+const hasKit = id => !!S.tkit[id] || have(id) > 0;
+function beltKit(id) { if (!have(id)) return; take(id, 1); S.tkit[id] = 1; msg(`You add the ${ITEMS[id].name.toLowerCase()} to your toolbelt.`, 'sys'); jver++; }
+function unbeltKit(id) { if (!S.tkit[id]) return; if (give(id, 1) <= 0) return msg('Your bank is full.', 'warn'); delete S.tkit[id]; msg(`You put the ${ITEMS[id].name.toLowerCase()} in your bank.`, 'sys'); jver++; }
 function bestTool(s) { const id = S.belt[s]; return id && ITEMS[id] && Rq(s) >= ITEMS[id].tool.lv ? id : null; }
 function beltTool(id) {
   const t = ITEMS[id].tool; if (!t || !have(id)) return;
@@ -671,69 +675,96 @@ function questAdvance(id, auto) {
 // steps that don't hand in items finish by themselves
 function questTick() { for (const id in S.quests) { const st = QUEST[id].steps[S.quests[id].s]; if (st.t !== 'items') questAdvance(id, true); } }
 /* ---------- workers: one per skill, hired and upgraded on that skill's Worker tab ---------- */
+// Each worker has a set of jobs switched on (w.en). They take turns: one job per cycle, skipping any they can't do right now.
+// The Cultivation worker is different: it tends your plots (plants the crops you've switched on, harvests the moment they're grown,
+// clears dead ones into the compost bin) and runs from processFarm, on real time like the crops.
 // (function declarations are hoisted: merge() uses these while loading the save)
 function wSkill(s) { return !!SKILLS[s] && !WORKER.skip.has(s) && wActs(s).length > 0; }
-function wActs(s) { return SKILLS[s].actions.filter(a => !a.once && !a.guild && !a.req && !a.bonfire && !a.forage && !a.needBuilt && (Object.keys(a.out || {}).length || a.loot) && (s !== 'farming' || a.id === 'pick_flax')); }
+function wActs(s) {
+  if (s === 'farming') return CROPS.map(cr => ({ id: cr.id, name: cr.name, lv: cr.lv, group: PATCH_TYPES[cr.type].name + 's', crop: cr }));
+  return SKILLS[s].actions.filter(a => !a.once && !a.guild && !a.req && !a.bonfire && !a.forage && !a.needBuilt && (Object.keys(a.out || {}).length || a.loot));
+}
+function wFind(s, id) { return wActs(s).find(a => a.id === id); }
 function wTierOf(lv) { return Math.max(0, TIERS.filter(t => t <= lv).length - 1); }
 function wTiers(s) { return [...new Set(wActs(s).map(a => wTierOf(a.lv)))].sort((a, b) => a - b); }
 function wName(s) { if (WORKER.names[s]) return WORKER.names[s]; const used = Object.values(WORKER.names), pool = HIRE_NAMES.filter(n => !used.includes(n)), rest = ORDER.filter(k => !WORKER.names[k] && wSkill(k)); return pool[rest.indexOf(s) % pool.length] || 'Worker'; }
+function newWorker() { return { a: '', en: {}, on: 0, p: 0, made: 0, sp: 0, ha: 0, re: 0, tool: '', kit: {} }; }
 const wRate = w => WORKER.base + WORKER.speedStep * w.sp;
 const wPower = w => w.tool ? GATHER_TOOL.power(toolTier(w.tool)) : 0;
-const wThrift = s => !GATHER[s] && wActs(s).some(a => a.in);      // crafting workers save materials instead of hauling doubles
+const wNeedsTool = s => !!GATHER[s] || s === 'farming';
+const wThrift = s => !GATHER[s] && s !== 'farming' && wActs(s).some(a => a.in);      // crafting workers save materials instead of hauling doubles
 const wOn = () => Object.values(S.wk).filter(w => w.on).length;
 // workers that can work at once: 1, +1 for building the Bunkhouse, +1 per furnishing
-const wCap = () => WORKER.capBase + (S.built.bunkhouse ? 1 : 0) + SKILLS.construction.actions.filter(a => a.bunk && S.built[a.id]).length;
-const wCapMax = () => WORKER.capBase + 1 + SKILLS.construction.actions.filter(a => a.bunk).length;
-// why a worker can't do this action ('' if they can)
+const wCap = () => WORKER.capBase + (S.built.bunkhouse ? 1 : 0) + SKILLS.construction.actions.filter(a => a.bunk && a.id !== 'bunkhouse' && S.built[a.id]).length;
+const wCapMax = () => WORKER.capBase + SKILLS.construction.actions.filter(a => a.bunk).length;
+// why a worker can't do this job at all ('' if they can)
 function wWhy(s, w, ac) {
-  if (!ac) return 'Nothing assigned.';
+  if (!ac) return 'Nothing switched on.';
   const T = wTiers(s);
   if (wTierOf(ac.lv) > T[w.re]) return `Needs the Reach upgrade for level ${TIERS[wTierOf(ac.lv)]} work.`;
   if (lvl(S.skills[s]) < ac.lv) return `You need ${SKILLS[s].name} ${ac.lv} first.`;
   if (skillLock(s)) return skillLock(s);
-  if (GATHER[s]) {
-    if (!w.tool) return `Give them ${an(SKILLS[s].tool)} first.`;
-    if (toolTier(w.tool) < needTier(ac)) return `Their ${ITEMS[w.tool].name.toLowerCase()} is too weak for this.`;
-  }
+  if (wNeedsTool(s) && !w.tool) return `Give them ${an(SKILLS[s].tool || SKILLS[s].patchTool || 'tool')} first.`;
+  if (GATHER[s] && toolTier(w.tool) < needTier(ac)) return `Their ${ITEMS[w.tool].name.toLowerCase()} is too weak for this.`;
   if (ac.needItem && !w.kit[ac.needItem]) return `Give them ${an(ITEMS[ac.needItem].name.toLowerCase())} for this.`;
   return '';
 }
+const boxed = s => !!GATHER[s] || s === 'smithing';
+const outNeed = ac => Object.values(ac.out).reduce((n, q) => n + maxQ(q), 0) + (ac.loot ? 1 : 0);
+// why they can't do it right now (adds missing materials and a full bank to wWhy)
+function wBlock(s, w, ac) {
+  const why = wWhy(s, w, ac); if (why) return why;
+  if (ac.crop) return '';
+  if (ac.in && Object.entries(ac.in).some(([id, q]) => have(id) < q)) return `out of ${Object.entries(ac.in).filter(([id, q]) => have(id) < q).map(([id]) => ITEMS[id].name.toLowerCase()).join(' and ')}.`;
+  return boxed(s) && (boxFree(s) >= outNeed(ac) || (S.boxSell[s] && boxCap(s))) ? '' : outRoom(ac.out, 1, ac.in);
+}
+const wOnList = (s, w) => wActs(s).filter(a => w.en[a.id]);
+// the next job after `from` (in list order) they can do right now
+function wNext(s, w, from) { const L = wOnList(s, w); if (!L.length) return null; const i = L.findIndex(a => a.id === from); for (let k = 1; k <= L.length; k++) { const a = L[(i + k + L.length) % L.length]; if (!wBlock(s, w, a)) return a; } return null; }
 const wTicks = (s, w, ac) => GATHER[s] && !ac.in ? rockDur(ac) / (wPower(w) * wRate(w)) : Math.max(1, ac.ticks) / wRate(w);
 const outAvg = ac => ac.loot ? 1 : Object.values(ac.out).reduce((n, q) => n + (Array.isArray(q) ? (q[0] + q[1]) / 2 : q), 0);
 const wPerHour = (s, w, ac) => 3600e3 / (wTicks(s, w, ac) * TICK) * outAvg(ac) * (ac.in ? 1 : 1 + WORKER.haulStep * w.ha);
+function wStop(s, w, why) { w.on = 0; stopWarn(`${wName(s)} (${SKILLS[s].name}) stopped: ${why}`); }
 function wkTick() {
   let on = 0; const cap = wCap();
   for (const s in S.wk) {
     const w = S.wk[s]; if (!w.on) continue;
-    if (++on > cap) { w.on = 0; stopWarn(`${wName(s)} (${SKILLS[s].name}) stopped: your Bunkhouse has no room for more workers.`); continue; }
-    const ac = findA(s, w.a), why = wWhy(s, w, ac);
-    if (why) { w.on = 0; stopWarn(`${wName(s)} (${SKILLS[s].name}) stopped: ${why}`); continue; }
+    if (++on > cap) { wStop(s, w, cap ? 'your Bunkhouse has no room for more workers.' : 'workers need a Bunkhouse (Building) to live in.'); continue; }
+    if (s === 'farming') { if (!w.tool) wStop(s, w, `give them ${an(SKILLS.farming.patchTool || 'trowel')} first.`); else if (!wOnList(s, w).length) wStop(s, w, 'no crops switched on.'); continue; }
+    let ac = findA(s, w.a);
+    if (!ac || !w.en[w.a] || wBlock(s, w, ac)) {
+      const nx = wNext(s, w, w.a);
+      if (!nx) { const L = wOnList(s, w); wStop(s, w, L.length ? `${L[0].name}: ${wBlock(s, w, L[0])}` : 'no jobs switched on.'); continue; }
+      ac = nx; w.a = nx.id; w.p = 0;
+    }
     if ((w.p += 1) < wTicks(s, w, ac)) continue;
     w.p = 0;
-    if (ac.in && Object.entries(ac.in).some(([id, q]) => have(id) < q)) { w.on = 0; stopWarn(`${wName(s)} (${SKILLS[s].name}) ran out of ${Object.entries(ac.in).filter(([id, q]) => have(id) < q).map(([id]) => ITEMS[id].name.toLowerCase()).join(' and ')} and stopped.`); continue; }
-    const box = !!GATHER[s] || s === 'smithing', need = Object.values(ac.out).reduce((n, q) => n + maxQ(q), 0) + (ac.loot ? 1 : 0);
-    const full = box && (boxFree(s) >= need || (S.boxSell[s] && boxCap(s))) ? '' : outRoom(ac.out, 1, ac.in);
-    if (full) { w.on = 0; stopWarn(`${wName(s)} (${SKILLS[s].name}) stopped: ${full}`); continue; }
     const failed = !GATHER[s] && Math.random() < failChance(ac, lvl(S.skills[s]));
     const keep = ac.in && Math.random() < WORKER.thriftStep * w.ha;
     if (ac.in && !keep && !(failed && ac.failKeep)) for (const [id, q] of Object.entries(ac.in)) take(id, q);
-    if (failed) { if (ac.failOut) for (const [id, q] of Object.entries(ac.failOut)) give(id, q); continue; }
-    const n = !ac.in && Math.random() < WORKER.haulStep * w.ha ? 2 : 1;
-    if (box) routeBox = s;
-    try { for (let i = 0; i < n; i++) { for (const [id, q] of Object.entries(ac.out)) give(id, rollQ(q)); if (ac.loot) give(rollLoot(ac.loot)[0], 1); } } finally { routeBox = null; }
-    w.made += n; dirty = true;
+    if (!failed) {
+      const n = !ac.in && Math.random() < WORKER.haulStep * w.ha ? 2 : 1;
+      if (boxed(s)) routeBox = s;
+      try { for (let i = 0; i < n; i++) { for (const [id, q] of Object.entries(ac.out)) give(id, rollQ(q)); if (ac.loot) give(rollLoot(ac.loot)[0], 1); } } finally { routeBox = null; }
+      w.made += n;
+    } else if (ac.failOut) for (const [id, q] of Object.entries(ac.failOut)) give(id, q);
+    const nx = wNext(s, w, ac.id); if (nx) w.a = nx.id;     // take turns between the jobs that are on
+    dirty = true;
   }
 }
-function newWorker() { return { a: '', on: 0, p: 0, made: 0, sp: 0, ha: 0, re: 0, tool: '', kit: {} }; }
 function wkStart(s, w) {
-  const why = wWhy(s, w, findA(s, w.a)); if (why) return msg(why, 'warn');
+  const L = wOnList(s, w);
+  if (!L.length) return msg(`Switch on at least one job for ${wName(s)} first.`, 'warn');
+  if (wNeedsTool(s) && !w.tool) return msg(wWhy(s, w, L[0]), 'warn');
+  if (s !== 'farming' && !wNext(s, w, w.a)) return msg(`${wName(s)} can't do any of the jobs that are on: ${L[0].name}: ${wBlock(s, w, L[0])}`, 'warn');
+  if (!wCap()) return msg(`Workers need somewhere to live: build the Bunkhouse (Building, level 1) first.`, 'warn');
   if (wOn() >= wCap()) return msg(`Your Bunkhouse only has room for ${wCap()} worker${wCap() > 1 ? 's' : ''} at a time. Pause another worker, or build and furnish the Bunkhouse (Building).`, 'warn');
-  w.on = 1; w.p = 0; return true;
+  w.on = 1; w.p = 0; w.since = Date.now(); if (s === 'farming') processFarm(Date.now()); return true;
 }
 function wkDo(s, op, arg) {
   const w = S.wk[s], nm = wName(s);
   const pay = (g, what) => { if (have('coins') < g) { msg(`You need ${fmt(g)} gold for that.`, 'warn'); return false; } take('coins', g); msg(what, 'sys'); return true; };
-  if (op === 'hire') { if (w || !wSkill(s)) return; if (pay(WORKER.hire, `You hire ${nm} for ${SKILLS[s].name}.${GATHER[s] ? ` Give them ${an(SKILLS[s].tool)} and` : ''} Pick what they should work on.`)) S.wk[s] = newWorker(); }
+  if (op === 'hire') { if (w || !wSkill(s)) return; if (pay(WORKER.hire, `You hire ${nm} for ${SKILLS[s].name}. ${wNeedsTool(s) ? `Give them ${an(SKILLS[s].tool || 'trowel')}, then switch` : 'Switch'} on the jobs they should do.`)) S.wk[s] = newWorker(); }
   else if (!w) return;
   else if (op === 'sp') { if (w.sp < WORKER.speedMax && pay(WORKER.speedCost(w.sp), `${nm} works faster.`)) w.sp++; }
   else if (op === 'ha') { if (w.ha < WORKER.haulMax && pay(WORKER.haulCost(w.ha), wThrift(s) ? `${nm} wastes less.` : `${nm} hauls more.`)) w.ha++; }
@@ -742,39 +773,49 @@ function wkDo(s, op, arg) {
   else if (op === 'untool') { if (!w.tool) return; give(w.tool, 1); msg(`${nm} hands back the ${ITEMS[w.tool].name.toLowerCase()}.`, 'sys'); w.tool = ''; w.on = 0; }
   else if (op === 'kit') { if (w.kit[arg] || !((S.bank[arg] || 0) > 0)) return; take(arg, 1); w.kit[arg] = 1; msg(`You give ${nm} your ${ITEMS[arg].name.toLowerCase()}.`, 'sys'); }
   else if (op === 'unkit') { if (!w.kit[arg]) return; give(arg, 1); delete w.kit[arg]; msg(`${nm} hands back the ${ITEMS[arg].name.toLowerCase()}.`, 'sys'); }
-  else if (op === 'a') { w.a = arg; w.p = 0; w.on = 0; if (wkStart(s, w)) msg(`${nm} starts on ${findA(s, arg).name.toLowerCase()}.`, 'sys'); }
-  else if (op === 'go') { if (w.on) { w.on = 0; msg(`${nm} takes a break.`, 'sys'); } else if (wkStart(s, w)) msg(`${nm} gets back to work.`, 'sys'); }
+  else if (op === 'a') { const a = wFind(s, arg); if (!a) return; if (w.en[arg]) delete w.en[arg]; else { const why = wWhy(s, w, a); if (why && !/^Give them/.test(why)) return msg(why, 'warn'); w.en[arg] = 1; } if (w.on && !wOnList(s, w).length) { w.on = 0; msg(`${nm} has nothing to do and takes a break.`, 'sys'); } }
+  else if (op === 'all') { for (const a of wActs(s)) { const why = wWhy(s, w, a); if (!why || /^Give them/.test(why)) w.en[a.id] = 1; } }
+  else if (op === 'none') { w.en = {}; if (w.on) { w.on = 0; msg(`${nm} has nothing to do and takes a break.`, 'sys'); } }
+  else if (op === 'go') { if (w.on) { w.on = 0; msg(`${nm} takes a break.`, 'sys'); } else if (wkStart(s, w)) msg(`${nm} gets to work.`, 'sys'); }
   else if (op === 'open') { S.tab = 'skills'; S.view = s; uiG[s] = 'Worker'; if (s === 'farming') uiG['farming:sec'] = 'Worker'; }
   jver++;
 }
+function wStatus(s, w) {
+  const L = wOnList(s, w);
+  if (s === 'farming') return w.on ? `<span class="good">Tending your plots</span> · ${L.length} crop${L.length === 1 ? '' : 's'} on` : `Paused · ${L.length} crop${L.length === 1 ? '' : 's'} on`;
+  const ac = findA(s, w.a);
+  if (w.on && ac) return `<span class="good">Working: ${esc(ac.name)}</span>${L.length > 1 ? ` · taking turns between ${L.length} jobs` : ` · about ${fmt(Math.round(wPerHour(s, w, ac)))} an hour`}`;
+  return L.length ? `Paused · ${L.length} job${L.length === 1 ? '' : 's'} on` : 'No jobs on yet';
+}
 function workerHtml(s) {
-  const w = S.wk[s], nm = wName(s), sk = SKILLS[s], gat = !!GATHER[s];
-  const capLine = `<span class="dim">Bunkhouse: ${wOn()}/${wCap()} working${wCap() < wCapMax() ? ' (build and furnish the Bunkhouse in Building for more)' : ''}.</span>`;
-  if (!w) return `<p class="info">${nm} can ${gat ? 'gather' : 'work'} ${sk.name} for you while you do something else, offline too. Workers are slower than you, earn no xp and never find rare drops${gat ? `. They need their own ${sk.tool} (and fishing gear where a spot needs it)` : `, and use materials from your bank`}. They start on the easiest work only: upgrade them to reach further. ${capLine}</p>
+  const w = S.wk[s], nm = wName(s), sk = SKILLS[s], gat = !!GATHER[s], farm = s === 'farming', toolName = sk.tool || 'trowel';
+  const capLine = wCap() ? `<span class="dim">Bunkhouse: ${wOn()}/${wCap()} working${wCap() < wCapMax() ? ' (furnish the Bunkhouse in Building for more)' : ''}.</span>` : `<span style="color:#ff9a7a">Workers need a Bunkhouse to live in: build it in Building (level 1) before they can work.</span>`;
+  if (!w) return `<p class="info">${nm} can ${farm ? 'tend your plots: planting the crops you choose, harvesting them the moment they\'re grown and clearing dead ones' : `${gat ? 'gather' : 'work'} ${sk.name} for you`} while you do something else, offline too. Workers are slower than you, earn no xp and never find rare drops${wNeedsTool(s) ? `. They need their own ${toolName}${gat ? ' (and fishing gear where a spot needs it)' : ''}` : ''}${farm ? ', and use seeds from your bank' : gat ? '' : ', and use materials from your bank'}. You choose which jobs they do; they start on the easiest work only: upgrade them to reach further. ${capLine}</p>
     <div class="btns"><button class="btn" data-wk="hire" data-ws="${s}" ${have('coins') >= WORKER.hire ? '' : 'aria-disabled="true"'}>Hire ${nm} <small>${fmt(WORKER.hire)} gold</small></button></div>`;
-  const ac = findA(s, w.a), why = ac ? wWhy(s, w, ac) : '', T = wTiers(s), reachLv = TIERS[T[w.re]], nx = T[w.re + 1], nxLv = nx == null ? null : TIERS[nx];
-  const tools = gat ? TOOLS.filter(id => ITEMS[id].tool.skill === s && (S.bank[id] || 0) > 0).sort((a, b) => ITEMS[b].tool.lv - ITEMS[a].tool.lv) : [];
+  const T = wTiers(s), reachLv = TIERS[T[w.re]], nx = T[w.re + 1], nxLv = nx == null ? null : TIERS[nx];
+  const tools = wNeedsTool(s) ? TOOLS.filter(id => ITEMS[id].tool.skill === s && (S.bank[id] || 0) > 0).sort((a, b) => ITEMS[b].tool.lv - ITEMS[a].tool.lv) : [];
   const kits = KIT.filter(id => wActs(s).some(a => a.needItem === id));
-  const status = ac ? (w.on ? `<span class="good">Working: ${esc(ac.name)}</span> · about ${fmt(Math.round(wPerHour(s, w, ac)))} an hour` : `Paused on ${esc(ac.name)}${why ? ` · <span style="color:#ff9a7a">${esc(why)}</span>` : ''}`) : 'Pick their work below.';
   const row = (lbl, has, next, cost, op, ok) => `<div class="wrow"><span><b>${lbl}</b> <small class="dim">${has}</small></span><span class="dim">${next}</span>${cost == null ? '<span class="dim">Max</span>' : `<button class="btn mini" data-wk="${op}" data-ws="${s}" ${ok && have('coins') >= cost ? '' : 'aria-disabled="true"'}>${fmt(cost)} gold</button>`}</div>`;
   const thr = wThrift(s), hs = thr ? WORKER.thriftStep : WORKER.haulStep;
   const acts = wActs(s).filter(a => wTierOf(a.lv) <= (nx == null ? 99 : nx)).sort((a, b) => a.lv - b.lv);
-  return `<p class="info"><b>${nm}</b> · ${status} · made ${fmt(w.made)}. No xp, no rare drops. ${capLine}</p>
-    <div class="btns">${ac ? `<button class="btn mini" data-wk="go" data-ws="${s}">${w.on ? 'Pause' : 'Start work'}</button>` : ''}
+  const btn = a => { const r = wWhy(s, w, a), lock = r && !/^Give them/.test(r), on = !!w.en[a.id], cur = w.on && w.a === a.id && !farm;
+    return `<button class="btn mini wj${on ? ' on' : ''}" role="switch" aria-checked="${on}" data-wk="a" data-ws="${s}" data-wa="${a.id}" ${lock ? `title="${esc(r)}" aria-disabled="true"` : ''}>${on ? '✓ ' : ''}${esc(a.name)}${cur ? ' <i class="good">●</i>' : ''} <small>lv ${a.lv}${lock ? ' · ' + esc(r.replace(/\.$/, '')) : farm ? ` · ${a.crop.grow}m to grow` : ` · ~${fmt(Math.round(wPerHour(s, w, a)))}/h`}</small></button>`; };
+  const groups = [...new Set(acts.map(a => a.group || ''))];
+  const list = groups.length > 1 && acts.length > 6 ? groups.map(g => `<div class="wgrp"><small class="dim">${esc(g || 'Other')}</small><div class="wspots">${acts.filter(a => (a.group || '') === g).map(btn).join('')}</div></div>`).join('') : `<div class="wspots">${acts.map(btn).join('')}</div>`;
+  return `<p class="info"><b>${nm}</b> · ${wStatus(s, w)} · ${farm ? 'harvested' : 'made'} ${fmt(w.made)}. No xp, no rare drops. ${capLine}</p>
+    <div class="btns"><button class="btn mini" data-wk="go" data-ws="${s}">${w.on ? 'Pause' : 'Start work'}</button>
       ${w.tool ? `<button class="btn mini" data-wk="untool" data-ws="${s}" data-item="${w.tool}">Take back ${esc(ITEMS[w.tool].name.toLowerCase())}</button>` : ''}
       ${tools.filter(id => !w.tool || ITEMS[id].tool.lv > ITEMS[w.tool].tool.lv).slice(0, 3).map(id => `<button class="btn mini" data-wk="tool" data-ws="${s}" data-wa="${id}" data-item="${id}">Give ${esc(ITEMS[id].name.toLowerCase())}</button>`).join('')}
       ${kits.map(id => w.kit[id] ? `<button class="btn mini" data-wk="unkit" data-ws="${s}" data-wa="${id}" data-item="${id}">Take back ${esc(ITEMS[id].name.toLowerCase())}</button>` : (S.bank[id] || 0) > 0 ? `<button class="btn mini" data-wk="kit" data-ws="${s}" data-wa="${id}" data-item="${id}">Give ${esc(ITEMS[id].name.toLowerCase())}</button>` : '').join('')}</div>
-    ${gat ? `<p class="dim" style="margin:2px 0">Tool: ${w.tool ? `${esc(ITEMS[w.tool].name)} (power ${wPower(w)})` : `<span style="color:#ff9a7a">none: give them ${an(sk.tool)} from your bank</span>`}${kits.length ? ` · Gear: ${kits.filter(id => w.kit[id]).map(id => esc(ITEMS[id].name.toLowerCase())).join(', ') || 'none'}` : ''}</p>` : ''}
+    ${wNeedsTool(s) ? `<p class="dim" style="margin:2px 0">Tool: ${w.tool ? `${esc(ITEMS[w.tool].name)}${gat ? ` (power ${wPower(w)})` : ''}` : `<span style="color:#ff9a7a">none: give them ${an(toolName)} from your bank</span>`}${kits.length ? ` · Gear: ${kits.filter(id => w.kit[id]).map(id => esc(ITEMS[id].name.toLowerCase())).join(', ') || 'none'}` : ''}</p>` : ''}
     <h5 class="wh">Upgrades</h5>
     <div class="wshop">
-      ${row('Speed', `${w.sp}/${WORKER.speedMax}`, `${Math.round(wRate(w) * 100)}% of your speed${w.sp < WORKER.speedMax ? ` → ${Math.round((wRate(w) + WORKER.speedStep) * 100)}%` : ''}`, w.sp < WORKER.speedMax ? WORKER.speedCost(w.sp) : null, 'sp', 1)}
-      ${row(thr ? 'Thrift' : 'Haul', `${w.ha}/${WORKER.haulMax}`, `${Math.round(hs * w.ha * 100)}% chance ${thr ? 'to keep the materials' : 'of a double'}${w.ha < WORKER.haulMax ? ` → ${Math.round(hs * (w.ha + 1) * 100)}%` : ''}`, w.ha < WORKER.haulMax ? WORKER.haulCost(w.ha) : null, 'ha', 1)}
-      ${row('Reach', `level ${reachLv}`, nxLv ? `next: level ${nxLv} work${lvl(S.skills[s]) < nxLv ? ` (you need ${sk.name} ${nxLv})` : ''}` : 'everything', nxLv ? WORKER.reachCost(nxLv) : null, 're', nxLv && lvl(S.skills[s]) >= nxLv)}
+      ${row('Speed', `${w.sp}/${WORKER.speedMax}`, farm ? `replants ${dur(FARM.workTicks / wRate(w) * TICK)} after a harvest${w.sp < WORKER.speedMax ? ` → ${dur(FARM.workTicks / (wRate(w) + WORKER.speedStep) * TICK)}` : ''}` : `${Math.round(wRate(w) * 100)}% of your speed${w.sp < WORKER.speedMax ? ` → ${Math.round((wRate(w) + WORKER.speedStep) * 100)}%` : ''}`, w.sp < WORKER.speedMax ? WORKER.speedCost(w.sp) : null, 'sp', 1)}
+      ${row(thr ? 'Thrift' : 'Haul', `${w.ha}/${WORKER.haulMax}`, `${Math.round(hs * w.ha * 100)}% chance ${thr ? 'to keep the materials' : farm ? 'of a double harvest' : 'of a double'}${w.ha < WORKER.haulMax ? ` → ${Math.round(hs * (w.ha + 1) * 100)}%` : ''}`, w.ha < WORKER.haulMax ? WORKER.haulCost(w.ha) : null, 'ha', 1)}
+      ${row('Reach', `level ${reachLv}`, nxLv ? `next: level ${nxLv} ${farm ? 'crops' : 'work'}${lvl(S.skills[s]) < nxLv ? ` (you need ${sk.name} ${nxLv})` : ''}` : 'everything', nxLv ? WORKER.reachCost(nxLv) : null, 're', nxLv && lvl(S.skills[s]) >= nxLv)}
     </div>
-    <h5 class="wh">${gat ? 'Spots' : 'Work'}</h5>
-    ${(() => { const btn = a => { const r = wWhy(s, w, a); return `<button class="btn mini" data-wk="a" data-ws="${s}" data-wa="${a.id}" aria-pressed="${w.a === a.id}" ${r ? `title="${esc(r)}" aria-disabled="true"` : ''}>${esc(a.name)} <small>lv ${a.lv}${r ? ' · ' + esc(r.replace(/\.$/, '')) : ` · ~${fmt(Math.round(wPerHour(s, w, a)))}/h`}</small></button>`; };
-      const groups = [...new Set(acts.map(a => a.group || ''))];
-      return groups.length > 1 && acts.length > 10 ? groups.map(g => `<div class="wgrp"><small class="dim">${esc(g || 'Other')}</small><div class="wspots">${acts.filter(a => (a.group || '') === g).map(btn).join('')}</div></div>`).join('') : `<div class="wspots">${acts.map(btn).join('')}</div>`; })()}`;
+    <h5 class="wh">${farm ? 'Crops' : gat ? 'Spots' : 'Jobs'} <small class="dim">tap to switch on or off${farm ? ': they plant the best crop that\'s on (and you have seeds for) in each empty plot' : ': they take turns between the ones that are on'}</small> <button class="btn mini" data-wk="all" data-ws="${s}">All</button> <button class="btn mini" data-wk="none" data-ws="${s}">None</button></h5>
+    ${list}`;
 }
 // a warning that matters even offline (shown in the welcome-back report)
 function stopWarn(t) { msg(t, 'warn'); if (quiet) lastStop = t; }
@@ -916,16 +957,16 @@ function openItem(id, n) {
 const dur = ms => { const s = Math.max(0, Math.ceil(ms / 1000)), m = Math.floor(s / 60), h = Math.floor(m / 60); return h ? `${h}h ${m % 60}m` : m ? `${m}m ${s % 60}s` : `${s}s`; };
 const diseaseChance = (cr, comp) => { const d = Math.max(FARM.diseaseMin, FARM.disease - (lvl(S.skills.farming) - cr.lv) * FARM.diseaseDrop); return comp ? d * FARM.compostDisease : d; };
 const patchName = P => { const same = PATCHES.filter(x => x.type === P.type); return PATCH_TYPES[P.type].name + (same.length > 1 ? ' ' + (same.indexOf(P) + 1) : ''); };
-function plant(pid, cid, at = Date.now(), auto = false) {
+function plant(pid, cid, at = Date.now(), auto = false, wk = null) {
   const cr = CROP[cid], P = PATCH[pid], L = lvl(S.skills.farming);
   if (L < P.lv) return msg(`That plot unlocks at ${SKILLS.farming.name} level ${P.lv}.`, 'warn'), false;
   if (L < cr.lv) return msg(`You need ${SKILLS.farming.name} level ${cr.lv} to grow ${cr.name.toLowerCase()}.`, 'warn'), false;
-  if (!bestTool('farming')) return msg(`You need a usable trowel on your toolbelt. Make one with ${SKILLS.farming.toolMaker}.`, 'warn'), false;
-  if (have(cr.seed) < cr.seeds) { msg(auto ? `You're out of ${ITEMS[cr.seed].name.toLowerCase()}s, so ${patchName(P).toLowerCase()} is left empty.` : `You need ${cr.seeds} × ${ITEMS[cr.seed].name} to plant that.`, auto ? 'sys' : 'warn'); return false; }
+  if (!wk && !bestTool('farming')) return msg(`You need a usable trowel on your toolbelt. Make one with ${SKILLS.farming.toolMaker}.`, 'warn'), false;
+  if (have(cr.seed) < cr.seeds) { if (wk) return false; msg(auto ? `You're out of ${ITEMS[cr.seed].name.toLowerCase()}s, so ${patchName(P).toLowerCase()} is left empty.` : `You need ${cr.seeds} × ${ITEMS[cr.seed].name} to plant that.`, auto ? 'sys' : 'warn'); return false; }
   take(cr.seed, cr.seeds);
   const cp = S.farm.useC && have('compost') > 0; if (cp) take('compost', 1);
   S.farm.p[pid] = { c: cid, t: at, r: at + cr.grow * 60000 * (1 - perk('grow') - famFx('grow')), cp, st: 'grow' };
-  gainXp('farming', cr.plantXp); dirty = true;
+  if (!wk) gainXp('farming', cr.plantXp); dirty = true;
   if (!auto) msg(`You plant ${cr.name.toLowerCase()} in ${patchName(P).toLowerCase()}${cp ? ', mixing in compost' : ''}.`, 'gain');
   return true;
 }
@@ -937,37 +978,62 @@ function binAdd(n, at = Date.now()) {
   if (b.n >= FARM.binCap) { b.r = at + FARM.binRot * 60000; msg('The compost bin is full. You close the lid and leave it to rot.', 'sys'); }
   dirty = true; return add;
 }
-function harvest(pid) {
+function harvest(pid, wk = null) {
   const s = S.farm.p[pid], cr = CROP[s.c];
-  const tw = bestTool('farming');
+  const tw = wk ? wk.tool : bestTool('farming');
   let q = rollQ(cr.yield) * (s.cp ? FARM.compostYield : 1) * (1 + (tw ? ITEMS[tw].tool.bonus : 0)); q = Math.max(1, Math.round(q));
+  if (wk) { if (Math.random() < WORKER.haulStep * wk.ha) q *= 2; give(cr.prod, q); delete S.farm.p[pid]; wk.made += q; dirty = true; return s.c; }
   give(cr.prod, q); delete S.farm.p[pid];
   if (Math.random() < WORMS.harvest) { const w = rollQ(WORMS.qty); give('bait_worms', w); msg(`You dig up ${w} worms while harvesting.`, 'sys'); }
   gainXp('farming', cr.harvestXp * q + (cr.checkXp || 0)); dirty = true;
   msg(`You harvest ${q} × ${ITEMS[cr.prod].name.toLowerCase()}${cr.checkXp ? " and check the tree's health" : ''}.`, 'gain');
   return s.c;
 }
-function clearDead(pid, at) {
-  const s = S.farm.p[pid], cr = CROP[s.c]; delete S.farm.p[pid];
+function clearDead(pid, at, wk = null) {
+  const s = S.farm.p[pid], cr = CROP[s.c], what = s.why === 'rot' ? 'rotten' : 'dead'; delete S.farm.p[pid];
   const put = binAdd({ allotment: 3, herb: 1, fibre: 2, tree: 3 }[cr.type], at);
-  msg(put ? `You clear the dead ${cr.name.toLowerCase()} into the compost bin.` : `You clear the dead ${cr.name.toLowerCase()}. The compost bin is busy, so it's thrown away.`, 'sys');
+  msg(put ? `${wk ? `${wName('farming')} clears` : 'You clear'} the ${what} ${cr.name.toLowerCase()} into the compost bin.` : `${wk ? `${wName('farming')} clears` : 'You clear'} the ${what} ${cr.name.toLowerCase()}. The compost bin is busy, so it's thrown away.`, 'sys');
   return s.c;
+}
+// Grown crops wait in the plot for FARM.ripe(grow) minutes, then rot. Rotten and diseased crops have to be cleared (into the compost bin).
+// The Cultivation worker, while working, harvests the moment a crop is grown, clears dead ones and replants (FARM.workTicks / speed later).
+const ripeMs = cr => FARM.ripe(cr.grow) * 60000;
+function farmWorker() { const w = S.wk.farming; return w && w.on && wCap() > 0 && w.tool && wOnList('farming', w).length ? w : null; }
+function wCropFor(P, w) {
+  const T = wTiers('farming'), L = lvl(S.skills.farming);
+  return CROPS.filter(cr => cr.type === P.type && w.en[cr.id] && wTierOf(cr.lv) <= T[w.re] && L >= cr.lv && have(cr.seed) >= cr.seeds).sort((a, b) => b.lv - a.lv)[0];
 }
 function processFarm(now) {
   collectBin(now);
+  const w = farmWorker(), gap = w ? FARM.workTicks / wRate(w) * TICK : 0, L = lvl(S.skills.farming), from = w ? w.since || 0 : 0;   // the worker doesn't act before they were started
   for (const P of PATCHES) for (let g = 0; g < 500; g++) {
-    const s = S.farm.p[P.id]; if (!s) break;
-    if (s.st === 'grow') {
-      if (s.r > now) break;
-      const cr = CROP[s.c];
-      s.st = Math.random() < diseaseChance(cr, s.cp) ? 'dead' : 'ready'; dirty = true;
-      if (s.st === 'dead') msg(`Your ${cr.name.toLowerCase()} in ${patchName(P).toLowerCase()} became diseased and died.`, 'fail');
+    const s = S.farm.p[P.id];
+    if (!s) {   // empty plot: the worker plants the best crop that's switched on
+      if (!w || L < P.lv) break;
+      const cr = wCropFor(P, w); if (!cr) break;
+      const at = Math.max(from, Math.min(now, P._free || now)); delete P._free;
+      if (!plant(P.id, cr.id, at, true, w)) break;
       continue;
     }
-    if (!S.farm.auto) break;
-    const at = s.r, cid = s.st === 'ready' ? harvest(P.id) : clearDead(P.id, at);
-    if (!plant(P.id, cid, at, true)) break;
+    const cr = CROP[s.c];
+    if (s.st === 'grow') {
+      if (s.r > now) break;
+      if (Math.random() < diseaseChance(cr, s.cp)) { s.st = 'dead'; s.why = 'dis'; msg(`Your ${cr.name.toLowerCase()} in ${patchName(P).toLowerCase()} became diseased and died.`, 'fail'); }
+      else { s.st = 'ready'; s.d = s.r + ripeMs(cr); }
+      dirty = true; continue;
+    }
+    if (s.st === 'ready') {
+      if (w && Math.max(s.r, from) <= (s.d || Infinity)) { const at = Math.max(s.r, from); harvest(P.id, w); P._free = at + gap; continue; }
+      if (s.d > now) break;
+      s.st = 'dead'; s.why = 'rot'; dirty = true;
+      msg(`Your ${cr.name.toLowerCase()} in ${patchName(P).toLowerCase()} wasn't picked in time and rotted. Clear it into the compost bin.`, 'fail');
+      continue;
+    }
+    // dead (diseased or rotten): the worker clears it
+    if (!w) break;
+    const at = Math.min(now, Math.max(from, s.why === 'rot' ? s.d : s.r) + gap); clearDead(P.id, at, w); P._free = at + gap;
   }
+  for (const P of PATCHES) delete P._free;
   collectBin(now);
 }
 function binFillVeg() {
@@ -1840,7 +1906,7 @@ function renderCombat() {
 function renderFarm() {
   const L = lvl(S.skills.farming), now = Date.now();
   if (shownView !== 'farming') {
-    stageEl.innerHTML = `<div class="hero">${svg(SCENES.farm(), '0 0 400 130').replace('<svg', '<svg preserveAspectRatio="xMidYMax slice"')}<div class="skh" id="skh"></div></div><div id="fctl" class="fight"></div><div id="acts"></div><p class="note">Crops grow in real time while you train other skills, even offline. You need a trowel to plant; better trowels raise the harvest. Diseased crops die and go into the compost bin. Compost raises the harvest by 40% and cuts disease risk by 60%.</p>`;
+    stageEl.innerHTML = `<div class="hero">${svg(SCENES.farm(), '0 0 400 130').replace('<svg', '<svg preserveAspectRatio="xMidYMax slice"')}<div class="skh" id="skh"></div></div><div id="fctl" class="fight"></div><div id="acts"></div><p class="note">Crops grow in real time while you train other skills, even offline. You need a trowel to plant; better trowels raise the harvest. Grown crops wait twice their growing time (30 minutes to 12 hours) for you to pick them, then rot. Rotten and diseased crops have to be cleared, into the compost bin. Hire the Cultivation worker (Worker tab) to plant and harvest for you. Compost raises the harvest by 40% and cuts disease risk by 60%.</p>`;
     shownView = 'farming';
   }
   stageEl.classList.toggle('on', Object.values(S.farm.p).some(s => s.st === 'grow') || !!(S.act && S.act.s === 'farming'));
@@ -1848,13 +1914,11 @@ function renderFarm() {
   const b = S.farm.bin;
   const fa = S.act && S.act.s === 'farming' && S.act.ph === 'fight' ? S.act : null;
   document.getElementById('fctl').innerHTML = (fa ? fightPanel(fa) + `<button class="btn" data-do="flee">Run (${Math.round(Math.min(1, PACK.runBase + Lv('agility') * PACK.runPerAgility) * 100)}%)</button>` : '') + `
-    <div class="row"><span>Harvest and replant automatically</span><button class="tog" role="switch" data-do="fauto" aria-checked="${S.farm.auto}" aria-label="Auto harvest and replant"></button></div>
     <div class="row"><span>Use compost when planting <small class="dim">(${fmt(have('compost'))} owned)</small></span><button class="tog" role="switch" data-do="fcomp" aria-checked="${S.farm.useC}" aria-label="Use compost"></button></div>
     <div class="bin"><span class="pi">${itemSvg('compost')}</span><div><b>Compost bin</b> <span class="dim">${b.r ? `rotting · ready in ${dur(b.r - now)}` : `${b.n}/${FARM.binCap} · dead crops land here`}</span>
       <span class="bar"><i style="width:${b.r ? 100 - Math.max(0, b.r - now) / (FARM.binRot * 600) : b.n / FARM.binCap * 100}%"></i></span></div>
       ${b.r ? '' : '<button class="btn" data-do="binveg">Add vegetables</button>'}</div>`;
-  document.getElementById('acts').innerHTML = tabbed('farming:sec', `<h4 class="grp">Picking <small class="dim">Train here until your first plots open at level ${Math.min(...PATCHES.map(P => P.lv))}.</small></h4><div class="acts">${SKILLS.farming.actions.filter(ac => !ac.forage).map(ac => card('farming', ac)).join('')}</div>` +
-    `<h4 class="grp">Foraging <small class="dim">Search the wilds for produce, seeds and flowers. Higher Cultivation finds better things. You may have to fight: bring food and a weapon.</small></h4><div class="acts">${SKILLS.farming.actions.filter(ac => ac.forage).map(ac => card('farming', ac)).join('')}</div>` + Object.keys(PATCH_TYPES).map(type => {
+  document.getElementById('acts').innerHTML = tabbed('farming:sec', `<h4 class="grp">Foraging <small class="dim">Search the wilds for produce, seeds and flowers. Higher Cultivation finds better things. You may have to fight: bring food and a weapon.</small></h4><div class="acts">${SKILLS.farming.actions.filter(ac => ac.forage).map(ac => card('farming', ac)).join('')}</div>` + Object.keys(PATCH_TYPES).map(type => {
     const list = PATCHES.filter(P => P.type === type);
     return `<h4 class="grp">${PATCH_TYPES[type].name}s <small class="dim">${PATCH_TYPES[type].blurb}</small></h4><div class="acts">${list.map(P => {
       const s = S.farm.p[P.id], cr = s && CROP[s.c], locked = L < P.lv;
@@ -1865,12 +1929,12 @@ function renderFarm() {
         const f = Math.min(1, (now - s.t) / (s.r - s.t));
         art = patchArt(type, f, ITEMS[cr.prod].color);
         line = `<span>${esc(cr.name)} · ready in ${dur(s.r - now)}</span><span class="fail">${Math.round(diseaseChance(cr, s.cp) * 100)}% disease risk</span>${s.cp ? '<span class="good">Composted</span>' : ''}`;
-      } else if (s.st === 'ready') { art = patchArt(type, 1, ITEMS[cr.prod].color); line = `<span class="good">${esc(cr.name)} ready. Tap to harvest.</span>`; }
-      else { art = patchArt(type, 1, '#6a5030', true); line = `<span class="fail">Diseased ${esc(cr.name.toLowerCase())}. Tap to clear.</span>`; }
+      } else if (s.st === 'ready') { art = patchArt(type, 1, ITEMS[cr.prod].color); line = `<span class="good">${esc(cr.name)} ready. Tap to harvest.</span><span class="${s.d - now < 600e3 ? 'fail' : 'dim'}">Rots in ${dur(s.d - now)}</span>`; }
+      else { art = patchArt(type, 1, '#6a5030', true); line = `<span class="fail">${s.why === 'rot' ? 'Rotten' : 'Diseased'} ${esc(cr.name.toLowerCase())}. Tap to clear it into the compost bin.</span>`; }
       const f = s && s.st === 'grow' ? Math.min(1, (now - s.t) / (s.r - s.t)) : 0;
       return `<button class="act patch" data-patch="${P.id}" ${locked ? 'disabled' : ''}><span class="pi pa">${svg(art, '0 0 64 40')}</span><h3 class="sh">${title}</h3><span class="meta">${line}</span>${s && s.st === 'grow' ? `<span class="prog"><i style="width:${(f * 100).toFixed(1)}%"></i></span>` : ''}</button>`;
     }).join('')}</div>`;
-  }).join('') + `<h4 class="grp">Worker${S.wk.farming && S.wk.farming.on ? ' <i class="good">●</i>' : ''}</h4>${workerHtml('farming')}`);
+  }).join('') + `<h4 class="grp">Worker</h4>${workerHtml('farming')}`);
 }
 function crewCard(c, hireIdx, crewIdx) {
   const bar = (n, v) => `<span class="hp"><span>${n}</span><span class="bar"><i style="width:${v / 25 * 100}%"></i></span><b>${v}</b></span>`;
@@ -2095,13 +2159,13 @@ function renderWorkers() {
   const fresh = viewShell('workers', 'Workers', '', svg(SKICON.construction));
   const list = ORDER.filter(s => S.wk[s]);
   document.getElementById('vsub').textContent = `${list.length} hired · ${wOn()}/${wCap()} working`;
-  const key = [jver, list.map(s => [s, S.wk[s].a, S.wk[s].on].join()).join(';'), wCap(), Math.floor(Date.now() / 2000)].join('|');
+  const key = [jver, list.map(s => [s, S.wk[s].a, S.wk[s].on, Object.keys(S.wk[s].en).length].join()).join(';'), wCap(), Math.floor(Date.now() / 2000)].join('|');
   if (!fresh && key === shownW) return; shownW = key;
   document.getElementById('vtop').innerHTML = `<p class="info">Every skill you can hire for has its own worker: open the skill and pick its <b>Worker</b> tab to hire, equip and upgrade them. Workers are slower than you, earn no xp, never find rare drops and have no wages. Your Bunkhouse (Building) sets how many work at once: ${wCap()} now, up to ${wCapMax()}.</p>`;
   document.getElementById('vbody').innerHTML = `<div class="crews">${list.map(s => {
-    const w = S.wk[s], ac = findA(s, w.a), why = ac ? wWhy(s, w, ac) : '';
-    return `<div class="crew"><b class="cn">${esc(wName(s))}</b> <span class="dim">${SKILLS[s].name} · ${w.on ? `<span class="good">${esc(ac.name)}</span> · ~${fmt(Math.round(wPerHour(s, w, ac)))}/h` : ac ? `paused on ${esc(ac.name)}${why ? ` · ${esc(why)}` : ''}` : 'nothing assigned'} · made ${fmt(w.made)}</span>
-      <div class="btns">${ac ? `<button class="btn mini" data-wk="go" data-ws="${s}">${w.on ? 'Pause' : 'Start work'}</button>` : ''}<button class="btn mini" data-wk="open" data-ws="${s}">Open</button></div></div>`;
+    const w = S.wk[s];
+    return `<div class="crew"><b class="cn">${esc(wName(s))}</b> <span class="dim">${SKILLS[s].name} · ${wStatus(s, w)} · made ${fmt(w.made)}</span>
+      <div class="btns"><button class="btn mini" data-wk="go" data-ws="${s}">${w.on ? 'Pause' : 'Start work'}</button><button class="btn mini" data-wk="open" data-ws="${s}">Open</button></div></div>`;
   }).join('') || '<p class="dim">No one hired yet. Open a skill like Forestry and pick its Worker tab.</p>'}</div>`;
 }
 function renderJournal() {
@@ -2256,7 +2320,7 @@ function renderSide(force) {
     h = `<div class="ph"><h3>Worn equipment</h3></div><div class="gear">${GEAR.map(g => !g ? '<div class="gs x"></div>' : `<button class="gs" data-slot="${g}" aria-label="${g}${S.equip[g] ? ': ' + esc(ITEMS[S.equip[g].id].name) : ' slot, empty'}">${S.equip[g] ? itemSvg(S.equip[g].id) + (ATTUNE_SLOTS(ITEMS[S.equip[g].id]) ? `<span class="pips">${Array.from({ length: ATTUNE_SLOTS(ITEMS[S.equip[g].id]) }, (_, i) => `<i class="${(S.att[S.equip[g].id] || [])[i] ? 'on' : ''}"></i>`).join('')}</span>` : '') + (S.equip[g].q > 1 ? `<span class="q" style="color:${stackTxt(S.equip[g].q)[1]}">${stackTxt(S.equip[g].q)[0]}</span>` : '') : g}</button>`).join('')}</div>
       ${[['Accuracy', ['acc', 'racc', 'macc', 'nacc'], 1], ['Damage', ['str', 'rstr', 'mdmg', 'ndmg'], 1], ['Defence', ['def', 'rdef', 'mdef'], 1], ['Other', ['hp', 'crit', 'pdr', 'dr', 'leech', 'venom', 'spd', 'xpb'], 0]].map(([h, ks, all]) => { const rows = ks.filter(k => all || gs[k]); return rows.length ? `<h4 class="sth">${h}</h4><div class="stats st2">${rows.map(k => `<span title="${STATN[k]}">${all ? { acc: 'Melee', racc: 'Ranged', macc: 'Magic', nacc: 'Gravecraft', str: 'Melee', rstr: 'Ranged', mdmg: 'Magic %', ndmg: 'Gravecraft', def: 'Melee', rdef: 'Ranged', mdef: 'Magic' }[k] : STATN[k]}</span><b>${gs[k]}</b>`).join('')}</div>` : ''; }).join('')}
       <div class="ph" style="margin-top:10px"><h3>Toolbelt</h3></div>
-      <div class="belt">${BELT.map(([sk, n]) => `<button class="gs" data-belt="${sk}" aria-label="${n}">${S.belt[sk] ? itemSvg(S.belt[sk]) : n}</button>`).join('')}${KIT.map(id => `<button class="gs ${S.kit[id] ? '' : 'emp'}" data-kit="${id}" aria-label="${esc(ITEMS[id].name)}${S.kit[id] ? '' : ' (empty)'}">${itemSvg(id)}</button>`).join('')}</div><p class="empty">Tap gear in your bank to wear it. Dots show attunement slots: build attunements in Tinkering, then tap one and choose Attune to. Gathering tools only work from your toolbelt: tap a tool in your bank and choose Put on toolbelt. Fishing gear gets its own spots too: tools on the belt take no bank space.</p>
+      <div class="belt">${BELT.map(([sk, n]) => `<button class="gs" data-belt="${sk}" aria-label="${n}">${S.belt[sk] ? itemSvg(S.belt[sk]) : n}</button>`).join('')}${KIT.map(id => `<button class="gs ${S.tkit[id] ? '' : 'emp'}" data-kit="${id}" aria-label="${esc(ITEMS[id].name)}${S.tkit[id] ? '' : ' (empty)'}">${itemSvg(id)}</button>`).join('')}</div><p class="empty">Tap gear in your bank to wear it. Dots show attunement slots: build attunements in Tinkering, then tap one and choose Attune to. Gathering tools only work from your toolbelt: tap a tool in your bank and choose Put on toolbelt. Fishing gear gets its own spots too: tools on the belt take no bank space.</p>
       <div class="ph" style="margin-top:10px"><h3>Component pouch</h3></div>
       <div class="grid comp">${COMPONENTS.map(([id]) => `<span class="slot ${S.comp[id] ? '' : 'missing'}" data-item="${id}" aria-label="${esc(ITEMS[id].name)}, ${fmt(S.comp[id] || 0)}">${itemSvg(id)}<span class="q">${shortN(S.comp[id] || 0)}</span></span>`).join('')}</div>
       <p class="empty">Tinkering components live here, not in your bank. No limit.</p>`;
@@ -2386,7 +2450,7 @@ function itemEffects(id) {
   if (it.attune) fx.push(`<span class="good">Attunement: ${esc(statText(it.attune.stats))}. Fit it into worn gear with a free slot.</span>`);
   const pt = PORTENT.list.find(([pid]) => pid === id); if (pt) fx.push(`<span class="good">Kept in your bank: in a fight, when your health drops below ${PORTENT.at * 100}%, it breaks and heals ${pt[1] * 100}% of your health.</span>`);
   const spots = NEEDED_BY[id];   // fishing gear and other kit that opens up actions just by being in your bank
-  if (spots) fx.push(`<span class="tl">Tool · ${esc(SKILLS[spots[0][0]].name)} gear · toolbelt</span>`, `<span class="good">${S.kit[id] ? 'On your toolbelt' : 'Add it to your toolbelt (or keep it in your bank)'}: lets you ${spots.map(([k, acs]) => `${k === 'fishing' ? 'fish' : 'train ' + esc(SKILLS[k].name)} at ${esc(acs[0].spot || acs[0].group || 'its spot')}: ${acs.slice().sort((x, y) => x.lv - y.lv).map(ac => `${esc(ac.name.replace(/^\w+ /, ''))} (level ${ac.lv})`).join(', ')}`).join('; ')}. Your ${SKILLS.fishing.tool || 'tool'}'s power still sets how fast you catch.</span>`);
+  if (spots) fx.push(`<span class="tl">Tool · ${esc(SKILLS[spots[0][0]].name)} gear · toolbelt</span>`, `<span class="good">${S.tkit[id] ? 'On your toolbelt' : 'Add it to your toolbelt (or keep it in your bank)'}: lets you ${spots.map(([k, acs]) => `${k === 'fishing' ? 'fish' : 'train ' + esc(SKILLS[k].name)} at ${esc(acs[0].spot || acs[0].group || 'its spot')}: ${acs.slice().sort((x, y) => x.lv - y.lv).map(ac => `${esc(ac.name.replace(/^\w+ /, ''))} (level ${ac.lv})`).join(', ')}`).join('; ')}. Your ${SKILLS.fishing.tool || 'tool'}'s power still sets how fast you catch.</span>`);
   if (CHARM_INFO[id]) fx.push(`<span class="good">${esc(CHARM_INFO[id][2])} Used in ${SKILLS.summoning.name} pouches.</span>`);
   return fx;
 }
@@ -2561,7 +2625,7 @@ document.addEventListener('click', e => {
   const gd = t.closest('[data-god]'); if (gd) { S.pray.god = gd.dataset.god; msg(`You pledge yourself to ${GOD[S.pray.god].name}.`, 'lvl'); save(); render(); return; }
   const shp = t.closest('[data-ship]'); if (shp) { S.sea.ship = shp.dataset.ship; refreshSpeed(); save(); render(); return; }
   const blt = t.closest('[data-belt]');
-  const kt = t.closest('[data-kit]'); if (kt) { const id = kt.dataset.kit, n = ITEMS[id].name; if (!S.kit[id]) return msg(have(id) ? `Tap the ${n.toLowerCase()} in your bank and choose Add to toolbelt.` : `You don't have a ${n.toLowerCase()} yet.`, 'sys'); menu(e.clientX, e.clientY, [['Take off', n, () => unbeltKit(id)], ['Examine', n, () => examine(id)]]); return; }
+  const kt = t.closest('[data-kit]'); if (kt) { const id = kt.dataset.kit, n = ITEMS[id].name; if (!S.tkit[id]) return msg(have(id) ? `Tap the ${n.toLowerCase()} in your bank and choose Add to toolbelt.` : `You don't have a ${n.toLowerCase()} yet.`, 'sys'); menu(e.clientX, e.clientY, [['Take off', n, () => unbeltKit(id)], ['Examine', n, () => examine(id)]]); return; }
   if (blt) { const id = S.belt[blt.dataset.belt]; if (!id) return msg(`No ${SKILLS[blt.dataset.belt].tool || 'tool'} on your belt. Tap one in your bank to hang it here.`, 'sys'); menu(e.clientX, e.clientY, [['Remove', ITEMS[id].name, () => unbelt(blt.dataset.belt)], ['Examine', ITEMS[id].name, () => examine(id)]]); return; }
   const dsm = t.closest('[data-dismiss]'); if (dsm) { if (atSea()) msg('You can only change crews in port.', 'warn'); else dismissCrew(+dsm.dataset.dismiss); save(); render(); return; }
   const hire = t.closest('[data-hire]'); if (hire) { hireCrew(+hire.dataset.hire); save(); render(); return; }
@@ -2635,7 +2699,7 @@ document.addEventListener('click', e => {
     if (it.incense) opts.push(['Light', n, () => lightIncense(id, 1)], ['Light-6', `${n} (1 hour)`, () => lightIncense(id, 6)]);
     if (it.fam) opts.push(['Summon', n, () => summon(id)]);
     if (it.tool) opts.push(['Put on toolbelt', n, () => beltTool(id)]);
-    if (KIT.includes(id) && !S.kit[id]) opts.push(['Add to toolbelt', n, () => beltKit(id)]);
+    if (KIT.includes(id) && !S.tkit[id]) opts.push(['Add to toolbelt', n, () => beltKit(id)]);
     if (BONE_IDS.has(id)) opts.push(['Bury', n, () => bury(id, 1)], ['Bury-All', n, () => bury(id, S.bank[id] || 0)]);
     if (salvageable(id)) opts.push(['Destroy-1', n, () => salvage(id, 1)], ['Destroy-All', `${n} (${fmt(q)})`, () => salvage(id, S.bank[id] || 0)]);
     if (it.attune) for (const sl in S.equip) if (attFree(S.equip[sl].id) > 0) opts.push(['Attune to', ITEMS[S.equip[sl].id].name, () => attune(id, S.equip[sl].id)]);
@@ -2669,7 +2733,6 @@ document.addEventListener('click', e => {
       if (Date.now() - resetArmed < 4000) { S = fresh(); resetArmed = 0; reboot('A fresh start. Welcome, adventurer.'); }
       else { resetArmed = Date.now(); d.textContent = 'Tap again to wipe'; setTimeout(() => { if (d.isConnected) d.textContent = 'Reset game'; }, 4000); }
       break;
-    case 'fauto': S.farm.auto = !S.farm.auto; processFarm(Date.now()); save(); render(); break;
     case 'fcomp': S.farm.useC = !S.farm.useC; save(); render(); break;
     case 'binveg': binFillVeg(); save(); render(); break;
     case 'bounty': S.view = 'slayer'; render(); renderSide(true); break;
