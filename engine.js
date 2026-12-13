@@ -548,8 +548,12 @@ const ATTACK_SND = {
   magic: t => { tone(900, t, .3, 'sawtooth', .06, sfxBus, .3); tone(1300, t, .25, 'sine', .05, sfxBus, .5); },
   necro: t => { tone(90, t, .35, 'sawtooth', .07, sfxBus, 1.4); nz(t, .3, .06, 'bandpass', 250, 6); }
 };
+// the battle feed: the last few things that happened in a fight, shown under the battle card
+let cbFeed = [];
+const feedAdd = (t, cls = '') => { if (quiet) return; const last = cbFeed[cbFeed.length - 1]; if (last && last.t === t) { last.n = (last.n || 1) + 1; return; } cbFeed.push({ t, cls }); if (cbFeed.length > 5) cbFeed.shift(); };
 function msg(t, cls = '') {
   if (quiet) { if (cls === 'warn') pendingWarn = t; return; }
+  if (S.act && (S.act.s === 'combat' || S.act.s === 'dungeoneering') && cls !== 'sys' && cls !== 'lvl') feedAdd(t, cls);
   const log = document.getElementById('log'), p = document.createElement('p');
   p.textContent = t; if (cls) p.className = cls; log.appendChild(p);
   if (cls === 'rare') sfx('rare'); else if (cls === 'warn') sfx('warn'); else if (cls === 'fail') sfx('fail');
@@ -3306,6 +3310,7 @@ function abilInfo(id) {
   return `<div><b>${esc(x.name)}</b><span class="dim">${x.type === 'passive' ? 'Passive' : `Active · ${x.stam} stamina · ${secs(x.cd)} cooldown`} · ${SKILLS[x.skill].name} ${x.lv}${x.style ? ` · needs a ${x.style} weapon` : ''}</span></div><div>${esc(x.desc)}</div>${x.type === 'passive' ? '<div class="dim">Works automatically while it is on your action bar.</div>' : '<div class="dim">Tap it during a fight to use it.</div>'}`;
 }
 // the shared fight panel: you, your enemies, and your action bar
+const uiCb = { pray: false, style: false };
 function fightPanel(a) {
   const P = S.pray, M = S.mine, pb = (cls, label, cur, max) => `<div class="hp ${cls}"><span>${label}</span><span class="bar"><i style="width:${Math.max(0, cur) / Math.max(1, max) * 100}%"></i></span><b>${Math.max(0, Math.floor(cur))}/${max}</b></div>`;
   const chips = [];
@@ -3315,7 +3320,7 @@ function fightPanel(a) {
   for (const t of S.cb.tb) chips.push(`<span class="tag weak">${esc(ABIL[t.id] ? ABIL[t.id].name : WSPECIALS.riposte.name)} ${secs(t.left)}</span>`);
   for (const id of P.on) chips.push(`<span class="tag">${esc(PRAYER[id].name)}</span>`);
   const ws = (weapon() && weapon().speed) || 4, timer = a && a.ft ? `<span class="ftime">${a.s === 'dungeoneering' && a.ph === 'boss' ? 'Boss fight' : 'Fight'} ${clock(a.ft)}</span>` : '';
-  let h = `<div class="cbox">${partyHtml()}${timer}${pb('', 'You', S.cb.hp, maxHp())}${(() => { const [ft, fc] = prayFlow(); return `<div class="hp pp"><span>Prayer</span><span class="bar"><i style="width:${Math.max(0, P.pp) / Math.max(1, maxPP()) * 100}%"></i></span><b>${pts1(P.pp)}/${maxPP()}</b><small class="${fc} pflow">${ft}</small></div>`; })()}${pb('st', 'Stamina', M.stam, maxStam())}${a && a.foes && inFight() ? `<div class="hp atk"><span>Your attack</span><span class="bar"><i style="width:${(1 - Math.max(0, a.pt || 0) / ws) * 100}%"></i></span><b>${secs(Math.max(0, a.pt || 0))}</b></div>` : ''}${chips.length ? `<span class="traits">${chips.join('')}</span>` : ''}</div>`;
+  let h = `<div class="duel ${a && a.foes ? 'on' : ''}"><div class="cbox">${partyHtml()}${timer}${pb('', 'You', S.cb.hp, maxHp())}${(() => { const [ft, fc] = prayFlow(); return `<div class="hp pp"><span>Prayer</span><span class="bar"><i style="width:${Math.max(0, P.pp) / Math.max(1, maxPP()) * 100}%"></i></span><b>${pts1(P.pp)}/${maxPP()}</b><small class="${fc} pflow">${ft}</small></div>`; })()}${pb('st', 'Stamina', M.stam, maxStam())}${a && a.foes && inFight() ? `<div class="hp atk"><span>You attack in</span><span class="bar"><i style="width:${(1 - Math.max(0, a.pt || 0) / ws) * 100}%"></i></span><b>${secs(Math.max(0, a.pt || 0))}</b></div>` : ''}${chips.length ? `<span class="traits">${chips.join('')}</span>` : ''}</div>`;
   if (a && a.foes) {
     const live = a.foes.map((f, i) => [f, i]).filter(([f]) => f.hp > 0);
     h += `<div class="foes">${live.map(([f, i]) => { const d = foeDef(a, f), st = [];
@@ -3326,24 +3331,27 @@ function fightPanel(a) {
       if (!f.minion && masteryRank(f.id)) st.push(`<span class="tag weak" title="Mastery rank ${masteryRank(f.id)}">${SLAY.mastery.names[masteryRank(f.id)]}: +${Math.round(masteryBonus(f.id) * 100)}%</span>`);
       if (d.trait && !f.minion) st.push(`<span class="tag" title="${esc(d.trait.desc)}">${esc(d.trait.name)}${d.trait.k === 'frenzy' && frenzyMult(f, d.trait) > 1 ? ` +${Math.round((frenzyMult(f, d.trait) - 1) * 100)}%` : ''}</span>`);
       const sp = (d.abil || []).filter(x => x.k !== 'enrage'), cdl = sp.length ? Math.min(...sp.map(x => Math.max(0, f.cd[x.name] || 0))) : 0, enr = (d.abil || []).some(x => x.k === 'enrage');
-      const bars = `${d.max > 0 ? `<span class="fl">Next hit ${f.stun > 0 ? 'stunned' : secs(Math.max(0, f.mt))}</span><span class="bar atk"><i style="width:${(1 - Math.max(0, f.mt) / d.speed) * 100}%"></i></span>` : ''}${sp.length ? `<span class="fl">${cdl > 0 ? `Special in ${secs(cdl)}` : 'Special ready'} <i>(${esc(sp.map(x => x.name).join(', '))})</i></span><span class="bar sp"><i style="width:${(1 - cdl / ENEMY_ABIL.cd) * 100}%"></i></span>` : ''}`;
+      const bars = `${d.max > 0 ? `<span class="fl">Attacks in ${f.stun > 0 ? '(stunned)' : secs(Math.max(0, f.mt))}</span><span class="bar atk"><i style="width:${(1 - Math.max(0, f.mt) / d.speed) * 100}%"></i></span>` : ''}${sp.length ? `<span class="fl">${cdl > 0 ? `Special in ${secs(cdl)}` : 'Special ready'} <i>(${esc(sp.map(x => x.name).join(', '))})</i></span><span class="bar sp"><i style="width:${(1 - cdl / ENEMY_ABIL.cd) * 100}%"></i></span>` : ''}`;
       return `<button class="foe ${i === a.tgt ? 'tgt' : ''}" data-tgt="${i}" data-mon="${f.minion || a.s === 'combat' ? d.id : ''}" aria-pressed="${i === a.tgt}"><span class="pi mini">${monSvg(d)}</span><span class="fb"><span class="fn">${esc(d.name)}${f.minion ? ' <i>(summoned)</i>' : ''}${i === a.tgt ? ' <i>· target</i>' : ''}</span><span class="bar hpb"><i style="width:${f.hp / d.hp * 100}%"></i>${enr && !f.enr ? '<b class="mark" style="left:30%" title="Enrages below 30% health"></b>' : ''}</span><span class="dim">${f.hp}/${d.hp} hp</span>${bars}${st.length ? `<span class="traits">${st.join('')}</span>` : ''}</span></button>`; }).join('') || (a.r > 0 ? '<p class="info">More enemies are on their way…</p>' : '')}</div>`;
   }
+  h += '</div>';
+  if (a && a.foes && cbFeed.length) h += `<div class="feed" aria-live="off">${cbFeed.slice(-4).map(x => `<span class="${x.cls}">${esc(x.t)}${x.n > 1 ? ` ×${x.n}` : ''}</span>`).join('')}</div>`;
   let emptyShown = false;
   h += `<div class="abar" role="toolbar" aria-label="Action bar">${Array.from({ length: ABILITY_BAR }, (_, i) => {
     const id = S.bar[i], x = id && ABIL[id];
-    if (!x) { if (emptyShown) return ''; emptyShown = true; const n = ABILITY_BAR - S.bar.filter(y => ABIL[y]).length; return `<button class="ab empty" data-do="book" aria-label="${n} empty slots: add abilities">+<small>${n} free</small></button>`; }
+    if (!x) { if (emptyShown) return ''; emptyShown = true; const n = ABILITY_BAR - S.bar.filter(y => ABIL[y]).length; return `<button class="ab empty" data-do="book" aria-label="${n} empty slots: add abilities">+ Add<small>${n} empty slot${n > 1 ? 's' : ''}</small></button>`; }
     const cd = S.cd[id] || 0, off = x.type === 'passive' || !inFight() || cd > 0 || S.mine.stam < x.stam || !abilStyleOk(x) || !abilOpen(x);
     return x.type === 'passive' ? `<span class="ab pas ${abilStyleOk(x) && abilOpen(x) ? '' : 'off'}" data-ab="${id}">${esc(x.name)}<small>passive</small></span>`
-      : `<button class="ab" data-abil="${id}" data-ab="${id}" ${off ? 'aria-disabled="true"' : ''}>${esc(x.name)}<small>${cd > 0 ? secs(cd) : `${x.stam} stam`}</small>${cd > 0 ? `<i style="height:${cd / x.cd * 100}%"></i>` : ''}</button>`;
+      : `<button class="ab" data-abil="${id}" data-ab="${id}" ${off ? 'aria-disabled="true"' : ''}>${esc(x.name)}<small>${cd > 0 ? secs(cd) : `${x.stam} stamina`}</small>${cd > 0 ? `<i style="height:${cd / x.cd * 100}%"></i>` : ''}</button>`;
   }).join('')}${(() => { const x = wSpec(); if (!x) return ''; const cd = S.cd.spec || 0, off = !inFight() || cd > 0 || S.mine.stam < x.stam;
-    return `<button class="ab spec" data-do="spec" title="${esc(x.desc)}" ${off ? 'aria-disabled="true"' : ''}>★ ${esc(x.name)}<small>${cd > 0 ? secs(cd) : `${x.stam} stam`}</small>${cd > 0 ? `<i style="height:${cd / x.cd * 100}%"></i>` : ''}</button><button class="tog mini" role="switch" data-do="autospec" aria-checked="${S.opt.autoSpec !== false}" title="Auto-special: use it whenever your stamina is above 70%" aria-label="Auto-special"></button>`; })()}<button class="btn mini" data-do="book">${uiBook ? 'Done' : 'Edit abilities'}</button></div>`;
+    return `<button class="ab spec" data-do="spec" title="${esc(x.desc)}" ${off ? 'aria-disabled="true"' : ''}>★ ${esc(x.name)}<small>${cd > 0 ? secs(cd) : `${x.stam} stamina`}</small>${cd > 0 ? `<i style="height:${cd / x.cd * 100}%"></i>` : ''}</button><span class="pgrp"><span class="dim">Use the ★ special for me</span><button class="tog mini" role="switch" data-do="autospec" aria-checked="${S.opt.autoSpec !== false}" title="Uses your weapon's special whenever your stamina is above 70%" aria-label="Use the special for me"></button></span>`; })()}<button class="btn mini" data-do="book">${uiBook ? 'Done' : 'Edit abilities'}</button></div>`;
   { const L = lvl(S.skills.prayer), PST = { str: 'melee', att: 'melee', melee: 'melee', rng: 'ranged', mag: 'magic', nec: 'necro' }, st0 = styleOf(),   // only prayers for the weapon style in hand (plus any that are still switched on)
       list = PRAYERS.filter(p => p.combat && L >= p.lv && !PRAYERS.some(q => q.fam === p.fam && q.lv > p.lv && L >= q.lv) && (!PST[p.fam] || PST[p.fam] === st0 || P.on.includes(p.id))), qOn = P.quick.some(id => P.on.includes(id));
-    if (list.length) h += `<div class="cpray"><div class="cph"><b>Prayers</b> <span class="dim">${pts1(P.pp)}/${maxPP()} pts · ${P.on.length}/${prayCap()} on${P.on.length ? ` · draining ${rate1(prayDrain())}/min` : ''}</span><i class="tickdot ${gTick % 2 ? 'a' : ''}" title="Game tick (0.6s)"></i>
+    if (list.length && !uiCb.pray) h += `<button class="fold" data-do="cbfold" data-k="pray"><b>Prayers</b> <span class="dim">${P.on.length ? P.on.map(id => PRAYER[id].name).join(', ') : 'none on'} · ${pts1(P.pp)}/${maxPP()} points</span><i>▾</i></button>`;
+    else if (list.length) h += `<div class="cpray"><div class="cph"><button class="fold in" data-do="cbfold" data-k="pray"><b>Prayers</b><i>▴</i></button> <span class="dim">${pts1(P.pp)}/${maxPP()} pts · ${P.on.length}/${prayCap()} on${P.on.length ? ` · draining ${rate1(prayDrain())}/min` : ''}</span><i class="tickdot ${gTick % 2 ? 'a' : ''}" title="Game tick (0.6s)"></i>
       <button class="btn mini ${qOn ? 'on' : ''}" data-do="qpray" aria-pressed="${qOn}">Quick prayers</button><button class="btn mini" data-do="qpsave" ${P.on.length ? '' : 'aria-disabled="true"'}>Save as quick</button></div>
       <div class="cpl">${list.map(p => `<button class="cp ${P.on.includes(p.id) ? 'on' : ''}" data-cpray="${p.id}" aria-pressed="${P.on.includes(p.id)}" title="${esc(p.desc)}">${esc(p.name)} <small class="prate">${rate1(prayRate(p.id))}</small></button>`).join('')}</div>
-      <small class="dim">Flick them: a prayer you switch on costs nothing for its first tick, so switch it on just before an attack lands and off right after.</small></div>`; }
+      <small class="dim helptip">Tip: a prayer you switch on costs nothing for its first tick, so switch it on just before an attack lands and off right after.</small></div>`; }
   if (uiBook) {
     h += `<div class="book">${['attack', 'strength', 'defence', 'vitality', 'ranged', 'magic', 'necromancy', 'prayer'].filter(k => ORDER.includes(k)).map(k => `<h4 class="grp" style="margin:4px 0 0;font-size:18px">${SKILLS[k].name}</h4><div class="prayers">${ABILITIES.filter(x => x.skill === k).map(x => {
       const on = S.bar.includes(x.id), open = abilOpen(x);
@@ -3353,18 +3361,24 @@ function fightPanel(a) {
 }
 // skill banner: the scene at its full height, with mirrored copies either side so wide screens never crop it
 const heroArt = inner => `<div class="hart">${svg(inner, '0 0 400 130').repeat(7)}</div>`;
+// phones: a slim bar with both health bars appears once the battle card has scrolled off the top
+function cbMiniSync() { const mini = document.getElementById('cbmini'); if (!mini) return; const duel = stageEl.querySelector('.duel'); mini.classList.toggle('show', !!mini.dataset.on && !!duel && duel.getBoundingClientRect().bottom < 40); }
+addEventListener('scroll', cbMiniSync, { passive: true });
 function renderCombat() {
   const a = S.act && S.act.s === 'combat' ? S.act : null, m = a ? MON[a.a] : null, key = 'combat:' + (m ? m.id : '');
   stageEl.classList.toggle('on', !!a);
   if (shownView !== key) {
-    stageEl.innerHTML = `<div class="hero">${heroArt(SCENES.arena(m))}<div class="skh" id="skh"></div></div><div id="fight" class="fight"></div><h4 class="grp">Monsters</h4><div id="acts" class="acts"></div><p class="note">Every monster always drops its bones (marked with a gold border). You auto-eat your best food at half health and retreat when it runs out. Getting knocked out costs nothing. Arrows have a 20% chance to be saved.</p>`;
-    shownView = key;
+    const was = shownView, note = '<p class="note">Every monster always drops its bones (marked with a gold border). You eat your best food by yourself at half health and retreat when it runs out. Getting knocked out costs nothing. Arrows have a 20% chance to be saved.</p>';
+    // in a fight the battle comes first; out of one, the monsters do and your setup sits below them
+    stageEl.innerHTML = `<div class="hero">${heroArt(SCENES.arena(m))}<div class="skh" id="skh"></div></div><div id="cbmini" class="cbmini"></div>` + (a ? `<div id="fight" class="fight"></div><h4 class="grp">Monsters</h4><div id="acts" class="acts"></div>${note}` : `<p class="cbstat" id="cbstat0">Pick a monster below to start a fight. Green tags are safe; red ones will hurt.</p><h4 class="grp">Monsters</h4><div id="acts" class="acts"></div><h4 class="grp">Your setup</h4><div id="fight" class="fight"></div>${note}`);
+    shownView = key; if (a && was !== key) { cbFeed = []; stageEl.scrollTop = 0; if (innerWidth < 900 && String(was).startsWith('combat')) scrollTo({ top: 0 }); }
   }
   const o = offence(), g = gearStats(), names = { melee: 'Melee', ranged: SKILLS.ranged.name, magic: SKILLS.magic.name, necro: SKILLS.necromancy.name };
   document.getElementById('skh').innerHTML = `<span class="ico">${svg(SKICON.combat)}</span><div class="txt"><h2>Combat</h2>
-    <div class="lv">Combat level <b>${combatLv()}</b> <button class="btn mini jump" data-do="jumpmon">Monsters ↓</button></div>
-    <div class="cbsk">${['attack', 'strength', 'defence', 'vitality', 'ranged', 'magic', 'necromancy', 'prayer', 'slayer'].filter(k => ORDER.includes(k)).map(k => `<span title="${SKILLS[k].name}">${svg(SKICON[k])}${Lv(k)}</span>`).join('')}</div>
+    <div class="lv">Combat level <b>${combatLv()}</b> ${a ? '<button class="btn mini jump" data-do="jumpmon">Monsters ↓</button>' : ''}</div>
     <small>${names[o.st]} · ${DMG_NAMES[dmgType(o)]} damage · max hit ${o.max} · armour ${g.def}</small></div>`;
+  { const mini = document.getElementById('cbmini'), f = a && a.foes && a.foes[a.tgt] && a.foes[a.tgt].hp > 0 ? a.foes[a.tgt] : a && a.foes ? a.foes.find(x => x.hp > 0) : null, d = f && foeDef(a, f);
+    mini.innerHTML = f ? `<span>You <b>${Math.max(0, Math.floor(S.cb.hp))}/${maxHp()}</b></span><span class="bar"><i style="width:${Math.max(0, S.cb.hp) / maxHp() * 100}%"></i></span><span class="bar foe"><i style="width:${f.hp / d.hp * 100}%"></i></span><span><b>${f.hp}/${d.hp}</b> ${esc(d.name)}</span>` : ''; mini.dataset.on = f ? '1' : ''; cbMiniSync(); }
   const bar = (label, cur, max) => `<div class="hp"><span>${esc(label)}</span><span class="bar"><i style="width:${Math.max(0, cur) / max * 100}%"></i></span><b>${Math.max(0, cur)}/${max}</b></div>`;
   let ctl = '';
   if (o.st === 'melee') ctl = `<div class="styles" role="group" aria-label="Attack style">${[['accurate', 'Precise', SKILLS.attack.name], ['aggressive', 'Forceful', SKILLS.strength.name], ['defensive', 'Guarded', SKILLS.defence.name], ['balanced', 'Balanced', 'All three']].map(([k, n, x]) => `<button data-style="${k}" aria-pressed="${S.cb.style === k}">${n}<small>${x} xp</small></button>`).join('')}</div>`;
@@ -3378,14 +3392,19 @@ function renderCombat() {
   const bounty = `<div class="bin"><span class="pi">${svg(SKICON.slayer)}</span><div><b>Slayer task</b> <span class="dim">${bt ? `${esc(bt.name)}: ${S.bty.left} of ${S.bty.n} left · ${esc(MASTER[S.bty.master].name)}` : 'No task. Visit a slayer master for one.'} · ${fmt(S.slay.tokens)} tokens</span>${bt ? `<span class="bar"><i style="width:${(1 - S.bty.left / S.bty.n) * 100}%"></i></span>` : ''}</div><button class="btn" data-view="slayer">Slayer masters</button></div>`;
   const potLine = potBagHtml() + foodBagHtml();
   const pdot = Object.entries(S.cb.dots || {}).map(([t, x]) => `<p class="info" style="color:${DOTS[t].color}">You are ${DOTS[t].verb}${x.st > 1 ? ` (${DOTS[t].name} ${x.st})` : ''}: about ${Math.round(dotPer(x))} damage, ${x.left} more times.</p>`).join('');
-  document.getElementById('fight').innerHTML = bounty + fightPanel(a) + potLine + ctl +
-    `<p class="info">${f ? `Next to eat: ${itemSvg(f)} ${esc(ITEMS[f].name)} (heals ${ITEMS[f].heal}) ×${fmt(have(f))} · at ${S.foodOpt.at ? S.foodOpt.at + '% health' : 'half health'}` : `No food. Cook fish with ${SKILLS.cooking.name} or grow vegetables before tougher fights.`}${m ? ` · ${m.name} kills: ${fmt(S.kills[m.id] || 0)}` : ''}</p>` +
-    (m ? `<button class="btn" data-do="flee">Run (${Math.round(Math.min(1, PACK.runBase + Lv('agility') * PACK.runPerAgility) * 100)}%)</button>` : '');
+  const styleNow = o.st === 'melee' ? ({ accurate: 'Precise', aggressive: 'Forceful', defensive: 'Guarded', balanced: 'Balanced' })[S.cb.style] || 'Precise' : o.st === 'magic' ? (SPELLS.find(sp => sp.id === S.cb.spell) || SPELLS[0]).name : o.st === 'ranged' ? (RSTANCES[S.cb.rstyle] || {}).name || 'Ranged' : names[o.st];
+  const styleBox = uiCb.style ? `<div class="cpray"><button class="fold in" data-do="cbfold" data-k="style"><b>${o.st === 'magic' ? 'Spell' : 'Fighting style'}</b><i>▴</i></button>${ctl}</div>` : `<button class="fold" data-do="cbfold" data-k="style"><b>${o.st === 'magic' ? 'Spell' : 'Fighting style'}</b> <span class="dim">${esc(styleNow)}${o.st === 'melee' ? ' · decides which skill gets the xp' : ''}</span><i>▾</i></button>`;
+  let stat = '';
+  if (m && a.foes) { const f0 = a.foes[a.tgt] && a.foes[a.tgt].hp > 0 ? a.foes[a.tgt] : a.foes.find(x => x.hp > 0), d0 = f0 && foeDef(a, f0);
+    if (d0) { const hc = hitChance(o.A * (1 + devBonus()), monDef(d0)), ws = (weapon() && weapon().speed) || 4, left = a.foes.filter(x => x.hp > 0).length, ttk = f0.hp / Math.max(.1, o.max / 2 * hc) * ws * TICK / 1000;
+      stat = `<p class="cbstat">Fighting <b>${esc(d0.name)}</b>${left > 1 ? ` (${left} left in this pack)` : ''} · you hit ${Math.round(hc * 100)}% of the time for up to ${o.max} · about ${ttk < 90 ? Math.max(1, Math.round(ttk)) + 's' : Math.round(ttk / 60) + ' min'} to win · kills: ${fmt(S.kills[m.id] || 0)}</p>`; } }
+  const foodLine = `<p class="info">${f ? `Next to eat: ${itemSvg(f)} ${esc(ITEMS[f].name)} (heals ${ITEMS[f].heal}) ×${fmt(have(f))} · at ${S.foodOpt.at ? S.foodOpt.at + '% health' : 'half health'}` : `No food. Cook fish with ${SKILLS.cooking.name} or grow vegetables before tougher fights.`}</p>`;
+  document.getElementById('fight').innerHTML = stat + fightPanel(a) + (m ? `<div class="btns"><button class="btn" data-do="flee" title="Leave the fight. If it fails you stay in it.">Retreat <small>${Math.round(Math.min(1, PACK.runBase + Lv('agility') * PACK.runPerAgility) * 100)}% chance to get away</small></button></div>` : '') + styleBox + potLine + foodLine + pdot + bounty;
   const pA = o.A;
   const cl = combatLv(), monCard = mm => {
     const on = m && m.id === mm.id, hit = Math.round(hitChance(pA * (1 + devBonus()), monDef(mm)) * 100), danger = mm.lv > cl + 12, locked = mm.bounty && (Lv('slayer') < mm.bounty || !onTask(mm.id)), wanted = S.bty && S.bty.m === mm.id;
     return `<button class="act ${on ? 'on' : ''}" data-mon="${mm.id}" aria-pressed="${!!on}" ${locked ? 'disabled' : ''}><span class="pi">${monSvg(mm)}</span><h3 class="sh">${esc(mm.name)}</h3>
-      <span class="meta">${mm.region && !here(mm.region) ? `<span class="dim">📍 ${esc(MAPR[mm.region].name)}</span>` : ''}${locked ? `<span class="lock">${Lv('slayer') < mm.bounty ? `Requires ${SKILLS.slayer.name} ${mm.bounty}` : 'Slayer task only'}</span>` : ''}<span>Level ${mm.lv}</span><span>${mm.hp} hp</span><span>${mm.max ? `Max hit ${mm.max}` : '<span class="good">Doesn\'t fight back</span>'}</span><span class="${danger ? 'fail' : ''}">${hit}% to hit</span>${wanted ? '<span class="good">Bounty target</span>' : ''}</span>
+      <span class="meta">${mm.region && !here(mm.region) ? `<span class="dim">📍 ${esc(MAPR[mm.region].name)}</span>` : ''}${locked ? `<span class="lock">${Lv('slayer') < mm.bounty ? `Requires ${SKILLS.slayer.name} ${mm.bounty}` : 'Slayer task only'}</span>` : ''}${locked ? '' : `<span class="tag ${!mm.max || mm.lv <= cl - 5 ? 'weak' : mm.lv <= cl + 3 ? '' : 'resist'}">${!mm.max ? 'Harmless' : mm.lv <= cl - 5 ? 'Easy' : mm.lv <= cl + 3 ? 'Even fight' : mm.lv <= cl + 12 ? 'Hard' : 'Deadly'}</span>`}<span>Level ${mm.lv}</span><span>${mm.hp} hp</span><span>${mm.max ? `Max hit ${mm.max}` : '<span class="good">Doesn\'t fight back</span>'}</span><span class="${danger ? 'fail' : ''}">${hit}% to hit</span>${wanted ? '<span class="good">Bounty target</span>' : ''}</span>
       ${monTraits(mm, dmgType(o))}<div class="req">${mm.always.map(([id, q]) => `<span class="chip sure" data-item="${id}">${itemSvg(id)}${q > 1 ? '×' + q : ''}</span>`).join('')}${mm.coins[1] ? `<span class="chip">${itemSvg('coins')}${mm.coins[0]}–${mm.coins[1]}</span>` : ''}${mm.drops.map(([id]) => `<span class="chip" data-item="${id}">${itemSvg(id)}</span>`).join('')}</div></button>`;
   };
   const regular = MONSTERS.filter(x => !x.bounty), shown = regular.filter(x => x.lv <= cl + 20 || (m && m.id === x.id)), hidden = regular.length - shown.length;
@@ -4278,14 +4297,16 @@ function xpDrop(sk, amt) {
 }
 function splat(n, who, kind = '') {
   if (who === 'mon' && n > 0) sfx(kind.includes('crit') ? 'crit' : 'hit'); else if (who === 'you' && n > 0 && kind !== 'heal') sfx('hurt');
-  if (quiet || (S.view !== 'combat' && S.view !== 'dungeoneering')) return;
-  const hero = stageEl.querySelector('.hero'); if (!hero) return;
-  const d = document.createElement('div'); d.className = `splat ${who} ${n ? 'hit' : 'miss'} ${kind}`; d.textContent = n;
   const dt = kind.startsWith('dot-') ? kind.slice(4) : null;
+  feedAdd(dt && DOTS[dt] ? (who === 'mon' ? `${DOTS[dt].name}: the enemy takes ${n}` : `${DOTS[dt].name}: you take ${n}`) : who === 'mon' ? (n > 0 ? `You hit for ${n}${kind.includes('crit') ? ', a critical hit' : ''}` : 'You miss') : kind === 'heal' ? `You heal ${n}` : n > 0 ? `You are hit for ${n}` : 'The enemy misses', who === 'mon' ? (n > 0 ? 'gain' : 'dim') : kind === 'heal' ? 'good' : n > 0 ? 'fail' : 'dim');
+  if (quiet || (S.view !== 'combat' && S.view !== 'dungeoneering')) return;
+  // the number pops over whoever was hit: your portrait or the targeted enemy's
+  const tgt = stageEl.querySelector(who === 'mon' ? '.duel .foe.tgt .pi, .duel .foe .pi' : '.duel .cbox .pface, .duel .cbox'), hero = stageEl.querySelector('.hero'); if (!tgt && !hero) return;
+  const d = document.createElement('div'); d.className = `splat ${who} ${n ? 'hit' : 'miss'} ${kind}`; d.textContent = n;
   if (dt && DOTS[dt]) d.style.background = DOTS[dt].color;
-  d.style.left = (who === 'mon' ? 48 + Math.random() * 8 : 10 + Math.random() * 6) + '%';
-  if (S.view === 'dungeoneering') d.style.top = who === 'mon' ? '20%' : '35%';
-  hero.appendChild(d); setTimeout(() => d.remove(), 900);
+  if (tgt) { const r = tgt.getBoundingClientRect(), sr = stageEl.getBoundingClientRect(); d.style.left = (r.left - sr.left + stageEl.scrollLeft + Math.min(r.width, 60) * (.3 + Math.random() * .5)) + 'px'; d.style.top = (r.top - sr.top + stageEl.scrollTop + 4 + Math.random() * 10) + 'px'; d.style.zIndex = 8; stageEl.appendChild(d); }
+  else { d.style.left = (who === 'mon' ? 48 + Math.random() * 8 : 10 + Math.random() * 6) + '%'; hero.appendChild(d); }
+  setTimeout(() => d.remove(), 900);
 }
 // everything a skill unlocks between levels b (exclusive) and a (inclusive), as short labels
 function unlocksAt(sk, b, a) {
@@ -4659,6 +4680,7 @@ document.addEventListener('click', e => {
     case 'foodbag': uiFood = !uiFood; render(); break;
     case 'help': S.opt.help = S.opt.help === false; document.body.classList.toggle('nohelp', S.opt.help === false); shownView = null; shownTab = ''; save(); render(); renderSide(true); break;
     case 'timers': timersModal(); break;
+    case 'cbfold': uiCb[d.dataset.k] = !uiCb[d.dataset.k]; render(); break;
     case 'jumpmon': { const el = document.getElementById('acts'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); break; }
     case 'mmore': uiM.n = (uiM.n || 20) + 20; mver++; render(); break;
     case 'bpmake': bpAssemble(); save(); render(); break;

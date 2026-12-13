@@ -2258,8 +2258,14 @@ const GUIDE = [
 ];
 
 /* ======================= VERSION AND CHANGELOG ======================= */
-const GAME_VERSION = '0.19.0-beta';
+const GAME_VERSION = '0.20.0-beta';
 const CHANGELOG = [
+  ['0.20.0-beta', [
+    'Combat is easier to read. A battle card puts you and the enemy side by side with health and next-attack timers, and damage numbers pop over whoever was hit.',
+    'A battle feed under it says what just happened in plain words, and a status line gives your hit chance and roughly how long the fight will take.',
+    'Out of a fight the monsters come first and your setup sits below; in a fight the battle comes first. Prayers and fighting style fold to one line.',
+    'Monster cards are tagged Harmless, Easy, Even fight, Hard or Deadly for your level. On phones a slim bar keeps both health bars in view while you scroll.',
+    'Plainer labels: stamina spelled out, Retreat with its chance, and a named switch for using your weapon special.']],
   ['0.19.0-beta', [
     'Interface pass. On phones the title, banner and search row are slimmer, so actions sit much higher on the screen.',
     'Skills with many tabs group them into sections: Building has Rooms, Smithing has Gear and Supplies, and so on. Special tabs (Worker, Kiln, Blueprints) are outlined differently.',

@@ -25,6 +25,7 @@ with sync_playwright() as p:
     pg=page(seed(pray=PR(['piety','eagle_eye'],61.37),act={'s':'combat','a':'goblin','pt':1,'r':0}))
     pg.wait_for_timeout(6000)
     print('live bar', [x for x in pg.inner_text('.cbox').split('\n') if 'Prayer' in x or '/min' in x][:3], '| header', pg.inner_text('#buffs').replace('\n',' '))
+    pg.click('[data-do=cbfold][data-k=pray]'); pg.wait_for_timeout(200)
     print('cp', pg.eval_on_selector_all('.cp','e=>e.map(x=>x.textContent)')[:6], '| cph', pg.inner_text('.cph').replace('\n',' '))
     pg.screenshot(path='/tmp/dv/pray_combat.png'); pg.close()
     pg=page(seed(view='prayer',pray=dict(PR(['piety'],50.25),bar=['piety','steel_skin','favour'])))

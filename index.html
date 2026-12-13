@@ -46,6 +46,16 @@ body.nohelp #mineui p.dim,body.nohelp .wcp p.dim,body.nohelp #acts>p.info,body.n
   .hero{min-height:70px !important}.skh{padding:6px 10px 5px !important;gap:8px}.skh .perk{display:none !important}.skh h2{font-size:22px !important}.skh .ico{width:40px;height:40px}
   .atools{flex-wrap:nowrap;padding:5px 8px 0}.atools input{min-width:0}.atools .lg{display:none}.gtabs{padding:6px 8px 0}.gtabs.sub{margin:0 8px}}
 @media (pointer:coarse),(max-width:899px){.buff.tmr{min-height:40px;padding:4px 12px}.tog{width:64px !important;height:40px !important;border-radius:20px !important}.tog::after{top:6px !important;left:6px !important;width:24px !important;height:24px !important}.tog[aria-checked="true"]::after{left:30px !important}.tog.mini{min-height:40px;min-width:64px}}
+/* ---------- combat readability pass (0.20) ---------- */
+.stage{position:relative}
+.duel{display:grid;gap:8px}.duel.on{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}.duel .foes{display:grid;gap:6px;margin:0}.duel .foe{width:100%}.duel .foe .pi.mini{width:52px;height:52px}.duel .foe.tgt{outline:2px solid #ff981f;outline-offset:-2px}
+@media (max-width:699px){.duel.on{grid-template-columns:1fr}}
+.feed{display:grid;gap:1px;margin:6px 0;padding:6px 10px;background:#1b1711;border:1px solid #3a3226;border-radius:3px;font-size:14px;min-height:84px;align-content:end}.feed span{opacity:.55}.feed span:last-child{opacity:1;font-size:15px}.feed .dim{color:var(--dim)}.feed .gain{color:#9fe39f}.feed .fail{color:#ff8a7a}.feed .rare{color:#ffd23f}
+.cbstat{margin:6px 12px;padding:6px 10px;background:#2a231a;border-left:4px solid #ff981f;font-size:15px}.fight .cbstat{margin:0 0 6px}
+.fold{display:flex;gap:8px;align-items:center;width:100%;text-align:left;font:inherit;color:inherit;background:#2a231a;border:2px solid;border-color:#5a4e3c #1b1711 #1b1711 #5a4e3c;border-radius:3px;padding:8px 10px;margin:6px 0;cursor:pointer;min-height:40px}.fold b{color:var(--gold);font-weight:normal}.fold i{margin-left:auto;font-style:normal}.fold.in{border:0;background:none;padding:0;margin:0 8px 0 0;width:auto;min-height:0;display:inline-flex}
+.cbmini{display:none}.cbmini .bar{display:block;height:8px;background:#3a1010;border:1px solid #000;border-radius:2px;overflow:hidden}.cbmini .bar i{display:block;height:100%;background:#3aa03a}.cbmini .bar.foe i{background:#c01818;margin-left:auto}
+@media (max-width:899px){.cbmini.show{display:grid;position:fixed;top:0;left:0;right:124px;z-index:44;grid-template-columns:auto 1fr 1fr auto;gap:6px;align-items:center;padding:6px 8px;background:rgba(20,16,10,.95);border-bottom:2px solid #000;border-right:2px solid #000;border-radius:0 0 8px 0;font-size:13px}}
+body.nohelp .helptip{display:none}
 </style>
 </head>
 <body>
@@ -495,8 +505,8 @@ button.gs .q{position:absolute;left:3px;top:1px;font-size:13px;text-shadow:1px 1
 </style>
 <div id="fx"></div>
 
-<script src="art.js?v=bd13eb67" onload="window.__splashStep&&__splashStep()"></script>
-<script src="content.js?v=bd13eb67" onload="window.__splashStep&&__splashStep()"></script>
-<script src="engine.js?v=bd13eb67" onload="window.__splashStep&&__splashStep()"></script>
+<script src="art.js?v=c836f806" onload="window.__splashStep&&__splashStep()"></script>
+<script src="content.js?v=c836f806" onload="window.__splashStep&&__splashStep()"></script>
+<script src="engine.js?v=c836f806" onload="window.__splashStep&&__splashStep()"></script>
 </body>
 </html>
