@@ -108,7 +108,7 @@ const questDone = id => !!(S && S.qdone[id]);
 // a skill can need levels in other skills before it can be trained
 const Rq = k => lvl(S.skills[k]);
 const skillLock = k => { const sk = SKILLS[k]; if (sk.quest && !questDone(sk.quest)) return `complete the quest ${QUEST[sk.quest].name}`; const miss = Object.entries(sk.needs || {}).filter(([s, l]) => Rq(s) < l); return miss.length ? `reach level ${miss.map(([s, l]) => `${l} ${SKILLS[s].name}`).join(', ')}` : ''; };
-const fresh = () => ({ v: 15, bar: ['cleave', 'heavy_blow', 'brace'], cd: {}, inc: {}, heat: { v: 100, re: 0, at: 35 }, mine: { stam: 41, rest: 0 }, belt: { woodcutting: 'bronze_axe', mining: 'bronze_pick', farming: 'bronze_trowel', fishing: 'pine_rod', hunter: 'pine_trap', divination: 'glass_lens', archaeology: 'bronze_mattock' }, pray: { on: [], bar: [], quick: [], fl: {}, pp: 10, god: null, adm: {}, d: {} }, bonfire: null, coll: {}, att: {}, sea: { crews: [], offers: [], offAt: 0, isl: [], found: [], dest: 'voyage0', auto: 1, order: 'haul', fit: {}, runs: {}, legends: {}, dmg: {}, crumbs: 0 }, kit: 2, built: {}, fams: [], trap: { style: 'cage', bait: 'none', t: {} }, buffs: {}, delve: {}, starter: true, bty: null, farm: { p: {}, bin: { n: 0, r: 0, k: 'compost' }, auto: true, useC: true }, cb: { hp: 10, style: 'accurate', spell: 'wind', regen: 0, stun: 0, tb: [] }, kills: {}, skills: Object.fromEntries(ORDER.map(k => [k, startXp(k)])), bankX: 0, comp: {}, slay: { tokens: 0, streak: 0, tasks: 0, perks: {}, blocks: [], drops: {} }, dv: { pace: 'steady', deep: {} }, dbox: { items: {}, streak: 0, auto: 'loot' }, guide: { i: 0, on: 1 }, tkit: {}, wk: {}, btabs: [], btab: 0, loc: 'farms', trav: null, seen: { farms: 1 }, chal: {}, prestN: 0, prestBest: 0, renown: 0, renownAll: 0, rshop: {}, streak: 1, up: {}, box: {}, boxSell: {}, pets: {}, clog: {}, ach: {}, st: {}, quests: {}, qdone: {}, queue: [], qHold: 0, hire: [], bank: { coins: 25 }, equip: {}, act: null, view: 'woodcutting', tab: 'skills', opt: { autoBank: false, autoPotC: true, autoPotS: false, autoFam: true, autoInc: true }, t: Date.now() });
+const fresh = () => ({ v: 15, bar: ['cleave', 'heavy_blow', 'brace'], cd: {}, inc: {}, heat: { v: 100, re: 0, at: 35 }, mine: { stam: 41, rest: 0 }, belt: { woodcutting: 'bronze_axe', mining: 'bronze_pick', farming: 'bronze_trowel', fishing: 'pine_rod', hunter: 'pine_trap', divination: 'glass_lens', archaeology: 'bronze_mattock' }, pray: { on: [], bar: [], quick: [], fl: {}, pp: 10, god: null, adm: {}, d: {} }, bonfire: null, coll: {}, att: {}, sea: { crews: [], offers: [], offAt: 0, isl: [], found: [], dest: 'voyage0', auto: 1, order: 'haul', fit: {}, runs: {}, legends: {}, dmg: {}, crumbs: 0 }, kit: 2, built: {}, fams: [], trap: { style: 'cage', bait: 'none', t: {} }, buffs: {}, delve: {}, starter: true, bty: null, farm: { p: {}, bin: { n: 0, r: 0, k: 'compost' }, auto: true, useC: true }, cb: { hp: 10, style: 'accurate', spell: 'wind', regen: 0, stun: 0, tb: [] }, kills: {}, skills: Object.fromEntries(ORDER.map(k => [k, startXp(k)])), bankX: 0, comp: {}, slay: { tokens: 0, streak: 0, tasks: 0, perks: {}, blocks: [], drops: {}, prefs: [], mk: {}, hard: 0, auto: 1, sup: 0 }, dv: { pace: 'steady', deep: {} }, dbox: { items: {}, streak: 0, auto: 'loot' }, guide: { i: 0, on: 1 }, tkit: {}, wk: {}, btabs: [], btab: 0, loc: 'farms', trav: null, seen: { farms: 1 }, chal: {}, prestN: 0, prestBest: 0, renown: 0, renownAll: 0, rshop: {}, streak: 1, up: {}, box: {}, boxSell: {}, pets: {}, clog: {}, ach: {}, st: {}, quests: {}, qdone: {}, queue: [], qHold: 0, hire: [], bank: { coins: 25 }, equip: {}, act: null, view: 'woodcutting', tab: 'skills', opt: { autoBank: false, autoPotC: true, autoPotS: false, autoFam: true, autoInc: true }, t: Date.now() });
 function merge(o) {
   const s = fresh();
   if (!o || typeof o !== 'object') return s;
@@ -180,11 +180,14 @@ function merge(o) {
     s.sea.found = Array.isArray(o.sea.found) ? o.sea.found.filter(x => x && ISLAND_KINDS[x.k]).slice(0, SEA.keepFound) : [];
   }
   for (const x of [...(Array.isArray(o.fams) ? o.fams : []), o.fam]) if (x && ITEMS[x.id] && ITEMS[x.id].fam && x.left > 0 && s.fams.length < 3 && !s.fams.some(y => y.id === x.id)) s.fams.push({ id: x.id, left: x.left | 0, full: Math.max(x.left | 0, x.full | 0), fg: 0, pt: 0, ht: 0, st: 0 });
-  if (o.bty && MON[o.bty.m] && o.bty.left > 0) s.bty = { m: o.bty.m, left: o.bty.left | 0, n: o.bty.n | 0, master: SLAYER_MASTERS.some(M => M.id === o.bty.master) ? o.bty.master : 'wren' };
+  if (o.bty && o.bty.left > 0 && (o.bty.boss != null ? !!BOSSES[o.bty.boss] : !!MON[o.bty.m])) s.bty = { m: o.bty.boss != null ? null : o.bty.m, left: o.bty.left | 0, n: Math.max(o.bty.left | 0, o.bty.n | 0), master: SLAYER_MASTERS.some(M => M.id === o.bty.master) ? o.bty.master : 'wren', hard: o.bty.hard && o.bty.boss == null ? 1 : 0, ...(o.bty.boss != null ? { boss: o.bty.boss | 0 } : {}) };
   if (o.slay && typeof o.slay === 'object') {
     s.slay.tokens = Math.max(0, +o.slay.tokens || 0); s.slay.streak = Math.max(0, o.slay.streak | 0); s.slay.tasks = Math.max(0, o.slay.tasks | 0);
     for (const k in o.slay.perks || {}) if (SLAYER_SHOP.some(x => x.id === k)) s.slay.perks[k] = 1;
     s.slay.blocks = (o.slay.blocks || []).filter(id => MON[id]).slice(0, 3);
+    s.slay.prefs = [...new Set((Array.isArray(o.slay.prefs) ? o.slay.prefs : []).filter(id => MON[id] && !s.slay.blocks.includes(id)))].slice(0, SLAY.prefer.max);
+    for (const m in o.slay.mk || {}) if (MON[m] && o.slay.mk[m] > 0) s.slay.mk[m] = Math.floor(+o.slay.mk[m]);
+    s.slay.hard = o.slay.hard ? 1 : 0; s.slay.auto = o.slay.auto === 0 ? 0 : 1; s.slay.sup = Math.max(0, o.slay.sup | 0);
     for (const m in o.slay.drops || {}) if (MON[m]) { s.slay.drops[m] = {}; for (const i in o.slay.drops[m]) if (ITEMS[i]) s.slay.drops[m][i] = +o.slay.drops[m][i] || 0; }
   }
   if (o.act && findA(o.act.s, o.act.a)) s.act = { s: o.act.s, a: o.act.a, p: +o.act.p || 0 };
@@ -1102,7 +1105,7 @@ function mSell(id, q) {
 }
 function catchUp(ms) {
   if (ms < TICK) return null;
-  const busy = () => S.act || (S.queue.length && !S.qHold) || Object.values(S.wk).some(w => w.on);
+  const busy = () => S.act || (S.trav && S.trav.then && (S.trav.then.fight || S.trav.then.act)) || (S.queue.length && !S.qHold) || Object.values(S.wk).some(w => w.on);   // walking to a fight or a job counts
   const n = busy() ? Math.floor(Math.min(ms, offlineCap()) / TICK) : 0;
   const xp0 = { ...S.skills }, c0 = counts(), lv0 = Object.fromEntries(ORDER.map(k => [k, lvl(S.skills[k])]));
   quiet = true; lastStop = ''; lostLog = {}; refreshSpeed();
@@ -1769,43 +1772,93 @@ function masterLock(M) {
 }
 const unlockNeeded = id => SLAYER_SHOP.find(x => x.kind === 'unlock' && x.mon === id);
 const assignable = (M, id) => { const m = MON[id]; return m && (!m.bounty || Lv('slayer') >= m.bounty) && !S.slay.blocks.includes(id) && !(unlockNeeded(id) && !slayPerk(unlockNeeded(id).id)); };
-function getTask(mid) {
+const tkBoss = b => b && b.boss != null ? BOSSES[b.boss] : null;
+const tkName = b => tkBoss(b) ? tkBoss(b).name : MON[b.m].name;
+const masteryRank = id => { const k = S.slay.mk[id] || 0; return SLAY.mastery.at.filter(n => k >= n).length; };
+const masteryBonus = id => masteryRank(id) * SLAY.mastery.per;
+// a tougher copy of a creature: superior (rare spawn) and/or on a hard contract
+const VARIANT = {};
+function variantDef(base, sup, hd) {
+  const k = base.id + (sup ? ':s' : '') + (hd ? ':h' : '');
+  if (!VARIANT[k]) VARIANT[k] = Object.assign({}, base, { hp: Math.round(base.hp * (sup ? SLAY.superior.hp : 1) * (hd ? SLAY.hard.hp : 1)), max: Math.ceil(base.max * (sup ? SLAY.superior.hit : 1) * (hd ? SLAY.hard.hit : 1)),
+    def: Math.round(base.def * (sup ? SLAY.superior.def : 1)), name: sup ? `Superior ${base.name.toLowerCase()}` : base.name, sup: sup ? 1 : 0, hard: hd ? 1 : 0 });
+  return VARIANT[k];
+}
+const monOf = f => (f.sup || f.hd) && MON[f.id] ? variantDef(MON[f.id], f.sup, f.hd) : MON[f.id];
+function getTask(mid, auto) {
   const M = MASTER[mid]; if (!M) return;
-  if (S.bty) return msg(`You already have a task: ${S.bty.left} × ${MON[S.bty.m].name} left.`, 'warn');
+  if (S.bty) return msg(`You already have a task: ${S.bty.left} × ${tkName(S.bty)} left.`, 'warn');
   if (masterLock(M)) return msg(`${M.name} won't give you tasks yet. You need ${masterLock(M)}.`, 'warn');
+  // boss contracts: a Delving boss you've beaten before, a few times over (standing orders only take one if your bonfire is lit)
+  const BR = SLAY.boss.ruins[mid], ruins = BR ? SKILLS.dungeoneering.actions.map((x, i) => i).filter(i => i >= BR[0] && i <= BR[1] && (S.delve[i] || 0) > 0 && lvl(S.skills.dungeoneering) >= SKILLS.dungeoneering.actions[i].lv) : [];
+  if (ruins.length && Math.random() < SLAY.boss.chance && (!auto || bonfireLit())) {
+    const i = ruins[Math.floor(Math.random() * ruins.length)], n = rollQ(SLAY.boss.n);
+    S.bty = { boss: i, m: null, left: n, n, master: mid, hard: 0 }; jver++;
+    return msg(`${M.name} says: "I have a contract for you. Bring down ${BOSSES[i].name} in the ${SKILLS.dungeoneering.actions[i].name.toLowerCase()}, ${n} times."`, 'sys');
+  }
   const pool = M.pool.filter(id => assignable(M, id)); if (!pool.length) return msg(`${M.name} has nothing for you right now.`, 'warn');
-  const id = pool[Math.floor(Math.random() * pool.length)], n = Math.round(rollQ(M.size) * (slayPerk('ext') ? 1.5 : 1));
-  S.bty = { m: id, left: n, n, master: mid }; jver++;
-  msg(`${M.name} says: "Go and slay ${n} ${MON[id].name.toLowerCase()}s."`, 'sys');
+  const bag = pool.flatMap(id => Array(S.slay.prefs.includes(id) ? SLAY.prefer.weight : 1).fill(id));
+  const id = bag[Math.floor(Math.random() * bag.length)], n = Math.round(rollQ(M.size) * (slayPerk('ext') ? 1.5 : 1));
+  S.bty = { m: id, left: n, n, master: mid, hard: S.slay.hard ? 1 : 0 }; jver++;
+  msg(`${M.name} says: "Go and slay ${n} ${MON[id].name.toLowerCase()}s."${S.bty.hard ? ' (hard contract)' : ''}`, 'sys');
+}
+// finishing a task: tokens, the completion xp, and (with standing orders) the next task from the same master
+function taskComplete(b, xp) {
+  const M = MASTER[b.master] || SLAYER_MASTERS[0], nm = tkName(b);
+  S.slay.streak++; S.slay.tasks++; S.st.slayTasks = (S.st.slayTasks || 0) + 1;
+  const mult = S.slay.streak % 50 === 0 ? SLAYER_STREAK.every50 : S.slay.streak % 10 === 0 ? SLAYER_STREAK.every10 : 1;
+  const tok = Math.round(M.tokens * mult * (b.hard ? SLAY.hard.pay : 1) * (b.boss != null ? SLAY.boss.pay : 1) * (slayPerk('hoard') ? 1.25 : 1));
+  S.slay.tokens += tok; gainXp('slayer', xp);
+  msg(`Task complete: ${b.n} × ${nm}! ${M.name} rewards you ${tok} slayer token${tok > 1 ? 's' : ''}${mult > 1 ? ` (task streak ${S.slay.streak}: ×${mult})` : ''}. Streak: ${S.slay.streak}.`, 'rare');
+  S.bty = null; jver++;
+  if (slayPerk('orders') && S.slay.auto) { getTask(b.master, true); if (S.bty && S.act) S.act.handoff = 1; }
+}
+// go to your current task (used by standing orders): true if you're now fighting it or on the way
+function slayGo() {
+  const b = S.bty, a = S.act; if (!b) return false;
+  if (b.boss != null) { const ac = SKILLS.dungeoneering.actions[b.boss]; if (a && a.s === 'dungeoneering' && a.a === ac.id) return true; start('dungeoneering', ac.id); }
+  else { if (a && a.s === 'combat' && a.a === b.m) return true; startFight(b.m); }
+  return S.act !== a || !!S.trav;
+}
+function slayBoss(i) {   // a Delving boss falls while you hold a contract on it
+  const b = S.bty; if (!b || b.boss !== i) return;
+  gainXp('slayer', Math.round(BOSSES[i].hp * SLAY.boss.xp * (slayPerk('instinct') ? 1.1 : 1)));
+  if (--b.left <= 0) taskComplete(b, Math.round(BOSSES[i].hp * b.n * .5)); else { msg(`Contract: ${b.left} more of ${BOSSES[i].name} to go.`, 'sys'); jver++; }
 }
 function slayShop(id) {
   const x = SLAYER_SHOP.find(y => y.id === id); if (!x) return;
   if ((x.kind === 'perk' || x.kind === 'unlock') && slayPerk(id)) return msg('You already have that.', 'warn');
   if (x.kind === 'use' && !S.bty) return msg('You need a task for that.', 'warn');
+  if ((id === 'block' || id === 'prefer') && S.bty.boss != null) return msg('That only works on a creature task, not a boss contract.', 'warn');
   if (id === 'block' && S.slay.blocks.length >= 3) return msg('You can only block 3 creatures.', 'warn');
+  if (id === 'prefer' && S.slay.prefs.includes(S.bty.m)) return msg(`${MON[S.bty.m].name} is already preferred.`, 'warn');
+  if (id === 'prefer' && S.slay.prefs.length >= SLAY.prefer.max) return msg(`You can only prefer ${SLAY.prefer.max} creatures. Remove one first.`, 'warn');
   if (S.slay.tokens < x.cost) return msg(`You need ${x.cost} slayer tokens (you have ${S.slay.tokens}).`, 'warn');
   S.slay.tokens -= x.cost; jver++;
-  if (id === 'skip') { msg(`You drop your task (${MON[S.bty.m].name}). Your streak is safe.`, 'sys'); S.bty = null; }
-  else if (id === 'block') { S.slay.blocks.push(S.bty.m); msg(`You'll never be assigned ${MON[S.bty.m].name.toLowerCase()}s again.`, 'sys'); S.bty = null; }
+  if (id === 'skip') { msg(`You drop your task (${tkName(S.bty)}). Your streak is safe.`, 'sys'); S.bty = null; }
+  else if (id === 'prefer') { S.slay.prefs.push(S.bty.m); msg(`Masters will send you after ${MON[S.bty.m].name.toLowerCase()}s twice as often.`, 'sys'); }
+  else if (id === 'block') { S.slay.prefs = S.slay.prefs.filter(x => x !== S.bty.m); S.slay.blocks.push(S.bty.m); msg(`You'll never be assigned ${MON[S.bty.m].name.toLowerCase()}s again.`, 'sys'); S.bty = null; }
   else if (x.kind === 'item') { bankAdd(id, 1); msg(`You buy a ${x.name.toLowerCase()}. It's in your bank.`, 'sys'); }
   else { S.slay.perks[id] = 1; msg(`Unlocked: ${x.name}. ${x.desc}`, 'lvl'); }
   refreshSpeed();
 }
 // bonus against your current task: Slayer focus and the slayer helm
-const taskBonus = def => onTask(def.id) ? (slayPerk('focus') ? .1 : 0) + (S.equip.head && S.equip.head.id === 'slayer_helm' ? .15 : 0) : 0;
+const taskBonus = def => (onTask(def.id) ? (slayPerk('focus') ? .1 : 0) + (S.equip.head && S.equip.head.id === 'slayer_helm' ? .15 : 0) : 0) + masteryBonus(def.id);
 const ABIL = Object.fromEntries(ABILITIES.map(x => [x.id, x]));
 const abilOpen = x => Lv(x.skill) >= x.lv;
 const abilStyleOk = x => !x.style || x.style === styleOf();
 // enemies in the current fight; a boss fight in Delving uses the scaled boss for non-minion foes
 const inFight = () => !!(S.act && (S.act.s === 'combat' || (S.act.s === 'dungeoneering' && (S.act.ph === 'boss' || S.act.ph === 'room')) || (S.act.s === 'farming' && S.act.ph === 'fight')));
-const foeDef = (a, f) => a.s === 'combat' || a.s === 'farming' || f.minion || (a.s === 'dungeoneering' && a.ph === 'room') ? MON[f.id] : bossAt(ruinIdx(a.a), a.run && a.run.deep);
+const foeDef = (a, f) => a.s === 'combat' || a.s === 'farming' || f.minion || (a.s === 'dungeoneering' && a.ph === 'room') ? monOf(f) : bossAt(ruinIdx(a.a), a.run && a.run.deep);
 const reachDelay = () => (wClass().reach || 0) * ((weapon() && weapon().speed) || 4);
 const newFoe = (def, minion) => ({ id: def.id, hp: def.hp, mt: def.speed + (minion ? 0 : reachDelay()), cd: {}, minion: !!minion });
 const liveFoes = a => (a.foes || []).filter(f => f.hp > 0);
 function target(a) { let f = a.foes[a.tgt]; if (!f || f.hp <= 0) { a.tgt = a.foes.findIndex(x => x.hp > 0); f = a.foes[a.tgt]; } return f; }
 function spawnPack(a) {
-  const m = MON[a.a], r = Math.random(), n = m.bounty ? 1 : r < PACK.three ? 3 : r < PACK.three + PACK.two ? 2 : 1;
-  a.foes = Array.from({ length: n }, () => newFoe(m)); a.tgt = 0; a.mt0 = 0;
+  const m = MON[a.a], r = Math.random(), task = onTask(m.id), hd = task && S.bty.hard ? 1 : 0, sup = task && slayPerk('superior') && Math.random() < SLAY.superior.chance ? 1 : 0;
+  const n = m.bounty || sup ? 1 : r < PACK.three ? 3 : r < PACK.three + PACK.two ? 2 : 1;
+  a.foes = Array.from({ length: n }, () => { const f = newFoe(sup || hd ? variantDef(m, sup, hd) : m); if (sup) f.sup = 1; if (hd) f.hd = 1; return f; }); a.tgt = 0; a.mt0 = 0;
+  if (sup) msg(`A superior ${m.name.toLowerCase()} lumbers into view!`, 'rare');
   if (n > 1 && !quiet) msg(`A pack of ${n} ${m.name.toLowerCase()}s attacks!`, 'warn');
 }
 function startFight(id) {
@@ -1943,21 +1996,16 @@ function kill(m) {
   give('coins', rollQ(m.coins));
   const buried = godKill(m, false);
   for (const [id, q] of m.always) if (!(buried && BONE_IDS.has(id))) { give(id, q); bookDrop(m, id, q); }
-  const b = S.bty, task = b && b.m === m.id;
+  const b = S.bty, task = b && b.boss == null && b.m === m.id, base = MON[m.id] || m, top = masteryRank(m.id) >= SLAY.mastery.at.length;
   if (task) {
-    gainXp('slayer', m.hp * (slayPerk('instinct') ? 1.1 : 1));
-    if (--b.left <= 0) {
-      const M = MASTER[b.master] || SLAYER_MASTERS[0];
-      S.slay.streak++; S.slay.tasks++; S.st.slayTasks = (S.st.slayTasks || 0) + 1;
-      const mult = S.slay.streak % 50 === 0 ? SLAYER_STREAK.every50 : S.slay.streak % 10 === 0 ? SLAYER_STREAK.every10 : 1;
-      const tok = Math.round(M.tokens * mult * (slayPerk('hoard') ? 1.25 : 1));
-      S.slay.tokens += tok; gainXp('slayer', Math.round(m.hp * b.n * .25));
-      msg(`Task complete: ${b.n} × ${m.name}! ${M.name} rewards you ${tok} slayer token${tok > 1 ? 's' : ''}${mult > 1 ? ` (task streak ${S.slay.streak}: ×${mult})` : ''}. Streak: ${S.slay.streak}.`, 'rare');
-      S.bty = null; jver++;
-    }
+    gainXp('slayer', base.hp * (slayPerk('instinct') ? 1.1 : 1) * (m.sup ? SLAY.superior.xp : 1) * (b.hard ? SLAY.hard.pay : 1));
+    const r0 = masteryRank(m.id); S.slay.mk[m.id] = (S.slay.mk[m.id] || 0) + 1;
+    if (masteryRank(m.id) > r0) { const r1 = masteryRank(m.id); msg(`Mastery: you are now ${an(SLAY.mastery.names[r1].toLowerCase())} of the ${base.name.toLowerCase()} (rank ${r1}): +${Math.round(r1 * SLAY.mastery.per * 100)}% accuracy and damage against it${r1 >= SLAY.mastery.at.length ? `, and +${Math.round(SLAY.mastery.unique * 100)}% to its rare drops` : ''}.`, 'lvl'); jver++; }
+    if (m.sup) { const tk = Math.max(1, Math.round((MASTER[b.master] || SLAYER_MASTERS[0]).tokens * SLAY.superior.tokens * (slayPerk('hoard') ? 1.25 : 1))); S.slay.tokens += tk; S.slay.sup++; msg(`The superior ${base.name.toLowerCase()} falls: ${tk} slayer token${tk > 1 ? 's' : ''} and a rich haul of Slayer xp.`, 'rare'); jver++; }
+    if (--b.left <= 0) taskComplete(b, Math.round(base.hp * b.n * .25 * (b.hard ? SLAY.hard.pay : 1)));
   }
-  const luck = task && S.equip.ring && S.equip.ring.id === 'fortune_ring' ? 1.2 : 1;
-  for (const [id, ch, q] of m.drops) if (Math.random() < ch * luck) { const n = rollQ(q); give(id, n); bookDrop(m, id, n); msg(`The ${m.name.toLowerCase()} drops ${n > 1 ? n + ' × ' : ''}${ITEMS[id].name.toLowerCase()}!`, 'rare'); }
+  const luck = (task && S.equip.ring && S.equip.ring.id === 'fortune_ring' ? 1.2 : 1) * (m.sup ? SLAY.superior.drops : 1);
+  for (const [id, ch, q] of m.drops) if (Math.random() < Math.min(.95, ch * luck * (top && ch <= .02 ? 1 + SLAY.mastery.unique : 1))) { const n = rollQ(q); give(id, n); bookDrop(m, id, n); msg(`The ${m.name.toLowerCase()} drops ${n > 1 ? n + ' × ' : ''}${ITEMS[id].name.toLowerCase()}!`, 'rare'); }
   msg(`You defeat the ${m.name.toLowerCase()}.`, 'gain');
 }
 // One tick of a fight (combat or a Delving boss). Enemies that die are passed to onDie. Returns 'down', 'stop' or null.
@@ -2019,7 +2067,7 @@ function fightTick(a, onDie) {
 function combatTick() {
   const a = S.act, m = MON[a.a];
   if (!a.foes) spawnPack(a);
-  if (a.r > 0) { if (--a.r === 0) { if (m.bounty && !onTask(m.id)) return stop('Your slayer task is done, so you leave the lair.'); spawnPack(a); } dirty = true; return; }
+  if (a.r > 0) { if (--a.r === 0) { if (a.handoff) { a.handoff = 0; if (slayGo() && S.act !== a) return; } if (S.act !== a) return; if (m.bounty && !onTask(m.id)) return stop('Your slayer task is done, so you leave the lair.'); spawnPack(a); } dirty = true; return; }
   const r = fightTick(a, (f, def) => { if (!f.minion) kill(def); });
   if (r === 'down') return stop(`The ${m.name.toLowerCase()} knocks you out! You retreat and recover. Nothing was lost.`);
   if (S.act === a && !liveFoes(a).length) { a.r = 3; a.foes = []; }
@@ -2399,9 +2447,11 @@ function delveTick(a) {
     S.delve[i] = depthOf(i) + 1; S.dbox.streak++;
     if (S.delve[i] === DP.clears) msg(`You know the ${ac.name.toLowerCase()} well enough to go deeper: turn on "Go deeper" for more rooms, a tougher ${b.name} and better loot.`, 'lvl');
     if (Math.random() < PET.bossRate * (1 + perk('rare'))) gainPet('pet_boss' + i);
+    slayBoss(i);
     msg(`${b.name} falls! The ${ac.name.toLowerCase()} is clear (${S.delve[i]} clear${S.delve[i] > 1 ? 's' : ''}). Loot box: ${fmt(boxValue())} gp of loot, streak ${S.dbox.streak}.`, 'rare');
     Object.assign(a, { ph: null, p: 0, run: null }); dirty = true; jver++;
     if (S.dbox.auto === 'loot') lootBox(true);
+    if (a.handoff) { a.handoff = 0; slayGo(); }
   } else if (r === 'down') {
     msg(`${b.name} overwhelms you. You flee the ${ac.name.toLowerCase()}.`, 'warn'); boxKo();
     Object.assign(a, { ph: null, p: 0, foes: null, run: null }); stop();
@@ -2601,6 +2651,8 @@ function fightPanel(a) {
       if (f.dots) { const dc = dotChips(f.dots); if (dc) st.push(dc); }
       if (f.stun > 0) st.push(`<span class="tag weak">Stunned ${secs(f.stun)}</span>`); if (f.shield > 0) st.push(`<span class="tag resist">Shielded ${secs(f.shield)}</span>`); if (f.enr) st.push(`<span class="tag resist">Enraged: hits ${Math.round(ENEMY_ABIL.enrage * 100)}% harder</span>`);
       if (f.ward > 0) st.push(`<span class="tag resist">Crystal shell ${fmt(f.ward)}</span>`);
+      if (f.sup) st.push('<span class="tag resist">Superior</span>'); if (f.hd) st.push('<span class="tag resist">Hard contract</span>');
+      if (!f.minion && masteryRank(f.id)) st.push(`<span class="tag weak" title="Mastery rank ${masteryRank(f.id)}">${SLAY.mastery.names[masteryRank(f.id)]}: +${Math.round(masteryBonus(f.id) * 100)}%</span>`);
       if (d.trait && !f.minion) st.push(`<span class="tag" title="${esc(d.trait.desc)}">${esc(d.trait.name)}${d.trait.k === 'frenzy' && frenzyMult(f, d.trait) > 1 ? ` +${Math.round((frenzyMult(f, d.trait) - 1) * 100)}%` : ''}</span>`);
       const sp = (d.abil || []).filter(x => x.k !== 'enrage'), cdl = sp.length ? Math.min(...sp.map(x => Math.max(0, f.cd[x.name] || 0))) : 0, enr = (d.abil || []).some(x => x.k === 'enrage');
       const bars = `${d.max > 0 ? `<span class="fl">Next hit ${f.stun > 0 ? 'stunned' : secs(Math.max(0, f.mt))}</span><span class="bar atk"><i style="width:${(1 - Math.max(0, f.mt) / d.speed) * 100}%"></i></span>` : ''}${sp.length ? `<span class="fl">${cdl > 0 ? `Special in ${secs(cdl)}` : 'Special ready'} <i>(${esc(sp.map(x => x.name).join(', '))})</i></span><span class="bar sp"><i style="width:${(1 - cdl / ENEMY_ABIL.cd) * 100}%"></i></span>` : ''}`;
@@ -2647,7 +2699,7 @@ function renderCombat() {
   else if (o.st === 'ranged') { const am = S.equip.ammo; ctl = `<p class="info">${am ? `${itemSvg(am.id)} ${esc(ITEMS[am.id].name)} ×${fmt(am.q)}` : 'No arrows equipped. Fletch some, then wear them from your bank.'}</p>`; }
   else if (o.st === 'necro') ctl = `<p class="info">Fighting with ${SKILLS.necromancy.name}: shadow damage, ${SKILLS.necromancy.name} xp. Use its abilities from your action bar.</p>`;
   else ctl = `<div class="styles" role="group" aria-label="Spell">${SPELLS.filter(sp => sp.lv <= Lv('magic')).map(sp => `<button data-spell="${sp.id}" aria-pressed="${S.cb.spell === sp.id}">${esc(sp.name)}<small>max ${Math.floor(sp.max * (1 + g.mdmg / 100))} · ${Object.entries(sp.runes).map(([r, q]) => q + ' ' + ITEMS[r].name.split(' ')[0].toLowerCase()).join(' + ')}</small></button>`).join('')}</div>`;
-  const f = bestFood(), bt = S.bty && MON[S.bty.m];
+  const f = bestFood(), bt = S.bty && (tkBoss(S.bty) || MON[S.bty.m]);
   const bounty = `<div class="bin"><span class="pi">${svg(SKICON.slayer)}</span><div><b>Slayer task</b> <span class="dim">${bt ? `${esc(bt.name)}: ${S.bty.left} of ${S.bty.n} left · ${esc(MASTER[S.bty.master].name)}` : 'No task. Visit a slayer master for one.'} · ${fmt(S.slay.tokens)} tokens</span>${bt ? `<span class="bar"><i style="width:${(1 - S.bty.left / S.bty.n) * 100}%"></i></span>` : ''}</div><button class="btn" data-view="slayer">Slayer masters</button></div>`;
   const potLine = `<p class="info">${S.opt.autoPotC ? 'Auto-drinking combat potions' : 'Combat potions: manual'} · ${POTS.filter(id => ITEMS[id].fx.kind !== 'skill' && have(id)).map(id => `<span title="${esc(ITEMS[id].name)}">${itemSvg(id)}${fmt(have(id))}</span>`).join(' ') || 'none owned'} <button class="btn mini" data-do="potc">${S.opt.autoPotC ? 'Turn off' : 'Turn on'}</button></p>`;
   const pdot = Object.entries(S.cb.dots || {}).map(([t, x]) => `<p class="info" style="color:${DOTS[t].color}">You are ${DOTS[t].verb}${x.st > 1 ? ` (${DOTS[t].name} ${x.st})` : ''}: about ${Math.round(dotPer(x))} damage, ${x.left} more times.</p>`).join('');
@@ -2844,22 +2896,29 @@ function renderSlayer() {
   }
   stageEl.classList.toggle('on', !!S.bty);
   document.getElementById('skh').innerHTML = skillHead('slayer');
-  const key = [jver, S.slay.tokens, S.bty && S.bty.left, S.slay.streak, Lv('slayer'), combatLv(), Object.keys(S.slay.perks).length, S.slay.blocks.length, Object.keys(S.qdone).length].join('|');
+  const key = [jver, S.slay.tokens, S.bty && S.bty.left, S.slay.streak, Lv('slayer'), combatLv(), Object.keys(S.slay.perks).length, S.slay.blocks.length, Object.keys(S.qdone).length, S.slay.hard, S.slay.auto, S.slay.prefs.join(), S.slay.sup, bonfireLit()].join('|');
   if (key === shownS) return; shownS = key;
-  const t = S.bty, tm = t && MON[t.m];
-  const task = t ? `<div class="crew"><b class="cn">Task: ${esc(tm.name)}</b> <span class="dim">from ${esc(MASTER[t.master].name)} · ${t.left} of ${t.n} left</span>
+  const t = S.bty, tb = tkBoss(t), tm = t && (tb || MON[t.m]);
+  const task = (t ? `<div class="crew"><b class="cn">${tb ? 'Boss contract' : 'Task'}: ${esc(tm.name)}</b> <span class="dim">from ${esc(MASTER[t.master].name)} · ${t.left} of ${t.n} left${t.hard ? ' · <span class="fail">hard contract</span>' : ''}${tb ? ` · in the ${esc(SKILLS.dungeoneering.actions[t.boss].name.toLowerCase())} (${SKILLS.dungeoneering.name}); pays ${SLAY.boss.pay}× tokens` : ` · mastery: ${SLAY.mastery.names[masteryRank(t.m)]}`}</span>
       <span class="bar"><i style="width:${(1 - t.left / t.n) * 100}%"></i></span>
-      <div class="btns"><button class="btn" data-sfight="${tm.id}">Fight now</button></div></div>`
-    : '<p class="info">No task. Pick a master below.</p>';
+      <div class="btns">${tb ? `<button class="btn" data-sdelve="${t.boss}">Delve now</button>${bonfireLit() ? '' : `<span class="dim">Needs a lit bonfire (${SKILLS.firemaking.name}).</span>`}` : `<button class="btn" data-sfight="${tm.id}">Fight now</button>`}</div></div>`
+    : '<p class="info">No task. Pick a master below.</p>')
+    + `<div class="crew"><div class="row"><span>Hard contracts <small class="dim">new creature tasks are ${Math.round((SLAY.hard.hp - 1) * 100)}% tougher and hit ${Math.round((SLAY.hard.hit - 1) * 100)}% harder, for ${Math.round((SLAY.hard.pay - 1) * 100)}% more tokens and Slayer xp</small></span><button class="tog" role="switch" data-do="slayhard" aria-checked="${!!S.slay.hard}" aria-label="Hard contracts"></button></div>
+      <div class="row"><span>Standing orders <small class="dim">${slayPerk('orders') ? 'when a task ends, take the next from the same master and go straight to it' : 'buy this in the token shop to take your next task automatically'}</small></span><button class="tog" role="switch" data-do="slayauto" aria-checked="${!!(slayPerk('orders') && S.slay.auto)}" ${slayPerk('orders') ? '' : 'aria-disabled="true"'} aria-label="Standing orders"></button></div>
+      <span class="dim">Preferred (assigned twice as often): ${S.slay.prefs.length ? S.slay.prefs.map(id => `<button class="chip" data-unprefer="${id}" title="Tap to remove">${esc(MON[id].name)} ×</button>`).join(' ') : 'none yet. Buy "Prefer this creature" while on a task you like.'}</span>
+      <span class="dim">Superiors slain: ${fmt(S.slay.sup)}${slayPerk('superior') ? '' : ' (unlock them in the token shop)'}.</span></div>`;
   const masters = SLAYER_MASTERS.map(M => { const lock = masterLock(M);
     return `<div class="crew"><b class="cn">${esc(M.name)}</b> <span class="dim">at ${esc(M.where)} · tasks of ${M.size[0]}–${M.size[1]} · ${M.tokens} tokens each</span>
       <span class="dim">${lock ? `<span class="fail">Needs ${esc(lock)}</span>` : `Assigns: ${M.pool.filter(id => assignable(M, id)).map(id => esc(MON[id].name)).join(', ')}`}</span>
+      ${lock ? '' : `<span class="dim">Boss contracts: ${(() => { const BR = SLAY.boss.ruins[M.id], ok = BOSSES.filter((b2, i) => i >= BR[0] && i <= BR[1] && (S.delve[i] || 0) > 0 && lvl(S.skills.dungeoneering) >= SKILLS.dungeoneering.actions[i].lv); return ok.length ? ok.map(b2 => esc(b2.name)).join(', ') : `none yet (clear the ${esc(SKILLS.dungeoneering.actions[BR[0]].name.toLowerCase())} or a later ruin first)`; })()}</span>`}
       ${lock ? '' : `<button class="btn" data-task="${M.id}" ${t ? 'aria-disabled="true"' : ''}>Get a task</button>`}</div>`; }).join('');
   const shop = SLAYER_SHOP.map(x => { const own = (x.kind === 'perk' || x.kind === 'unlock') && slayPerk(x.id);
     return `<button class="pr ${own ? 'on' : ''}" data-sbuy="${x.id}" ${own ? 'disabled' : ''}><b>${esc(x.name)}</b><small>${own ? 'Owned' : `${x.cost} tokens`} · ${esc(x.desc)}</small></button>`; }).join('');
   const bookIds = [...new Set(SLAYER_MASTERS.flatMap(M => M.pool))];
   const book = bookIds.map(id => { const m = MON[id], items = [...new Set([...m.drops.map(d => d[0]), ...m.always.map(a => a[0])])], got = S.slay.drops[id] || {}, done = items.every(i => got[i]);
+    const mk = S.slay.mk[id] || 0, rk = masteryRank(id), nxt = SLAY.mastery.at[rk];
     return `<div class="crew ${done ? 'quest done' : ''}"><b class="cn">${esc(m.name)}</b> <span class="dim">${fmt(S.kills[id] || 0)} slain · drops ${items.filter(i => got[i]).length}/${items.length}${done ? ' · <span class="good">complete</span>' : ''}${m.bounty ? ` · slayer ${m.bounty}` : ''}</span>
+      <span class="dim">Mastery: <b style="font-weight:400;color:${rk ? 'var(--gold)' : 'inherit'}">${SLAY.mastery.names[rk]}</b>${rk ? ` (+${Math.round(rk * SLAY.mastery.per * 100)}%${nxt ? '' : `, +${Math.round(SLAY.mastery.unique * 100)}% rare drops`})` : ''} · ${fmt(mk)}${nxt ? `/${fmt(nxt)}` : ''} on task</span>
       <div class="grid clog">${items.map(i => `<span class="slot ${got[i] ? '' : 'missing'}" data-item="${i}">${itemSvg(i)}${got[i] ? `<span class="q">${shortN(got[i])}</span>` : ''}</span>`).join('')}</div></div>`; }).join('');
   document.getElementById('slay').innerHTML = tabbed('slayer:sec', `
     <div class="bin"><span class="pi">${svg(SKICON.slayer)}</span><div><b>${fmt(S.slay.tokens)} slayer tokens</b> <span class="dim">Task streak ${S.slay.streak} · ${fmt(S.slay.tasks)} tasks done · every 10th task pays ×${SLAYER_STREAK.every10}, every 50th ×${SLAYER_STREAK.every50}</span></div></div>
@@ -2867,7 +2926,7 @@ function renderSlayer() {
     <h4 class="grp" style="margin:4px 0 0">Slayer masters</h4><div class="crews">${masters}</div>
     <h4 class="grp" style="margin:4px 0 0">Token shop</h4><div class="prayers">${shop}</div>
     <p class="dim">Blocked: ${S.slay.blocks.map(id => esc(MON[id].name)).join(', ') || 'none'}.</p>
-    <h4 class="grp" style="margin:4px 0 0">Slayer book <small class="dim">collect every drop from a creature to complete its page</small></h4><div class="crews">${book}</div>`);
+    <h4 class="grp" style="margin:4px 0 0">Slayer book <small class="dim">collect every drop from a creature to complete its page; kills on task build mastery (+${Math.round(SLAY.mastery.per * 100)}% accuracy and damage a rank)</small></h4><div class="crews">${book}</div>`);
 }
 
 function chalHtml(rid) {
@@ -3601,6 +3660,8 @@ document.addEventListener('click', e => {
   const wkb = t.closest('[data-wk]'); if (wkb) { if (wkb.getAttribute('aria-disabled') === 'true' && wkb.dataset.wk !== 'a') return; wkDo(wkb.dataset.ws, wkb.dataset.wk, wkb.dataset.wa); save(); render(); if (/^open/.test(wkb.dataset.wk)) renderSide(true); return; }
   const pb = t.closest('[data-prestige]'); if (pb) { if (!prestOk()) { prestige(); render(); return; } const r = pb.getBoundingClientRect(); menu(r.left + r.width / 2, r.top, [[`Reset everything for ${prestGain()} renown`, '', () => prestige()]]); return; }
   const rb = t.closest('[data-rbuy]'); if (rb) { buyRenown(rb.dataset.rbuy); save(); render(); renderSide(true); return; }
+  const sdv = t.closest('[data-sdelve]'); if (sdv) { const ac = SKILLS.dungeoneering.actions[+sdv.dataset.sdelve]; if (ac) { start('dungeoneering', ac.id); if ((S.act && S.act.s === 'dungeoneering') || S.trav) S.view = 'dungeoneering'; } save(); render(); renderSide(true); return; }
+  const unp = t.closest('[data-unprefer]'); if (unp) { S.slay.prefs = S.slay.prefs.filter(x => x !== unp.dataset.unprefer); jver++; save(); render(); return; }
   const gt = t.closest('[data-task]'); if (gt) { getTask(gt.dataset.task); save(); render(); return; }
   const sb = t.closest('[data-sbuy]'); if (sb) { slayShop(sb.dataset.sbuy); save(); render(); return; }
   const sf = t.closest('[data-sfight]'); if (sf) { startFight(sf.dataset.sfight); if ((S.act && S.act.s === 'combat') || (S.trav && S.trav.then && S.trav.then.fight)) S.view = 'combat'; save(); render(); renderSide(true); return; }
@@ -3698,6 +3759,8 @@ document.addEventListener('click', e => {
     case 'sailhome': if (atSea() && S.act.ph !== 'home') headHome(S.act, 'You give the order to head home.'); save(); render(); break;
     case 'sailstop': if (atSea()) { S.act.halt = 1; if (S.act.ph !== 'home') headHome(S.act, 'You give the order to stop sailing.'); else msg('Once you dock, the ship stays in port.', 'sys'); } save(); render(); break;
     case 'sailauto': S.sea.auto = S.sea.auto ? 0 : 1; save(); render(); break;
+    case 'slayhard': S.slay.hard = S.slay.hard ? 0 : 1; msg(S.slay.hard ? 'Hard contracts on: your next creature task will be tougher and pay more.' : 'Hard contracts off.', 'sys'); save(); render(); break;
+    case 'slayauto': if (!slayPerk('orders')) msg('Buy Standing orders in the token shop first.', 'warn'); else { S.slay.auto = S.slay.auto ? 0 : 1; msg(S.slay.auto ? 'Standing orders on.' : 'Standing orders off: you will stop after each task.', 'sys'); } save(); render(); break;
     case 'rocker': hitRocker(); save(); break;
     case 'flee': runAway(); render(); save(); break;
     case 'spec': useSpecial(false); save(); break;

@@ -73,7 +73,7 @@ const SKILL_DESC = {
   vitality: 'Your life points. Trained alongside every combat style.',
   ranged: 'Fighting with bows and arrows: raises ranged accuracy and max hit, and lets you use better bows.',
   magic: 'Casting combat spells with runes: unlocks stronger spells and better staffs, wands and orbs.',
-  slayer: 'Hunting creatures that slayer masters assign you, for tokens and slayer-only monsters and gear.',
+  slayer: 'Hunting creatures that slayer masters assign you, for tokens and slayer-only monsters and gear. Kills on task build mastery of each creature; standing orders keep you on task while you are away.',
   prayer: 'Bury bones and offer them at the shrine. Prayers boost combat or skilling while they drain prayer points, and every level adds a little accuracy and defence.',
   woodcutting: 'Chop trees for logs, used for planks, bows, fires and furnace fuel.',
   mining: 'Mine rocks for ores, gems and runestones.',
@@ -1752,6 +1752,14 @@ const SLAYER_MASTERS = [
   { id: 'warden', name: 'The Warden', where: 'the barrow gate', req: { cl: 65, slayer: 55, quest: 'pale_gate' }, size: [30, 70], tokens: 12, pool: ['troll', 'stalker', 'wraith', 'barrow_lord', 'ember_giant', 'ash_drake', 'mirror_wraith', 'rot_hulk', 'cockatrice', 'gargoyle'] },
   { id: 'vex', name: 'Grandmaster Vex', where: 'the Hollow Deep', req: { cl: 85, slayer: 80, quest: 'hollow_crown' }, size: [40, 90], tokens: 20, pool: ['shadow_knight', 'rime_colossus', 'elder_wyrm', 'lich', 'ancient_dragon', 'hollow_king', 'rot_hulk', 'void_stalker', 'gargoyle', 'abyssal_horror', 'hollow_tyrant', 'soul_devourer'] }];
 const SLAYER_STREAK = { every10: 5, every50: 15 };     // token multipliers on every 10th / 50th task in a row
+// Superiors: a rare, tougher task creature. Mastery: on-task kills of one creature earn ranks. Hard contracts: tougher task
+// creatures for more pay. Preferred creatures are assigned more often. Boss contracts send you after a Delving boss.
+const SLAY = {
+  superior: { chance: 1 / 60, hp: 3, hit: 1.3, def: 1.15, xp: 10, tokens: 1, drops: 5 },          // xp: slayer xp multiple; tokens: × the master's task pay; drops: × drop chances on that kill
+  mastery: { at: [50, 150, 400, 1000, 2500], per: .02, unique: .25, names: ['Novice', 'Tracker', 'Hunter', 'Expert', 'Master', 'Nemesis'] },   // per: accuracy and damage per rank; unique: rare drop bonus at the top rank
+  hard: { hp: 1.3, hit: 1.2, pay: 1.75 },
+  prefer: { max: 3, weight: 2 },
+  boss: { chance: .12, n: [2, 4], pay: 2, xp: 2, ruins: { wren: [0, 1], hale: [1, 3], mira: [3, 6], warden: [6, 9], vex: [9, 11] } } };
 // The token shop. kind: use (one-off action), perk (permanent), unlock (lets masters assign a creature), item.
 add('slayer_helm', 'Slayer helm', 'helm', '#3a4a3a', 2000, 'A full helm crammed with slayer tricks: +15% accuracy and damage against your task.');
 wear('slayer_helm', 'head', { def: 20, acc: 10, str: 6, racc: 10, macc: 10 }, { defence: 40, slayer: 50 });
@@ -1764,6 +1772,9 @@ const SLAYER_SHOP = [
   { id: 'instinct', name: 'Sharpened instincts', cost: 250, kind: 'perk', desc: '+10% Slayer xp.' },
   { id: 'focus', name: 'Slayer focus', cost: 300, kind: 'perk', desc: '+10% accuracy and damage against your task.' },
   { id: 'hoard', name: 'Token hoarder', cost: 400, kind: 'perk', desc: '+25% slayer tokens from tasks.' },
+  { id: 'prefer', name: 'Prefer this creature', cost: 50, kind: 'use', desc: 'Your current task creature is assigned twice as often from now on (3 preferred max).' },
+  { id: 'orders', name: 'Standing orders', cost: 200, kind: 'perk', desc: 'When a task ends you take the next one from the same master and go straight to it. Switch it on or off on this screen.' },
+  { id: 'superior', name: 'Superior creatures', cost: 150, kind: 'perk', desc: 'About 1 in 60 task creatures is a superior: far tougher, worth 10 times the Slayer xp, extra tokens and 5 times the drop chances.' },
   { id: 'unlock_gargoyle', name: 'Unlock gargoyles', cost: 80, kind: 'unlock', mon: 'gargoyle', desc: 'Masters may assign gargoyles.' },
   { id: 'unlock_abyssal_horror', name: 'Unlock abyssal horrors', cost: 120, kind: 'unlock', mon: 'abyssal_horror', desc: 'Masters may assign abyssal horrors.' },
   { id: 'unlock_soul_devourer', name: 'Unlock soul devourers', cost: 200, kind: 'unlock', mon: 'soul_devourer', desc: 'Masters may assign soul devourers.' },
@@ -2198,6 +2209,7 @@ const GUIDE = [
 const GAME_VERSION = '0.10.0-beta';
 const CHANGELOG = [
   ['0.10.0-beta', [
+    'Slayer: standing orders (take the next task automatically), superior creatures, creature mastery ranks, hard contracts, preferred creatures and boss contracts against Delving bosses.',
     'Seafaring: ships no longer sink. A hull at 0 limps home and needs planks to restore (a little Building xp); a lost ambush costs hull instead of the ship. Building can make repair kits your crew uses at sea, and Cooking has three better grades of rations.',
     'Seafaring: voyage orders (haul, dive, raid), ship fittings, spare ships that sail by themselves, island outposts and four legendary sea monsters with their own uniques.',
     'Workers: choose whether each worker deposits into the skill\'s storage box (or furnace) or straight into your bank. They pause when the box is full or a bank stack hits its limit.',
