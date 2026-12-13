@@ -82,7 +82,7 @@ const SKILL_DESC = {
   farming: 'Grow crops, herbs, flax and trees in your plots, in real time, and forage the wilds for seeds.',
   thieving: 'Pickpocket, rob stalls and burgle buildings. On heists you search rooms, pick locks (lockpicks from Smithing) and have to escape with your sack; Athletics and Strength help.',
   agility: 'Run obstacle courses: keep a clean pace for bonus xp and learn shortcuts as you level. Every level makes all your skills a little faster, raises your stamina and speeds up travel.',
-  dungeoneering: 'Clear dungeon rooms and bosses for loot boxes and unique rewards.',
+  dungeoneering: 'Clear dungeon rooms and bosses for loot boxes and unique rewards. Rooms lean on your other skills: Athletics for traps, Thievery for vaults, Mining for cave-ins, Prayer for shrines.',
   divination: 'Siphon starlight from wisps and weave it into signs, portents and charms.',
   archaeology: 'Excavate dig sites for relic shards and artefacts, then restore them.',
   sailing: 'Sail voyages with your crew for loot, islands and sea chests.',
@@ -669,6 +669,52 @@ const BOSSES = BOSS_ROWS.map(([name, kind, color], i) => {
     ab: Math.round(r[9] * 1.1), db: Math.round(r[10] * 1.1), speed: r[11], max: Math.ceil(r[12] * 1.2), coins: [0, 0], always: [[BONES[i][0], 2]], drops: [], bounty: 0 };
 });
 
+/* ---------- Delving: room kinds, pace, deep runs, boss traits and a unique for every boss ----------
+   Rooms resolve on their own from your levels: nothing here needs a click during a run.
+   pace: time multiplies the walk between rooms; mishap multiplies getting lost, springing traps and snapping picks; loot multiplies what searches and vaults give.
+   deep: after `clears` clears of a ruin you may go deeper: more rooms, a tougher boss, better loot and unique odds. */
+const DELVE = {
+  pace: { careful: { name: 'Careful', time: 1.4, mishap: .5, loot: 1.25, desc: 'Slower between rooms, half the mishaps, 25% more from searches and vaults' }, steady: { name: 'Steady', time: 1, mishap: 1, loot: 1, desc: 'The usual pace' },
+    reckless: { name: 'Reckless', time: .5, mishap: 2, loot: .8, skip: .35, desc: 'Rush between rooms and dash past a third of the monsters; twice the mishaps, 20% less from searches and vaults' } },
+  weights: { fight: 36, search: 30, trap: 11, vault: 9, cavein: 8, shrine: 3, camp: 3 },
+  names: { fight: 'Monsters', search: 'Search', trap: 'Trapped corridor', vault: 'Locked vault', cavein: 'Cave-in', shrine: 'Shrine', camp: 'Camp' },
+  trap: { base: .5, perLv: .015, min: .1, max: .95, dmg: [.12, .25], stun: 6, xp: .2 },          // dodge chance from Athletics against the ruin's level
+  vault: { base: .45, perLv: .012, perTier: .06, min: .1, max: .95, force: .5, snap: .2, loot: 2.5, xp: .25 },   // Thievery + lockpick tier; no pick: forced with Strength at half the odds
+  cavein: { ticks: 40, perLv: .012, min: .25, pick: .6, ore: 3, xp: .25 },                    // ticks to dig through; Mining levels over the ruin and a good enough pickaxe shorten it
+  shrine: { base: .05, perLv: .001, pp: .25 },                                               // blessing strength from Prayer: 5% + 0.1% a level
+  bless: { might: { name: 'Might', stat: 'dmg', mult: 1, text: p => `+${p}% damage dealt` }, guard: { name: 'Warding', stat: 'dr', mult: 1, text: p => `${p}% less damage taken` }, fortune: { name: 'Fortune', stat: 'rare', mult: 2.5, text: p => `+${p}% rare finds` } },
+  camp: { heal: .4 },
+  deep: { clears: 10, rooms: 2, hp: 1.5, hit: 1.2, stat: 1.1, pack: .5, loot: 1.6, uniq: 3, xp: 1.6 },   // loot and xp cover the whole run, not just the boss
+  uniq: 1 / 30, stall: 1000 };   // stall: ticks before you give up on a boss you can't wear down
+// One unique per boss, dropped only by that boss. The three older uniques belong to Forgemaw, the Lady of the Tide and the Hollow Below.
+const BOSS_UNIQUE_ROWS = [
+  [0, 'brood_fang', "Broodmother's fang", 'amulet', '#8a7a5a', 'neck', { acc: 3, str: 2, venom: 8 }, 1],
+  [1, 'vey_tricorn', "Vey's tricorn", 'hood', '#5a3a2a', 'head', { def: 5, racc: 8, rstr: 3, crit: 2 }, 9],
+  [2, 'abbot_stole', "Drowned abbot's stole", 'cape', '#5a8a8a', 'cape', { def: 6, mdef: 10, macc: 8, mdmg: 2 }, 18],
+  [4, 'brine_wraps', 'Brine-soaked wraps', 'gloves', '#3a6a7a', 'hands', { def: 8, mdef: 8, macc: 12, mdmg: 3 }, 36],
+  [5, 'gnashtusk_helm', "Gnashtusk's war helm", 'helm', '#5a8a2a', 'head', { def: 22, acc: 8, str: 10 }, 45],
+  [6, 'ashen_cloak', "Ash Warden's cloak", 'cape', '#9a8a7a', 'cape', { def: 14, rdef: 10, mdef: 10, dr: 3 }, 54],
+  [8, 'prism_heart', 'Prism heart', 'shield', '#a0e0ff', 'shield', { def: 34, rdef: 30, mdef: 34, dr: 2 }, 72],
+  [9, 'magmaw_gauntlets', 'Magmaw-scale gauntlets', 'gloves', '#d04a1a', 'hands', { def: 16, acc: 12, str: 14, crit: 3 }, 81],
+  [10, 'fallen_star_ring', 'Fallen star ring', 'ring', '#f0e080', 'ring', { racc: 16, rstr: 8, macc: 16, mdmg: 6, crit: 3 }, 90]];
+const BOSS_UNIQUE = { 3: 'delver_band', 7: 'deepstone_amulet', 11: 'hollow_greaves' };
+BOSS_UNIQUE_ROWS.forEach(([i, id, n, shape, c, slot, stats, lv]) => { add(id, n, shape, c, val(i, 12), `Only ${BOSS_ROWS[i][0]} carries this.`); wear(id, slot, stats, { dungeoneering: lv }); BOSS_UNIQUE[i] = id; });
+// Boss traits: one signature mechanic each, answered by what you bring (see the hooks in hitFoe, enemyHit and fightTick).
+const BOSS_TRAITS = [
+  { k: 'plague', name: 'Plague bite', ch: .5, desc: 'Her bite poisons half the time. Bring cure potions: they are drunk for you.' },
+  { k: 'evasive', name: 'Quick on his feet', acc: .7, speed: 5, desc: 'Slow weapons (3 seconds or more a swing) are 30% less accurate against him.' },
+  { k: 'mend', name: 'Deathless', every: 8, heal: .01, desc: 'Heals 1% of his health every 5 seconds unless a burn, decay or frostbite is eating at him. Poison and bleeding do not take.' },
+  { k: 'plated', name: 'Forge-plate', flat: .3, desc: 'Shrugs off the first few points of every hit. Heavy weapons punch through; quick light ones barely scratch.' },
+  { k: 'chill', name: 'Grave chill', fire: 6000, slow: 1, desc: 'Her cold slows your attacks by 0.6s unless your bonfire has more than an hour of fire left.' },
+  { k: 'frenzy', name: 'Warpath', every: 25, step: .1, max: 1, desc: 'Hits 10% harder for every 15 seconds the fight lasts, up to double. End it quickly.' },
+  { k: 'thorns', name: 'Cinder skin', back: .12, desc: 'Melee attackers take 12% of the damage they deal. Arrows, spells and necromancy are safe.' },
+  { k: 'undertow', name: 'Undertow', drain: 3, per: 33, desc: 'Each of her hits drags 3 stamina out of you. Every 33 Athletics levels take 1 off that.' },
+  { k: 'ward', name: 'Crystal shell', frac: .5, lv: 90, desc: 'A shell soaks up damage worth half its health first. Your Mining level cracks it before the fight: gone entirely at Mining 90.' },
+  { k: 'dragonfire', name: 'Dragonfire', every: 10, mult: 1.2, shield: .5, desc: 'Breathes fire every 6 seconds that armour cannot turn aside. A shield halves it.' },
+  { k: 'aloft', name: 'Out of reach', acc: .7, desc: 'Hovers overhead: melee weapons without reach are 30% less accurate. Spears, whips, bows and spells are unaffected.' },
+  { k: 'hunger', name: 'Hollow hunger', heal: .25, desc: 'Heals for a quarter of the damage it deals to you. Armour, prayers and damage reduction starve it.' }];
+BOSSES.forEach((b, i) => { b.trait = BOSS_TRAITS[i]; b.unique = BOSS_UNIQUE[i]; });
+
 /* ======================= CULTIVATION (farming) ======================= */
 const VEG = [['turnip', 'Turnip', '#e8d0e0'], ['leek', 'Leek', '#9ad07a'], ['kale', 'Kale', '#3a8a3a'], ['beetroot', 'Beetroot', '#9a2a4a'],
   ['squash', 'Squash', '#f0c040'], ['sunberry', 'Sunberry', '#ffa020'], ['honeymelon', 'Honeymelon', '#e8e070'], ['gourd', 'Gourd', '#e8802a'],
@@ -1021,7 +1067,7 @@ for (const id in ITEMS) {
   const it = ITEMS[id];
   if (it.stack || it.attune || id === 'coins') continue;
   let comp = null;
-  if (/^(bounty|delver|deepstone|hollow_greaves|mariner|kraken|leechtooth|gloomwing|shardglass|hulkbreaker|voidstep|tyrant)/.test(id) || ['leechtooth_charm', 'gloomwing_cape', 'shardglass_wand', 'hulkbreaker_maul', 'voidstep_boots', 'tyrant_signet', 'delver_band', 'deepstone_amulet', 'hollow_greaves', 'mariner_ring', 'kraken_necklace'].includes(id)) comp = 'rare_essence';
+  if (/^(bounty|delver|deepstone|hollow_greaves|mariner|kraken|leechtooth|gloomwing|shardglass|hulkbreaker|voidstep|tyrant)/.test(id) || ['leechtooth_charm', 'gloomwing_cape', 'shardglass_wand', 'hulkbreaker_maul', 'voidstep_boots', 'tyrant_signet', 'delver_band', 'deepstone_amulet', 'hollow_greaves', 'mariner_ring', 'kraken_necklace'].includes(id) || Object.values(BOSS_UNIQUE).includes(id)) comp = 'rare_essence';
   else if (it.shape === 'potion' && id.startsWith('potion_')) comp = 'alch_residue';
   else if (['ring', 'amulet', 'crown', 'lens', 'gem', 'ugem'].includes(it.shape)) comp = 'gem_dust';
   else if (['robe', 'skirt', 'orb'].includes(it.shape) || /^(staff|wand|orb)_/.test(id)) comp = 'arcane_thread';
@@ -1585,7 +1631,7 @@ const CLOG = [];
   const uniq = a => [...new Set(a)].filter(id => ITEMS[id]);
   CLOG.push({ id: 'monsters', name: 'Monster drops', items: uniq(MONSTERS.filter(m => !m.bounty).flatMap(m => rareOf(m.drops))) });
   CLOG.push({ id: 'bounty', name: 'Bounty trophies', items: uniq(MONSTERS.filter(m => m.bounty).map(m => m.drops[0][0])) });
-  CLOG.push({ id: 'delving', name: 'Delving', items: uniq(SKILLS.dungeoneering.actions.flatMap(a => rareOf(a.rare))) });
+  CLOG.push({ id: 'delving', name: 'Delving', items: uniq(SKILLS.dungeoneering.actions.flatMap(a => rareOf(a.rare)).concat(Object.values(BOSS_UNIQUE))) });
   CLOG.push({ id: 'gathering', name: 'Gathering finds', items: uniq(Object.keys(GATHER).flatMap(k => SKILLS[k].actions.flatMap(a => rareOf(a.rare).concat(a.loot ? a.loot.map(l => l[0]) : [])))) });
   CLOG.push({ id: 'skilling', name: 'Other skilling finds', items: uniq(SKILL_ORDER.filter(k => !GATHER[k] && k !== 'dungeoneering').flatMap(k => SKILLS[k].actions.flatMap(a => rareOf(a.rare)))) });
   CLOG.push({ id: 'pets', name: 'Pets', items: PETS.map(p => p.id) });
@@ -2108,6 +2154,7 @@ const GUIDE = [
 const GAME_VERSION = '0.10.0-beta';
 const CHANGELOG = [
   ['0.10.0-beta', [
+    'Delving: five new room kinds (trapped corridors, locked vaults, cave-ins, shrines, camps) settled by your other skills; every boss has a signature trait and its own unique drop; a pace setting; and deeper runs after 10 clears of a ruin.',
     'Cultivation: grown crops rot if you don\'t pick them in time (clear rotten crops into the compost bin); no more auto harvest. The Cultivation worker plants and harvests for you.',
     'Trapping: a trap line. Set up to six traps, pick a style and bait, and come back to check them; your Trapping worker can mind them for you.',
     'Athletics: courses are now laps of obstacles with stamina, stumbles, a pace bonus for clean laps and shortcuts you learn as you outlevel a course.',

@@ -26,6 +26,7 @@ function buffSources() {
   for (const id in S.inc) out.push(ITEMS[id].incense.buff);
   for (const id of S.bar) { const x = ABIL[id]; if (x && x.type === 'passive' && abilOpen(x) && abilStyleOk(x)) out.push(x.passive); }
   for (const t of S.cb.tb || []) out.push(t.b);
+  const rb = S.act && S.act.s === 'dungeoneering' && S.act.run && S.act.run.bless; if (rb && DELVE.bless[rb.k]) out.push({ [DELVE.bless[rb.k].stat]: rb.v * DELVE.bless[rb.k].mult });
   const g = GOD[S.pray.god]; if (g) g.boons.forEach((b, i) => { if ((S.pray.adm[g.id] || 0) >= GOD_THRESHOLDS[i]) out.push(b); });
   return out;
 }
@@ -107,7 +108,7 @@ const questDone = id => !!(S && S.qdone[id]);
 // a skill can need levels in other skills before it can be trained
 const Rq = k => lvl(S.skills[k]);
 const skillLock = k => { const sk = SKILLS[k]; if (sk.quest && !questDone(sk.quest)) return `complete the quest ${QUEST[sk.quest].name}`; const miss = Object.entries(sk.needs || {}).filter(([s, l]) => Rq(s) < l); return miss.length ? `reach level ${miss.map(([s, l]) => `${l} ${SKILLS[s].name}`).join(', ')}` : ''; };
-const fresh = () => ({ v: 15, bar: ['cleave', 'heavy_blow', 'brace'], cd: {}, inc: {}, heat: { v: 100, re: 0, at: 35 }, mine: { stam: 41, rest: 0 }, belt: { woodcutting: 'bronze_axe', mining: 'bronze_pick', farming: 'bronze_trowel', fishing: 'pine_rod', hunter: 'pine_trap', divination: 'glass_lens', archaeology: 'bronze_mattock' }, pray: { on: [], bar: [], quick: [], fl: {}, pp: 10, god: null, adm: {}, d: {} }, bonfire: null, coll: {}, att: {}, sea: { crews: [], offers: [], offAt: 0, isl: [], found: [], dest: 'voyage0', auto: 1 }, kit: 2, built: {}, fams: [], trap: { style: 'cage', bait: 'none', t: {} }, buffs: {}, delve: {}, starter: true, bty: null, farm: { p: {}, bin: { n: 0, r: 0, k: 'compost' }, auto: true, useC: true }, cb: { hp: 10, style: 'accurate', spell: 'wind', regen: 0, stun: 0, tb: [] }, kills: {}, skills: Object.fromEntries(ORDER.map(k => [k, startXp(k)])), bankX: 0, comp: {}, slay: { tokens: 0, streak: 0, tasks: 0, perks: {}, blocks: [], drops: {} }, dbox: { items: {}, streak: 0, auto: 'loot' }, guide: { i: 0, on: 1 }, tkit: {}, wk: {}, btabs: [], btab: 0, loc: 'farms', trav: null, seen: { farms: 1 }, chal: {}, prestN: 0, prestBest: 0, renown: 0, renownAll: 0, rshop: {}, streak: 1, up: {}, box: {}, boxSell: {}, pets: {}, clog: {}, ach: {}, st: {}, quests: {}, qdone: {}, queue: [], qHold: 0, hire: [], bank: { coins: 25 }, equip: {}, act: null, view: 'woodcutting', tab: 'skills', opt: { autoBank: false, autoPotC: true, autoPotS: false, autoFam: true, autoInc: true }, t: Date.now() });
+const fresh = () => ({ v: 15, bar: ['cleave', 'heavy_blow', 'brace'], cd: {}, inc: {}, heat: { v: 100, re: 0, at: 35 }, mine: { stam: 41, rest: 0 }, belt: { woodcutting: 'bronze_axe', mining: 'bronze_pick', farming: 'bronze_trowel', fishing: 'pine_rod', hunter: 'pine_trap', divination: 'glass_lens', archaeology: 'bronze_mattock' }, pray: { on: [], bar: [], quick: [], fl: {}, pp: 10, god: null, adm: {}, d: {} }, bonfire: null, coll: {}, att: {}, sea: { crews: [], offers: [], offAt: 0, isl: [], found: [], dest: 'voyage0', auto: 1 }, kit: 2, built: {}, fams: [], trap: { style: 'cage', bait: 'none', t: {} }, buffs: {}, delve: {}, starter: true, bty: null, farm: { p: {}, bin: { n: 0, r: 0, k: 'compost' }, auto: true, useC: true }, cb: { hp: 10, style: 'accurate', spell: 'wind', regen: 0, stun: 0, tb: [] }, kills: {}, skills: Object.fromEntries(ORDER.map(k => [k, startXp(k)])), bankX: 0, comp: {}, slay: { tokens: 0, streak: 0, tasks: 0, perks: {}, blocks: [], drops: {} }, dv: { pace: 'steady', deep: {} }, dbox: { items: {}, streak: 0, auto: 'loot' }, guide: { i: 0, on: 1 }, tkit: {}, wk: {}, btabs: [], btab: 0, loc: 'farms', trav: null, seen: { farms: 1 }, chal: {}, prestN: 0, prestBest: 0, renown: 0, renownAll: 0, rshop: {}, streak: 1, up: {}, box: {}, boxSell: {}, pets: {}, clog: {}, ach: {}, st: {}, quests: {}, qdone: {}, queue: [], qHold: 0, hire: [], bank: { coins: 25 }, equip: {}, act: null, view: 'woodcutting', tab: 'skills', opt: { autoBank: false, autoPotC: true, autoPotS: false, autoFam: true, autoInc: true }, t: Date.now() });
 function merge(o) {
   const s = fresh();
   if (!o || typeof o !== 'object') return s;
@@ -180,13 +181,14 @@ function merge(o) {
   }
   if (o.act && findA(o.act.s, o.act.a)) s.act = { s: o.act.s, a: o.act.a, p: +o.act.p || 0 };
   if (s.act && s.act.s === 'sailing' && /^voyage/.test(s.act.a)) Object.assign(s.act, { halt: o.act.halt ? 1 : 0, ph: ['out', 'sea', 'home'].includes(o.act.ph) ? o.act.ph : null, ship: o.act.ship || null, hull: +o.act.hull || 0, hold: o.act.hold && typeof o.act.hold === 'object' ? o.act.hold : {}, hauls: +o.act.hauls || 0, legs: +o.act.legs || 0 });
-  if (s.act && s.act.s === 'dungeoneering') Object.assign(s.act, { run: o.act.run && Array.isArray(o.act.run.rooms) ? { rooms: o.act.run.rooms.filter(x => x === 'fight' || x === 'search'), r: Math.max(0, o.act.run.r | 0) } : null, foes: Array.isArray(o.act.foes) ? o.act.foes.map(f => Object.assign(f, { cd: f.cd || {} })) : null, tgt: 0, ph: ['boss', 'room'].includes(o.act.ph) ? o.act.ph : null, lit: o.act.lit ? 1 : 0, mh: +o.act.mh || 0, pt: +o.act.pt || 1, mt: +o.act.mt || 1 });
+  if (s.act && s.act.s === 'dungeoneering') Object.assign(s.act, { run: o.act.run && Array.isArray(o.act.run.rooms) ? { rooms: o.act.run.rooms.filter(x => DELVE.weights[x]), r: Math.max(0, o.act.run.r | 0), deep: o.act.run.deep ? 1 : 0, bless: o.act.run.bless && DELVE.bless[o.act.run.bless.k] ? { k: o.act.run.bless.k, v: Math.max(0, Math.min(.5, +o.act.run.bless.v || 0)) } : null } : null, foes: Array.isArray(o.act.foes) ? o.act.foes.map(f => Object.assign(f, { cd: f.cd || {} })) : null, tgt: 0, ph: ['boss', 'room'].includes(o.act.ph) ? o.act.ph : null, lit: o.act.lit ? 1 : 0, mh: +o.act.mh || 0, pt: +o.act.pt || 1, mt: +o.act.mt || 1 });
   if (o.act && o.act.s === 'combat' && MON[o.act.a]) s.act = { s: 'combat', a: o.act.a, pt: +o.act.pt || 1, r: 0, tgt: 0, foes: Array.isArray(o.act.foes) ? o.act.foes.filter(f => f && MON[f.id]).map(f => Object.assign(f, { cd: f.cd || {} })) : null };
   if (o.cb && typeof o.cb === 'object') Object.assign(s.cb, o.cb);
   s.cb.hp = Math.max(1, Math.min(lvl(s.skills.vitality), +s.cb.hp || 10));
   if (o.kills && typeof o.kills === 'object') s.kills = o.kills;
   if (o.buffs && typeof o.buffs === 'object') for (const k in o.buffs) if (ITEMS['potion_' + k] && o.buffs[k] > 0) s.buffs[k] = o.buffs[k] | 0;
   if (o.delve && typeof o.delve === 'object') for (const k in o.delve) if (BOSSES[k]) s.delve[k] = Math.max(0, o.delve[k] | 0);
+  if (o.dv && typeof o.dv === 'object') { if (DELVE.pace[o.dv.pace]) s.dv.pace = o.dv.pace; if (o.dv.deep && typeof o.dv.deep === 'object') for (const k in o.dv.deep) if (BOSSES[k] && o.dv.deep[k]) s.dv.deep[k] = 1; }
   if (o.dbox && typeof o.dbox === 'object') { s.dbox.auto = o.dbox.auto === 'press' ? 'press' : 'loot'; s.dbox.streak = Math.max(0, o.dbox.streak | 0); if (o.dbox.items) for (const k in o.dbox.items) if (ITEMS[k] && +o.dbox.items[k] > 0) s.dbox.items[k] = Math.floor(o.dbox.items[k]); }
   if (o.trap && typeof o.trap === 'object') {
     if (TRAPS.styles[o.trap.style]) s.trap.style = o.trap.style; if (TRAPS.baits[o.trap.bait]) s.trap.bait = o.trap.bait;
@@ -1609,7 +1611,7 @@ const abilOpen = x => Lv(x.skill) >= x.lv;
 const abilStyleOk = x => !x.style || x.style === styleOf();
 // enemies in the current fight; a boss fight in Delving uses the scaled boss for non-minion foes
 const inFight = () => !!(S.act && (S.act.s === 'combat' || (S.act.s === 'dungeoneering' && (S.act.ph === 'boss' || S.act.ph === 'room')) || (S.act.s === 'farming' && S.act.ph === 'fight')));
-const foeDef = (a, f) => a.s === 'combat' || a.s === 'farming' || f.minion || (a.s === 'dungeoneering' && a.ph === 'room') ? MON[f.id] : bossAt(ruinIdx(a.a));
+const foeDef = (a, f) => a.s === 'combat' || a.s === 'farming' || f.minion || (a.s === 'dungeoneering' && a.ph === 'room') ? MON[f.id] : bossAt(ruinIdx(a.a), a.run && a.run.deep);
 const reachDelay = () => (wClass().reach || 0) * ((weapon() && weapon().speed) || 4);
 const newFoe = (def, minion) => ({ id: def.id, hp: def.hp, mt: def.speed + (minion ? 0 : reachDelay()), cd: {}, minion: !!minion });
 const liveFoes = a => (a.foes || []).filter(f => f.hp > 0);
@@ -1643,14 +1645,18 @@ function hitFoe(a, f, def, o, opts = {}) {
   if (f.shield > 0) { splat(0, 'mon', 'resist'); return 0; }
   let crit = false;
   const wc = wClass(), armour = 1 - Math.min(.6, (wc.pen || 0) + (f.sund || 0));
+  const tr = def.trait || null, tAcc = tr && ((tr.k === 'evasive' && ((weapon() && weapon().speed) || 4) >= tr.speed) || (tr.k === 'aloft' && o.st === 'melee' && !wc.reach)) ? tr.acc : 1;
   const t = dmgType(o), mu = matchup(def, t), favored = GOD[S.pray.god] && def.faction === GOD[S.pray.god].enemy ? buff('favored') : 0;
-  let dmg = Math.random() < hitChance(o.A * (1 + devBonus()) * (1 + buff('acc') + buff({ melee: 'melAcc', ranged: 'rngAcc', magic: 'magAcc', necro: 'necAcc' }[o.st]) + taskBonus(def) + (opts.acc || 0)) * (mu === 'weak' ? 1.15 : 1), monDef(def) * armour) ? 1 + Math.floor(Math.random() * Math.max(1, o.max)) : 0;
+  let dmg = Math.random() < hitChance(o.A * (1 + devBonus()) * (1 + buff('acc') + buff({ melee: 'melAcc', ranged: 'rngAcc', magic: 'magAcc', necro: 'necAcc' }[o.st]) + taskBonus(def) + (opts.acc || 0)) * (mu === 'weak' ? 1.15 : 1) * tAcc, monDef(def) * armour) ? 1 + Math.floor(Math.random() * Math.max(1, o.max)) : 0;
   if (dmg) dmg = Math.max(1, Math.round(dmg * (opts.mult || 1) * (1 + (wc.dmg || 0)) * (mu === 'weak' ? 1.35 : mu === 'resist' ? .6 : 1) * (1 + buff({ melee: 'mel', ranged: 'rng', magic: 'mag', necro: 'nec' }[o.st]) + perk('dmg') + buff('dmg') + favored + taskBonus(def)) * (Math.random() < buff('double') ? 2 : 1) * (crit = Math.random() < (gearStats().crit + (wc.crit || 0)) / 100, crit ? CRIT.mult : 1)));
+  if (dmg && tr && tr.k === 'plated') dmg = Math.max(1, dmg - platedFlat(def));
   const pd = opts.dot ? [opts.dot, 1] : wc.bleed && t === 'slash' ? ['bleed', wc.bleed] : PLAYER_DOTS[t];
   if (dmg && pd && !def.immune.includes(pd[0]) && Math.random() < pd[1]) applyDot(f, pd[0], Math.round(o.max * .15));
   if (dmg && opts.stun) f.stun = Math.max(f.stun || 0, opts.stun);
   else if (dmg && wc.stunCh && Math.random() < wc.stunCh) f.stun = Math.max(f.stun || 0, 2);
+  if (dmg && f.ward > 0) { const ab = Math.min(dmg, f.ward); f.ward -= ab; dmg -= ab; if (f.ward <= 0) msg(`The crystal shell around ${def.name} shatters!`, 'gain'); if (!dmg) { splat(ab, 'mon', 'resist'); dirty = true; return 0; } }
   const dealt = Math.min(dmg, f.hp); f.hp -= dealt;
+  if (dealt && tr && tr.k === 'thorns' && o.st === 'melee') { const bk = Math.max(1, Math.round(dealt * tr.back)); S.cb.hp -= bk; splat(bk, 'you', 'dot-burn'); }
   if (dealt) {
     if (o.xp === 'balanced') for (const k of ['attack', 'strength', 'defence']) gainXp(k, dealt * 4 / 3);
     else gainXp(o.xp, dealt * (o.st === 'magic' ? 2 : 4));
@@ -1711,11 +1717,15 @@ function useSpecial(auto) {
 function enemyHit(a, f, def, mult = 1) {
   if (Math.random() < .35) sfx('voice', def);
   let dmg = Math.random() < hitChance(monAcc(def), defRoll(def.atk)) ? 1 + Math.floor(Math.random() * def.max) : 0;
-  if (dmg) dmg = Math.max(1, Math.round(dmg * mult * (f.enr ? 1 + ENEMY_ABIL.enrage : 1) * (1 - Math.min(.9, buff('dr') + gearStats().dr / 100 + famFx('dr')))));
+  const tr = (!f.minion && def.trait) || null;
+  if (dmg) dmg = Math.max(1, Math.round(dmg * mult * (f.enr ? 1 + ENEMY_ABIL.enrage : 1) * (tr && tr.k === 'frenzy' ? frenzyMult(f, tr) : 1) * (1 - Math.min(.9, buff('dr') + gearStats().dr / 100 + famFx('dr')))));
   S.cb.hp -= dmg; splat(dmg, 'you'); dirty = true;
   if (dmg && buff('reflect')) { const r = Math.max(1, Math.round(dmg * buff('reflect'))); f.hp -= r; }
   const dt = def.dots.length && def.dots[Math.floor(Math.random() * def.dots.length)];
-  if (dmg && dt && !buffImmune(dt) && Math.random() < .2) inflict(def, dt);
+  if (dmg && tr && tr.k === 'plague') { if (Math.random() < tr.ch) inflict(def, 'poison'); }
+  else if (dmg && dt && !buffImmune(dt) && Math.random() < .2) inflict(def, dt);
+  if (dmg && tr && tr.k === 'undertow') { const d = undertowDrain(tr); if (d && S.mine.rest <= 0) { S.mine.stam -= d; if (S.mine.stam <= 0) { S.mine.stam = 0; S.mine.rest = restTicks(); msg(`${def.name} drags the breath out of you: you back off to recover.`, 'fail'); } } }
+  if (dmg && tr && tr.k === 'hunger' && f.hp > 0) f.hp = Math.min(def.hp, f.hp + Math.round(dmg * tr.heal));
   return dmg;
 }
 function inflict(def, dt) {
@@ -1775,6 +1785,12 @@ function fightTick(a, onDie) {
     const def = foeDef(a, f);
     for (const k in f.cd) f.cd[k]--;
     if (f.shield > 0) f.shield--;
+    f.age = (f.age || 0) + 1;
+    const tr = (!f.minion && def.trait) || null;
+    if (tr && tr.k === 'mend' && f.age % tr.every === 0 && f.hp > 0 && f.hp < def.hp && !(f.dots && Object.keys(f.dots).length)) { f.mnd = (f.mnd || 0) + def.hp * tr.heal; const up = Math.floor(f.mnd); if (up > 0) { f.mnd -= up; f.hp = Math.min(def.hp, f.hp + up); dirty = true; } }
+    if (tr && tr.k === 'dragonfire' && f.age % tr.every === 0 && !(f.stun > 0)) { const fd = Math.max(1, Math.round(def.max * tr.mult * (.6 + .4 * Math.random()) * (hasShield() ? tr.shield : 1)));
+      if (!f.df) { f.df = 1; msg(`${def.name} breathes fire${hasShield() ? ': you raise your shield' : ' and you have no shield to hide behind'}!`, 'warn'); }
+      S.cb.hp -= fd; splat(fd, 'you', 'dot-burn'); dirty = true; }
     for (const [mdt, md] of tickDots(f)) { f.hp -= md; splat(md, 'mon', 'dot-' + mdt); dirty = true; }
     if (def.regen && f.hp > 0 && f.hp < def.hp && (f.rg = (f.rg || 0) + 1) >= 5) { f.rg = 0; f.hp = Math.min(def.hp, f.hp + Math.ceil(def.hp * def.regen * (def.depth != null ? .5 : 1))); }
     if (!f.enr && def.abil && def.abil.some(x => x.k === 'enrage') && f.hp > 0 && f.hp < def.hp * .3) { f.enr = 1; msg(`${def.name} becomes enraged!`, 'warn'); }
@@ -1789,7 +1805,7 @@ function fightTick(a, onDie) {
   // player: stunned, resting, or attacking
   if (S.cb.stun > 0) S.cb.stun--;
   else if (S.mine.rest > 0) { if (--S.mine.rest === 0) S.mine.stam = maxStam(); }
-  else if (--a.pt <= 0) { a.pt = (weapon() && weapon().speed) || 4; if (!playerAttack(a)) return 'stop'; }
+  else if (--a.pt <= 0) { a.pt = ((weapon() && weapon().speed) || 4) + liveFoes(a).reduce((v, f) => { const tr = !f.minion && foeDef(a, f).trait; return Math.max(v, tr && tr.k === 'chill' && chilled(tr) ? tr.slow : 0); }, 0); if (!playerAttack(a)) return 'stop'; }
   if (S.opt.autoSpec !== false && wSpec() && S.cb.stun <= 0 && !(S.cd.spec > 0) && S.mine.stam >= Math.max(wSpec().stam, maxStam() * .7)) useSpecial(true);
   // deaths so far
   for (const f of a.foes) if (f.hp <= 0 && !f.dead) { f.dead = 1; f.dots = null; sfx('die', foeDef(a, f)); onDie(f, foeDef(a, f)); }
@@ -1823,9 +1839,37 @@ function combatTick() {
 }
 /* ============ DELVING: explore, then fight a boss that grows with every clear ============ */
 const depthOf = i => S.delve[i] || 0;
-function bossAt(i) {
-  return Object.assign({}, BOSSES[i], { depth: depthOf(i) });   // bosses no longer scale; depth now just counts clears
+function bossAt(i, deep) {   // bosses don't scale with clears; a deep run is a fixed tougher version
+  const b = BOSSES[i], D = DELVE.deep;
+  return Object.assign({}, b, { depth: depthOf(i) }, deep ? { deep: 1, hp: Math.round(b.hp * D.hp), max: Math.ceil(b.max * D.hit), att: Math.round(b.att * D.stat), str: Math.round(b.str * D.stat), def: Math.round(b.def * D.stat) } : null);
 }
+const canDeep = i => depthOf(i) >= DELVE.deep.clears;
+const platedFlat = def => Math.max(1, Math.round(def.max * def.trait.flat));
+const hasShield = () => !!(S.equip.shield && ITEMS[S.equip.shield.id].slot === 'shield');
+const wardOf = def => Math.round(def.hp * def.trait.frac * Math.max(0, 1 - Lv('mining') / def.trait.lv));
+const undertowDrain = tr => Math.max(0, tr.drain - Math.floor(Lv('agility') / tr.per));
+const frenzyMult = (f, tr) => 1 + Math.min(tr.max, Math.floor((f.age || 0) / tr.every) * tr.step);
+const chilled = tr => !(S.bonfire && S.bonfire.left > tr.fire);
+// what a boss's trait means for you right now (shown on the ruin card and in the fight)
+function traitNow(def) {
+  const tr = def.trait, o = offence(), wc = wClass(), sp = (weapon() && weapon().speed) || 4;
+  switch (tr.k) {
+    case 'plague': return [have('potion_0') > 0 && S.opt.autoPotC, have('potion_0') > 0 ? (S.opt.autoPotC ? `${fmt(have('potion_0'))} cure potions ready` : 'You have cure potions, but auto-cure is off in Options') : 'You have no cure potions'];
+    case 'evasive': return [sp < tr.speed, sp < tr.speed ? 'Your weapon is quick enough' : 'Your weapon is too slow: 30% less accurate'];
+    case 'mend': { const t = dmgType(o), pd = wc.bleed && t === 'slash' ? 'bleed' : (PLAYER_DOTS[t] || [])[0], ok = pd && !def.immune.includes(pd); return [!!ok, ok ? `Your attacks can cause ${DOTS[pd].name.toLowerCase()}` : 'Your attacks cause nothing that stops it']; }
+    case 'plated': { const fl = platedFlat(def), ok = o.max >= fl * 4; return [ok, `Each hit loses ${fl} damage (your max hit is ${o.max})`]; }
+    case 'chill': return [!chilled(tr), chilled(tr) ? 'Your bonfire is too low: attacks slowed' : 'Your bonfire keeps the cold off'];
+    case 'frenzy': return [null, 'Bring your hardest-hitting gear'];
+    case 'thorns': return [o.st !== 'melee', o.st !== 'melee' ? 'You are fighting from a distance' : 'You are in melee: you will be burned'];
+    case 'undertow': { const d = undertowDrain(tr); return [d === 0, d ? `Costs you ${d} stamina a hit` : 'Your Athletics shrugs it off']; }
+    case 'ward': { const w = wardOf(def); return [w === 0, w ? `Shell of ${fmt(w)} left after your Mining` : 'Your Mining shatters it outright']; }
+    case 'dragonfire': return [hasShield(), hasShield() ? 'Your shield halves it' : 'No shield: full damage'];
+    case 'aloft': { const ok = o.st !== 'melee' || !!wc.reach; return [ok, ok ? 'You can reach it' : 'Your weapon is too short: 30% less accurate']; }
+    case 'hunger': return [null, 'The less it hurts you, the less it heals'];
+  }
+  return [null, ''];
+}
+const traitHtml = def => { const [ok, txt] = traitNow(def); return `<span class="wk trait" title="${esc(def.trait.desc)}"><b>Trait: ${esc(def.trait.name)}.</b> ${esc(def.trait.desc)}${txt ? ` <i class="${ok === true ? 'good' : ok === false ? 'fail' : 'dim'}">${esc(txt)}.</i>` : ''}</span>`; };
 const ruinIdx = id => +id.slice(5);
 // Foraging: search an area; mostly wild finds, sometimes a fight
 function forageTick(a) {
@@ -2065,59 +2109,107 @@ function boxKo() {
   for (const id in S.dbox.items) { S.dbox.items[id] = Math.floor(S.dbox.items[id] * (1 - DUNGEON.koLoss)); if (S.dbox.items[id] <= 0) delete S.dbox.items[id]; }
   S.dbox.streak = 0; msg(`You lose ${DUNGEON.koLoss * 100}% of the loot box as you escape, and its streak resets.`, 'warn');
 }
+const paceOf = () => DELVE.pace[S.dv.pace] || DELVE.pace.steady;
+const runLoot = R => (R.deep ? DELVE.deep.loot : 1) * paceOf().loot, runXp = R => R.deep ? DELVE.deep.xp : 1;   // searches and vaults; every room's Delving xp
+const clampN = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
+const trapDodge = i => { const T = DELVE.trap; return 1 - clampN((1 - clampN(T.base + (Lv('agility') - TIERS[i]) * T.perLv, T.min, T.max)) * paceOf().mishap, .03, .95); };
+function vaultOdds(i) {   // [chance, lockpick id or null]
+  const V = DELVE.vault, pk = bestPick();
+  return [pk ? clampN(V.base + (Lv('thieving') - TIERS[i]) * V.perLv + (ITEMS[pk].pick - i) * V.perTier, V.min, V.max) : clampN((V.base + (Lv('strength') - TIERS[i]) * V.perLv) * V.force, V.min / 2, V.max * V.force), pk];
+}
+function caveTicks(i) { const C = DELVE.cavein, tool = S.belt.mining; return Math.round(C.ticks * clampN(1 - (Lv('mining') - TIERS[i]) * C.perLv, C.min, 1) * (tool && ITEMS[tool] && toolTier(tool) >= i ? C.pick : 1)); }
+const blessPct = () => DELVE.shrine.base + Lv('prayer') * DELVE.shrine.perLv;
 function newRun(i) {
-  const n = DUNGEON.rooms[0] + Math.floor(Math.random() * (DUNGEON.rooms[1] - DUNGEON.rooms[0] + 1)) + Math.floor(i / 6);
-  const rooms = Array.from({ length: n }, () => Math.random() < DUNGEON.fightShare ? 'fight' : 'search');
+  const deep = !!(S.dv.deep[i] && canDeep(i));
+  const n = DUNGEON.rooms[0] + Math.floor(Math.random() * (DUNGEON.rooms[1] - DUNGEON.rooms[0] + 1)) + Math.floor(i / 6) + (deep ? DELVE.deep.rooms : 0);
+  const W = Object.entries(DELVE.weights), tot = W.reduce((t, w) => t + w[1], 0);
+  const roll = () => { let r = Math.random() * tot; for (const [k, w] of W) if ((r -= w) < 0) return k; return 'search'; };
+  const rooms = [];
+  while (rooms.length < n) { const k = roll(); if ((k === 'shrine' || k === 'camp') && rooms.includes(k)) continue; rooms.push(k); }
   if (!rooms.includes('fight')) rooms[Math.floor(Math.random() * n)] = 'fight';
-  if (!rooms.includes('search')) rooms[Math.floor(Math.random() * n)] = 'search';
-  return { rooms, r: 0 };
+  if (!rooms.includes('search')) { const free = rooms.map((k, j) => j).filter(j => rooms[j] !== 'fight' || rooms.filter(k => k === 'fight').length > 1); rooms[free[Math.floor(Math.random() * free.length)]] = 'search'; }
+  const c = rooms.indexOf('camp'); if (c >= 0) { rooms.splice(c, 1); rooms.push('camp'); }   // you make camp just before the boss
+  return { rooms, r: 0, deep: deep ? 1 : 0, bless: null };
 }
 const roomFoes = i => { const pool = MONSTERS.filter(m => !m.bounty && m.max > 0 && m.tier >= Math.max(0, i - 1) && m.tier <= i); return pool.length ? pool : MONSTERS.filter(m => !m.bounty && m.max > 0 && m.tier <= i); };
+function bossFoe(b) { const f = newFoe(b); if (b.trait && b.trait.k === 'ward') { f.ward = wardOf(b); if (f.ward > 0) msg(`A crystal shell surrounds ${b.name}: it will soak up ${fmt(f.ward)} damage.`, 'warn'); else msg(`Your pick finds the flaw in ${b.name}'s crystal shell and it falls away.`, 'gain'); } return f; }
+// the rooms that settle themselves: returns true when the room is done
+function delveRoom(a, ac, i, R, kind) {
+  const D = DELVE, of = `${R.r + 1} of ${R.rooms.length}`, lm = runLoot(R), roomXp = () => gainXp('dungeoneering', ac.xp * DUNGEON.roomXp * runXp(R));
+  if (kind === 'trap') {
+    if (Math.random() < trapDodge(i)) { gainXp('agility', Math.round(ac.xp * D.trap.xp)); msg(`Room ${of}: a trapped corridor. You spot the trigger and slip past.`, 'gain'); }
+    else { const d = Math.ceil(maxHp() * (D.trap.dmg[0] + Math.random() * (D.trap.dmg[1] - D.trap.dmg[0]))), took = Math.min(d, Math.max(0, S.cb.hp - 1)); S.cb.hp -= took; a.p = -D.trap.stun;
+      msg(`Room ${of}: a trapped corridor. You spring it and take ${took} damage.`, 'fail'); }
+  } else if (kind === 'vault') {
+    const [ch, pk] = vaultOdds(i);
+    if (Math.random() < ch) { for (const [id, q] of Object.entries(ac.out)) boxAdd(id, Math.round(rollQ(q) * D.vault.loot * lm)); boxRolls(ac.rare, 1.5 * lm); gainXp('thieving', Math.round(ac.xp * D.vault.xp));
+      msg(`Room ${of}: a locked vault. You ${pk ? 'pick the lock' : 'force the door'} and empty it into the loot box.`, 'gain'); }
+    else { const snap = pk && Math.random() < Math.min(.9, D.vault.snap * paceOf().mishap); if (snap) take(pk, 1);
+      msg(`Room ${of}: a locked vault. ${pk ? `The lock beats you${snap ? ` and your ${ITEMS[pk].name.toLowerCase()} snaps` : ''}.` : 'Without a lockpick you cannot force it.'} You move on.`, 'fail'); }
+  } else if (kind === 'cavein') {
+    const t = caveTicks(i), ore = (ac.rare.find(r => ITEMS[r[0]] && /_ore$/.test(r[0])) || [])[0];
+    a.p = -t; if (ore) boxAdd(ore, D.cavein.ore + i); gainXp('mining', Math.round(ac.xp * D.cavein.xp));
+    msg(`Room ${of}: a cave-in blocks the way. You dig through in ${dur(t * TICK)}${ore ? ` and pull ${D.cavein.ore + i} ${ITEMS[ore].name.toLowerCase()} from the rubble` : ''}.`, 'sys');
+  } else if (kind === 'shrine') {
+    const ks = Object.keys(D.bless), k = ks[Math.floor(Math.random() * ks.length)], B = D.bless[k], v = blessPct();
+    R.bless = { k, v }; S.pray.pp = Math.min(maxPP(), S.pray.pp + Math.ceil(maxPP() * D.shrine.pp)); gainXp('prayer', Math.round(ac.xp * .2));
+    msg(`Room ${of}: a forgotten shrine. You kneel and receive the blessing of ${B.name}: ${B.text(Math.round(v * B.mult * 100))} for the rest of this run.`, 'rare');
+  } else if (kind === 'camp') {
+    const h = Math.min(maxHp() - S.cb.hp, Math.ceil(maxHp() * D.camp.heal)); S.cb.hp += Math.max(0, h); S.cb.dots = {}; S.mine.stam = maxStam(); S.mine.rest = 0;
+    msg(`Room ${of}: a sheltered spot. You make camp, bind your wounds (+${Math.max(0, h)} health) and catch your breath before the boss.`, 'gain');
+  } else return false;
+  roomXp(); R.r++; return true;
+}
 function delveTick(a) {
   const ac = findA('dungeoneering', a.a), i = ruinIdx(a.a);
-  if (!a.run) { a.run = newRun(i); msg(`You enter the ${ac.name.toLowerCase()}: ${a.run.rooms.length} rooms lie between you and ${BOSSES[i].name}.`, 'sys'); dirty = true; }
-  const R = a.run;
+  if (!a.run) { a.run = newRun(i); msg(`You enter the ${ac.name.toLowerCase()}${a.run.deep ? ' and head for its depths' : ''}: ${a.run.rooms.length} rooms lie between you and ${BOSSES[i].name}.`, 'sys'); dirty = true; }
+  const R = a.run, deep = !!R.deep, DP = DELVE.deep;
   if (!a.ph) {   // walking to or searching the next room
     if (!bonfireLit()) return stop(`Your bonfire has gone out. Light a new one with ${SKILLS.firemaking.name} to keep delving.`);
-    a.p += SP; if (a.p < DUNGEON.roomTicks) return;
+    a.p += SP; if (a.p < DUNGEON.roomTicks * paceOf().time) return;
     a.p = 0; dirty = true;
     if (R.r >= R.rooms.length) {   // all rooms done: the boss
       const o = offence(); if (!o.ok) return stop(o.why);
-      const b = bossAt(i); Object.assign(a, { ph: 'boss', pt: 1, foes: [newFoe(b)], tgt: 0 });
+      const b = bossAt(i, deep); Object.assign(a, { ph: 'boss', pt: 1, foes: [bossFoe(b)], tgt: 0, ft: 0 });
       msg(`You reach the heart of the ${ac.name.toLowerCase()}. ${b.name} awaits!`, 'lvl'); return;
     }
-    if (R.rooms[R.r] === 'search') {
-      if (Math.random() < failChance(ac, lvl(S.skills.dungeoneering))) { msg(ac.failMsg.replace('have to retreat', 'lose some time finding your way'), 'fail'); a.p = -ac.stun; return; }
-      for (const [id, q] of Object.entries(ac.out)) boxAdd(id, Math.round(rollQ(q) * DUNGEON.searchCoins));
-      boxRolls(ac.rare);
-      gainXp('dungeoneering', ac.xp * DUNGEON.roomXp); R.r++;
+    const kind = R.rooms[R.r];
+    if (kind === 'search') {
+      if (Math.random() < Math.min(.9, failChance(ac, lvl(S.skills.dungeoneering)) * paceOf().mishap)) { msg(ac.failMsg.replace('have to retreat', 'lose some time finding your way'), 'fail'); a.p = -ac.stun; return; }
+      for (const [id, q] of Object.entries(ac.out)) boxAdd(id, Math.round(rollQ(q) * DUNGEON.searchCoins * runLoot(R)));
+      boxRolls(ac.rare, runLoot(R));
+      gainXp('dungeoneering', ac.xp * DUNGEON.roomXp * runXp(R)); R.r++;
       msg(`You search room ${R.r} of ${R.rooms.length} and put what you find in the loot box.`, 'gain'); return;
     }
+    if (delveRoom(a, ac, i, R, kind)) return;
+    if (paceOf().skip && Math.random() < paceOf().skip) { R.r++; gainXp('dungeoneering', ac.xp * DUNGEON.roomXp * runXp(R)); msg(`Room ${R.r} of ${R.rooms.length}: you dash past the monsters before they can close in.`, 'sys'); return; }
     const o = offence(); if (!o.ok) return stop(o.why);
-    const pool = roomFoes(i), foes = Array.from({ length: 1 + (Math.random() < .35 ? 1 : 0) }, () => newFoe(pool[Math.floor(Math.random() * pool.length)]));
-    Object.assign(a, { ph: 'room', pt: 1, foes, tgt: 0 });
+    const pool = roomFoes(i), foes = Array.from({ length: 1 + (Math.random() < (deep ? DP.pack : .35) ? 1 : 0) }, () => newFoe(pool[Math.floor(Math.random() * pool.length)]));
+    Object.assign(a, { ph: 'room', pt: 1, foes, tgt: 0, ft: 0 });
     msg(`Room ${R.r + 1} of ${R.rooms.length}: ${foes.map(f => 'a ' + MON[f.id].name.toLowerCase()).join(' and ')} block${foes.length > 1 ? '' : 's'} the way!`, 'fail'); return;
   }
   if (a.ph === 'room') {
     const r = fightTick(a, (f, def) => boxDrops(def));
     if (r === 'down') { msg(`You're knocked out in the ${ac.name.toLowerCase()} and drag yourself out.`, 'warn'); boxKo(); Object.assign(a, { ph: null, p: 0, foes: null, run: null }); return stop(); }
     if (r === 'stop' || S.act !== a) return;
-    if (!liveFoes(a).length) { R.r++; gainXp('dungeoneering', ac.xp * DUNGEON.roomXp); Object.assign(a, { ph: null, foes: null, p: 0 }); msg(`Room cleared (${R.r} of ${R.rooms.length}).`, 'sys'); dirty = true; }
+    if (!liveFoes(a).length) { R.r++; gainXp('dungeoneering', ac.xp * DUNGEON.roomXp * runXp(R)); Object.assign(a, { ph: null, foes: null, p: 0 }); msg(`Room cleared (${R.r} of ${R.rooms.length}).`, 'sys'); dirty = true; }
     return;
   }
-  const b = bossAt(i);
-  if (!a.foes) { a.foes = [newFoe(b)]; a.tgt = 0; }
+  const b = bossAt(i, deep);
+  if (!a.foes) { a.foes = [bossFoe(b)]; a.tgt = 0; }
   let won = false;
   const r = fightTick(a, (f) => { if (!f.minion) won = true; });
   if (won) {
     a.foes = null;
     if (Object.keys(S.dbox.items).length && S.dbox.streak > 0) growBox();   // the box was left from an earlier clear
-    const buried = godKill(b, true);
+    const buried = godKill(b, true), lm = deep ? DP.loot : 1;
     for (const [id, q] of b.always) if (!(buried && BONE_IDS.has(id))) boxAdd(id, q);
-    for (const [id, q] of Object.entries(ac.out)) boxAdd(id, rollQ(q));
-    boxRolls(ac.rare);
-    gainXp('dungeoneering', ac.xp);
+    for (const [id, q] of Object.entries(ac.out)) boxAdd(id, Math.round(rollQ(q) * lm));
+    boxRolls(ac.rare, lm);
+    if (b.unique && Math.random() < Math.min(.5, DELVE.uniq * (deep ? DP.uniq : 1) * (1 + buff('rare') + perk('rare')))) { boxAdd(b.unique, 1); msg(`${b.name} drops something no one else carries: ${ITEMS[b.unique].name}! It's in the loot box.`, 'rare'); }
+    gainXp('dungeoneering', ac.xp * (deep ? DP.xp : 1));
     S.delve[i] = depthOf(i) + 1; S.dbox.streak++;
+    if (S.delve[i] === DP.clears) msg(`You know the ${ac.name.toLowerCase()} well enough to go deeper: turn on "Go deeper" for more rooms, a tougher ${b.name} and better loot.`, 'lvl');
     if (Math.random() < PET.bossRate * (1 + perk('rare'))) gainPet('pet_boss' + i);
     msg(`${b.name} falls! The ${ac.name.toLowerCase()} is clear (${S.delve[i]} clear${S.delve[i] > 1 ? 's' : ''}). Loot box: ${fmt(boxValue())} gp of loot, streak ${S.dbox.streak}.`, 'rare');
     Object.assign(a, { ph: null, p: 0, run: null }); dirty = true; jver++;
@@ -2125,6 +2217,9 @@ function delveTick(a) {
   } else if (r === 'down') {
     msg(`${b.name} overwhelms you. You flee the ${ac.name.toLowerCase()}.`, 'warn'); boxKo();
     Object.assign(a, { ph: null, p: 0, foes: null, run: null }); stop();
+  } else if (S.act === a && a.ft >= DELVE.stall) {   // a fight you can't win shouldn't eat your whole food store while you're away
+    Object.assign(a, { ph: null, p: 0, foes: null, run: null });
+    stop(`After ${dur(DELVE.stall * TICK)} you still can't wear ${b.name} down, so you withdraw with your loot box intact. Check its weaknesses and trait, and bring gear that answers them.`);
   }
 }
 
@@ -2177,9 +2272,9 @@ function card(s, ac) {
   }
   if (s === 'dungeoneering') extra += bonfireLit() ? '<span class="wk good">Bonfire lit</span>' : '<span class="wk rs">Needs a lit bonfire</span>';
   if (s === 'dungeoneering') {
-    const i = ruinIdx(ac.id), b = bossAt(i), a = on && S.act;
-    extra = `<span class="bossline"><span class="pi mini">${monSvg(b)}</span><span><b>${esc(b.name)}</b> · ${b.hp} hp · max hit ${b.max}<br><span class="dim">${DUNGEON.rooms[0] + Math.floor(i / 6)}–${DUNGEON.rooms[1] + Math.floor(i / 6)} rooms before the boss · cleared ${b.depth}×${a && a.run ? ` · now in room ${Math.min(a.run.r + 1, a.run.rooms.length)} of ${a.run.rooms.length}` : ''}</span></span></span>` +
-      `<span class="bosstr">${monTraits(b, dmgType(offence()))}${b.abil.length ? `<span class="wk rs">Abilities: ${b.abil.map(x => esc(x.name)).join(', ')}</span>` : ''}</span>`;
+    const i = ruinIdx(ac.id), dp = !!(S.dv.deep[i] && canDeep(i)), b = bossAt(i, dp), a = on && S.act, own = b.unique && (have(b.unique) > 0 || Object.values(S.equip).some(e => e.id === b.unique) || S.clog[b.unique]);
+    extra = `<span class="bossline"><span class="pi mini">${monSvg(b)}</span><span><b>${esc(b.name)}</b> · ${b.hp} hp · max hit ${b.max}<br><span class="dim">${dp ? '<i class="good">Deep run</i> · ' : ''}${DUNGEON.rooms[0] + Math.floor(i / 6) + (dp ? DELVE.deep.rooms : 0)}–${DUNGEON.rooms[1] + Math.floor(i / 6) + (dp ? DELVE.deep.rooms : 0)} rooms before the boss · cleared ${b.depth}×${a && a.run ? ` · now in room ${Math.min(a.run.r + 1, a.run.rooms.length)} of ${a.run.rooms.length}` : ''}</span></span></span>` +
+      `<span class="bosstr">${monTraits(b, dmgType(offence()))}${b.abil.length ? `<span class="wk rs">Abilities: ${b.abil.map(x => esc(x.name)).join(', ')}</span>` : ''}${locked ? '' : traitHtml(b)}${b.unique ? `<span class="wk">${itemSvg(b.unique)} <b>Unique:</b> ${esc(ITEMS[b.unique].name)} · ${own ? '<i class="good">found</i>' : `about 1 in ${Math.round(1 / (DELVE.uniq * (dp ? DELVE.deep.uniq : 1)))} clears`}</span>` : ''}</span>`;
   }
   return `<button class="act ${on ? 'on' : ''}" data-act="${esc(ac.id)}" ${locked ? 'disabled' : ''} aria-pressed="${on}">
     <span class="pi">${pic}</span><h3 class="sh">${esc(ac.name)}</h3>
@@ -2314,6 +2409,8 @@ function fightPanel(a) {
     h += `<div class="foes">${live.map(([f, i]) => { const d = foeDef(a, f), st = [];
       if (f.dots) { const dc = dotChips(f.dots); if (dc) st.push(dc); }
       if (f.stun > 0) st.push(`<span class="tag weak">Stunned ${secs(f.stun)}</span>`); if (f.shield > 0) st.push(`<span class="tag resist">Shielded ${secs(f.shield)}</span>`); if (f.enr) st.push(`<span class="tag resist">Enraged: hits ${Math.round(ENEMY_ABIL.enrage * 100)}% harder</span>`);
+      if (f.ward > 0) st.push(`<span class="tag resist">Crystal shell ${fmt(f.ward)}</span>`);
+      if (d.trait && !f.minion) st.push(`<span class="tag" title="${esc(d.trait.desc)}">${esc(d.trait.name)}${d.trait.k === 'frenzy' && frenzyMult(f, d.trait) > 1 ? ` +${Math.round((frenzyMult(f, d.trait) - 1) * 100)}%` : ''}</span>`);
       const sp = (d.abil || []).filter(x => x.k !== 'enrage'), cdl = sp.length ? Math.min(...sp.map(x => Math.max(0, f.cd[x.name] || 0))) : 0, enr = (d.abil || []).some(x => x.k === 'enrage');
       const bars = `${d.max > 0 ? `<span class="fl">Next hit ${f.stun > 0 ? 'stunned' : secs(Math.max(0, f.mt))}</span><span class="bar atk"><i style="width:${(1 - Math.max(0, f.mt) / d.speed) * 100}%"></i></span>` : ''}${sp.length ? `<span class="fl">${cdl > 0 ? `Special in ${secs(cdl)}` : 'Special ready'} <i>(${esc(sp.map(x => x.name).join(', '))})</i></span><span class="bar sp"><i style="width:${(1 - cdl / ENEMY_ABIL.cd) * 100}%"></i></span>` : ''}`;
       return `<button class="foe ${i === a.tgt ? 'tgt' : ''}" data-tgt="${i}" data-mon="${f.minion || a.s === 'combat' ? d.id : ''}" aria-pressed="${i === a.tgt}"><span class="pi mini">${monSvg(d)}</span><span class="fb"><span class="fn">${esc(d.name)}${f.minion ? ' <i>(summoned)</i>' : ''}${i === a.tgt ? ' <i>· target</i>' : ''}</span><span class="bar hpb"><i style="width:${f.hp / d.hp * 100}%"></i>${enr && !f.enr ? '<b class="mark" style="left:30%" title="Enrages below 30% health"></b>' : ''}</span><span class="dim">${f.hp}/${d.hp} hp</span>${bars}${st.length ? `<span class="traits">${st.join('')}</span>` : ''}</span></button>`; }).join('') || (a.r > 0 ? '<p class="info">More enemies are on their way…</p>' : '')}</div>`;
@@ -2738,7 +2835,12 @@ function renderStage() {
     if (!mu) { mu = document.createElement('div'); mu.id = 'mineui'; mu.className = 'fight'; document.getElementById('acts').before(mu); }
     const a = S.act && S.act.s === 'dungeoneering' ? S.act : null;
     const fighting = a && (a.ph === 'boss' || a.ph === 'room'), bx = Object.entries(S.dbox.items).sort((x, y) => (ITEMS[y[0]].value * y[1]) - (ITEMS[x[0]].value * x[1]));
-    mu.innerHTML = `<div class="dbox"><h4 class="sth" style="margin:0">Dungeon loot box <small class="dim">${fmt(boxValue())} gp · streak ${S.dbox.streak}${S.dbox.streak >= DUNGEON.grow.maxStreak ? ' (max growth)' : ''}</small></h4>
+    const R = a && a.run, deepable = SKILLS.dungeoneering.actions.map((x, j) => j).filter(canDeep), DP = DELVE.deep;
+    const plan = `<div class="dvset"><div class="row"><span class="lab">Pace</span><span class="styles" role="group" aria-label="Pace">${Object.entries(DELVE.pace).map(([k2, v]) => `<button data-dvpace="${k2}" aria-pressed="${S.dv.pace === k2}" title="${esc(v.desc)}">${v.name}</button>`).join('')}</span><span class="dim">${esc(paceOf().desc)}.</span></div>
+      <div class="row"><span class="lab">Go deeper</span>${deepable.length ? `<span class="styles" role="group" aria-label="Go deeper">${deepable.map(j => `<button data-dvdeep="${j}" aria-pressed="${!!S.dv.deep[j]}">${esc(SKILLS.dungeoneering.actions[j].name)}<small>${S.dv.deep[j] ? 'Deep runs on' : 'Normal runs'}</small></button>`).join('')}</span>` : `<span class="dim">Clear a ruin ${DP.clears} times to unlock deeper runs there.</span>`}</div>
+      ${deepable.length ? `<p class="dim" style="margin:0">Deep runs: ${DP.rooms} more rooms, bigger packs, and the boss has ${Math.round((DP.hp - 1) * 100)}% more health and hits ${Math.round((DP.hit - 1) * 100)}% harder. In return: ${Math.round((DP.loot - 1) * 100)}% more loot and Delving xp, and ${DP.uniq} times the odds of the boss's unique. Applies from your next run.</p>` : ''}
+      ${R ? `<div class="dvmap" aria-label="This run">${R.rooms.map((k2, j) => `<span class="chip ${j < R.r ? 'done' : j === R.r && a.ph !== 'boss' ? 'now' : ''}">${j + 1}. ${DELVE.names[k2]}</span>`).join('')}<span class="chip boss ${a.ph === 'boss' ? 'now' : ''}">${esc(BOSSES[ruinIdx(a.a)].name)}</span>${R.bless ? `<span class="tag weak">Blessing of ${DELVE.bless[R.bless.k].name}: ${DELVE.bless[R.bless.k].text(Math.round(R.bless.v * DELVE.bless[R.bless.k].mult * 100))}</span>` : ''}</div>` : ''}</div>`;
+    mu.innerHTML = plan + `<div class="dbox"><h4 class="sth" style="margin:0">Dungeon loot box <small class="dim">${fmt(boxValue())} gp · streak ${S.dbox.streak}${S.dbox.streak >= DUNGEON.grow.maxStreak ? ' (max growth)' : ''}</small></h4>
       <div class="dbi">${bx.length ? bx.slice(0, 14).map(([id, q]) => `<span class="chip" title="${esc(ITEMS[id].name)}">${itemSvg(id)}${fmt(q)}</span>`).join('') + (bx.length > 14 ? `<span class="dim">+${bx.length - 14} more</span>` : '') : '<span class="dim">Empty. Everything you find in a dungeon goes here first.</span>'}</div>
       <div class="btns"><button class="btn" data-do="lootbox" ${bx.length && !fighting ? '' : 'aria-disabled="true"'}>Loot the box</button>
       <span class="styles" role="group" aria-label="After a clear"><button data-dbox="loot" aria-pressed="${S.dbox.auto === 'loot'}">After a clear: loot it</button><button data-dbox="press" aria-pressed="${S.dbox.auto === 'press'}">Press on</button></span></div>
@@ -3207,6 +3309,8 @@ document.addEventListener('click', e => {
   if (tab) { S.tab = tab.dataset.tab; renderSide(true); save(); return; }
   const rg = t.closest('[data-region]'); if (rg) { uiMapSel = rg.dataset.region; render(); return; }
   const tv = t.closest('[data-travel]'); if (tv) { travel(tv.dataset.travel); save(); render(); return; }
+  const dvp = t.closest('[data-dvpace]'); if (dvp) { if (DELVE.pace[dvp.dataset.dvpace]) S.dv.pace = dvp.dataset.dvpace; save(); render(); return; }
+  const dvd = t.closest('[data-dvdeep]'); if (dvd) { const j = +dvd.dataset.dvdeep; if (canDeep(j)) { if (S.dv.deep[j]) delete S.dv.deep[j]; else S.dv.deep[j] = 1; } save(); render(); return; }
   const dbx = t.closest('[data-dbox]'); if (dbx) { S.dbox.auto = dbx.dataset.dbox; save(); render(); return; }
   const grpB = t.closest('[data-grp]'); if (grpB) { uiG[grpB.dataset.gk || S.view] = grpB.dataset.grp; shownView = null; render(); stageEl.scrollTop = 0; return; }
   const sk = t.closest('[data-skill]');
