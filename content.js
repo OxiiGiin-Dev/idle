@@ -1973,6 +1973,9 @@ const GAME_VERSION = '0.9.0-beta';
 const CHANGELOG = [
   ['0.9.0-beta', [
     'Cultivation: grown crops rot if you don\'t pick them in time (clear rotten crops into the compost bin); no more auto harvest. The Cultivation worker plants and harvests for you.',
+    'Bank tabs: make up to 9 tabs, move items between them, or sort the bank into tabs automatically.',
+    'Shorter save codes (compressed), plus loading a downloaded save file. Old codes still work.',
+    'Workers screen lists every skill\'s worker; gathering cards name the tool you need; a tidier ability bar.',
     'Weapon classes: daggers, scimitars, maces, spears, warhammers, longbows, wands and orbs, each with its own speed, damage type, reach, passive and special attack. Dual-wield one-handed melee weapons.',
     'Smelting: iron bars take 2 iron ore, higher metals need much more coal, and silver and gold often fail to refine.',
     'Workers need a Bunkhouse before they can work.',

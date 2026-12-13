@@ -78,7 +78,7 @@ const questDone = id => !!(S && S.qdone[id]);
 // a skill can need levels in other skills before it can be trained
 const Rq = k => lvl(S.skills[k]);
 const skillLock = k => { const sk = SKILLS[k]; if (sk.quest && !questDone(sk.quest)) return `complete the quest ${QUEST[sk.quest].name}`; const miss = Object.entries(sk.needs || {}).filter(([s, l]) => Rq(s) < l); return miss.length ? `reach level ${miss.map(([s, l]) => `${l} ${SKILLS[s].name}`).join(', ')}` : ''; };
-const fresh = () => ({ v: 15, bar: ['cleave', 'heavy_blow', 'brace'], cd: {}, inc: {}, heat: { v: 100, re: 0, at: 25, fuel: 0 }, mine: { stam: 41, rest: 0 }, belt: { woodcutting: 'bronze_axe', mining: 'bronze_pick', farming: 'bronze_trowel', fishing: 'pine_rod', hunter: 'pine_trap', divination: 'glass_lens', archaeology: 'bronze_mattock' }, pray: { on: [], bar: [], pp: 10, god: null, adm: {}, d: {} }, bonfire: null, coll: {}, att: {}, sea: { crews: [], offers: [], offAt: 0, isl: [], found: [], dest: 'voyage0', auto: 1 }, kit: 2, built: {}, fam: null, buffs: {}, delve: {}, starter: true, bty: null, farm: { p: {}, bin: { n: 0, r: 0 }, auto: true, useC: true }, cb: { hp: 10, style: 'accurate', spell: 'wind', regen: 0, stun: 0, tb: [] }, kills: {}, skills: Object.fromEntries(ORDER.map(k => [k, startXp(k)])), bankX: 0, comp: {}, slay: { tokens: 0, streak: 0, tasks: 0, perks: {}, blocks: [], drops: {} }, dbox: { items: {}, streak: 0, auto: 'loot' }, guide: { i: 0, on: 1 }, tkit: {}, wk: {}, loc: 'farms', trav: null, seen: { farms: 1 }, chal: {}, prestN: 0, prestBest: 0, renown: 0, renownAll: 0, rshop: {}, streak: 1, up: {}, box: {}, boxSell: {}, pets: {}, clog: {}, ach: {}, st: {}, quests: {}, qdone: {}, queue: [], qHold: 0, hire: [], bank: { coins: 25 }, equip: {}, act: null, view: 'woodcutting', tab: 'skills', opt: { autoBank: false, autoPotC: true, autoPotS: false, autoFam: true, autoInc: true }, t: Date.now() });
+const fresh = () => ({ v: 15, bar: ['cleave', 'heavy_blow', 'brace'], cd: {}, inc: {}, heat: { v: 100, re: 0, at: 25, fuel: 0 }, mine: { stam: 41, rest: 0 }, belt: { woodcutting: 'bronze_axe', mining: 'bronze_pick', farming: 'bronze_trowel', fishing: 'pine_rod', hunter: 'pine_trap', divination: 'glass_lens', archaeology: 'bronze_mattock' }, pray: { on: [], bar: [], pp: 10, god: null, adm: {}, d: {} }, bonfire: null, coll: {}, att: {}, sea: { crews: [], offers: [], offAt: 0, isl: [], found: [], dest: 'voyage0', auto: 1 }, kit: 2, built: {}, fam: null, buffs: {}, delve: {}, starter: true, bty: null, farm: { p: {}, bin: { n: 0, r: 0 }, auto: true, useC: true }, cb: { hp: 10, style: 'accurate', spell: 'wind', regen: 0, stun: 0, tb: [] }, kills: {}, skills: Object.fromEntries(ORDER.map(k => [k, startXp(k)])), bankX: 0, comp: {}, slay: { tokens: 0, streak: 0, tasks: 0, perks: {}, blocks: [], drops: {} }, dbox: { items: {}, streak: 0, auto: 'loot' }, guide: { i: 0, on: 1 }, tkit: {}, wk: {}, btabs: [], btab: 0, loc: 'farms', trav: null, seen: { farms: 1 }, chal: {}, prestN: 0, prestBest: 0, renown: 0, renownAll: 0, rshop: {}, streak: 1, up: {}, box: {}, boxSell: {}, pets: {}, clog: {}, ach: {}, st: {}, quests: {}, qdone: {}, queue: [], qHold: 0, hire: [], bank: { coins: 25 }, equip: {}, act: null, view: 'woodcutting', tab: 'skills', opt: { autoBank: false, autoPotC: true, autoPotS: false, autoFam: true, autoInc: true }, t: Date.now() });
 function merge(o) {
   const s = fresh();
   if (!o || typeof o !== 'object') return s;
@@ -173,6 +173,8 @@ function merge(o) {
       re: Math.min(wTiers(sk).length - 1, Math.max(0, w.re | 0)), since: +w.since || 0, tool: ITEMS[w.tool] && ITEMS[w.tool].tool && ITEMS[w.tool].tool.skill === sk ? w.tool : '', kit: {} };
     if (s.wk[sk].on && !Object.keys(en).length) s.wk[sk].on = 0;
     if (w.kit && typeof w.kit === 'object') for (const k in w.kit) if (ITEMS[k]) s.wk[sk].kit[k] = 1; }
+  if (Array.isArray(o.btabs)) s.btabs = o.btabs.slice(0, 9).filter(T => T && Array.isArray(T.ids)).map(T => ({ n: String(T.n || 'Tab').slice(0, 16), ids: [...new Set(T.ids.map(mig).filter(id => ITEMS[id]))] }));
+  s.btab = Math.min(s.btabs.length, Math.max(0, o.btab | 0));
   for (const src of [o.tkit, typeof o.kit === 'object' ? o.kit : null]) if (src && typeof src === 'object') for (const k in src) if (ITEMS[k]) s.tkit[k] = 1;
   s.guide = o.guide && typeof o.guide === 'object' ? { i: Math.max(0, o.guide.i | 0), on: o.guide.on ? 1 : 0, sawChal: o.guide.sawChal ? 1 : 0 } : { i: 0, on: 0 };   // older saves: guide off unless restarted
   if (o.chal && typeof o.chal === 'object') for (const k in o.chal) { const [r, t] = k.split(':'); if (CHALLENGES[r] && CHALLENGES[r][+t]) s.chal[k] = 1; }
@@ -765,6 +767,8 @@ function wkDo(s, op, arg) {
   const w = S.wk[s], nm = wName(s);
   const pay = (g, what) => { if (have('coins') < g) { msg(`You need ${fmt(g)} gold for that.`, 'warn'); return false; } take('coins', g); msg(what, 'sys'); return true; };
   if (op === 'hire') { if (w || !wSkill(s)) return; if (pay(WORKER.hire, `You hire ${nm} for ${SKILLS[s].name}. ${wNeedsTool(s) ? `Give them ${an(SKILLS[s].tool || 'trowel')}, then switch` : 'Switch'} on the jobs they should do.`)) S.wk[s] = newWorker(); }
+  else if (op === 'open') { S.tab = 'skills'; S.view = s; uiG[s] = 'Worker'; if (s === 'farming') uiG['farming:sec'] = 'Worker'; }
+  else if (op === 'openb') { S.tab = 'skills'; S.view = 'construction'; uiG.construction = 'Bunkhouse'; }
   else if (!w) return;
   else if (op === 'sp') { if (w.sp < WORKER.speedMax && pay(WORKER.speedCost(w.sp), `${nm} works faster.`)) w.sp++; }
   else if (op === 'ha') { if (w.ha < WORKER.haulMax && pay(WORKER.haulCost(w.ha), wThrift(s) ? `${nm} wastes less.` : `${nm} hauls more.`)) w.ha++; }
@@ -777,7 +781,6 @@ function wkDo(s, op, arg) {
   else if (op === 'all') { for (const a of wActs(s)) { const why = wWhy(s, w, a); if (!why || /^Give them/.test(why)) w.en[a.id] = 1; } }
   else if (op === 'none') { w.en = {}; if (w.on) { w.on = 0; msg(`${nm} has nothing to do and takes a break.`, 'sys'); } }
   else if (op === 'go') { if (w.on) { w.on = 0; msg(`${nm} takes a break.`, 'sys'); } else if (wkStart(s, w)) msg(`${nm} gets to work.`, 'sys'); }
-  else if (op === 'open') { S.tab = 'skills'; S.view = s; uiG[s] = 'Worker'; if (s === 'farming') uiG['farming:sec'] = 'Worker'; }
   jver++;
 }
 function wStatus(s, w) {
@@ -1784,7 +1787,7 @@ function card(s, ac) {
     extra += `<span class="wk" style="color:var(--ink)">Encounter ${Math.round(encounterChance(ac.tier) * 100)}% · win ${Math.round(wc * 100)}%${wc < .5 ? ` · flee ${Math.round(Math.min(1, fleeChance()) * 100)}%` : ''}</span>`;
   }
   if (ac.roomPerk) { const t = roomTier(ac.id); extra += `<span class="wk" style="color:${t ? '#9fe39f' : 'var(--ink)'}">${S.built[ac.id] ? (t ? `${ROOM_TIERS[t - 1]} room: bonus active (${t}/${ROOM_TIERS.length} strength)` : 'Furnish every spot to activate the bonus') : ''}</span>`; }
-  if (gatherAct(s, ac)) { const weak = !locked && toolTooWeak(s, ac); extra += `<span class="wk" style="color:${weak ? '#ff9a7a' : 'var(--ink)'}">${GATHER[s].node} durability ${rockDur(ac)}${on && S.act.hp != null ? ` · ${Math.ceil(S.act.hp)} left` : ''} · ${weak ? 'tool too weak' : `your hits ~${Math.round(toolPower(s) * SP)}`}</span>`; }
+  if (gatherAct(s, ac)) { const weak = !locked && toolTooWeak(s, ac); extra += `<span class="wk" style="color:${weak ? '#ff9a7a' : 'var(--ink)'}">${GATHER[s].node} durability ${rockDur(ac)}${on && S.act.hp != null ? ` · ${Math.ceil(S.act.hp)} left` : ''} · ${weak ? `needs ${esc((TOOLS.filter(id => ITEMS[id].tool.skill === s && toolTier(id) >= needTier(ac)).sort((a, b) => ITEMS[a].tool.lv - ITEMS[b].tool.lv).map(id => ITEMS[id].name.toLowerCase())[0] || 'a better tool'))}+` : `your hits ~${Math.round(toolPower(s) * SP)}`}</span>`; }
   if (s === 'archaeology' && ac.artefact) {
     const ar = AREAS.find(x => x.id === ac.artefact), got = S.coll[ar.id];
     extra += `<span class="wk" style="color:${got ? '#9fe39f' : 'var(--ink)'}">${got ? 'Found: ' : 'Artefact: '}${esc(ar.art)}${got ? '' : ` · about 1 in ${fmt(Math.round(1 / ar.chance))} digs`}</span>`;
@@ -1886,9 +1889,10 @@ function fightPanel(a) {
       const bars = `${d.max > 0 ? `<span class="fl">Next hit ${f.stun > 0 ? 'stunned' : secs(Math.max(0, f.mt))}</span><span class="bar atk"><i style="width:${(1 - Math.max(0, f.mt) / d.speed) * 100}%"></i></span>` : ''}${sp.length ? `<span class="fl">${cdl > 0 ? `Special in ${secs(cdl)}` : 'Special ready'} <i>(${esc(sp.map(x => x.name).join(', '))})</i></span><span class="bar sp"><i style="width:${(1 - cdl / ENEMY_ABIL.cd) * 100}%"></i></span>` : ''}`;
       return `<button class="foe ${i === a.tgt ? 'tgt' : ''}" data-tgt="${i}" data-mon="${f.minion || a.s === 'combat' ? d.id : ''}" aria-pressed="${i === a.tgt}"><span class="pi mini">${monSvg(d)}</span><span class="fb"><span class="fn">${esc(d.name)}${f.minion ? ' <i>(summoned)</i>' : ''}${i === a.tgt ? ' <i>· target</i>' : ''}</span><span class="bar hpb"><i style="width:${f.hp / d.hp * 100}%"></i>${enr && !f.enr ? '<b class="mark" style="left:30%" title="Enrages below 30% health"></b>' : ''}</span><span class="dim">${f.hp}/${d.hp} hp</span>${bars}${st.length ? `<span class="traits">${st.join('')}</span>` : ''}</span></button>`; }).join('') || (a.r > 0 ? '<p class="info">More enemies are on their way…</p>' : '')}</div>`;
   }
+  let emptyShown = false;
   h += `<div class="abar" role="toolbar" aria-label="Action bar">${Array.from({ length: ABILITY_BAR }, (_, i) => {
     const id = S.bar[i], x = id && ABIL[id];
-    if (!x) return `<button class="ab empty" data-do="book" aria-label="Empty slot">+</button>`;
+    if (!x) { if (emptyShown) return ''; emptyShown = true; const n = ABILITY_BAR - S.bar.filter(y => ABIL[y]).length; return `<button class="ab empty" data-do="book" aria-label="${n} empty slots: add abilities">+<small>${n} free</small></button>`; }
     const cd = S.cd[id] || 0, off = x.type === 'passive' || !inFight() || cd > 0 || S.mine.stam < x.stam || !abilStyleOk(x) || !abilOpen(x);
     return x.type === 'passive' ? `<span class="ab pas ${abilStyleOk(x) && abilOpen(x) ? '' : 'off'}" data-ab="${id}">${esc(x.name)}<small>passive</small></span>`
       : `<button class="ab" data-abil="${id}" data-ab="${id}" ${off ? 'aria-disabled="true"' : ''}>${esc(x.name)}<small>${cd > 0 ? secs(cd) : `${x.stam} stam`}</small>${cd > 0 ? `<i style="height:${cd / x.cd * 100}%"></i>` : ''}</button>`;
@@ -2193,16 +2197,18 @@ function renderPrestige() {
 let shownW = '';
 function renderWorkers() {
   const fresh = viewShell('workers', 'Workers', '', svg(SKICON.construction));
-  const list = ORDER.filter(s => S.wk[s]);
-  document.getElementById('vsub').textContent = `${list.length} hired · ${wOn()}/${wCap()} working`;
-  const key = [jver, list.map(s => [s, S.wk[s].a, S.wk[s].on, Object.keys(S.wk[s].en).length].join()).join(';'), wCap(), Math.floor(Date.now() / 2000)].join('|');
+  const all = ORDER.filter(wSkill), hired = all.filter(s => S.wk[s]);
+  document.getElementById('vsub').textContent = `${hired.length}/${all.length} hired · ${wOn()}/${wCap()} working`;
+  const key = [jver, hired.map(s => [s, S.wk[s].a, S.wk[s].on, Object.keys(S.wk[s].en).length].join()).join(';'), wCap(), have('coins') >= WORKER.hire, Math.floor(Date.now() / 2000)].join('|');
   if (!fresh && key === shownW) return; shownW = key;
-  document.getElementById('vtop').innerHTML = `<p class="info">Every skill you can hire for has its own worker: open the skill and pick its <b>Worker</b> tab to hire, equip and upgrade them. Workers are slower than you, earn no xp, never find rare drops and have no wages. Your Bunkhouse (Building) sets how many work at once: ${wCap()} now, up to ${wCapMax()}.</p>`;
-  document.getElementById('vbody').innerHTML = `<div class="crews">${list.map(s => {
+  document.getElementById('vtop').innerHTML = `<p class="info">Every skill here has its own worker. Hire them for ${fmt(WORKER.hire)} gold, then open their skill's <b>Worker</b> tab to switch jobs on, give them tools and buy upgrades. Workers are slower than you, earn no xp, never find rare drops and take no wages.</p>
+    <p class="${wCap() ? 'dim' : 'info'}" style="${wCap() ? '' : 'color:#ff9a7a'}">${wCap() ? `Your Bunkhouse has room for ${wCap()} working at once (up to ${wCapMax()} when fully furnished).` : 'Workers need somewhere to live: build the Bunkhouse in Building (level 1) before any of them can work.'} <button class="btn mini" data-wk="openb" data-ws="construction">Bunkhouse</button></p>`;
+  document.getElementById('vbody').innerHTML = `<div class="crews">${all.map(s => {
     const w = S.wk[s];
+    if (!w) return `<div class="crew off"><b class="cn">${esc(wName(s))}</b> <span class="dim">${SKILLS[s].name} · not hired</span><div class="btns"><button class="btn mini" data-wk="hire" data-ws="${s}" ${have('coins') >= WORKER.hire ? '' : 'aria-disabled="true"'}>Hire · ${fmt(WORKER.hire)} gold</button><button class="btn mini" data-wk="open" data-ws="${s}">Open</button></div></div>`;
     return `<div class="crew"><b class="cn">${esc(wName(s))}</b> <span class="dim">${SKILLS[s].name} · ${wStatus(s, w)} · made ${fmt(w.made)}</span>
       <div class="btns"><button class="btn mini" data-wk="go" data-ws="${s}">${w.on ? 'Pause' : 'Start work'}</button><button class="btn mini" data-wk="open" data-ws="${s}">Open</button></div></div>`;
-  }).join('') || '<p class="dim">No one hired yet. Open a skill like Forestry and pick its Worker tab.</p>'}</div>`;
+  }).join('')}</div>`;
 }
 function renderJournal() {
   const fresh = viewShell('journal', 'Journal', '', svg(SKICON.archaeology));
@@ -2327,10 +2333,54 @@ function renderHeader() {
 }
 const bankHead = () => `Bank <span class="${usedSlots() >= bankSlots() ? 'fail' : 'dim'}" style="font-size:16px">${usedSlots()}/${bankSlots()} slots</span>`;
 const bankBuy = () => `+${BANK.step} slots: ${fmt(BANK.cost(S.bankX))} gold`;
+/* ---------- bank tabs: All, plus up to BTAB_MAX tabs of your own. An item stays linked to its tab even while you have none. ---------- */
+var BTAB_MAX = 9;
+const tabOf = id => S.btabs.findIndex(T => T.ids.includes(id));
+function bankCat(id) {
+  const it = ITEMS[id], sh = it.shape;
+  if (id === 'coins') return null;
+  if (it.tool || KIT.includes(id)) return 'Tools';
+  if (it.slot) return 'Gear';
+  if (['ore', 'bar', 'gem', 'ugem', 'dust', 'arrowheads', 'glass', 'pearl', 'coral'].includes(sh)) return 'Ores & gems';
+  if (['log', 'plank', 'shaft', 'stave', 'furniture', 'ash'].includes(sh)) return 'Wood';
+  if (['fish', 'cooked', 'drumstick', 'steak', 'rations'].includes(sh)) return 'Food';
+  if (['seed', 'herb', 'grimy', 'veg', 'flax', 'linen', 'compost', 'acorn', 'nest'].includes(sh)) return 'Farming';
+  if (['rune', 'blank', 'charm', 'pouch', 'incense', 'sign'].includes(sh)) return 'Magic';
+  if (['potion', 'vial'].includes(sh)) return 'Potions';
+  if (['bones', 'hide', 'fur', 'feather', 'scale'].includes(sh)) return 'Creature drops';
+  return null;
+}
+function bankAutoSort() {
+  const by = {}; for (const id of Object.keys(S.bank)) { const k = bankCat(id); if (k) (by[k] = by[k] || []).push(id); }
+  S.btabs = ['Gear', 'Tools', 'Food', 'Ores & gems', 'Wood', 'Farming', 'Magic', 'Potions', 'Creature drops'].filter(k => by[k]).slice(0, BTAB_MAX).map(n => ({ n, ids: by[n] }));
+  S.btab = 0; msg(`Your bank is sorted into ${S.btabs.length} tabs.`, 'sys');
+}
+function moveToTab(id, ti) {   // ti: tab index, -1 = no tab, 'new' = a new tab
+  if (ti === 'new' && S.btabs.length >= BTAB_MAX) return msg(`You can have up to ${BTAB_MAX} bank tabs.`, 'warn');
+  for (const T of S.btabs) T.ids = T.ids.filter(x => x !== id);
+  if (ti === 'new') { S.btabs.push({ n: bankCat(id) || `Tab ${S.btabs.length + 1}`, ids: [id] }); S.btab = S.btabs.length; }
+  else if (ti >= 0 && S.btabs[ti]) S.btabs[ti].ids.push(id);
+}
+function bankTabsBar() {
+  const n = T => T.ids.filter(id => S.bank[id]).length, icon = T => { const id = T.ids.find(x => S.bank[x]) || T.ids[0]; return id ? itemSvg(id) : ''; };
+  const T = S.btabs[S.btab - 1];
+  return `<div class="btabs" role="tablist" aria-label="Bank tabs"><button role="tab" data-btab="0" aria-pressed="${!S.btab}">All</button>${S.btabs.map((T, i) => `<button role="tab" data-btab="${i + 1}" aria-pressed="${S.btab === i + 1}" title="${esc(T.n)}"><span class="bti">${icon(T)}</span><span class="btn-n">${esc(T.n)}</span><small>${n(T)}</small></button>`).join('')}${S.btabs.length < BTAB_MAX ? '<button data-do="btnew" title="New tab" aria-label="New tab">+</button>' : ''}</div>
+    ${T ? `<div class="btman"><input id="btname" maxlength="16" value="${esc(T.n)}" aria-label="Tab name"><button class="btn mini" data-do="btleft" aria-label="Move tab left">◀</button><button class="btn mini" data-do="btright" aria-label="Move tab right">▶</button><button class="btn mini" data-do="btdel">Delete tab</button></div>`
+      : `<div class="btman"><small class="dim">Tap an item and choose <b>Move to tab</b>, or</small><button class="btn mini" data-do="btauto">${S.btabs.length ? 'Re-sort into tabs' : 'Sort into tabs'}</button></div>`}`;
+}
 function bankGrid() {
   const q = (document.getElementById('bq')?.value || '').trim().toLowerCase();
-  const ids = Object.keys(S.bank).filter(id => ITEMS[id].name.toLowerCase().includes(q));
-  return ids.length ? `<div class="grid">${ids.map(id => { const [t, c] = stackTxt(S.bank[id]); const capped = S.bank[id] >= stackCap(id); return `<button class="slot ${capped ? 'capped' : ''}" data-bank="${id}" aria-label="${esc(ITEMS[id].name)}, ${S.bank[id]}${capped ? ', stack full' : ''}">${itemSvg(id)}<span class="q" style="color:${capped ? '#ff6060' : c}">${t}</span></button>`; }).join('')}</div>` : `<p class="empty">${q ? 'Nothing matches.' : 'Your bank is empty.'}</p>`;
+  const T = S.btabs[S.btab - 1];
+  let ids; const seps = {};
+  if (q) ids = Object.keys(S.bank).filter(id => ITEMS[id].name.toLowerCase().includes(q));
+  else if (T) ids = T.ids.filter(id => S.bank[id]);
+  else {   // All: each tab's items in order, then everything without a tab
+    ids = [];
+    S.btabs.forEach(t => { const got = t.ids.filter(id => S.bank[id]); if (got.length) { seps[got[0]] = t.n; ids.push(...got); } });
+    const loose = Object.keys(S.bank).filter(id => tabOf(id) < 0); if (loose.length && ids.length) seps[loose[0]] = 'No tab'; ids.push(...loose);
+  }
+  if (!ids.length) return `<p class="empty">${q ? 'Nothing matches.' : T ? 'This tab is empty. Tap an item in All and choose Move to tab.' : 'Your bank is empty.'}</p>`;
+  return `<div class="grid">${ids.map(id => { const [t, c] = stackTxt(S.bank[id]); const capped = S.bank[id] >= stackCap(id); return `${seps[id] ? `<div class="gsep">${esc(seps[id])}</div>` : ''}<button class="slot ${capped ? 'capped' : ''}" data-bank="${id}" aria-label="${esc(ITEMS[id].name)}, ${S.bank[id]}${capped ? ', stack full' : ''}">${itemSvg(id)}<span class="q" style="color:${capped ? '#ff6060' : c}">${t}</span></button>`; }).join('')}</div>`;
 }
 const BELT = [['woodcutting', 'axe'], ['mining', 'pick'], ['fishing', 'rod'], ['hunter', 'trap kit'], ['farming', 'trowel'], ['archaeology', 'mattock'], ['divination', 'lens']];
 function renderSide(force) {
@@ -2350,7 +2400,7 @@ function renderSide(force) {
       ${S.queue.map((q, i) => `<div class="row qi"><span>${i + 1}. ${esc(findA(q.s, q.a).name)} <small class="dim">${SKILLS[q.s].name} · ${q.n ? '× ' + fmt(q.n) : 'until out'}</small></span><button class="btn mini" data-qrm="${i}" aria-label="Remove">✕</button></div>`).join('') || (uiQ ? '' : '<p class="dim">Queue tasks to run one after another, even while you\'re away.</p>')}
       ${S.queue.length ? `<div class="btns">${S.qHold ? '<button class="btn mini" data-do="qresume">Resume queue</button>' : ''}<button class="btn mini" data-do="qclear">Clear</button></div>` : ''}</div>`;
   } else if (t === 'bank') {
-    h = `<div class="bank"><div class="ph"><h3 id="bslots">${bankHead()}</h3><button class="btn" data-do="buyslots">${bankBuy()}</button></div><input class="search" id="bq" type="search" placeholder="Search the bank" aria-label="Search the bank"><div id="bgrid">${bankGrid()}</div><p class="empty" id="bval">${bankValue()}</p></div>`;
+    h = `<div class="bank"><div class="ph"><h3 id="bslots">${bankHead()}</h3><button class="btn" data-do="buyslots">${bankBuy()}</button></div><input class="search" id="bq" type="search" placeholder="Search the bank" aria-label="Search the bank">${bankTabsBar()}<div id="bgrid">${bankGrid()}</div><p class="empty" id="bval">${bankValue()}</p></div>`;
   } else if (t === 'gear') {
     const gs = gearStats();
     h = `<div class="ph"><h3>Worn equipment</h3></div><div class="gear">${GEAR.map(g => !g ? '<div class="gs x"></div>' : `<button class="gs" data-slot="${g}" aria-label="${g}${S.equip[g] ? ': ' + esc(ITEMS[S.equip[g].id].name) : ' slot, empty'}">${S.equip[g] ? itemSvg(S.equip[g].id) + (ATTUNE_SLOTS(ITEMS[S.equip[g].id]) ? `<span class="pips">${Array.from({ length: ATTUNE_SLOTS(ITEMS[S.equip[g].id]) }, (_, i) => `<i class="${(S.att[S.equip[g].id] || [])[i] ? 'on' : ''}"></i>`).join('')}</span>` : '') + (S.equip[g].q > 1 ? `<span class="q" style="color:${stackTxt(S.equip[g].q)[1]}">${stackTxt(S.equip[g].q)[0]}</span>` : '') : g}</button>`).join('')}</div>
@@ -2375,7 +2425,7 @@ function renderSide(force) {
       <textarea id="savebox" placeholder="Export puts your save code here. Paste a code here and tap Import." aria-label="Save code"></textarea>
       <div class="btns"><button class="btn" data-do="copy">Copy code</button><button class="btn" data-do="reset" style="color:var(--red)">Reset game</button></div>
       <small id="saveinfo">Saves automatically every 10 seconds, in this browser only.</small>
-      <div class="ph"><h3>Backups</h3><button class="btn mini" data-do="bakdl">Download save file</button></div>
+      <div class="ph"><h3>Backups</h3><span class="btns" style="margin:0"><button class="btn mini" data-do="bakdl">Download save file</button><label class="btn mini" style="cursor:pointer">Load save file<input type="file" id="savefile" accept=".txt,text/plain" hidden></label></span></div>
       <small>A backup is kept every 10 minutes (last 6). Restore one if something goes wrong.</small>
       ${backups().map((b, i) => `<div class="row"><span>${new Date(b.t).toLocaleString()} <small>· total level ${b.tl || '?'}</small></span><button class="btn mini" data-bakload="${i}">Restore</button></div>`).join('') || '<small>No backups yet.</small>'}</div>`;
   }
@@ -2635,10 +2685,29 @@ function awayModal(r, title = 'Welcome back') {
 /* ============ INPUT ============ */
 const enc = o => btoa(unescape(encodeURIComponent(JSON.stringify(o))));
 const dec = s => JSON.parse(decodeURIComponent(escape(atob(s.trim()))));
+// Save codes v2: the save as JSON, deflate-compressed, in URL-safe base64, prefixed "RS2." (about a tenth of the old length).
+// Old codes (plain base64 JSON) still import. Falls back to the old format where the browser can't compress.
+const b64u = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const unb64u = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return Uint8Array.from(atob(s), ch => ch.charCodeAt(0)); };
+async function packSave(o) {
+  if (typeof CompressionStream === 'undefined') return enc(o);
+  const st = new Blob([JSON.stringify(o)]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+  return 'RS2.' + b64u(new Uint8Array(await new Response(st).arrayBuffer()));
+}
+async function unpackSave(code) {
+  const s = String(code).replace(/\s+/g, '');
+  if (!s.startsWith('RS2.')) return dec(s);
+  if (typeof DecompressionStream === 'undefined') throw new Error('This browser cannot read compressed save codes.');
+  const st = new Blob([unb64u(s.slice(4))]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+  return JSON.parse(await new Response(st).text());
+}
 let resetArmed = 0;
 function mnavSync() { const open = document.body.classList.contains('sheet'); document.querySelectorAll('[data-sheet]').forEach(b => b.setAttribute('aria-pressed', open && b.dataset.sheet === S.tab)); }
 function reboot(m) { lastTick = Date.now(); shownView = shownTab = null; refreshSpeed(); save(); render(); renderSide(true); msg(m, 'sys'); }
+let btArmed = 0;
 document.addEventListener('change', e => {
+  if (e.target.id === 'btname' && S.btabs[S.btab - 1]) { S.btabs[S.btab - 1].n = e.target.value.trim().slice(0, 16) || 'Tab'; save(); setTimeout(() => renderSide(true), 0); return; }
+  if (e.target.id === 'savefile' && e.target.files[0]) { const f = e.target.files[0], info = document.getElementById('saveinfo'); f.text().then(unpackSave).then(o => { S = merge(o); reboot('Save file loaded.'); }).catch(() => { if (info) info.textContent = "That file isn't a Runestone save."; }); return; }
   if (e.target.id === 'alchsel') { S.alch = e.target.value || null; save(); render(); return; }
 });
 // abilities and targets act on press: the fight panel redraws every tick, which would swallow a slow click
@@ -2709,7 +2778,7 @@ document.addEventListener('click', e => {
   const br = t.closest('[data-brm]'); if (br) { S.bar = S.bar.filter(x => x !== br.dataset.brm); refreshSpeed(); save(); render(); return; }
   const mon = t.closest('[data-mon]');
   if (mon) { const on = S.act && S.act.s === 'combat' && S.act.a === mon.dataset.mon; if (on) { stop(); msg('You retreat from the fight.', 'sys'); render(); } else startFight(mon.dataset.mon); save(); return; }
-  const wkb = t.closest('[data-wk]'); if (wkb) { if (wkb.getAttribute('aria-disabled') === 'true' && wkb.dataset.wk !== 'a') return; wkDo(wkb.dataset.ws, wkb.dataset.wk, wkb.dataset.wa); save(); render(); return; }
+  const wkb = t.closest('[data-wk]'); if (wkb) { if (wkb.getAttribute('aria-disabled') === 'true' && wkb.dataset.wk !== 'a') return; wkDo(wkb.dataset.ws, wkb.dataset.wk, wkb.dataset.wa); save(); render(); if (/^open/.test(wkb.dataset.wk)) renderSide(true); return; }
   const pb = t.closest('[data-prestige]'); if (pb) { if (!prestOk()) { prestige(); render(); return; } const r = pb.getBoundingClientRect(); menu(r.left + r.width / 2, r.top, [[`Reset everything for ${prestGain()} renown`, '', () => prestige()]]); return; }
   const rb = t.closest('[data-rbuy]'); if (rb) { buyRenown(rb.dataset.rbuy); save(); render(); renderSide(true); return; }
   const gt = t.closest('[data-task]'); if (gt) { getTask(gt.dataset.task); save(); render(); return; }
@@ -2745,6 +2814,8 @@ document.addEventListener('click', e => {
     const opts = [];
     if (it.slot) opts.push([it.slot === 'weapon' ? 'Wield' : 'Wear', n, () => equipItem(id)]);
     if (canOffhand(it)) opts.push(['Wield in off-hand', n, () => equipOff(id)]);
+    opts.push(['Move to tab', n, () => setTimeout(() => { const cur = tabOf(id); menu(e.clientX, e.clientY, [...S.btabs.map((T, i) => i === cur ? null : [T.n, '', () => { moveToTab(id, i); save(); renderSide(true); }]).filter(Boolean),
+      ...(cur >= 0 ? [['No tab', '', () => { moveToTab(id, -1); save(); renderSide(true); }]] : []), ...(S.btabs.length < BTAB_MAX ? [['New tab', '', () => { moveToTab(id, 'new'); save(); renderSide(true); }]] : [])]); }, 0)]);
     if (it.loot) opts.push(['Open', n, () => openItem(id, 1)], ['Open-All', `${n} (${fmt(q)})`, () => openItem(id, S.bank[id] || 0)]);
     if (it.fx) opts.push(['Drink', n, () => drink(id)]);
     if (it.incense) opts.push(['Light', n, () => lightIncense(id, 1)], ['Light-6', `${n} (1 hour)`, () => lightIncense(id, 6)]);
@@ -2760,26 +2831,31 @@ document.addEventListener('click', e => {
     menu(e.clientX, e.clientY, opts);
     return;
   }
+  const bt = t.closest('[data-btab]'); if (bt) { S.btab = Math.min(S.btabs.length, +bt.dataset.btab); save(); renderSide(true); return; }
   const d = t.closest('[data-do]'); if (!d) return;
   const box = document.getElementById('savebox'), info = document.getElementById('saveinfo');
   switch (d.dataset.do) {
     case 'buyslots': buySlots(); save(); renderSide(true); break;
+    case 'btnew': if (S.btabs.length < BTAB_MAX) { S.btabs.push({ n: `Tab ${S.btabs.length + 1}`, ids: [] }); S.btab = S.btabs.length; } save(); renderSide(true); break;
+    case 'btdel': if (S.btab) { S.btabs.splice(S.btab - 1, 1); S.btab = 0; } save(); renderSide(true); break;
+    case 'btleft': case 'btright': { const i = S.btab - 1, j = i + (d.dataset.do === 'btleft' ? -1 : 1); if (i >= 0 && S.btabs[j]) { [S.btabs[i], S.btabs[j]] = [S.btabs[j], S.btabs[i]]; S.btab = j + 1; } save(); renderSide(true); break; }
+    case 'btauto': if (S.btabs.length && Date.now() - btArmed > 4000) { btArmed = Date.now(); d.textContent = 'Tap again: replaces your tabs'; break; } btArmed = 0; bankAutoSort(); save(); renderSide(true); break;
     case 'autoinc': S.opt.autoInc = !S.opt.autoInc; d.setAttribute('aria-checked', S.opt.autoInc); save(); break;
     case 'autofam': S.opt.autoFam = !S.opt.autoFam; d.setAttribute('aria-checked', S.opt.autoFam); save(); break;
     case 'reheat': if (S.act && S.act.s === 'smithing' && !S.heat.re) { S.heat.re = furnaceReheat(); msg('You put the metal back in the forge to reheat.', 'sys'); } render(); break;
     case 'qmode': uiQ = !uiQ; renderSide(true); render(); break;
     case 'qresume': S.qHold = 0; if (!S.act) nextQueue(); save(); renderSide(true); render(); break;
     case 'qclear': S.queue = []; S.qHold = 0; save(); renderSide(true); break;
-    case 'bakdl': { save(); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([enc(S)], { type: 'text/plain' })); a.download = `runestone-save-${new Date().toISOString().slice(0, 10)}.txt`; document.body.appendChild(a); a.click(); a.remove(); break; }
+    case 'bakdl': { save(); packSave(S).then(code => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([code], { type: 'text/plain' })); a.download = `runestone-save-${new Date().toISOString().slice(0, 10)}.txt`; document.body.appendChild(a); a.click(); a.remove(); }); break; }
     case 'fdep': furnaceDeposit(); save(); render(); break;
     case 'pbar': uiPB = !uiPB; render(); break;
     case 'upgui': uiUp = !uiUp; render(); break;
     case 'potc': S.opt.autoPotC = !S.opt.autoPotC; d.setAttribute('aria-checked', S.opt.autoPotC); save(); render(); break;
     case 'pots': S.opt.autoPotS = !S.opt.autoPotS; d.setAttribute('aria-checked', S.opt.autoPotS); save(); render(); break;
     case 'save': save(); info.textContent = 'Saved at ' + new Date().toLocaleTimeString(); break;
-    case 'export': save(); box.value = enc(S); box.select(); info.textContent = 'Save code ready. Copy it somewhere safe.'; break;
-    case 'copy': if (!box.value) box.value = enc(S); box.select(); navigator.clipboard?.writeText(box.value).then(() => info.textContent = 'Copied to clipboard.', () => info.textContent = 'Copy blocked. The code is selected, so copy it manually.'); break;
-    case 'import': try { S = merge(dec(box.value)); reboot('Save imported.'); } catch (err) { info.textContent = "That code didn't work. Check you copied all of it."; } break;
+    case 'export': save(); packSave(S).then(code => { box.value = code; box.select(); info.textContent = `Save code ready (${fmt(code.length)} characters). Copy it somewhere safe.`; }); break;
+    case 'copy': (box.value ? Promise.resolve(box.value) : packSave(S)).then(code => { box.value = code; box.select(); return navigator.clipboard?.writeText(code); }).then(() => info.textContent = 'Copied to clipboard.', () => info.textContent = 'Copy blocked. The code is selected, so copy it manually.'); break;
+    case 'import': unpackSave(box.value).then(o => { S = merge(o); reboot('Save imported.'); }).catch(() => { info.textContent = "That code didn't work. Check you copied all of it."; }); break;
     case 'reset':
       if (Date.now() - resetArmed < 4000) { S = fresh(); resetArmed = 0; reboot('A fresh start. Welcome, adventurer.'); }
       else { resetArmed = Date.now(); d.textContent = 'Tap again to wipe'; setTimeout(() => { if (d.isConnected) d.textContent = 'Reset game'; }, 4000); }
