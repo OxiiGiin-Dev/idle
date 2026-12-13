@@ -1979,7 +1979,7 @@ function card(s, ac) {
   }
   return `<button class="act ${on ? 'on' : ''}" data-act="${esc(ac.id)}" ${locked ? 'disabled' : ''} aria-pressed="${on}">
     <span class="pi">${pic}</span><h3 class="sh">${esc(ac.name)}</h3>
-    <span class="meta">${s === 'dungeoneering' && !locked ? '<span>Explore</span>' : ''}${built ? '<span class="good">Built</span>' : needB && L >= ac.lv ? `<span class="lock">Needs: ${esc(findA(s, ac.needBuilt).name)}</span>` : locked ? `<span class="lock">Requires level ${ac.lv}</span>` : `${ac.strikes ? `<span>${ac.strikes} strikes</span>` : ''}<span>${sec.toFixed(1)}s</span><span>${fmt(ac.xp)} xp</span><span>${fmt(Math.round(3600 / sec * ac.xp * (1 - fc)))} xp/h</span>${fc > 0 ? `<span class="fail">${Math.round(fc * 100)}% ${gatherAct(s, ac) ? 'miss' : 'fail'}</span>` : ''}`}</span>
+    <span class="meta">${s === 'dungeoneering' && !locked ? '<span>Explore</span>' : ''}${built ? '<span class="good">Built</span>' : needB && L >= ac.lv ? `<span class="lock">Needs: ${esc(findA(s, ac.needBuilt).name)}</span>` : locked ? `<span class="lock">Requires level ${ac.lv}</span>` : `${ac.strikes ? `<span>${ac.strikes} strikes</span>` : ''}<span>${sec.toFixed(1)}s</span><span>${fmt(ac.xp)} xp</span>${ac.once ? '<span class="dim">one-off</span>' : `<span>${fmt(Math.round(3600 / sec * ac.xp * (1 - fc)))} xp/h</span>`}${fc > 0 ? `<span class="fail">${Math.round(fc * 100)}% ${gatherAct(s, ac) ? 'miss' : 'fail'}</span>` : ''}`}</span>
     ${ins || outs ? `<div class="req">${ins}${outs}</div>` : ''}${extra}${on && !(S.act.ph === 'boss') ? '<span class="prog"><i id="pbar"></i></span>' : ''}</button>`;
 }
 // Turns a run of <h4 class="grp"> sections into tabs showing one section at a time. Anything before the first heading stays visible.
@@ -2725,7 +2725,7 @@ function actInfo(s, ac) {
   rows.push(`<b>${esc(ac.name)}</b><span class="dim">${SKILLS[s].name} level ${ac.lv}${L < ac.lv ? ' (locked)' : ''}${SKILLS[s].tool ? ` · needs ${an(SKILLS[s].tool)} on your toolbelt` : ''}</span>`);
   if (ac.desc) rows.push(esc(ac.desc));
   const gsec = gatherAct(s, ac) && toolPower(s) ? rockDur(ac) / toolPower(s) * TICK / 1000 / sp : sec;
-  rows.push(`${gsec.toFixed(1)}s each · ${fmt(ac.xp)} xp · about ${fmt(Math.round(3600 / gsec * ac.xp * (1 - fc)))} xp/h`);
+  rows.push(ac.once ? `Takes ${gsec.toFixed(1)}s · ${fmt(ac.xp)} xp · built once` : `${gsec.toFixed(1)}s each · ${fmt(ac.xp)} xp · about ${fmt(Math.round(3600 / gsec * ac.xp * (1 - fc)))} xp/h`);
   if (ac.strikes) rows.push(`<span class="tl">Needs ${ac.strikes} hammer strikes on white-hot metal. Cooler metal makes each strike count for less (down to ×${SMITH.valMin}), so it takes more. Time shown is at the forge's current heat.</span>`);
   if (gatherAct(s, ac)) { const nt = needTier(ac), ok = TOOLS.filter(id => ITEMS[id].tool.skill === s && toolTier(id) >= nt).sort((a, b) => ITEMS[a].tool.lv - ITEMS[b].tool.lv)[0];
     rows.push(`${GATHER[s].node} durability ${rockDur(ac)}; your ${SKILLS[s].tool} hits for about ${Math.round(toolPower(s) * sp)} a swing. Needs ${ok ? an(ITEMS[ok].name.toLowerCase()) : 'a tool'} or better. Watch for the ${GATHER[s].opp.toLowerCase()} for a triple hit.`); }
