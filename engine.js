@@ -1855,13 +1855,14 @@ function actionsHtml(k) {
       (later.length ? `<p class="more">${later.length} more unlock at level${later.length > 1 ? 's' : ''} ${[...new Set(later)].join(', ')}.</p>` : '');
   }).join('');
 }
-function perkText(k) {
+const perkText = k => perkList(k).filter(x => !/^Total:|^Worker/.test(x)).join(' · ');
+function perkList(k) {
   const parts = [], sk = SKILLS[k];
   const tk = sk.tool || sk.patchTool;
   if (tk) { const t = bestTool(k); parts.push(t ? (GATHER[k] ? `${ITEMS[t].name}: power ${toolPower(k)}` : `${ITEMS[t].name}: +${Math.round(ITEMS[t].tool.bonus * 100)}% ${sk.tool ? 'speed' : 'yield'}`) : `No ${tk} you can use. Make one with ${sk.toolMaker}`); }
   if (k === 'agility') parts.push(`Every skill works ${(agiBonus() * 100).toFixed(1)}% faster`);
   else if (k === 'prayer') parts.push(`+${(devBonus() * 100).toFixed(1)}% combat accuracy and defence`);
-  else if (agiBonus() > 0 && !sk.passive) parts.push(`${SKILLS.agility.name} +${(agiBonus() * 100).toFixed(1)}%`);
+  else if (agiBonus() > 0 && !sk.passive && !sk.combat) parts.push(`${SKILLS.agility.name} +${(agiBonus() * 100).toFixed(1)}%`);
   const rb = regionBonus(k), best = MAP_REGIONS.find(r => r.skills[k]);
   if (rb) parts.push(`${MAPR[S.loc].name}: +${Math.round(rb * 100)}% speed and xp`);
   else if (best) parts.push(`Trains ${Math.round(best.skills[k] * 100)}% faster in ${best.name}`);
@@ -1872,7 +1873,34 @@ function perkText(k) {
   if (pv) parts.push(`${Math.round(pv * 100)}% chance to keep materials`);
   if (pe) parts.push(`${Math.round(pe * 100)}% chance of a second batch`);
   if (pf) parts.push(`${Math.round(pf * 100)}% fewer failures`);
-  return parts.join(' · ');
+  if (!SKILLS[k].combat && !SKILLS[k].passive && k !== 'prayer') {
+    const bs = buff('speed') + famSpeed(k) + gearStats().spd / 100, bx = buff('xp') + gearStats().xpb / 100 + (S.equip.cape && ITEMS[S.equip.cape.id].capeSkill === k ? SKILLCAPE.xp : 0) + (famFx('xpSkill') === k ? famFx('xp') : 0);
+    if (bs) parts.push(`Prayers, incense, familiar and gear: +${Math.round(bs * 100)}% speed`);
+    if (bx) parts.push(`Prayers, potions, cape and familiar: +${Math.round(bx * 100)}% xp`);
+    const tot = speedOf(k); if (tot > 1.005) parts.push(`Total: ×${tot.toFixed(2)} speed`);
+  }
+  if (S.wk[k]) parts.push(`Worker ${wName(k)}: ${S.wk[k].on ? 'working' : 'paused'}`);
+  return parts;
+}
+// what this skill's level does for you right now
+function skillLvInfo(k) {
+  const L = lvl(S.skills[k]), o = [], pct = x => (x * 100).toFixed(1) + '%';
+  const best = (slot, sk) => { const ids = Object.keys(ITEMS).filter(id => ITEMS[id].slot === slot && ITEMS[id].req && ITEMS[id].req[sk] && Object.keys(ITEMS[id].req).length === 1 && !ITEMS[id].upgrade); const lv = Math.max(0, ...ids.map(id => ITEMS[id].req[sk]).filter(v => v <= L)); return lv; };
+  if (k === 'attack') { o.push(`Melee accuracy rating ${fmt((L + 8) * 64)} before gear`); const b = best('weapon', 'attack'); if (b) o.push(`Wield melee weapons up to level ${b}`); }
+  else if (k === 'strength') { const st = S.cb.style; o.push(`Melee max hit ${Math.floor(.5 + (L + (st === 'aggressive' ? 3 : st === 'balanced' ? 1 : 0) + 8) * (gearStats().str + 64) / 640)} with your gear`); }
+  else if (k === 'defence') { o.push(`Defence rating ${fmt(defRoll())} against melee with your gear`); const b = best('body', 'defence'); if (b) o.push(`Wear armour up to level ${b}`); }
+  else if (k === 'vitality') o.push(`${maxHp()} life points`);
+  else if (k === 'ranged') { o.push(`Ranged max hit ${Math.floor(.5 + (L + 8) * (gearStats().rstr + 64) / 640)} with your gear`); const b = best('weapon', 'ranged'); if (b) o.push(`Use bows up to level ${b}`); }
+  else if (k === 'magic') { const sp = SPELLS.filter(s => s.lv <= L).pop(); if (sp) o.push(`Best spell: ${esc(sp.name)} (max hit ${Math.floor(sp.max * (1 + gearStats().mdmg / 100))})`); }
+  else if (k === 'prayer') { o.push(`${maxPP()} prayer points · up to ${prayCap()} prayers at once`); o.push(`+${pct(devBonus())} combat accuracy and defence (devotion)`); o.push(`${PRAYERS.filter(p => p.lv <= L).length} of ${PRAYERS.length} prayers unlocked`); }
+  else if (k === 'agility') { o.push(`Every skill works ${pct(agiBonus())} faster`); o.push(`${maxStam()} stamina for fights`); o.push(`Travel ${TRAVEL.speed(L, maxStam()).toFixed(2)}× as fast as at level 1`); }
+  else if (k === 'farming') { o.push(`${PATCHES.filter(P => P.lv <= L).length} of ${PATCHES.length} plots open`); o.push(`${CROPS.filter(cr => cr.lv <= L).length} of ${CROPS.length} crops you can grow`); }
+  else if (k === 'slayer') { o.push(`${SLAYER_MASTERS.filter(M => !masterLock(M)).length} of ${SLAYER_MASTERS.length} slayer masters will give you tasks`); }
+  if (GATHER[k]) o.push(`Each level above a ${GATHER[k].node.toLowerCase()}'s level adds 0.5% to your hits on it`);
+  const failing = SKILLS[k].actions.filter(a => a.fail && L >= a.lv && failChance(a, L) > (a.failMin || 0));
+  if (failing.length) o.push(`${failing.length} method${failing.length > 1 ? 's' : ''} can still fail: each level makes that rarer`);
+  if (L >= MAXLV) o.push('Maximum level: you can wear its skill cape');
+  return o;
 }
 function monTraits(mm, t) {
   const mu = matchup(mm, t), names = l => l.map(x => DMG_NAMES[x]).join(', ');
@@ -2608,11 +2636,11 @@ function monInfo(m) {
 function skillInfo(k) {
   const sk = SKILLS[k], x = S.skills[k], L = lvl(x), acts = sk.actions, open = acts.filter(a => a.lv <= L).length, next = acts.filter(a => a.lv > L).map(a => a.lv).sort((a, b) => a - b)[0];
   const rows = [`<b>${sk.name}</b><span class="dim">Level ${L} · ${fmt(Math.floor(x))} xp${L < MAXLV ? ` · ${fmt(Math.ceil(XP[L + 1] - x))} to level ${L + 1}` : ''}</span>`];
-  if (acts.length) rows.push(`${open} of ${acts.length} training methods unlocked${next ? ` · next at level ${next}` : ''}`);
-  if (sk.combat) rows.push('Trained by fighting on the Combat screen.');
-  if (sk.tool) rows.push(`Needs ${an(sk.tool)} on your toolbelt (made with ${sk.toolMaker}).`);
-  if (GATHER[k]) rows.push(`Wears down a ${GATHER[k].node.toLowerCase()}'s durability.`);
-  const pk = perkText(k); if (pk) rows.push(`<span class="good">${esc(pk)}</span>`);
+  if (SKILL_DESC[k]) rows.push(esc(SKILL_DESC[k]));
+  if (acts.length) rows.push(`<span class="dim">${open} of ${acts.length} training methods unlocked${next ? ` · next at level ${next}${(() => { const n = acts.find(a => a.lv === next); return n ? ` (${esc(n.name)})` : ''; })()}` : ''}</span>`);
+  else if (sk.combat) rows.push('<span class="dim">Trained by fighting on the Combat screen.</span>');
+  const mine = skillLvInfo(k); if (mine.length) rows.push(`<b class="tl">Your level gives</b>${mine.map(x => `<span class="ieff">${x}</span>`).join('')}`);
+  const bon = perkList(k).filter(x => !mine.some(m => m.includes(x))); if (bon.length) rows.push(`<b class="tl">Bonuses now</b>${bon.map(x => `<span class="ieff good">${esc(x)}</span>`).join('')}`);
   return rows.map(r => `<div>${r}</div>`).join('');
 }
 const tipEl = document.createElement('div'); tipEl.className = 'tip'; tipEl.setAttribute('role', 'tooltip'); tipEl.hidden = true; document.body.appendChild(tipEl);

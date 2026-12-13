@@ -52,6 +52,39 @@ skill('magic', 'Magic', 'Fighting', 'arena', { combat: true });
 skill('slayer', 'Slayer', 'Slaying', 'arena', { combat: true });
 skill('prayer', 'Prayer', 'Offering', 'shrine');
 // gathering (tool = required tool type, made by toolMaker)
+// What each skill is for (shown when you hover or long-press it in the skill list)
+const SKILL_DESC = {
+  attack: 'Melee accuracy: how often your melee hits land. Higher levels let you wield better melee weapons.',
+  strength: 'Melee power: raises your melee max hit.',
+  defence: 'How often enemy attacks miss you. Higher levels let you wear better armour.',
+  vitality: 'Your life points. Trained alongside every combat style.',
+  ranged: 'Fighting with bows and arrows: raises ranged accuracy and max hit, and lets you use better bows.',
+  magic: 'Casting combat spells with runes: unlocks stronger spells and better staffs, wands and orbs.',
+  slayer: 'Hunting creatures that slayer masters assign you, for tokens and slayer-only monsters and gear.',
+  prayer: 'Bury bones and offer them at the shrine. Prayers boost combat or skilling while they drain prayer points, and every level adds a little accuracy and defence.',
+  woodcutting: 'Chop trees for logs, used for planks, bows, fires and furnace fuel.',
+  mining: 'Mine rocks for ores, gems and runestones.',
+  fishing: 'Catch fish to cook into food.',
+  hunter: 'Track and trap creatures for feathers, furs and meat.',
+  farming: 'Grow crops, herbs, flax and trees in your plots, in real time, and forage the wilds for seeds.',
+  thieving: 'Pickpocket and loot for coins and rare finds. Failing stuns you for a moment.',
+  agility: 'Run courses. Every level makes all your skills a little faster, raises your stamina and speeds up travel.',
+  dungeoneering: 'Clear dungeon rooms and bosses for loot boxes and unique rewards.',
+  divination: 'Siphon starlight from wisps and weave it into signs, portents and charms.',
+  archaeology: 'Excavate dig sites for relic shards and artefacts, then restore them.',
+  sailing: 'Sail voyages with your crew for loot, islands and sea chests.',
+  firemaking: 'Burn logs on bonfires for buffs, and make incense.',
+  cooking: 'Cook raw food so it heals you. Higher levels burn less.',
+  smithing: 'Smelt ores into bars and forge tools, weapons and armour.',
+  fletching: 'Carve bows, longbows, arrows and staves.',
+  crafting: 'Make jewellery, leather armour, glass and gear from raw materials.',
+  herblore: 'Brew potions from herbs.',
+  runecrafting: 'Bind runestones into runes, and make staffs, wands, orbs and robes.',
+  construction: 'Build rooms and furniture in your house for permanent bonuses, including the Bunkhouse for your workers.',
+  summoning: 'Make pouches from charms and summon familiars that fight or skill with you.',
+  invention: 'Salvage items into components and build attunements for your gear.',
+  necromancy: 'Command the dead with conduits and siphons, a combat style of its own.'
+};
 skill('woodcutting', 'Forestry', 'Felling', 'woods', { tool: 'axe', toolMaker: 'Smithing' });
 skill('mining', 'Mining', 'Mining', 'mine', { tool: 'pick', toolMaker: 'Smithing' });
 skill('fishing', 'Fishing', 'Fishing', 'water', { tool: 'rod', toolMaker: 'Bowcraft' });
@@ -1973,6 +2006,7 @@ const GAME_VERSION = '0.9.0-beta';
 const CHANGELOG = [
   ['0.9.0-beta', [
     'Cultivation: grown crops rot if you don\'t pick them in time (clear rotten crops into the compost bin); no more auto harvest. The Cultivation worker plants and harvests for you.',
+    'Skill tooltips explain what each skill does, what your level gives you and every bonus it gets right now.',
     'Prayers on the combat screen, with quick prayers and prayer flicking (a prayer costs nothing for its first tick).',
     'Bank tabs: make up to 9 tabs, move items between them, or sort the bank into tabs automatically.',
     'Shorter save codes (compressed), plus loading a downloaded save file. Old codes still work.',
