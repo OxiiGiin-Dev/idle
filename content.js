@@ -2276,8 +2276,10 @@ const GUIDE = [
 ];
 
 /* ======================= VERSION AND CHANGELOG ======================= */
-const GAME_VERSION = '0.25.1-beta';
+const GAME_VERSION = '0.25.2-beta';
 const CHANGELOG = [
+  ['0.25.2-beta', [
+    'Bank sorting tidy-up: fish roe and foraged food now sort with Food, salves with Potions, pets and remains with Creature drops, smelting spirits and glass-making sand with Ores and bars, and starlight, wisps, star shards and stardust with Magic. Tap Auto-organize in the bank to re-sort.']],
   ['0.25.1-beta', [
     'A fourth gear set, Skilling, on the Gear tab: save what you train in and put it back on in one tap.']],
   ['0.25.0-beta', [
@@ -2817,8 +2819,10 @@ const TAG_FIX = [
   [/^trophy_/, 'Creature drops', 'zz-trophy'], [/^(geode|large_geode|starlit_geode)$/, 'Gems', 'geode'],
   [/^(nails|varnish|upholstery|marble|gold_leaf|star_inlay|brick|stone_block)$/, 'Materials', 'building'],
   [/^(unfired_pot|glazed_pot|stone_bowl|grindstone|garden_wall|clay_bowl|pie_dish|clay_urn|glazed_vase)$|^stonework_/, 'Materials', 'pottery and stone'],
-  [/^dmg_/, 'Materials', 'artefact-damaged'], [/^art_/, 'Materials', 'artefact-restored'], [/^blueprint_piece$/, 'Materials', 'blueprint'], [/^stardust$/, 'Materials', 'stardust'],
-  [/^scroll_/, 'Magic', 'zz-scroll'], [/^(kindling|sticks)$/, 'Wood', 'kindling'], [/^(resin|spices)$/, 'Materials', 'supplies'], [/^burnt_fish$/, 'Materials', 'burnt']];
+  [/^dmg_/, 'Materials', 'artefact-damaged'], [/^art_/, 'Materials', 'artefact-restored'], [/^blueprint_piece$/, 'Materials', 'blueprint'],
+  [/^scroll_/, 'Magic', 'zz-scroll'], [/_roe$/, 'Food', 'zz-roe'], [/^(mushroom|berries|truffle)$/, 'Food', 'veg'], [/_salve$/, 'Potions', 'salve'],
+  [/^pet_/, 'Creature drops', 'zz-pet'], [/^(shadow_relic|spirit_dust)$/, 'Creature drops', 'remains'], [/_spirit$/, 'Ores & bars', 'zz-spirit'], [/_plasm$/, 'Magic', 'plasm'],
+  [/^(star_shard_|starlight_|wisp_)/, 'Magic', 'starlore'], [/^stardust$/, 'Magic', 'starlore'], [/^(linen|ball_of_wool)$/, 'Materials', 'cloth'], [/^sand$/, 'Ores & bars', 'glass'], [/^seaweed$/, 'Ores & bars', 'glass'], [/^(kindling|sticks)$/, 'Wood', 'kindling'], [/^(resin|spices)$/, 'Materials', 'supplies'], [/^burnt_fish$/, 'Materials', 'burnt']];
 for (const id in ITEMS) {
   const it = ITEMS[id], sh = it.shape, has = l => l.includes(sh);
   let cat, sub = sh;
