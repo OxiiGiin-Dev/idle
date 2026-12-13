@@ -325,6 +325,17 @@ function furnaceDeposit() {
   for (const id of order) { const q = Math.min(S.bank[id] || 0, boxFree('smithing')); if (q <= 0) continue; bankRemove(id, q); const b = S.box.smithing || (S.box.smithing = {}); b[id] = (b[id] || 0) + q; n += q; }
   msg(n ? `You store ${fmt(n)} ores, bars and charcoal in the furnace.` : boxFree('smithing') ? 'You have no ores, bars or charcoal in your bank.' : 'Your furnace storage is full. Upgrade the furnace for more room.', n ? 'sys' : 'warn');
 }
+// take some of one item out of a storage box (or sell it straight from the box)
+function boxTake(sk, id, q) {
+  const b = S.box[sk] || {}; q = Math.min(q, b[id] || 0); if (!q) return;
+  b[id] -= q; if (b[id] <= 0) delete b[id];
+  const n = give(id, q); if (n < q) b[id] = (b[id] || 0) + q - n;
+  msg(n ? `You move ${fmt(n)} × ${ITEMS[id].name.toLowerCase()} to your bank.${n < q ? " The rest didn't fit." : ''}` : "That doesn't fit in your bank.", n ? 'sys' : 'warn');
+}
+function boxSellItem(sk, id) {
+  const b = S.box[sk] || {}, q = b[id] || 0; if (!q || !ITEMS[id].value) return msg("That can't be sold.", 'warn');
+  delete b[id]; bankAdd('coins', q * ITEMS[id].value); sfx('coin'); msg(`You sell ${fmt(q)} × ${ITEMS[id].name} for ${fmt(q * ITEMS[id].value)} gold.`, 'sys');
+}
 function boxToBank(sk) {
   const b = S.box[sk] || {}; let moved = 0, left = 0;
   for (const id of Object.keys(b)) { const q = b[id]; delete b[id]; const n = give(id, q); moved += n; if (n < q) { b[id] = q - n; left += q - n; } }
@@ -2488,7 +2499,7 @@ function upgradesHtml(k) {
     if (u.kind === 'box' && cur || u.kind === 'furnace') {
       const b = S.box[k] || {}, used = boxUsed(k), ids = Object.keys(b), capN = boxCap(k);
       h += `<div class="hp"><span>Stored</span><span class="bar st"><i style="width:${Math.min(100, used / capN * 100)}%"></i></span><b>${fmt(used)}/${fmt(capN)}</b></div>
-        ${ids.length ? `<div class="req">${ids.map(id => `<span class="chip" data-item="${id}">${itemSvg(id)}${fmt(b[id])}</span>`).join('')}</div>
+        ${ids.length ? `<div class="req">${ids.map(id => `<button class="chip" data-boxitem="${id}" data-boxsk="${k}" data-item="${id}" aria-label="${esc(ITEMS[id].name)}, ${b[id]}: take out">${itemSvg(id)}${fmt(b[id])}</button>`).join('')}</div><small class="dim">Tap an item to take it out or sell it.</small>
         <div class="btns">${u.kind === 'furnace' ? '<button class="btn" data-do="fdep">Store ores, bars & charcoal</button>' : ''}<button class="btn" data-boxbank="${k}">Move all to bank</button><button class="btn" data-boxsell="${k}">Sell all (${fmt(ids.reduce((n, id) => n + (ITEMS[id].value || 0) * b[id], 0))} gp)</button></div>` : (u.kind === 'furnace' ? '<p class="dim">Empty. Smelted bars land here; store ores and charcoal too.</p><div class="btns"><button class="btn" data-do="fdep">Store ores, bars & charcoal</button></div>' : '<p class="dim">Empty. Items you gather land here first.</p>')}
         ${u.kind === 'furnace' ? '' : `<div class="row"><span>When the box is full, sell what doesn't fit instead of banking it</span><button class="tog" role="switch" data-boxauto="${k}" aria-checked="${!!S.boxSell[k]}" aria-label="Auto-sell when full"></button></div>`}`;
     }
@@ -3072,6 +3083,8 @@ document.addEventListener('click', e => {
   const mc = t.closest('[data-mcat]'); if (mc) { uiM.cat = mc.dataset.mcat; mver++; render(); return; }
   const jt = t.closest('[data-jtab]'); if (jt) { uiJ = jt.dataset.jtab; if (uiJ === 'chal') S.guide.sawChal = 1; jver++; render(); return; }
   const ug = t.closest('[data-upg]'); if (ug) { buyUpgrade(ug.dataset.upg); save(); render(); return; }
+  const bi = t.closest('[data-boxitem]'); if (bi) { const id = bi.dataset.boxitem, sk = bi.dataset.boxsk, n = ITEMS[id].name, q = (S.box[sk] || {})[id] || 0, go = f => () => { f(); save(); render(); renderSide(true); };
+    hideTip(); menu(e.clientX, e.clientY, [['Take-All', `${n} (${fmt(q)})`, go(() => boxTake(sk, id, q))], ...[1, 10, 100, 1000].filter(x => x < q).map(x => [`Take-${fmt(x)}`, n, go(() => boxTake(sk, id, x))]), ...(ITEMS[id].value ? [['Sell-All', `${n} (${fmt(q * ITEMS[id].value)} gp)`, go(() => boxSellItem(sk, id))]] : []), ['Examine', n, () => examine(id)]]); return; }
   const bb = t.closest('[data-boxbank]'); if (bb) { boxToBank(bb.dataset.boxbank); save(); render(); return; }
   const ba2 = t.closest('[data-boxauto]'); if (ba2) { const k = ba2.dataset.boxauto; if (S.boxSell[k]) delete S.boxSell[k]; else S.boxSell[k] = 1; save(); render(); return; }
   const bs = t.closest('[data-boxsell]'); if (bs) { boxSell(bs.dataset.boxsell); save(); render(); return; }
