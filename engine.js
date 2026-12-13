@@ -230,7 +230,7 @@ function merge(o) {
     if (o.farm.bin) s.farm.bin = { n: Math.max(0, Math.min(FARM.binCap, o.farm.bin.n | 0)), r: +o.farm.bin.r || 0, k: COMPOST[o.farm.bin.k] ? o.farm.bin.k : 'compost' };
     if ('useC' in o.farm) s.farm.useC = !!o.farm.useC;
   }
-  if (SKILLS[o.view] || ['combat', 'market', 'journal', 'workers', 'prestige', 'map'].includes(o.view)) s.view = o.view;
+  if (SKILLS[o.view] || ['combat', 'market', 'journal', 'workers', 'prestige', 'map', 'scores'].includes(o.view)) s.view = o.view;
   if (MAPR[o.loc]) s.loc = o.loc;
   if (o.wk && typeof o.wk === 'object') for (const sk in o.wk) if (SKILLS[sk] && wSkill(sk) && o.wk[sk]) { const w = o.wk[sk], acs = wActs(sk);
     const en = {}; if (w.en && typeof w.en === 'object') { for (const k in w.en) if (acs.some(x => x.id === k)) en[k] = 1; } else if (acs.some(x => x.id === w.a)) en[w.a] = 1;
@@ -3296,6 +3296,59 @@ function viewShell(key, title, sub, svgIcon) {
   }
   return false;
 }
+/* ---------- High scores ----------
+   A top-10 table for total level and for every skill, with gold, silver and bronze for the first three places.
+   Scores come from a provider. To connect a real server, set before the game loads:
+     window.HISCORE_API = { top(board, n) -> Promise<[{ name, score, xp }]>,      // board: 'total' or a skill key; score: total level or xp
+                            submit(name, scores) }                                  // scores: { total: [level, xp], <skill>: xp, ... }; called every few minutes
+   Until then the table is filled with built-in sample rivals who slowly train, so there is something to chase. */
+const HS = { size: 10, rivals: 60, since: Date.UTC(2026, 10, 1), every: 5 * 60000 };
+const HS_FIRST = ['Aldric', 'Brynn', 'Corvin', 'Dara', 'Edda', 'Fenn', 'Garrick', 'Hale', 'Isolde', 'Joss', 'Kestrel', 'Lorne', 'Mira', 'Nyx', 'Orin', 'Perrin', 'Quill', 'Rook', 'Sable', 'Tamsin'];
+const HS_LAST = ['Ironhand', 'the Bold', 'of Greywood', 'Stormcaller', 'the Quiet', 'Oakenshield', 'Nightjar', 'the Patient', 'Emberborn', 'Saltwind'];
+const hsName = () => (DESK && DESK.name) || (S.opt.name || '').trim() || 'Adventurer';
+function rivalXp(r, k, now = Date.now()) {
+  const talent = hash('rv' + r) ** 1.4, lvl0 = Math.min(MAXLV, 3 + Math.floor(96 * talent * (.35 + .65 * hash('rv' + r + k))));
+  return Math.min(XP[MAXLV] * 2, Math.floor(XP[lvl0] + Math.max(0, now - HS.since) / 3600e3 * (20 + 500 * talent) * hash('rg' + r + k)));
+}
+const hsCache = {}; let hsVer = 0, hsAt = 0;
+function hsRows(board) {       // every entry, best first: { name, score, xp, me }
+  const key = Math.floor(Date.now() / 60000) + '|' + hsVer, C = hsCache.b || (hsCache.b = {});
+  if (!C[board] || C[board].key !== key) { let rows;
+    if (hsCache.remote && hsCache.remote[board]) rows = hsCache.remote[board].filter(x => x && x.name !== hsName()).map(x => ({ name: String(x.name).slice(0, 20), score: +x.score || 0, xp: +x.xp || +x.score || 0 }));
+    else rows = Array.from({ length: HS.rivals }, (_, r) => { const name = `${HS_FIRST[r % HS_FIRST.length]} ${HS_LAST[Math.floor(r / HS_FIRST.length + r * 7) % HS_LAST.length]}`;
+      if (board !== 'total') { const xp = rivalXp(r, board); return { name, score: xp, xp }; }
+      let lv = 0, xp = 0; for (const k of ORDER) { const x = rivalXp(r, k); lv += lvl(x); xp += x; } return { name, score: lv, xp }; });
+    C[board] = { key, rows }; }
+  const myXp = board === 'total' ? ORDER.reduce((n, k) => n + S.skills[k], 0) : S.skills[board];
+  return [...C[board].rows, { name: hsName(), score: board === 'total' ? total() : myXp, xp: myXp, me: true }].sort((a, b) => b.score - a.score || b.xp - a.xp || (a.me ? 1 : -1));
+}
+const hsRank = board => hsRows(board).findIndex(x => x.me) + 1;
+function hsSync() {            // talk to the server, if one is connected
+  const A = window.HISCORE_API; if (!A || Date.now() - hsAt < HS.every) return; hsAt = Date.now();
+  try { if (A.submit) A.submit(hsName(), Object.assign({ total: [total(), ORDER.reduce((n, k) => n + S.skills[k], 0)] }, Object.fromEntries(ORDER.map(k => [k, Math.floor(S.skills[k])])))); } catch (e) {}
+  for (const b of ['total', ...ORDER]) try { Promise.resolve(A.top(b, 50)).then(list => { if (Array.isArray(list)) { (hsCache.remote || (hsCache.remote = {}))[b] = list; hsVer++; shownH = ''; dirty = true; } }).catch(() => {}); } catch (e) {}
+}
+let uiH = 'total', shownH = '';
+function renderScores() {
+  const fresh = viewShell('scores', 'High scores', '', svg(SKICON.agility));
+  hsSync();
+  if (fresh) { shownH = '';
+    document.getElementById('vtop').innerHTML = `<p class="info" id="hsinfo" style="margin:0 0 6px"></p>
+      <div class="row hsname">${DESK && DESK.name ? `<span>Playing as <b>${esc(hsName())}</b> <small class="dim">your Steam name</small></span>` : `<label for="hsn">Your name on the table</label><input id="hsn" class="search" maxlength="16" value="${esc(S.opt.name || '')}" placeholder="Adventurer" autocomplete="off">`}</div>
+      <div class="row hsname"><label for="hsb">Table</label><select id="hsb" class="search"><option value="total">Overall (total level)</option>${ORDER.map(k => `<option value="${k}">${esc(SKILLS[k].name)}</option>`).join('')}</select></div><div id="hsmed"></div>`;
+    const ni = document.getElementById('hsn'); if (ni) ni.addEventListener('input', () => { S.opt.name = ni.value.replace(/[^\p{L}\p{N} _-]/gu, '').slice(0, 16); if (ni.value !== S.opt.name) ni.value = S.opt.name; hsVer++; shownH = ''; save(); render(); });
+    const bs = document.getElementById('hsb'); bs.value = uiH; bs.addEventListener('change', () => { uiH = bs.value; shownH = ''; render(); });
+  }
+  const rows = hsRows(uiH), me = rows.findIndex(x => x.me), key = [uiH, hsVer, hsName(), rows[me].score, me, Math.floor(Date.now() / 60000)].join('|');
+  document.getElementById('vsub').textContent = `You are ${ordinal(me + 1)} of ${rows.length} ${uiH === 'total' ? 'overall' : 'in ' + SKILLS[uiH].name}`;
+  if (key === shownH) return; shownH = key;
+  document.getElementById('hsinfo').innerHTML = window.HISCORE_API ? 'The ten best players in each skill and overall. Your scores are sent every few minutes while you play.' : 'The ten best in each skill and overall. <b>No score server is connected yet</b>, so these are sample rivals who train a little every hour: a table to race against until real players join.';
+  const med = [0, 0, 0]; for (const k of ORDER) { const r = hsRank(k); if (r <= 3) med[r - 1]++; }
+  document.getElementById('hsmed').innerHTML = `<p style="margin:6px 0">Your medals across the skills: <span class="hsm hs1">${med[0]} gold</span> <span class="hsm hs2">${med[1]} silver</span> <span class="hsm hs3">${med[2]} bronze</span></p>`;
+  const line = (x, i) => `<div class="hsrow ${i < 3 ? 'hs' + (i + 1) : ''} ${x.me ? 'me' : ''}"><b class="hsp">${i + 1}</b><span class="hsn">${esc(x.name)}${x.me ? ' <small>(you)</small>' : ''}</span><span class="hsl">${uiH === 'total' ? `Total ${fmt(x.score)}` : `Level ${lvl(x.xp)}`}</span><span class="hsx">${fmt(Math.floor(x.xp))} xp</span></div>`;
+  document.getElementById('vbody').innerHTML = `<div class="hstab" role="table" aria-label="High scores">${rows.slice(0, HS.size).map(line).join('')}${me >= HS.size ? `<div class="hsgap">…</div>${me > HS.size ? line(rows[me - 1], me - 1) : ''}${line(rows[me], me)}${rows[me + 1] ? line(rows[me + 1], me + 1) : ''}` : ''}</div>
+    <p class="more">${me < HS.size ? 'You are on the table. Hold your place!' : `${fmt(Math.max(1, Math.ceil(rows[HS.size - 1].score - rows[me].score)))} more ${uiH === 'total' ? 'total levels' : 'xp'} to reach the top ten.`}</p>`;
+}
 function mSpark(id, slot) {
   const N = MARKET.chart, pts = []; for (let k = N - 1; k >= 0; k--) pts.push(mMult(id, slot - k));
   const up = pts[N - 1] >= pts[N - 7], sp = MARKET.hi - MARKET.lo;
@@ -3565,6 +3618,7 @@ function renderStage() {
   if (S.view === 'sailing') return renderSail();
   if (S.view === 'prayer') return renderPrayer();
   if (S.view === 'market') return renderMarket();
+  if (S.view === 'scores') return renderScores();
   if (S.view === 'journal') return renderJournal();
   if (S.view === 'workers') return renderWorkers();
   if (S.view === 'slayer') return renderSlayer();
@@ -3700,7 +3754,7 @@ function renderSide(force) {
   if (t === 'skills') {
     h = `<div class="skg">${ORDER.map(k => `<button class="sk ${k === S.view || (S.view === 'combat' && SKILLS[k].combat) ? 'sel' : ''} ${S.act && (S.act.s === k || (S.act.s === 'combat' && SKILLS[k].combat)) ? 'act-now' : ''}" data-skill="${k}" aria-label="${SKILLS[k].name} level ${lvl(S.skills[k])}">${svg(SKICON[k])}<span>${lvl(S.skills[k])}<small>${SKILLS[k].name}</small></span></button>`).join('')}
       <div class="sk total"><span>Total level: ${total()}</span></div></div>
-      <div class="btns navb"><button class="btn" data-view="journal" aria-pressed="${S.view === 'journal'}">Journal <small>${achPts()} pts</small></button><button class="btn" data-view="workers" aria-pressed="${S.view === 'workers'}">Workers <small>${wOn()}/${wCap()}</small></button><button class="btn" data-view="map" aria-pressed="${S.view === 'map'}">Map</button><button class="btn" data-view="prestige" aria-pressed="${S.view === 'prestige'}">Prestige <small>${S.prestN ? '★' + S.prestN : fmt(S.renown)}</small></button></div>
+      <div class="btns navb"><button class="btn" data-view="journal" aria-pressed="${S.view === 'journal'}">Journal <small>${achPts()} pts</small></button><button class="btn" data-view="workers" aria-pressed="${S.view === 'workers'}">Workers <small>${wOn()}/${wCap()}</small></button><button class="btn" data-view="map" aria-pressed="${S.view === 'map'}">Map</button><button class="btn" data-view="scores" aria-pressed="${S.view === 'scores'}">Scores <small>#${hsRank('total')}</small></button><button class="btn" data-view="prestige" aria-pressed="${S.view === 'prestige'}">Prestige <small>${S.prestN ? '★' + S.prestN : fmt(S.renown)}</small></button></div>
       <div class="qbox"><div class="ph"><h3>Queue <small class="dim">${S.queue.length}/${QMAX}</small></h3><button class="btn mini" data-do="qmode" aria-pressed="${uiQ}">${uiQ ? 'Done adding' : 'Add tasks'}</button></div>
       ${uiQ ? '<p class="dim">Tap any action to queue it.</p>' : ''}
       ${S.act && S.act.qn ? `<p class="info">Now: ${esc((findA(S.act.s, S.act.a) || {}).name || '')} · ${fmt(S.act.qn)} left</p>` : ''}

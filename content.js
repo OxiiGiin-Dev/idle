@@ -2249,8 +2249,12 @@ const GUIDE = [
 ];
 
 /* ======================= VERSION AND CHANGELOG ======================= */
-const GAME_VERSION = '0.14.0-beta';
+const GAME_VERSION = '0.15.0-beta';
 const CHANGELOG = [
+  ['0.15.0-beta', [
+    'High scores: a top-ten table overall and for every skill, with gold, silver and bronze for the first three places. Find it under Scores. Until a score server is connected it is filled with sample rivals to race.',
+    'The desktop version opens with a loading screen.',
+    'Gold leaf: one gold bar now makes two.']],
   ['0.14.0-beta', [
     'Market rework: a live exchange with price charts, market news that moves whole categories, your holdings with profit and loss, and limit orders that fill while you are away.',
     'Every trade now opens a ticket to confirm (amount, price, tax, total) and tells you plainly whether it went through. Buying and selling both pay a 2% tax, and each item has a buy limit every 4 hours.',

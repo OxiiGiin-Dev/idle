@@ -5,4 +5,5 @@ contextBridge.exposeInMainWorld('desktop', {
   writeSave: json => ipcRenderer.send('save:write', json),
   achieve: id => ipcRenderer.send('steam:achieve', id),
   version: ipcRenderer.sendSync('app:version'),
+  name: ipcRenderer.sendSync('steam:name'),   // Steam display name ('' without Steam): shown on the high score table
 });

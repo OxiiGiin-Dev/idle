@@ -32,6 +32,7 @@ ipcMain.on('steam:achieve', (e, id) => {
   try { if (!steam.achievement.isActivated(id)) steam.achievement.activate(id); } catch (err) { /* achievement not set up on Steam yet */ }
 });
 ipcMain.on('app:version', e => { e.returnValue = app.getVersion(); });
+ipcMain.on('steam:name', e => { try { e.returnValue = steam ? String(steam.localplayer.getName() || '').slice(0, 20) : ''; } catch (err) { e.returnValue = ''; } });
 
 // ---- window ----
 if (!app.requestSingleInstanceLock()) app.quit();
