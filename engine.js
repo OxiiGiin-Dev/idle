@@ -2288,11 +2288,12 @@ function actInfo(s, ac) {
   return rows.map(r => `<div>${r}</div>`).join('');
 }
 // which recipes use / make / are boosted by each item
-const USED_IN = {}, MADE_BY = {}, BOOSTS = {};
+const USED_IN = {}, MADE_BY = {}, BOOSTS = {}, NEEDED_BY = {};
 for (const k of ORDER) for (const ac of SKILLS[k].actions) {
   for (const id in ac.in || {}) (USED_IN[id] = USED_IN[id] || []).push([k, ac]);
   for (const id in ac.out || {}) (MADE_BY[id] = MADE_BY[id] || []).push([k, ac]);
   if (ac.boost) (BOOSTS[ac.boost] = BOOSTS[ac.boost] || []).push([k, ac]);
+  if (ac.needItem && !ac.guild) { const L = NEEDED_BY[ac.needItem] = NEEDED_BY[ac.needItem] || []; let e = L.find(x => x[0] === k && (x[1][0].spot || x[1][0].group) === (ac.spot || ac.group)); if (!e) L.push(e = [k, []]); e[1].push(ac); }
 }
 const recipeList = (l, n = 4) => l.slice(0, n).map(([k, ac]) => `${esc(ac.name)} <i>(${SKILLS[k].name} ${ac.lv})</i>`).join(', ') + (l.length > n ? `, and ${l.length - n} more` : '');
 const statText = st => Object.entries(st || {}).filter(([, v]) => v).map(([k, v]) => `+${v} ${STATN[k] || k}`).join(', ');
@@ -2310,6 +2311,8 @@ function itemEffects(id) {
   if (BOOSTS[id]) fx.push(`<span class="good">Bonus item: used up for ${BOOSTS[id][0][1].boostXp ? 'double xp' : 'one extra product'} when you do ${recipeList(BOOSTS[id], 3)}</span>`);
   if (it.attune) fx.push(`<span class="good">Attunement: ${esc(statText(it.attune.stats))}. Fit it into worn gear with a free slot.</span>`);
   const pt = PORTENT.list.find(([pid]) => pid === id); if (pt) fx.push(`<span class="good">Kept in your bank: in a fight, when your health drops below ${PORTENT.at * 100}%, it breaks and heals ${pt[1] * 100}% of your health.</span>`);
+  const spots = NEEDED_BY[id];   // fishing gear and other kit that opens up actions just by being in your bank
+  if (spots) fx.push(`<span class="good">Keep it in your bank (no need to wear it) to ${spots.map(([k, acs]) => `${k === 'fishing' ? 'fish' : 'train ' + esc(SKILLS[k].name)} at ${esc(acs[0].spot || acs[0].group || 'its spot')}: ${acs.slice().sort((x, y) => x.lv - y.lv).map(ac => `${esc(ac.name.replace(/^\w+ /, ''))} (level ${ac.lv})`).join(', ')}`).join('; ')}. Your ${SKILLS.fishing.tool || 'tool'}'s power still sets how fast you catch.</span>`);
   if (CHARM_INFO[id]) fx.push(`<span class="good">${esc(CHARM_INFO[id][2])} Used in ${SKILLS.summoning.name} pouches.</span>`);
   return fx;
 }
