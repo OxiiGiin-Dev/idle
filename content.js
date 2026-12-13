@@ -2044,6 +2044,9 @@ const GAME_VERSION = '0.10.0-beta';
 const CHANGELOG = [
   ['0.10.0-beta', [
     'Cultivation: grown crops rot if you don\'t pick them in time (clear rotten crops into the compost bin); no more auto harvest. The Cultivation worker plants and harvests for you.',
+    'Level-up banners list what you just unlocked. Back buttons on Market, Journal, Workers, Map, Prestige and Slayer pages.',
+    'Bank: Auto-organize files every item into tabs and sorts them.',
+    'Familiars appear beside you in combat with a timer; sacrifice a matching pouch to renew one.',
     'Weeding (Cultivation): pull weeds for xp and compost. Compost now comes in three grades with their own stats; empty the bin into buckets you can sell.',
     'Production chains: see every step and raw material behind an item (bank menu, or the Chains button in a skill).',
     'Search and a compact view in every skill; skill banners show their full art again.',
@@ -2078,3 +2081,25 @@ const CHANGELOG = [
 // weapons that don't have a class yet (uniques, ranged and necro variants): pick the closest one, keeping their own stats and speed
 for (const id in ITEMS) { const it = ITEMS[id]; if (it.slot !== 'weapon' || it.wclass || it.style === 'necro') continue;
   wclassify(id, it.style === 'ranged' ? (/longbow/.test(id) ? 'longbow' : 'shortbow') : it.style === 'magic' ? (it.twoHand ? 'staff' : 'wand') : it.shape === 'maul' ? 'warhammer' : it.shape === 'wand' ? 'whip' : 'sword', false); }
+
+/* ---------- item tags (hidden from players): [bank category, sub-group] for every item. The bank's Auto-organize files items by
+   category and orders them by sub-group, then value. ---------- */
+const BANK_CATS = ['Weapons', 'Armour', 'Tools', 'Food', 'Ores & bars', 'Gems', 'Wood', 'Farming', 'Magic', 'Potions', 'Creature drops', 'Materials'];
+for (const id in ITEMS) {
+  const it = ITEMS[id], sh = it.shape, has = l => l.includes(sh);
+  let cat, sub = sh;
+  if (it.tool || Object.values(SKILLS).some(s => s.actions.some(a => a.needItem === id)) || id === 'bucket') { cat = 'Tools'; sub = it.tool ? it.tool.skill : 'kit'; }
+  else if (it.slot === 'weapon' || it.slot === 'ammo') { cat = 'Weapons'; sub = it.slot === 'ammo' ? 'zz-ammo' : (it.style || '') + '-' + (it.wclass || sh); }
+  else if (it.slot) { cat = 'Armour'; sub = ['head', 'body', 'legs', 'hands', 'feet', 'shield', 'cape', 'neck', 'ring'].indexOf(it.slot) + '-' + it.slot; }
+  else if (it.heal || has(['fish', 'cooked', 'drumstick', 'steak', 'rations'])) cat = 'Food';
+  else if (has(['ore', 'bar', 'arrowheads', 'glass'])) cat = 'Ores & bars';
+  else if (has(['gem', 'ugem', 'pearl', 'coral'])) cat = 'Gems';
+  else if (has(['log', 'plank', 'shaft', 'stave', 'furniture', 'ash', 'arrow'])) cat = 'Wood';
+  else if (has(['seed', 'herb', 'grimy', 'veg', 'flax', 'linen', 'compost', 'acorn', 'nest'])) cat = 'Farming';
+  else if (has(['rune', 'blank', 'charm', 'pouch', 'incense', 'sign'])) cat = 'Magic';
+  else if (has(['potion', 'vial'])) cat = 'Potions';
+  else if (has(['bones', 'hide', 'fur', 'feather', 'scale'])) cat = 'Creature drops';
+  else cat = 'Materials';
+  it.tags = [cat, sub];
+}
+

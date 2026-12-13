@@ -9,7 +9,7 @@ with sync_playwright() as p:
         bank={'coins':5000,'iron_dagger':1,'iron_ore':40,'pine_logs':30,'raw_silverfry':10,'silverfry':20,'turnip_seed':9,'wind_rune':50,'potion_0':3,'bones':5,'iron_full_helm':1,'bronze_axe':1}
         pg.add_init_script("if(!sessionStorage.x){sessionStorage.x=1;localStorage.setItem('runestone-idle-v1',%s)}"%json.dumps(json.dumps({'t':now,'tab':'bank','view':'woodcutting','guide':{'i':0,'on':0},'bank':bank})))
         pg.goto('file:///home/claude/runestone/index.html'); pg.wait_for_timeout(600); pg.evaluate("document.querySelector('.modal')?.remove()")
-        pg.click('[data-sheet=bank]') if name=='m' else None; pg.wait_for_timeout(200); pg.click('[data-do=btauto]'); pg.wait_for_timeout(200)
+        pg.click('[data-sheet=bank]') if name=='m' else None; pg.wait_for_timeout(200); pg.click('[data-do=btorg]'); pg.wait_for_timeout(200)
         print(name,'tabs', run(pg,"return JSON.stringify(S.btabs.map(t=>t.n+':'+t.ids.length))"))
         pg.screenshot(path=f'/tmp/bank_{name}_all.png')
         pg.click('[data-btab="2"]'); pg.wait_for_timeout(200)

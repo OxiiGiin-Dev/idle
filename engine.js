@@ -173,7 +173,7 @@ function merge(o) {
       re: Math.min(wTiers(sk).length - 1, Math.max(0, w.re | 0)), since: +w.since || 0, tool: ITEMS[w.tool] && ITEMS[w.tool].tool && ITEMS[w.tool].tool.skill === sk ? w.tool : '', kit: {} };
     if (s.wk[sk].on && !Object.keys(en).length) s.wk[sk].on = 0;
     if (w.kit && typeof w.kit === 'object') for (const k in w.kit) if (ITEMS[k]) s.wk[sk].kit[k] = 1; }
-  if (Array.isArray(o.btabs)) s.btabs = o.btabs.slice(0, 9).filter(T => T && Array.isArray(T.ids)).map(T => ({ n: String(T.n || 'Tab').slice(0, 16), ids: [...new Set(T.ids.map(mig).filter(id => ITEMS[id]))] }));
+  if (Array.isArray(o.btabs)) s.btabs = o.btabs.slice(0, 12).filter(T => T && Array.isArray(T.ids)).map(T => ({ n: String(T.n || 'Tab').slice(0, 16), ids: [...new Set(T.ids.map(mig).filter(id => ITEMS[id]))] }));
   s.btab = Math.min(s.btabs.length, Math.max(0, o.btab | 0));
   for (const src of [o.tkit, typeof o.kit === 'object' ? o.kit : null]) if (src && typeof src === 'object') for (const k in src) if (ITEMS[k]) s.tkit[k] = 1;
   s.guide = o.guide && typeof o.guide === 'object' ? { i: Math.max(0, o.guide.i | 0), on: o.guide.on ? 1 : 0, sawChal: o.guide.sawChal ? 1 : 0 } : { i: 0, on: 0 };   // older saves: guide off unless restarted
@@ -431,9 +431,9 @@ function gainXp(sk, amt) {
   if (a > b) {
     const n = SKILLS[sk].name;
     msg(`Congratulations, you just advanced a ${n} level. Your ${n} level is now ${a}.`, 'lvl'); sfx('level', a);
-    const un = SKILLS[sk].actions.concat(SKILLS[sk].extraUnlocks || []).filter(x => x.lv > b && x.lv <= a);
-    if (un.length) msg(`New unlock: ${un.map(x => x.name).join(', ')}.`, 'lvl');
-    levelBanner(sk, a);
+    const un = unlocksAt(sk, b, a);
+    if (un.length) msg(`New unlock${un.length > 1 ? 's' : ''}: ${un.join(', ')}.`, 'lvl');
+    levelBanner(sk, a, un);
   }
 }
 function start(s, a) {
@@ -539,10 +539,29 @@ function potUseful(b, a) {
   if (keys.some(k => ['acc', 'def', 'dr', 'xp', 'speed'].includes(k) || (k === 'mel' && st === 'melee') || (k === 'rng' && st === 'ranged') || (k === 'mag' && st === 'magic'))) return true;
   return (b.immune || []).some(t => m.dots.includes(t));
 }
+const famTime = () => Math.round(3000 * (1 + perk('fam')));
+// sacrifice another pouch of the familiar you have out to renew its time (up to twice the normal time banked)
+function renewFamiliar() {
+  if (!S.fam) return;
+  const id = S.fam.id, f = ITEMS[id].fam, cap = famTime() * 2;
+  if (!have(id)) return msg(`You need another ${ITEMS[id].name.toLowerCase()} to renew your ${f.name.toLowerCase()}.`, 'warn');
+  if (S.fam.left > cap - famTime() * .25) return msg(`Your ${f.name.toLowerCase()} already has plenty of time left.`, 'warn');
+  take(id, 1); S.fam.left = Math.min(cap, S.fam.left + famTime()); S.fam.full = Math.max(S.fam.full || 0, S.fam.left);
+  gainXp('summoning', f.sxp * .5); msg(`You sacrifice a pouch: your ${f.name.toLowerCase()} stays for ${dur(S.fam.left * TICK)}.`, 'gain'); dirty = true;
+}
+const famKind = f => /drake|wyrm|dragon|serpent|phoenix/i.test(f.name) ? 'dragon' : /wisp|wraith|ghost|shade|sprite|spectre|phantom/i.test(f.name) ? 'wraith' : /golem|titan|giant|ogre|colossus|bear/i.test(f.name) ? 'giant' : /skelet|bone|zombie|lich/i.test(f.name) ? 'undead' : /imp|minion|guard|knight|squire|man\b/i.test(f.name) ? 'humanoid' : 'critter';
+function partyHtml() {
+  const me = `<span class="pface" title="You">${svg(MONART.humanoid('#d8b48a'), '0 0 64 64')}<small>You</small></span>`;
+  if (!S.fam) return `<div class="party">${me}</div>`;
+  const id = S.fam.id, f = ITEMS[id].fam, full = Math.max(S.fam.full || famTime(), S.fam.left);
+  return `<div class="party">${me}<span class="pface fam" data-item="${id}">${svg(MONART[famKind(f)](ITEMS[id].color), '0 0 64 64')}<small>${esc(f.name)}</small></span>
+    <div class="pfi"><div class="hp fm"><span>Familiar</span><span class="bar"><i style="width:${S.fam.left / full * 100}%"></i></span><b>${dur(S.fam.left * TICK)}</b></div>
+    <small class="dim">${esc(f.desc)}</small></div><button class="btn mini" data-do="famrenew" ${have(id) ? '' : 'aria-disabled="true"'} title="Sacrifice another ${esc(ITEMS[id].name.toLowerCase())} to add ${dur(famTime() * TICK)}">Renew <small>${fmt(have(id))} pouch${have(id) === 1 ? '' : 'es'}</small></button></div>`;
+}
 function summon(id, auto) {
   const f = ITEMS[id].fam; if (!f || !have(id)) return false;
   if (Lv('summoning') < f.lv) return msg(`You need ${SKILLS.summoning.name} level ${f.lv} to summon a ${f.name.toLowerCase()}.`, 'warn'), false;
-  take(id, 1); S.fam = { id, left: Math.round(3000 * (1 + perk('fam'))), fg: 0, pt: 0, ht: 0, st: 0 };
+  take(id, 1); S.fam = { id, left: famTime(), full: famTime(), fg: 0, pt: 0, ht: 0, st: 0 };
   gainXp('summoning', f.sxp); if (!auto) msg(`You summon a ${f.name.toLowerCase()}. ${f.desc}.`, 'sys');
   refreshSpeed(); dirty = true; return true;
 }
@@ -2038,7 +2057,7 @@ function fightPanel(a) {
   for (const t of S.cb.tb) chips.push(`<span class="tag weak">${esc(ABIL[t.id] ? ABIL[t.id].name : WSPECIALS.riposte.name)} ${secs(t.left)}</span>`);
   for (const id of P.on) chips.push(`<span class="tag">${esc(PRAYER[id].name)}</span>`);
   const ws = (weapon() && weapon().speed) || 4, timer = a && a.ft ? `<span class="ftime">${a.s === 'dungeoneering' && a.ph === 'boss' ? 'Boss fight' : 'Fight'} ${clock(a.ft)}</span>` : '';
-  let h = `<div class="cbox">${timer}${pb('', 'You', S.cb.hp, maxHp())}${pb('pp', 'Prayer', P.pp, maxPP())}${pb('st', 'Stamina', M.stam, maxStam())}${a && a.foes && inFight() ? `<div class="hp atk"><span>Your attack</span><span class="bar"><i style="width:${(1 - Math.max(0, a.pt || 0) / ws) * 100}%"></i></span><b>${secs(Math.max(0, a.pt || 0))}</b></div>` : ''}${chips.length ? `<span class="traits">${chips.join('')}</span>` : ''}</div>`;
+  let h = `<div class="cbox">${partyHtml()}${timer}${pb('', 'You', S.cb.hp, maxHp())}${pb('pp', 'Prayer', P.pp, maxPP())}${pb('st', 'Stamina', M.stam, maxStam())}${a && a.foes && inFight() ? `<div class="hp atk"><span>Your attack</span><span class="bar"><i style="width:${(1 - Math.max(0, a.pt || 0) / ws) * 100}%"></i></span><b>${secs(Math.max(0, a.pt || 0))}</b></div>` : ''}${chips.length ? `<span class="traits">${chips.join('')}</span>` : ''}</div>`;
   if (a && a.foes) {
     const live = a.foes.map((f, i) => [f, i]).filter(([f]) => f.hp > 0);
     h += `<div class="foes">${live.map(([f, i]) => { const d = foeDef(a, f), st = [];
@@ -2504,26 +2523,26 @@ function renderHeader() {
 const bankHead = () => `Bank <span class="${usedSlots() >= bankSlots() ? 'fail' : 'dim'}" style="font-size:16px">${usedSlots()}/${bankSlots()} slots</span>`;
 const bankBuy = () => `+${BANK.step} slots: ${fmt(BANK.cost(S.bankX))} gold`;
 /* ---------- bank tabs: All, plus up to BTAB_MAX tabs of your own. An item stays linked to its tab even while you have none. ---------- */
-var BTAB_MAX = 9;
+var BTAB_MAX = 12;
 const tabOf = id => S.btabs.findIndex(T => T.ids.includes(id));
-function bankCat(id) {
-  const it = ITEMS[id], sh = it.shape;
-  if (id === 'coins') return null;
-  if (it.tool || KIT.includes(id)) return 'Tools';
-  if (it.slot) return 'Gear';
-  if (['ore', 'bar', 'gem', 'ugem', 'dust', 'arrowheads', 'glass', 'pearl', 'coral'].includes(sh)) return 'Ores & gems';
-  if (['log', 'plank', 'shaft', 'stave', 'furniture', 'ash'].includes(sh)) return 'Wood';
-  if (['fish', 'cooked', 'drumstick', 'steak', 'rations'].includes(sh)) return 'Food';
-  if (['seed', 'herb', 'grimy', 'veg', 'flax', 'linen', 'compost', 'acorn', 'nest'].includes(sh)) return 'Farming';
-  if (['rune', 'blank', 'charm', 'pouch', 'incense', 'sign'].includes(sh)) return 'Magic';
-  if (['potion', 'vial'].includes(sh)) return 'Potions';
-  if (['bones', 'hide', 'fur', 'feather', 'scale'].includes(sh)) return 'Creature drops';
-  return null;
-}
-function bankAutoSort() {
-  const by = {}; for (const id of Object.keys(S.bank)) { const k = bankCat(id); if (k) (by[k] = by[k] || []).push(id); }
-  S.btabs = ['Gear', 'Tools', 'Food', 'Ores & gems', 'Wood', 'Farming', 'Magic', 'Potions', 'Creature drops'].filter(k => by[k]).slice(0, BTAB_MAX).map(n => ({ n, ids: by[n] }));
-  S.btab = 0; msg(`Your bank is sorted into ${S.btabs.length} tabs.`, 'sys');
+const bankCat = id => id === 'coins' ? null : ITEMS[id].tags[0];
+// Auto-organize: every item without a tab goes to its category's tab (made if needed), and every tab is put in order.
+// Tabs you made yourself and the items you put in them are left where they are.
+function bankOrganize() {
+  let moved = 0;
+  for (const id of Object.keys(S.bank)) {
+    const cat = bankCat(id); if (!cat || tabOf(id) >= 0) continue;
+    let T = S.btabs.find(t => t.n === cat);
+    if (!T) { if (S.btabs.length >= BTAB_MAX) continue; T = { n: cat, ids: [] }; S.btabs.push(T); }
+    T.ids.push(id); moved++;
+  }
+  const key = id => [ITEMS[id].tags[1], String(1e9 + (ITEMS[id].value || 0)), ITEMS[id].name].join('|');
+  for (const T of S.btabs) T.ids.sort((x, y) => (BANK_CATS.indexOf(ITEMS[x].tags[0]) - BANK_CATS.indexOf(ITEMS[y].tags[0])) || (key(x) < key(y) ? -1 : 1));
+  S.btabs.sort((x, y) => { const i = BANK_CATS.indexOf(x.n), j = BANK_CATS.indexOf(y.n); return (i < 0) - (j < 0) || i - j; });   // category tabs in a fixed order, your own tabs after
+  const order = ['coins', ...S.btabs.flatMap(t => t.ids), ...Object.keys(S.bank)], nb = {};
+  for (const id of order) if (S.bank[id] != null && nb[id] == null) nb[id] = S.bank[id];
+  S.bank = nb; S.btab = 0;
+  msg(`Bank organized: ${moved} item${moved === 1 ? '' : 's'} filed, ${S.btabs.length} tabs sorted.`, 'sys');
 }
 function moveToTab(id, ti) {   // ti: tab index, -1 = no tab, 'new' = a new tab
   if (ti === 'new' && S.btabs.length >= BTAB_MAX) return msg(`You can have up to ${BTAB_MAX} bank tabs.`, 'warn');
@@ -2536,7 +2555,7 @@ function bankTabsBar() {
   const T = S.btabs[S.btab - 1];
   return `<div class="btabs" role="tablist" aria-label="Bank tabs"><button role="tab" data-btab="0" aria-pressed="${!S.btab}">All</button>${S.btabs.map((T, i) => `<button role="tab" data-btab="${i + 1}" aria-pressed="${S.btab === i + 1}" title="${esc(T.n)}"><span class="bti">${icon(T)}</span><span class="btn-n">${esc(T.n)}</span><small>${n(T)}</small></button>`).join('')}${S.btabs.length < BTAB_MAX ? '<button data-do="btnew" title="New tab" aria-label="New tab">+</button>' : ''}</div>
     ${T ? `<div class="btman"><input id="btname" maxlength="16" value="${esc(T.n)}" aria-label="Tab name"><button class="btn mini" data-do="btleft" aria-label="Move tab left">◀</button><button class="btn mini" data-do="btright" aria-label="Move tab right">▶</button><button class="btn mini" data-do="btdel">Delete tab</button></div>`
-      : `<div class="btman"><small class="dim">Tap an item and choose <b>Move to tab</b>, or</small><button class="btn mini" data-do="btauto">${S.btabs.length ? 'Re-sort into tabs' : 'Sort into tabs'}</button></div>`}`;
+      : `<div class="btman"><small class="dim">Tap an item and choose <b>Move to tab</b>, or</small><button class="btn mini" data-do="btorg" title="Files every loose item into a tab by type and sorts each tab">Auto-organize</button></div>`}`;
 }
 function bankGrid() {
   const q = (document.getElementById('bq')?.value || '').trim().toLowerCase();
@@ -2630,7 +2649,19 @@ function guideShow() {
   stageEl.scrollTop = 0; render();
   setTimeout(() => { const t = document.querySelector(st.sel); if (t) { t.scrollIntoView({ block: 'center', behavior: 'smooth' }); t.classList.add('hint'); setTimeout(() => t.classList.remove('hint'), 4000); } }, 60);
 }
-function render() { dirty = false; renderHeader(); renderStage(); renderSide(); renderGuide(); }
+// Back button: sub-pages (Market, Journal, Workers, Map, Prestige, Slayer) and any page opened from one get a Back button.
+const SUBPAGES = new Set(['market', 'journal', 'workers', 'map', 'prestige', 'slayer']);
+let navCur = null, navHist = [], navBack = false;
+function navTrack() {
+  if (S.view !== navCur) { if (navCur && !navBack && navHist[navHist.length - 1] !== navCur) { navHist.push(navCur); if (navHist.length > 12) navHist.shift(); } navBack = false; navCur = S.view; }
+  const prev = navHist[navHist.length - 1], show = !!prev && (SUBPAGES.has(S.view) || SUBPAGES.has(prev)), host = stageEl.firstElementChild;
+  let b = document.getElementById('navback');
+  if (!show || !host) { if (b) b.remove(); return; }
+  const label = `← ${SKILLS[prev] ? SKILLS[prev].name : prev[0].toUpperCase() + prev.slice(1)}`;
+  if (!b || b.parentElement !== host) { if (b) b.remove(); b = document.createElement('button'); b.id = 'navback'; b.className = 'btn mini navback'; b.dataset.do = 'navback'; host.style.position = 'relative'; host.appendChild(b); }
+  if (b.textContent !== label) { b.textContent = label; b.setAttribute('aria-label', `Back to ${label.slice(2)}`); }
+}
+function render() { dirty = false; renderHeader(); renderStage(); navTrack(); renderSide(); renderGuide(); }
 
 // smooth action progress between ticks
 function frame() {
@@ -2826,10 +2857,28 @@ function splat(n, who, kind = '') {
   if (S.view === 'dungeoneering') d.style.top = who === 'mon' ? '20%' : '35%';
   hero.appendChild(d); setTimeout(() => d.remove(), 900);
 }
-function levelBanner(sk, L) {
+// everything a skill unlocks between levels b (exclusive) and a (inclusive), as short labels
+function unlocksAt(sk, b, a) {
+  const inR = lv => lv > b && lv <= a, out = [];
+  for (const x of SKILLS[sk].actions.concat(SKILLS[sk].extraUnlocks || [])) if (inR(x.lv) && !x.guild) out.push(x.name);
+  if (SKILLS[sk].actions.some(x => x.guild) && inR(GUILD.lv)) out.push(`the ${SKILLS[sk].actions.find(x => x.guild).group}`);
+  if (sk === 'prayer') { for (const p of PRAYERS) if (inR(p.lv)) out.push(`prayer: ${p.name}`); if (inR(63)) out.push('a fourth active prayer'); }
+  if (sk === 'magic') for (const s of SPELLS) if (inR(s.lv)) out.push(`spell: ${s.name}`);
+  for (const x of ABILITIES) if (x.skill === sk && inR(x.lv)) out.push(`ability: ${x.name}`);
+  if (sk === 'slayer') for (const m of MONSTERS) if (m.bounty && inR(m.bounty)) out.push(`slayer creature: ${m.name}`);
+  if (sk === 'summoning') for (const id in ITEMS) if (ITEMS[id].fam && inR(ITEMS[id].fam.lv) && !out.some(o => o.includes(ITEMS[id].fam.name))) out.push(`familiar: ${ITEMS[id].fam.name}`);
+  const gear = Object.keys(ITEMS).filter(id => ITEMS[id].req && inR(ITEMS[id].req[sk] || 0) && !ITEMS[id].upgrade && !ITEMS[id].tool);
+  if (gear.length) out.push(gear.length <= 3 ? `gear: ${gear.map(id => ITEMS[id].name).join(', ')}` : `${gear.length} new pieces of gear (${ITEMS[gear[0]].name} and more)`);
+  for (const id of TOOLS) if (ITEMS[id].tool.skill === sk && inR(ITEMS[id].tool.lv)) out.push(`tool: ${ITEMS[id].name}`);
+  if (sk === 'agility') out.push(`all skills ${(agiBonus() * 100).toFixed(1)}% faster`);
+  if (a >= MAXLV && b < MAXLV) out.push(`the ${SKILLS[sk].name} skill cape`);
+  return [...new Set(out)];
+}
+function levelBanner(sk, L, un = []) {
   const d = document.createElement('div'); d.className = 'lvup';
-  d.innerHTML = `<h2>Congratulations!</h2><p></p>`; d.lastChild.textContent = `You've reached ${SKILLS[sk].name} level ${L}.`;
-  fx.appendChild(d); setTimeout(() => d.remove(), 3300);
+  d.innerHTML = `<h2>Congratulations!</h2><p>${esc(`You've reached ${SKILLS[sk].name} level ${L}.`)}</p>${un.length ? `<div class="lvun"><b>Unlocked</b>${un.slice(0, 6).map(x => `<span>${esc(x[0].toUpperCase() + x.slice(1))}</span>`).join('')}${un.length > 6 ? `<span>and ${un.length - 6} more (see the chat log)</span>` : ''}</div>` : ''}`;
+  if (un.length) d.style.animationDuration = '5.5s';
+  fx.appendChild(d); setTimeout(() => d.remove(), un.length ? 5600 : 3300);
 }
 function closeMenu() { document.querySelector('.menu')?.remove(); }
 function menu(x, y, opts) {
@@ -2992,7 +3041,7 @@ document.addEventListener('click', e => {
     if (it.loot) opts.push(['Open', n, () => openItem(id, 1)], ['Open-All', `${n} (${fmt(q)})`, () => openItem(id, S.bank[id] || 0)]);
     if (it.fx) opts.push(['Drink', n, () => drink(id)]);
     if (it.incense) opts.push(['Light', n, () => lightIncense(id, 1)], ['Light-6', `${n} (1 hour)`, () => lightIncense(id, 6)]);
-    if (it.fam) opts.push(['Summon', n, () => summon(id)]);
+    if (it.fam) opts.push(S.fam && S.fam.id === id ? ['Sacrifice to renew', n, () => renewFamiliar()] : ['Summon', n, () => summon(id)]);
     if (it.tool) opts.push(['Put on toolbelt', n, () => beltTool(id)]);
     if (KIT.includes(id) && !S.tkit[id]) opts.push(['Add to toolbelt', n, () => beltKit(id)]);
     if (BONE_IDS.has(id)) opts.push(['Bury', n, () => bury(id, 1)], ['Bury-All', n, () => bury(id, S.bank[id] || 0)]);
@@ -3015,7 +3064,6 @@ document.addEventListener('click', e => {
     case 'btnew': if (S.btabs.length < BTAB_MAX) { S.btabs.push({ n: `Tab ${S.btabs.length + 1}`, ids: [] }); S.btab = S.btabs.length; } save(); renderSide(true); break;
     case 'btdel': if (S.btab) { S.btabs.splice(S.btab - 1, 1); S.btab = 0; } save(); renderSide(true); break;
     case 'btleft': case 'btright': { const i = S.btab - 1, j = i + (d.dataset.do === 'btleft' ? -1 : 1); if (i >= 0 && S.btabs[j]) { [S.btabs[i], S.btabs[j]] = [S.btabs[j], S.btabs[i]]; S.btab = j + 1; } save(); renderSide(true); break; }
-    case 'btauto': if (S.btabs.length && Date.now() - btArmed > 4000) { btArmed = Date.now(); d.textContent = 'Tap again: replaces your tabs'; break; } btArmed = 0; bankAutoSort(); save(); renderSide(true); break;
     case 'autoinc': S.opt.autoInc = !S.opt.autoInc; d.setAttribute('aria-checked', S.opt.autoInc); save(); break;
     case 'autofam': S.opt.autoFam = !S.opt.autoFam; d.setAttribute('aria-checked', S.opt.autoFam); save(); break;
     case 'reheat': if (S.act && S.act.s === 'smithing' && !S.heat.re) { S.heat.re = furnaceReheat(); msg('You put the metal back in the forge to reheat.', 'sys'); } render(); break;
@@ -3055,6 +3103,9 @@ document.addEventListener('click', e => {
     case 'rocker': hitRocker(); save(); break;
     case 'flee': runAway(); render(); save(); break;
     case 'spec': useSpecial(false); save(); break;
+    case 'navback': { const v = navHist.pop(); if (v) { navBack = true; S.view = v; stageEl.scrollTop = 0; save(); render(); renderSide(true); } break; }
+    case 'famrenew': renewFamiliar(); save(); render(); break;
+    case 'btorg': bankOrganize(); save(); renderSide(true); break;
     case 'compact': S.opt.compact = !S.opt.compact; d.setAttribute('aria-pressed', !!S.opt.compact); save(); render(); break;
     case 'chains': { const a = S.act && S.act.s === S.view && findA(S.act.s, S.act.a); chainModal(a ? Object.keys(a.out || {})[0] : null); break; }
     case 'sndplay': { audioInit(); const v = (document.getElementById('sndpick') || {}).value || 'level', [nm, arg] = v.split(':'); for (const k in sndLast) delete sndLast[k];
