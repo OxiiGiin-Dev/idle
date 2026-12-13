@@ -746,6 +746,7 @@ function step() {
   if (ac.needBuilt && !builtOk(ac.needBuilt)) return stop(`You need to ${findA(a.s, ac.needBuilt).name.toLowerCase()} first.`);
   if (ac.stam && S.mine.rest > 0) { if (--S.mine.rest === 0) { S.mine.stam = maxStam(); msg('You catch your breath and get back to work.', 'sys'); } dirty = true; return; }
   a.p += SP * (a.s === 'smithing' ? strikeVal() : 1);
+  if (a.s === 'smithing') sfx('strike');   // a light hammer tap on every strike; the finished piece gets the full clang
   if (a.s === 'smithing') {
     if (!(S.heat.fuel > 0)) S.heat.v -= SMITH.drain * furnaceDrain();
     dirty = true;
@@ -2653,7 +2654,7 @@ function renderSide(force) {
       <div class="row"><span>Sound</span><button class="tog" role="switch" data-do="sound" aria-checked="${S.opt.sound !== 0}" aria-label="Sound"></button></div>
       <div class="row"><span>Music volume</span><input type="range" min="0" max="100" value="${Math.round((S.opt.music ?? .5) * 100)}" data-vol="music" aria-label="Music volume"></div>
       <div class="row"><span>Effects volume</span><input type="range" min="0" max="100" value="${Math.round((S.opt.sfx ?? .6) * 100)}" data-vol="sfx" aria-label="Effects volume"></div>
-      <div class="row"><span>Preview sounds</span><span class="btns" style="margin:0"><select id="sndpick" aria-label="Sound to preview">${[['level', 'Level up'], ['level99', 'Level 99'], ['quest', 'Quest complete'], ['rare', 'Rare drop'], ...Object.keys(SKILL_SND).filter(k => SKILLS[k]).map(k => ['skill:' + k, SKILLS[k].name]), ...Object.keys(CREATURE_SND).map(k => ['voice:' + k, 'Creature: ' + k]), ...Object.keys(ATTACK_SND).map(k => ['atk:' + k, 'Attack: ' + k]), ['eat', 'Eat'], ['drink', 'Drink'], ['equip', 'Equip'], ['coin', 'Coins']].map(([v, n]) => `<option value="${v}">${esc(n)}</option>`).join('')}</select><button class="btn mini" data-do="sndplay">Play</button></span></div>
+      <div class="row"><span>Preview sounds</span><span class="btns" style="margin:0"><select id="sndpick" aria-label="Sound to preview">${[['level', 'Level up'], ['level99', 'Level 99'], ['quest', 'Quest complete'], ['rare', 'Rare drop'], ...Object.keys(SKILL_SND).filter(k => SKILLS[k]).map(k => ['skill:' + k, SKILLS[k].name]), ...Object.keys(CREATURE_SND).map(k => ['voice:' + k, 'Creature: ' + k]), ...Object.keys(ATTACK_SND).map(k => ['atk:' + k, 'Attack: ' + k]), ['strike', 'Smithing strike'], ['eat', 'Eat'], ['drink', 'Drink'], ['equip', 'Equip'], ['coin', 'Coins']].map(([v, n]) => `<option value="${v}">${esc(n)}</option>`).join('')}</select><button class="btn mini" data-do="sndplay">Play</button></span></div>
       <div class="row"><span>Version ${esc(GAME_VERSION)}</span><button class="btn mini" data-do="changelog">What's new</button></div>
       <div class="row"><span>New-player guide</span><button class="btn mini" data-do="guidere">${S.guide.on ? 'Restart' : 'Start'} guide</button></div>
       <div class="btns"><button class="btn" data-do="save">Save now</button><button class="btn" data-do="export">Export save</button><button class="btn" data-do="import">Import save</button></div>
@@ -3214,7 +3215,7 @@ function tone(f, t0, d, type = 'triangle', g = .3, bus = sfxBus, slide = 0) {
 const sndLast = {};
 function sfx(name, arg) {
   if (!AC || S.opt.sound === 0 || quiet || document.hidden) return;
-  const t = AC.currentTime, key = name + (typeof arg === 'string' ? arg : ''), gap = { hit: .12, hurt: .12, crit: .12, swing: .35, skill: .2, voice: .9, atk: .2, level: 1, warn: .5 }[name] || .08;
+  const t = AC.currentTime, key = name + (typeof arg === 'string' ? arg : ''), gap = { hit: .12, hurt: .12, crit: .12, swing: .35, strike: .3, skill: .2, voice: .9, atk: .2, level: 1, warn: .5 }[name] || .08;
   if (sndLast[key] != null && t - sndLast[key] < gap) return; sndLast[key] = t;
   if (name === 'level') {
     const big = arg >= MAXLV, notes = big ? [523, 659, 784, 1047, 1319, 1568] : [523, 659, 784, 1047];
@@ -3228,6 +3229,7 @@ function sfx(name, arg) {
     CREATURE_SND[k](t, name === 'die' ? p * .8 : p, name === 'die' ? 1.3 : .8);
     if (name === 'die') nz(t + .15, .25, .12, 'lowpass', 400);
   }
+  else if (name === 'strike') { metal(t, rr(880, 980) * (.85 + .3 * Math.min(1, S.heat.v / SMITH.heatMax)), .16, .07); nz(t, .03, .12, 'bandpass', 2800, 1.2); }
   else if (name === 'atk') (ATTACK_SND[arg] || ATTACK_SND.melee)(t);
   else if (name === 'rare') [1319, 1568, 2093, 2637].forEach((f, i) => tone(f, t + i * .06, .35, 'sine', .18));
   else if (name === 'quest') [392, 523, 659, 784, 1047].forEach((f, i) => tone(f, t + i * .12, .6, 'triangle', .2));
