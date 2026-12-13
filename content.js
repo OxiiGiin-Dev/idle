@@ -2217,8 +2217,11 @@ const GUIDE = [
 ];
 
 /* ======================= VERSION AND CHANGELOG ======================= */
-const GAME_VERSION = '0.13.0-beta';
+const GAME_VERSION = '0.13.1-beta';
 const CHANGELOG = [
+  ['0.13.1-beta', [
+    'Gold balance: things made from market materials (furniture, arrow coatings, lures, lenses, fishing gear, some potions) now sell for their materials plus a fair wage, so buying, making and selling no longer prints money. Gathering your own materials still pays for both steps.',
+    'Feathers are worth 1 gold each (pheasants were earning several times what other trapping did).']],
   ['0.13.0-beta', [
     'Mining: ore rocks now drop geodes to crack open for gems. Shooting stars land around the map: travel there and mine them for stardust, spent on permanent Mining perks.',
     'Fishing: a tackle box and lures (Fletching), a hot spot that moves every 10 minutes, rare trophy fish to mount on a trophy wall, and an aquarium (Building) whose fish give small bonuses.',
@@ -2543,4 +2546,23 @@ for (const id in ITEMS) {
   else cat = 'Materials';
   it.tags = [cat, sub];
 }
+
+/* ---------- gold balance (Dec 2026 audit) ----------
+   Market materials can be bought for as little as 1.035x their value, so anything made from them must not sell for much more
+   than its materials plus a fair wage for the time it takes, or buying, making and selling prints money. The wage is what
+   gathering earns at that level (about 800 x a tier's base value an hour). Recipes gated by drops (artefacts, charms, uniques)
+   are left alone. Gathering your own materials still earns both the gathering and the making. */
+const GOLD_BAL = { wage: 800, buy: 1.035, flawless: 1.8, flawed: .25 };
+ITEMS.feather.value = 1;   // pheasants give six at a time
+{ const tierOf = lv => { let i = 0; TIERS.forEach((t, j) => { if (t <= lv) i = j; }); return i; };
+  for (let pass = 0; pass < 8; pass++) { const cap = {}; let changed = false;
+    GEMS.forEach(([k]) => { ITEMS['flawless_' + k].value = Math.round(ITEMS[k].value * GOLD_BAL.flawless); ITEMS['flawed_' + k].value = Math.max(1, Math.round(ITEMS[k].value * GOLD_BAL.flawed)); });
+    for (const k in SKILLS) { if (k === 'summoning') continue; for (const a of SKILLS[k].actions) {
+      if (!a.in || a.once || a.restore || a.alch || a.guild) continue; const outs = Object.entries(a.out || {}); if (outs.length !== 1) continue;
+      const [id, q] = outs[0], it = ITEMS[id]; if (!it || id === 'coins' || it.pet || it.loot) continue;
+      if (Object.keys(a.in).some(x => MARKET.uniq.has(x))) { cap[id] = Infinity; continue; }
+      const cost = Object.entries(a.in).reduce((n, [x, c]) => n + (x === 'coins' ? 1 : ITEMS[x].value) * c, 0), n = Array.isArray(q) ? (q[0] + q[1]) / 2 : q;
+      cap[id] = Math.max(cap[id] || 0, (cost * GOLD_BAL.buy + GOLD_BAL.wage * val(tierOf(a.lv)) * Math.max(1, a.ticks) * .6 / 3600) / n); } }
+    for (const id in cap) { const c = Math.max(1, Math.floor(cap[id])); if (ITEMS[id].value > c) { ITEMS[id].value = c; changed = true; } }
+    if (!changed) break; } }
 
