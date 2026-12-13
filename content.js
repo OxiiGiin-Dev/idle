@@ -2220,6 +2220,7 @@ const GUIDE = [
 const GAME_VERSION = '0.11.0-beta';
 const CHANGELOG = [
   ['0.11.0-beta', [
+    'Woodcutting rework: fell, tap or coppice each tree; byproducts (kindling, leaves, honeycomb); heartwood and clear-grain logs; old growth for staying on one tree; and ancient trees.',
     'Xp balance: Delving gives about four times the xp it did, Slayer three times; smithing recipes need 40% more strikes (white-hot metal had made them twice as fast as meant); Invocation pouches give a little less.',
     '18 new achievements for heists, Athletics laps, the trap line, perfect dishes, vats, prize harvests, teleports, superiors, mastery, boss uniques, sea legends, the fleet, outposts and fittings.']],
   ['0.10.0-beta', [
@@ -2329,6 +2330,29 @@ SKILLS.farming.actions.filter(a => a.forage).forEach((a, i) => { const k = FLOWE
 SKILLS.farming.actions.find(a => a.id === 'weeding').rare.push(['daisy_seed', .02, 1, 'You find a daisy seed among the weeds!']);
 SKILLS.farming.extraUnlocks.push(...CROPS.filter(c => c.type === 'flower'), { lv: 40, name: 'a second flower bed' });
 
+/* ======================= WOODCUTTING: techniques, byproducts, grades, old growth, ancient trees =======================
+   Each tree has a technique you set once. Fell: logs. Tap: resin (slower). Coppice: sticks for arrow shafts (faster, less xp).
+   Every cut can also drop byproducts: kindling (charcoal), leaves (compost) and the odd honeycomb. Felled logs may come out
+   heartwood (it gives an extra product when sawing or fletching) or clear grain (a second log). Staying on one tree builds
+   old growth, which raises grades, nests and byproducts. Now and then an ancient tree appears and is felled for a big haul. */
+const WC = {
+  tech: { fell: { name: 'Fell', speed: 1, xp: 1, desc: 'Logs at the normal rate.' },
+    tap: { name: 'Tap', speed: 1 / 1.4, xp: .8, desc: 'Resin instead of logs: slower, for sealing arrows and salves.' },
+    coppice: { name: 'Coppice', speed: 1.5, xp: .6, desc: 'Sticks instead of logs: half as fast again, less xp. Sticks make arrow shafts.' } },
+  by: [['kindling', .08, [1, 2]], ['leaves', .08, [2, 4]], ['honeycomb', .015, 1]],
+  clear: .04, heart: 1 / 150, perLv: .01, perAxe: .1, lvMax: .5,     // grade chances: +1% a level over the tree (up to +50%), +10% an axe tier over it
+  grove: 600, groveMax: 1,                                             // cuts in a row on one tree for full old growth (+100% grades, nests, byproducts)
+  nest: 1 / 150, ancient: { ch: 1 / 400, ticks: 25, logs: 12, xp: 25, tap: 1.5 }, worker: .5 };
+add('kindling', 'Kindling', 'shaft', '#c8a070', 1, 'Twigs and split offcuts. Burn it down to charcoal in Pyrecraft.', { stack: true });
+add('leaves', 'Leaves', 'herb', '#6a9a3a', 1, 'A pile of fallen leaves. They rot down nicely in the compost bin.', { stack: true });
+add('sticks', 'Coppiced sticks', 'shaft', '#a07a4a', 1, 'Straight young poles from coppicing. Fletching turns them into arrow shafts.', { stack: true });
+SKILLS.woodcutting.actions.forEach(a => { const i = WOODS.findIndex((w, j) => a.out && a.out[logId(j)]); if (i >= 0) a.tree = i; });
+SKILLS.woodcutting.actions = SKILLS.woodcutting.actions.filter(a => !/^(g_)?resin\d+$/.test(a.id));   // tapping is now a technique on every tree
+act('firemaking', { id: 'kindling_charcoal', group: 'Charcoal', name: 'Burn kindling into charcoal', lv: 1, ticks: 4, xp: xpOf(0, 4, 1), in: { kindling: 10 }, out: { charcoal: 3 }, msg: 'The kindling smoulders down into charcoal.' });
+act('fletching', { id: 'stick_shafts', group: 'Arrows', name: 'Shafts from sticks', lv: 1, ticks: 2, xp: xpOf(0, 2, .9), in: { sticks: 2 }, out: { arrow_shaft: 10 }, msg: 'You trim the sticks into shafts.' });
+{ const fa = SKILLS.fletching.actions, j = fa.findIndex(a => a.id === 'stick_shafts'), x = fa.splice(j, 1)[0]; fa.splice(fa.findIndex(a => a.id === 'shafts') + 1, 0, x); }
+{ const fm = SKILLS.firemaking.actions, j = fm.findIndex(a => a.id === 'kindling_charcoal'), x = fm.splice(j, 1)[0]; fm.splice(fm.findIndex(a => a.group === 'Charcoal'), 0, x); }
+
 /* ---------- xp balance (Dec 2026 audit) ----------
    Delving gave about a fifth of the xp of other skills for the time a run takes, so all Delving xp (rooms and bosses) is raised.
    Invocation pouches gave about three times the usual rate; they now give about twice (charms limit them anyway). */
@@ -2344,6 +2368,7 @@ SKILLS.summoning.actions.forEach(a => { if (Object.keys(a.out || {}).some(id => 
  ['perfect100', 'Skills', 'Chef', 'Cook 100 perfect dishes.', 3, () => (S.st.perfect || 0) >= 100],
  ['vat1', 'Skills', 'Slow brew', 'Collect a brewing vat.', 2, () => (S.st.vats || 0) >= 1],
  ['vat100', 'Skills', 'Master brewer', 'Collect 100 brewing vats.', 5, () => (S.st.vats || 0) >= 100],
+ ['ancient1', 'Skills', 'Old giant', 'Fell an ancient tree.', 3, () => (S.st.ancient || 0) >= 1],
  ['prize1', 'Skills', 'Blue ribbon', 'Grow a prize-winning harvest.', 3, () => (S.st.prize || 0) >= 1],
  ['tele1', 'Exploration', 'Blink', 'Teleport for the first time.', 2, () => (S.st.teles || 0) >= 1],
  ['superior1', 'Combat', 'A cut above', 'Slay a superior creature.', 3, () => (S.slay.sup || 0) >= 1],

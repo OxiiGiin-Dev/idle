@@ -117,7 +117,7 @@ const questDone = id => !!(S && S.qdone[id]);
 // a skill can need levels in other skills before it can be trained
 const Rq = k => lvl(S.skills[k]);
 const skillLock = k => { const sk = SKILLS[k]; if (sk.quest && !questDone(sk.quest)) return `complete the quest ${QUEST[sk.quest].name}`; const miss = Object.entries(sk.needs || {}).filter(([s, l]) => Rq(s) < l); return miss.length ? `reach level ${miss.map(([s, l]) => `${l} ${SKILLS[s].name}`).join(', ')}` : ''; };
-const fresh = () => ({ v: 15, bar: ['cleave', 'heavy_blow', 'brace'], cd: {}, inc: {}, heat: { v: 100, re: 0, at: 35 }, mine: { stam: 41, rest: 0 }, belt: { woodcutting: 'bronze_axe', mining: 'bronze_pick', farming: 'bronze_trowel', fishing: 'pine_rod', hunter: 'pine_trap', divination: 'glass_lens', archaeology: 'bronze_mattock' }, pray: { on: [], bar: [], quick: [], fl: {}, pp: 10, god: null, adm: {}, d: {} }, bonfire: null, coll: {}, att: {}, sea: { crews: [], offers: [], offAt: 0, isl: [], found: [], dest: 'voyage0', auto: 1, order: 'haul', fit: {}, runs: {}, legends: {}, dmg: {}, crumbs: 0 }, kit: 2, built: {}, fams: [], trap: { style: 'cage', bait: 'none', t: {} }, buffs: {}, delve: {}, starter: true, bty: null, farm: { p: {}, bin: { n: 0, r: 0, k: 'compost' }, auto: true, useC: true }, cb: { hp: 10, style: 'accurate', spell: 'wind', regen: 0, stun: 0, tb: [] }, kills: {}, skills: Object.fromEntries(ORDER.map(k => [k, startXp(k)])), bankX: 0, comp: {}, slay: { tokens: 0, streak: 0, tasks: 0, perks: {}, blocks: [], drops: {}, prefs: [], mk: {}, hard: 0, auto: 1, sup: 0 }, potcfg: {}, foodcfg: {}, foodOpt: { at: 0, order: 'big' }, vat: [], vatAuto: 1, dv: { pace: 'steady', deep: {} }, dbox: { items: {}, streak: 0, auto: 'loot' }, guide: { i: 0, on: 1 }, tkit: {}, wk: {}, btabs: [], btab: 0, loc: 'farms', trav: null, seen: { farms: 1 }, chal: {}, prestN: 0, prestBest: 0, renown: 0, renownAll: 0, rshop: {}, streak: 1, up: {}, box: {}, boxSell: {}, pets: {}, clog: {}, ach: {}, st: {}, quests: {}, qdone: {}, queue: [], qHold: 0, hire: [], bank: { coins: 25 }, equip: {}, act: null, view: 'woodcutting', tab: 'skills', opt: { autoBank: false, autoPotC: true, autoPotS: false, autoFam: true, autoInc: true }, t: Date.now() });
+const fresh = () => ({ v: 15, bar: ['cleave', 'heavy_blow', 'brace'], cd: {}, inc: {}, heat: { v: 100, re: 0, at: 35 }, mine: { stam: 41, rest: 0 }, belt: { woodcutting: 'bronze_axe', mining: 'bronze_pick', farming: 'bronze_trowel', fishing: 'pine_rod', hunter: 'pine_trap', divination: 'glass_lens', archaeology: 'bronze_mattock' }, pray: { on: [], bar: [], quick: [], fl: {}, pp: 10, god: null, adm: {}, d: {} }, bonfire: null, coll: {}, att: {}, sea: { crews: [], offers: [], offAt: 0, isl: [], found: [], dest: 'voyage0', auto: 1, order: 'haul', fit: {}, runs: {}, legends: {}, dmg: {}, crumbs: 0 }, kit: 2, built: {}, fams: [], trap: { style: 'cage', bait: 'none', t: {} }, buffs: {}, delve: {}, starter: true, bty: null, farm: { p: {}, bin: { n: 0, r: 0, k: 'compost' }, auto: true, useC: true }, cb: { hp: 10, style: 'accurate', spell: 'wind', regen: 0, stun: 0, tb: [] }, kills: {}, skills: Object.fromEntries(ORDER.map(k => [k, startXp(k)])), bankX: 0, comp: {}, slay: { tokens: 0, streak: 0, tasks: 0, perks: {}, blocks: [], drops: {}, prefs: [], mk: {}, hard: 0, auto: 1, sup: 0 }, potcfg: {}, wc: { tech: {}, grove: { id: '', n: 0 }, anc: null, sel: '' }, foodcfg: {}, foodOpt: { at: 0, order: 'big' }, vat: [], vatAuto: 1, dv: { pace: 'steady', deep: {} }, dbox: { items: {}, streak: 0, auto: 'loot' }, guide: { i: 0, on: 1 }, tkit: {}, wk: {}, btabs: [], btab: 0, loc: 'farms', trav: null, seen: { farms: 1 }, chal: {}, prestN: 0, prestBest: 0, renown: 0, renownAll: 0, rshop: {}, streak: 1, up: {}, box: {}, boxSell: {}, pets: {}, clog: {}, ach: {}, st: {}, quests: {}, qdone: {}, queue: [], qHold: 0, hire: [], bank: { coins: 25 }, equip: {}, act: null, view: 'woodcutting', tab: 'skills', opt: { autoBank: false, autoPotC: true, autoPotS: false, autoFam: true, autoInc: true }, t: Date.now() });
 function merge(o) {
   const s = fresh();
   if (!o || typeof o !== 'object') return s;
@@ -244,6 +244,12 @@ function merge(o) {
   s.vatAuto = o.vatAuto === 0 ? 0 : 1;
   if (o.cb && RSTANCES[o.cb.rstyle]) s.cb.rstyle = o.cb.rstyle;
   if (o.cb && o.cb.coat && ITEMS[o.cb.coat] && ITEMS[o.cb.coat].coat) s.cb.coat = o.cb.coat; else s.cb.coat = '';
+  if (o.wc && typeof o.wc === 'object') {
+    for (const k in o.wc.tech || {}) if (WC.tech[o.wc.tech[k]] && SKILLS.woodcutting.actions.some(a => a.id === k && a.tree != null)) s.wc.tech[k] = o.wc.tech[k];
+    if (o.wc.grove && findA('woodcutting', o.wc.grove.id)) s.wc.grove = { id: o.wc.grove.id, n: Math.max(0, o.wc.grove.n | 0) };
+    if (o.wc.anc && findA('woodcutting', o.wc.anc.id)) s.wc.anc = { id: o.wc.anc.id, t: Math.max(1, o.wc.anc.t | 0) };
+    if (findA('woodcutting', o.wc.sel)) s.wc.sel = o.wc.sel;
+  }
   if (o.foodcfg && typeof o.foodcfg === 'object') for (const id of FOODS) { const c = o.foodcfg[id]; if (c && typeof c === 'object') s.foodcfg[id] = { c: [0, 1, 2].includes(c.c) ? c.c : 1, keep: POT_KEEP.includes(c.keep) ? c.keep : 0 }; }
   if (o.foodOpt && typeof o.foodOpt === 'object') s.foodOpt = { at: FOOD_AT.includes(o.foodOpt.at) ? o.foodOpt.at : 0, order: o.foodOpt.order === 'small' ? 'small' : 'big' };
   if (o.potcfg && typeof o.potcfg === 'object') for (const id of POTS) { const c = o.potcfg[id]; if (c && typeof c === 'object') s.potcfg[id] = { c: [0, 1, 2].includes(c.c) ? c.c : 1, s: c.s === 0 ? 0 : 1, keep: POT_KEEP.includes(c.keep) ? c.keep : 0 }; }
@@ -937,7 +943,7 @@ function wRoom(s, w, ac, mult = 1) {   // '' or why there's no room for `mult` l
 const wOnList = (s, w) => wActs(s).filter(a => w.en[a.id]);
 // the next job after `from` (in list order) they can do right now
 function wNext(s, w, from) { const L = wOnList(s, w); if (!L.length) return null; const i = L.findIndex(a => a.id === from); for (let k = 1; k <= L.length; k++) { const a = L[(i + k + L.length) % L.length]; if (!wBlock(s, w, a)) return a; } return null; }
-const wTicks = (s, w, ac) => GATHER[s] && !ac.in ? rockDur(ac) / (wPower(w) * wRate(w)) : Math.max(1, ac.ticks) / wRate(w);
+const wTicks = (s, w, ac) => GATHER[s] && !ac.in ? rockDur(ac) / (wPower(w) * wRate(w) * (s === 'woodcutting' ? wcTx(ac).speed : 1)) : Math.max(1, ac.ticks) / wRate(w);
 const outAvg = ac => ac.loot ? 1 : Object.values(ac.out).reduce((n, q) => n + (Array.isArray(q) ? (q[0] + q[1]) / 2 : q), 0);
 const wPerHour = (s, w, ac) => 3600e3 / (wTicks(s, w, ac) * TICK) * outAvg(ac) * (ac.in ? 1 : 1 + WORKER.haulStep * w.ha);
 function wStop(s, w, why) { w.on = 0; stopWarn(`${wName(s)} (${SKILLS[s].name}) stopped: ${why}`); }
@@ -962,7 +968,7 @@ function wkTick() {
       let n = !ac.in && Math.random() < WORKER.haulStep * w.ha ? 2 : 1;
       if (n === 2 && wRoom(s, w, ac, 2)) n = 1;      // no room for the double
       if (wToBox(s, w)) routeBox = s;
-      try { for (let i = 0; i < n; i++) { for (const [id, q] of Object.entries(ac.out)) give(id, rollQ(q)); if (ac.loot) give(rollLoot(ac.loot)[0], 1); } } finally { routeBox = null; }
+      try { const OUT = s === 'woodcutting' && ac.tree != null ? wcOut(ac) : ac.out; for (let i = 0; i < n; i++) { for (const [id, q] of Object.entries(OUT)) give(id, rollQ(q)); if (ac.loot) give(rollLoot(ac.loot)[0], 1); if (s === 'woodcutting' && ac.tree != null) wcAfter(ac, true); } } finally { routeBox = null; }
       w.made += n;
     } else if (ac.failOut) for (const [id, q] of Object.entries(ac.failOut)) give(id, q);
     const nx = wNext(s, w, ac.id); if (nx) w.a = nx.id;     // take turns between the jobs that are on
@@ -1246,11 +1252,11 @@ function binEnrich() {
   } else { if (have(what) < q) return msg(`You need ${q} ${ITEMS[what].name.toLowerCase()} to make ${COMPOST[nx].name.toLowerCase()}.`, 'warn'); take(what, q); }
   b.k = nx; msg(`You mix it in: this bin will make ${COMPOST[nx].name.toLowerCase()}.`, 'gain'); dirty = true;
 }
-function binFillWeeds() {
+function binFillWeeds(id = 'weeds') {
   const b = S.farm.bin; if (b.r) return msg('The bin is closed while it rots.', 'warn');
-  const units = Math.min(FARM.binCap - b.n, Math.floor(have('weeds') / WEEDS_PER));
-  if (!units) return msg(`You need ${WEEDS_PER} weeds for each scoop of compost.`, 'warn');
-  take('weeds', units * WEEDS_PER); msg(`You throw ${units * WEEDS_PER} weeds into the compost bin.`, 'sys'); binAdd(units);
+  const units = Math.min(FARM.binCap - b.n, Math.floor(have(id) / WEEDS_PER)), nm = id === 'leaves' ? 'leaves' : 'weeds';
+  if (!units) return msg(`You need ${WEEDS_PER} ${nm} for each scoop of compost.`, 'warn');
+  take(id, units * WEEDS_PER); msg(`You throw ${units * WEEDS_PER} ${nm} into the compost bin.`, 'sys'); binAdd(units);
 }
 function harvest(pid, wk = null) {
   const s = S.farm.p[pid], cr = CROP[s.c];
@@ -1341,28 +1347,64 @@ function toolTooWeak(s, ac) {
 }
 const isGather = s => !!GATHER[s];
 const gatherAct = (s, ac) => isGather(s) && !!ac && !ac.in;
+/* ---------- Woodcutting (see WC in content.js) ---------- */
+const wcTech = id => WC.tech[S.wc.tech[id]] ? S.wc.tech[id] : 'fell';
+const wcTx = ac => ac && ac.tree != null ? WC.tech[wcTech(ac.id)] : WC.tech.fell;
+const wcOut = ac => { const t = wcTech(ac.id), i = ac.tree; return t === 'tap' ? { resin: 1 + Math.floor(i / 3) } : t === 'coppice' ? { sticks: 2 + Math.floor(i / 4) } : ac.out; };
+const groveBonus = ac => S.wc.grove.id === ac.id ? Math.min(WC.groveMax, S.wc.grove.n / WC.grove) : 0;
+function wcGrade(ac) {   // multiplier on heartwood and clear-grain chances: level over the tree, axe tiers over it, old growth
+  const lvB = Math.min(WC.lvMax, Math.max(0, lvl(S.skills.woodcutting) - ac.lv) * WC.perLv), ax = S.belt.woodcutting ? Math.max(0, toolTier(S.belt.woodcutting) - ac.tree) * WC.perAxe : 0;
+  return (1 + lvB + ax) * (1 + groveBonus(ac));
+}
+// after each cut: byproducts, grades, nests, old growth, maybe an ancient tree. wk: a worker made the cut (byproducts only, at a reduced rate)
+function wcAfter(ac, wk) {
+  const rf = 1 + buff('rare') + perk('rare') + famFx('rare'), gb = wk ? 0 : groveBonus(ac);
+  for (const [id, ch, q] of WC.by) if (Math.random() < ch * (wk ? WC.worker : 1 + gb)) give(id, rollQ(q));
+  if (wk) return;
+  const t = wcTech(ac.id), g = wcGrade(ac);
+  if (t === 'fell') {
+    if (Math.random() < WC.clear * g) { give(logId(ac.tree), 1); if (!quiet) msg('Clear grain: you get a second log from that cut.', 'gain'); }
+    if (Math.random() < WC.heart * g * rf) { const h = WOODS[ac.tree][0] + '_heartwood'; give(h, 1); msg(`You split out some ${ITEMS[h].name.toLowerCase()}!`, 'rare'); }
+  }
+  if (Math.random() < WC.nest * (1 + gb) * rf) { give('bird_nest', 1); msg('A fallen nest drops from the branches!', 'rare'); }
+  const G = S.wc.grove; if (G.id === ac.id) G.n++; else { S.wc.grove = { id: ac.id, n: 1 }; }
+  if (!S.wc.anc && Math.random() < WC.ancient.ch) { S.wc.anc = { id: ac.id, t: WC.ancient.ticks }; if (quiet) ancientFell(false); else msg(`An ancient ${ac.name.toLowerCase().replace(/ tree$/, '')} tree looms out of the forest! Tap it for a bigger haul.`, 'rare'); }
+}
+function ancientFell(tapped) {
+  const x = S.wc.anc; if (!x) return; S.wc.anc = null;
+  const ac = findA('woodcutting', x.id); if (!ac) return;
+  const m = tapped ? WC.ancient.tap : 1, n = Math.round(WC.ancient.logs * m), out = wcOut(ac);
+  routeBox = 'woodcutting';
+  try { for (const [id, q] of Object.entries(out)) give(id, rollQ(q) * n); give(WOODS[ac.tree][0] + '_heartwood', tapped ? 2 : 1); } finally { routeBox = null; }
+  gainXp('woodcutting', ac.xp * WC.ancient.xp * m); S.st.ancient = (S.st.ancient || 0) + 1;
+  msg(`${tapped ? 'You fell' : 'Your axe brings down'} the ancient tree: ${n}× the usual haul and some heartwood${tapped ? ', with a bonus for being quick' : ''}.`, 'rare'); dirty = true; jver++;
+}
 function gatherSwing(a, ac, mult) {
   const s = a.s, L = lvl(S.skills[s]), dur = rockDur(ac);
   if (a.hp == null) a.hp = dur;
-  let dmg = toolPower(s) * SP * (.6 + Math.random() * .8) * (1 + (L - ac.lv) * .005) * mult;
+  const TX = s === 'woodcutting' ? wcTx(ac) : null;
+  let dmg = toolPower(s) * SP * (.6 + Math.random() * .8) * (1 + (L - ac.lv) * .005) * mult * (TX ? TX.speed : 1);
   dmg = Math.min(dmg, a.hp + dur * 2);
-  a.hp -= dmg; if (dmg && GATHER_TOOL.xpPerSwing) gainXp(s, ac.xp * dmg / dur);
+  a.hp -= dmg; if (dmg && GATHER_TOOL.xpPerSwing) gainXp(s, ac.xp * dmg / dur * (TX ? TX.xp : 1));
   while (a.hp <= 0) {
     a.hp += dur;
-    { const need = Object.values(ac.out).reduce((n, q) => n + maxQ(q), 0) + (ac.loot ? 1 : 0), full = boxFree(s) >= need || (S.boxSell[s] && boxCap(s)) ? '' : outRoom(ac.out, 1); if (full) return stop(full); }
+    const OUT = TX && ac.tree != null ? wcOut(ac) : ac.out;
+    { const need = Object.values(OUT).reduce((n, q) => n + maxQ(q), 0) + (ac.loot ? 1 : 0), full = boxFree(s) >= need || (S.boxSell[s] && boxCap(s)) ? '' : outRoom(OUT, 1); if (full) return stop(full); }
     routeBox = s;
     try {
-      for (const [id, q] of Object.entries(ac.out)) give(id, rollQ(q));
-      if (famFx('haul') && Math.random() < famFx('haul')) { const [hid, hq] = Object.entries(ac.out)[0] || []; if (hid) { give(hid, rollQ(hq)); if (!quiet) msg(`Your familiar hauls an extra ${ITEMS[hid].name.toLowerCase()}.`, 'gain'); } }
+      for (const [id, q] of Object.entries(OUT)) give(id, rollQ(q));
+      if (TX && ac.tree != null) wcAfter(ac);
+      if (famFx('haul') && Math.random() < famFx('haul')) { const [hid, hq] = Object.entries(OUT)[0] || []; if (hid) { give(hid, rollQ(hq)); if (!quiet) msg(`Your familiar hauls an extra ${ITEMS[hid].name.toLowerCase()}.`, 'gain'); } }
       if (s === 'fishing' && (ac.spot === 'Riverbank' || ac.spot === 'Fast stream') && have('bait_worms')) { take('bait_worms', 1); if (Math.random() < WORMS.bait) { const [fid] = Object.keys(ac.out); give(fid, 1); msg(`The worm bait lands you an extra ${ITEMS[fid].name.toLowerCase()}.`, 'gain'); } }
       if (ac.loot) { const g = rollLoot(ac.loot); give(g[0], 1); msg(`You chip out a ${ITEMS[g[0]].name.toLowerCase()}.`, 'gain'); }
-      if (ac.rare) for (const [id, ch, q = 1, note] of ac.rare) if (Math.random() < ch * (1 + buff('rare') + perk('rare') + famFx('rare'))) { give(id, q); msg(note || `You also find ${ITEMS[id].name.toLowerCase()}!`, 'rare'); }
+      if (ac.rare) for (const [id, ch, q = 1, note] of ac.rare) { if (TX && ac.tree != null && (id === 'bird_nest' || id.endsWith('_heartwood'))) continue;   // woodcutting rolls these itself
+        if (Math.random() < ch * (1 + buff('rare') + perk('rare') + famFx('rare'))) { give(id, q); msg(note || `You also find ${ITEMS[id].name.toLowerCase()}!`, 'rare'); } }
       rollArtefact(ac);
     } finally { routeBox = null; }
-    if (!GATHER_TOOL.xpPerSwing) gainXp(s, ac.xp);
+    if (!GATHER_TOOL.xpPerSwing) gainXp(s, ac.xp * (TX ? TX.xp : 1));
     S.st.made = (S.st.made || 0) + 1; petRoll(s, ac.ticks);
     if (queueDone()) return;
-    if (!ac.loot) msg(ac.msg, 'gain'); sfx('skill', s);
+    if (!ac.loot) msg(TX && ac.tree != null && wcTech(ac.id) !== 'fell' ? `You ${wcTech(ac.id) === 'tap' ? 'collect some resin' : 'cut some straight sticks'}.` : ac.msg, 'gain'); sfx('skill', s);
   }
   dirty = true;
 }
@@ -1374,6 +1416,8 @@ function gatherTick(a) {
   if (ac.needItem && !hasKit(ac.needItem)) return stop(`You no longer have a ${ITEMS[ac.needItem].name.toLowerCase()}.`);
   if (a.rk > 0 && --a.rk === 0) { dirty = true; if (S.streak > 1) { S.streak = Math.max(1, Math.round((S.streak - STREAK.miss) * 100) / 100); msg(`You missed the ${GATHER[a.s].opp.toLowerCase()}. Star bonus down to ×${S.streak.toFixed(2)} xp.`, 'sys'); } }
   if (!a.rk && Math.random() < MINING.rockChance) { a.rk = MINING.rockTicks; dirty = true; }
+  if (a.s === 'woodcutting' && S.wc.anc && --S.wc.anc.t <= 0) ancientFell(false);
+  if (a.s === 'woodcutting') S.wc.sel = ac.id;
   gatherSwing(a, ac, 1); sfx('swing', a.s);
 }
 function hitRocker() {
@@ -2593,7 +2637,7 @@ let shownTab = null, shownView = null;
 
 function card(s, ac) {
   const L = lvl(S.skills[s]), built = ac.once && S.built[ac.id], needB = ac.needBuilt && !builtOk(ac.needBuilt), locked = L < ac.lv || built || needB, on = S.act && S.act.s === s && S.act.a === ac.id;
-  const sp = speedOf(s), sec = (gatherAct(s, ac) && toolPower(s) ? rockDur(ac) / (toolPower(s) * (1 + Math.max(0, L - ac.lv) * .005)) : s === 'smithing' ? ac.ticks / strikeVal() : ac.obs ? ac.ticks * (1 - AGI.cut * agiShortcuts(ac)) : ac.ticks) * TICK / 1000 / sp, mult = multOf(ac, Math.max(L, ac.lv));
+  const sp = speedOf(s), sec = (gatherAct(s, ac) && toolPower(s) ? rockDur(ac) / (toolPower(s) * (1 + Math.max(0, L - ac.lv) * .005) * (s === 'woodcutting' ? wcTx(ac).speed : 1)) : s === 'smithing' ? ac.ticks / strikeVal() : ac.obs ? ac.ticks * (1 - AGI.cut * agiShortcuts(ac)) : ac.ticks) * TICK / 1000 / sp, mult = multOf(ac, Math.max(L, ac.lv));
   const prodId = ac.icon || Object.keys(ac.out)[0], pic = prodId ? itemSvg(prodId) : svg(SKICON[s]);
   const famItem = prodId && ITEMS[prodId] && ITEMS[prodId].fam ? prodId : null;   // pouches show the familiar they call, beside the pouch
   // recipes read "x + y = z": what goes in (with how many you have / need), then what comes out
@@ -2622,6 +2666,7 @@ function card(s, ac) {
       <span class="wk" style="color:var(--ink)">Rare extras (${pc(keep * xc * 100)} of searches turn one up as well):</span>
       <span class="req loot">${ew.sort((a, b) => b[1] - a[1]).map(x => chip(x, keep * xc * x[1] / et)).join('')}</span>`;
   }
+  if (s === 'woodcutting' && ac.tree != null && !locked && (wcTech(ac.id) !== 'fell' || S.wc.grove.id === ac.id)) { const t = wcTech(ac.id), o = wcOut(ac); extra += `<span class="wk" style="color:${t === 'fell' ? 'var(--ink)' : '#9fe39f'}">${WC.tech[t].name}${t === 'fell' ? '' : `: makes ${Object.entries(o).map(([id, q]) => `${q} ${ITEMS[id].name.toLowerCase()}`).join(', ')}`}${S.wc.grove.id === ac.id ? ` · old growth ${Math.round(groveBonus(ac) * 100)}%` : ''}</span>`; }
   if (ac.perfect && !locked) extra += `<span class="wk">${itemSvg(ac.perfect)} ${Math.round(perfectChance(ac, L) * 100)}% chance each comes out perfect (heals ${ITEMS[ac.perfect].heal})</span>`;
   if (ac.obs) { const sc = agiShortcuts(ac), nx = AGI.shortcuts[sc]; extra += `<span class="wk">${agiObs(ac).length} obstacles${sc ? ` · ${sc} shortcut${sc > 1 ? 's' : ''}` : ''}${nx != null && ac.lv + nx <= MAXLV && !locked ? ` · shortcut at ${ac.lv + nx}` : ''}</span>`; }
   if (ac.roomPerk) extra += `<span class="wk">Fully furnished: ${esc(roomPerkText(ac.roomPerk, 1))}</span>`;
@@ -2640,7 +2685,7 @@ function card(s, ac) {
   }
   return `<button class="act ${on ? 'on' : ''} ${famItem ? 'famc' : ''}" data-act="${esc(ac.id)}" ${locked ? 'disabled' : ''} aria-pressed="${on}">
     ${famItem ? `<span class="pi duo"><span class="pt fam" title="${esc(ITEMS[famItem].fam.name)}">${famSvg(ITEMS[famItem].fam.name, ITEMS[famItem].color)}</span><span class="pt" title="${esc(ITEMS[famItem].name)}">${pic}</span></span>` : `<span class="pi">${pic}</span>`}<h3 class="sh">${esc(ac.name)}</h3>
-    <span class="meta">${s === 'dungeoneering' && !locked ? `<span>Explore</span><span>${fmt(ac.xp)} xp a boss, ${fmt(Math.round(ac.xp * DUNGEON.roomXp))} a room</span>` : ''}${built ? '<span class="good">Built</span>' : needB && L >= ac.lv ? `<span class="lock">Needs: ${esc(findA(s, ac.needBuilt).name)}</span>` : locked ? `<span class="lock">Requires level ${ac.lv}</span>` : `${ac.strikes ? `<span>${ac.strikes} strikes</span>` : ''}${ac.heist ? `<span>Heist</span><span class="dim">about ${fmt(Math.round(XPH(ac.heist.tier) / 1000))}k xp/h</span>` : s === 'dungeoneering' ? '' : `<span>${sec.toFixed(1)}s</span><span>${fmt(ac.xp)} xp</span>${ac.once ? '<span class="dim">one-off</span>' : ac.altar || ac.bonfire ? `<span class="dim">timed: adds ${minsText(Math.min(ac.altar ? ALTAR.max : BONFIRE_MAX, ac.altar || ac.bonfire))}</span>` : `<span>${fmt(Math.round(3600 / sec * ac.xp * (1 - fc)))} xp/h</span>`}`}${fc > 0 ? `<span class="fail">${Math.round(fc * 100)}% ${gatherAct(s, ac) ? 'miss' : 'fail'}</span>` : ''}`}</span>
+    <span class="meta">${s === 'dungeoneering' && !locked ? `<span>Explore</span><span>${fmt(ac.xp)} xp a boss, ${fmt(Math.round(ac.xp * DUNGEON.roomXp))} a room</span>` : ''}${built ? '<span class="good">Built</span>' : needB && L >= ac.lv ? `<span class="lock">Needs: ${esc(findA(s, ac.needBuilt).name)}</span>` : locked ? `<span class="lock">Requires level ${ac.lv}</span>` : `${ac.strikes ? `<span>${ac.strikes} strikes</span>` : ''}${ac.heist ? `<span>Heist</span><span class="dim">about ${fmt(Math.round(XPH(ac.heist.tier) / 1000))}k xp/h</span>` : s === 'dungeoneering' ? '' : `<span>${sec.toFixed(1)}s</span><span>${fmt(ac.xp * (s === 'woodcutting' ? wcTx(ac).xp : 1))} xp</span>${ac.once ? '<span class="dim">one-off</span>' : ac.altar || ac.bonfire ? `<span class="dim">timed: adds ${minsText(Math.min(ac.altar ? ALTAR.max : BONFIRE_MAX, ac.altar || ac.bonfire))}</span>` : `<span>${fmt(Math.round(3600 / sec * ac.xp * (s === 'woodcutting' ? wcTx(ac).xp : 1) * (1 - fc)))} xp/h</span>`}`}${fc > 0 ? `<span class="fail">${Math.round(fc * 100)}% ${gatherAct(s, ac) ? 'miss' : 'fail'}</span>` : ''}`}</span>
     ${ins || outs ? `<div class="req">${ins}${hasIn && outs ? `<span class="eq">${OP('=')}${outs}</span>` : outs}</div>` : ''}${extra}${on && !(S.act.ph === 'boss') ? '<span class="prog"><i id="pbar"></i></span>' : ''}</button>`;
 }
 // Turns a run of <h4 class="grp"> sections into tabs showing one section at a time. Anything before the first heading stays visible.
@@ -2764,6 +2809,18 @@ function foodBagHtml() {
       <span class="pset"><button class="btn mini ${c.c ? 'on' : ''}" data-foodset="c" data-food="${id}" title="When it is eaten in a fight. Bosses and tasks: only against Delving bosses, your slayer task and slayer creatures.">Fights: ${CL[c.c]}</button><button class="btn mini ${c.keep ? 'on' : ''}" data-foodset="keep" data-food="${id}" title="Never eat the last few">Keep ${c.keep}</button><button class="btn mini" data-foodeat="${id}" ${have(id) > 0 && S.cb.hp < maxHp() ? '' : 'aria-disabled="true"'}>Eat</button></span></div>`; }).join('');
   return `<div class="potbag">${line}${rows || '<p class="dim" style="margin:0">Nothing to set up yet. Food you own appears here.</p>'}
     <p class="dim" style="margin:0">Tap a setting to change it. If you're about to be knocked out you still eat whatever you're allowed to, and with nothing left you retreat.</p></div>`;
+}
+function wcPanel() {
+  const ac = findA('woodcutting', S.wc.sel) || SKILLS.woodcutting.actions.filter(x => x.tree != null && lvl(S.skills.woodcutting) >= x.lv && !x.guild).pop();
+  if (!ac) return '';
+  const t = wcTech(ac.id), G = S.wc.grove, gb = G.id === ac.id ? groveBonus(ac) : 0, g = wcGrade(ac), A = S.wc.anc;
+  return `<div class="wcp">
+    ${A ? `<button class="btn ancient" data-do="ancient">An ancient ${esc(findA('woodcutting', A.id).name.toLowerCase().replace(/ tree$/, ''))} tree! Tap to fell it now <small>${Math.round((WC.ancient.tap - 1) * 100)}% bigger haul · ${secs(A.t)}</small></button>` : ''}
+    <div class="row wcrow"><span class="lab">Technique for</span><button class="btn mini" data-do="wcsel" title="Choose which tree to set">${esc(ac.name)} ▾</button>
+      <span class="styles" role="group" aria-label="Technique">${Object.entries(WC.tech).map(([k2, x]) => `<button data-wctech="${k2}" aria-pressed="${t === k2}" title="${esc(x.desc)}">${x.name}<small>${k2 === 'fell' ? 'logs' : k2 === 'tap' ? 'resin, slower' : 'sticks, faster'}</small></button>`).join('')}</span></div>
+    <p class="dim" style="margin:0">${esc(WC.tech[t].desc)} Your worker uses the same technique on this tree.</p>
+    <div class="hp"><span>Old growth</span><span class="bar"><i style="width:${gb * 100}%"></i></span><b>${G.id === ac.id ? `${fmt(G.n)} cuts` : 'none'}</b></div>
+    <p class="dim" style="margin:0">Stay on one tree to build it: +${Math.round(gb * 100)}% to grades, nests and byproducts (full at ${fmt(WC.grove)} cuts in a row; switching trees starts again). ${t === 'fell' ? `Each log: ${(WC.clear * g * 100).toFixed(1)}% clear grain (a second log), ${(WC.heart * g * 100).toFixed(2)}% heartwood.` : 'Grades only come from felling.'} Every cut can also drop kindling, leaves or honeycomb.</p></div>`;
 }
 function potBagHtml() {
   const a = S.act, own = POTS.filter(id => have(id) > 0 || S.potcfg[id] || S.buffs[id.split('_')[1]]);
@@ -2889,7 +2946,7 @@ function renderFarm() {
       return `<div class="bin"><span class="pi" data-item="${k}">${itemSvg(k)}</span><div><b>Compost bin: ${K.name.toLowerCase()}</b> <span class="dim">${ready ? `<span class="good">ready: ${b.n} bucket${b.n === 1 ? '' : 's'} worth</span> · you have ${fmt(have('bucket'))} empty bucket${have('bucket') === 1 ? '' : 's'}` : b.r ? `rotting · ready in ${dur(b.r - now)}` : `${b.n}/${FARM.binCap} · weeds, dead crops and vegetables go here`}</span>
       <span class="bar"><i style="width:${ready ? 100 : b.r ? 100 - Math.max(0, b.r - now) / (FARM.binRot * 600) : b.n / FARM.binCap * 100}%"></i></span>
       <small class="dim">${K.name}: +${Math.round((K.yield - 1) * 100)}% harvest · ${Math.round((1 - K.disease) * 100)}% less disease${K.grow ? ` · grows ${Math.round(K.grow * 100)}% faster` : ''}${K.keep > 1 ? ` · crops keep ${K.keep}× as long` : ''}</small></div>
-      <span class="btns" style="margin:0">${ready ? `<button class="btn" data-do="binempty">Empty into buckets</button>` : b.r ? '' : `<button class="btn mini" data-do="binweeds">Add weeds <small>${fmt(have('weeds'))}</small></button><button class="btn mini" data-do="binveg">Add vegetables</button>${add ? `<button class="btn mini" data-do="binrich" title="Makes ${esc(COMPOST[nx].name.toLowerCase())}">+ ${add[1]} ${add[0] === 'starlight' ? 'starlight' : esc(ITEMS[add[0]].name.toLowerCase())} → ${esc(COMPOST[nx].name.toLowerCase())}</button>` : ''}`}</span></div>`; })()}`;
+      <span class="btns" style="margin:0">${ready ? `<button class="btn" data-do="binempty">Empty into buckets</button>` : b.r ? '' : `<button class="btn mini" data-do="binweeds">Add weeds <small>${fmt(have('weeds'))}</small></button>${have('leaves') ? `<button class="btn mini" data-do="binleaves">Add leaves <small>${fmt(have('leaves'))}</small></button>` : ''}<button class="btn mini" data-do="binveg">Add vegetables</button>${add ? `<button class="btn mini" data-do="binrich" title="Makes ${esc(COMPOST[nx].name.toLowerCase())}">+ ${add[1]} ${add[0] === 'starlight' ? 'starlight' : esc(ITEMS[add[0]].name.toLowerCase())} → ${esc(COMPOST[nx].name.toLowerCase())}</button>` : ''}`}</span></div>`; })()}`;
   document.getElementById('acts').innerHTML = tabbed('farming:sec', `<h4 class="grp">Weeding <small class="dim">Pull weeds for a little xp. It uses stamina; the weeds make compost.</small></h4><div class="acts">${SKILLS.farming.actions.filter(ac => !ac.forage).map(ac => card('farming', ac)).join('')}</div>` + `<h4 class="grp">Foraging <small class="dim">Search the wilds for produce, seeds and flowers. Higher Cultivation finds better things. You may have to fight: bring food and a weapon.</small></h4><div class="acts">${SKILLS.farming.actions.filter(ac => ac.forage).map(ac => card('farming', ac)).join('')}</div>` + Object.keys(PATCH_TYPES).map(type => {
     const list = PATCHES.filter(P => P.type === type);
     const fx = flowerFx();
@@ -3249,7 +3306,7 @@ function renderStage() {
     const a = S.act && S.act.s === k && gatherAct(k, findA(k, S.act.a)) ? S.act : null, M = S.mine;
     mu.classList.add('gath');
     mu.innerHTML = `<div class="hp" title="Tap the ${GATHER[k].icon} when it appears: +${STREAK.step} xp multiplier each time, up to ×${STREAK.max}. Each one you miss takes off ${STREAK.miss}."><span>Star bonus</span><span class="bar heat"><i style="width:${(S.streak - 1) / (STREAK.max - 1) * 100}%"></i></span><b>×${S.streak.toFixed(2)}</b></div>
-      <p class="dim gi" style="margin:0">Tap the ${GATHER[k].icon} when it appears: +${STREAK.step} xp multiplier each time, up to ×${STREAK.max}. Each one you miss takes off ${STREAK.miss}.</p>`;
+      <p class="dim gi" style="margin:0">Tap the ${GATHER[k].icon} when it appears: +${STREAK.step} xp multiplier each time, up to ×${STREAK.max}. Each one you miss takes off ${STREAK.miss}.</p>${k === 'woodcutting' ? wcPanel() : ''}`;
     const hero = stageEl.querySelector('.hero'); let rb = document.getElementById('rocker');
     if (a && a.rk) { if (!rb) { rb = document.createElement('button'); rb.id = 'rocker'; rb.className = 'rocker'; rb.dataset.do = 'rocker'; rb.setAttribute('aria-label', GATHER[k].opp); rb.title = GATHER[k].opp; rb.textContent = GATHER[k].icon; hero.appendChild(rb); } }
     else if (rb) rb.remove();
@@ -3863,6 +3920,7 @@ document.addEventListener('click', e => {
   const bs = t.closest('[data-boxsell]'); if (bs) { boxSell(bs.dataset.boxsell); save(); render(); return; }
   const rh = t.closest('[data-reheat]'); if (rh) { S.heat.at = +rh.dataset.reheat; save(); render(); return; }
   const sty = t.closest('[data-style]'); if (sty) { S.cb.style = sty.dataset.style; render(); save(); return; }
+  const wct = t.closest('[data-wctech]'); if (wct) { const ac = findA('woodcutting', S.wc.sel) || SKILLS.woodcutting.actions.filter(x => x.tree != null && lvl(S.skills.woodcutting) >= x.lv && !x.guild).pop(); if (ac && WC.tech[wct.dataset.wctech]) { S.wc.tech[ac.id] = wct.dataset.wctech; for (const g of SKILLS.woodcutting.actions) if (g.guild && g.tree === ac.tree) S.wc.tech[g.id] = wct.dataset.wctech; } save(); render(); return; }
   const rsty = t.closest('[data-rstyle]'); if (rsty) { if (RSTANCES[rsty.dataset.rstyle]) S.cb.rstyle = rsty.dataset.rstyle; render(); save(); return; }
   const cot = t.closest('[data-coat]'); if (cot) { S.cb.coat = COATS[cot.dataset.coat] ? cot.dataset.coat : ''; render(); save(); return; }
   const spl = t.closest('[data-spell]'); if (spl) { S.cb.spell = spl.dataset.spell; render(); save(); return; }
@@ -3928,6 +3986,7 @@ document.addEventListener('click', e => {
     case 'fcomp': S.farm.useC = !S.farm.useC; save(); render(); break;
     case 'binveg': binFillVeg(); save(); render(); break;
     case 'binweeds': binFillWeeds(); save(); render(); break;
+    case 'binleaves': binFillWeeds('leaves'); save(); render(); break;
     case 'binrich': binEnrich(); save(); render(); break;
     case 'binempty': emptyBin(false); save(); render(); break;
     case 'bounty': S.view = 'slayer'; render(); renderSide(true); break;
@@ -3944,6 +4003,8 @@ document.addEventListener('click', e => {
     case 'slayhard': S.slay.hard = S.slay.hard ? 0 : 1; msg(S.slay.hard ? 'Hard contracts on: your next creature task will be tougher and pay more.' : 'Hard contracts off.', 'sys'); save(); render(); break;
     case 'slayauto': if (!slayPerk('orders')) msg('Buy Standing orders in the token shop first.', 'warn'); else { S.slay.auto = S.slay.auto ? 0 : 1; msg(S.slay.auto ? 'Standing orders on.' : 'Standing orders off: you will stop after each task.', 'sys'); } save(); render(); break;
     case 'rocker': hitRocker(); save(); break;
+    case 'ancient': ancientFell(true); save(); render(); break;
+    case 'wcsel': { const L = lvl(S.skills.woodcutting); menu(e.clientX, e.clientY, SKILLS.woodcutting.actions.filter(x => x.tree != null && !x.guild && L >= x.lv).map(x => ['Set', `${x.name} (${WC.tech[wcTech(x.id)].name.toLowerCase()})`, () => { S.wc.sel = x.id; save(); render(); }])); break; }
     case 'flee': runAway(); render(); save(); break;
     case 'spec': useSpecial(false); save(); break;
     case 'trapall': { let n = 0; for (const k of Object.keys(S.trap.t)) if (S.trap.t[k].st !== 'set') { checkTrap(+k); n++; } if (!n) msg('None of your traps need checking yet.', 'sys'); save(); render(); break; }
