@@ -35,7 +35,7 @@ add('coins', 'Gold', 'coin', '#e8b923', 0, 'Shiny gold coins.', { stack: true })
 add('ashes', 'Ashes', 'ash', '#8d8d8d', 2, 'All that is left of a fire.');
 add('burnt_fish', 'Burnt food', 'cooked', '#2a221c', 0, 'Whatever it was, it is charcoal now. Every burnt dish ends up as this.', { stack: true });
 add('runestone', 'Blank runestone', 'blank', '#a8a4b8', 3, 'A smooth stone waiting for a rune.', { stack: true });
-add('arrow_shaft', 'Wooden shaft', 'shaft', '#d8b47a', 1, 'A plain wooden shaft.', { stack: true });
+add('arrow_shaft', 'Wooden shaft', 'shaft', '#d8b47a', 0, 'A plain wooden shaft. Too cheap to sell: feather it and tip it to make arrows.', { stack: true });   // value 0: better logs give many shafts, so selling them would out-earn the logs
 add('headless_arrow', 'Fletched shaft', 'arrow', '#d8b47a', 2, 'Feathered, but missing a tip.', { stack: true });
 add('flax', 'Flax', 'flax', '#7aa0e0', 1, 'Weave it into linen.', { stack: true });
 add('linen', 'Linen', 'linen', '#e8e0c8', 4, 'Woven flax, for robes, lines and traps.', { stack: true });
@@ -410,7 +410,8 @@ SKILLS.smithing.actions.forEach(a => { if (!a.once) a.ticks = Math.round(a.ticks
 { const SO = ['Smelting', 'Tools', 'Weapons', 'Armour', 'Upgrades +1', 'Upgrades +2', 'Upgrades +3', 'Arrowheads', 'Lockpicks']; SKILLS.smithing.actions.sort((a, b) => SO.indexOf(a.group) - SO.indexOf(b.group)); }
 
 /* ======================= BOWCRAFT (fletching) ======================= */
-act('fletching', { id: 'shafts', group: 'Arrows', name: 'Wooden shafts', lv: 1, ticks: 3, xp: xpOf(0, 3, .9), in: { pine_logs: 1 }, out: { arrow_shaft: 10 }, msg: 'You whittle the logs into shafts.' });
+// Arrow shafts from every log, like RuneScape: better wood gives more shafts per log (10 from pine, +10 a tier, 120 from worldroot) and more xp.
+WOODS.forEach((w, i) => act('fletching', { id: i ? 'shafts_' + i : 'shafts', group: 'Arrows', name: `Arrow shafts (${w[1].toLowerCase()})`, lv: TIERS[i], ticks: 3, xp: xpOf(i, 3, .9), in: { [logId(i)]: 1 }, out: { arrow_shaft: 10 + 10 * i }, msg: `You whittle the ${w[1].toLowerCase()} log into ${10 + 10 * i} shafts.` }));
 act('fletching', { id: 'headless', group: 'Arrows', name: 'Fletched shafts', lv: 9, ticks: 3, xp: xpOf(1, 3, 1), in: { arrow_shaft: 10, feather: 10 }, out: { headless_arrow: 10 }, msg: 'You feather the shafts.' });
 TOOLMETALS.forEach(([k, n, c, i]) => {
   add(k + '_arrow', `${n} arrow`, 'arrow', c, val(i, .35), 'Fits any bow.', { stack: true });
@@ -2463,8 +2464,10 @@ const GUIDE = [
 ];
 
 /* ======================= VERSION AND CHANGELOG ======================= */
-const GAME_VERSION = '0.32.0-beta';
+const GAME_VERSION = '0.32.1-beta';
 const CHANGELOG = [
+  ['0.32.1-beta', [
+    'Fletching: arrow shafts can be made from every kind of log, like RuneScape. Better wood gives more shafts per log, from 10 for pine up to 120 for worldroot, and more xp. Each one needs the same Fletching level as the Woodcutting level for its log. Shafts can no longer be sold (they would have earned more than the logs); they are for making arrows.']],
   ['0.32.0-beta', [
     'The story of the Vale: a star fell, its heart became the Runestone, and King Oren broke it into twelve shards trying to hold it alone. The main story, The Shattered Runestone, is rewritten around recovering those shards: 24 chapters across six acts, from the humming stone in Millbrook to the Hollow King.',
     'Quests work like RuneScape now. Each one has requirements to start (skill levels, earlier quests, sometimes quest points), shown in green or red on its card, plus a recommended combat level. Steps are story, not training: talk to people, travel, fight named monsters, clear ruins and hand in what they need.',
@@ -2748,7 +2751,7 @@ SKILLS.woodcutting.actions.forEach(a => { const i = WOODS.findIndex((w, j) => a.
 SKILLS.woodcutting.actions = SKILLS.woodcutting.actions.filter(a => !/^(g_)?resin\d+$/.test(a.id));   // resin is a random drop from every tree
 act('firemaking', { id: 'kindling_charcoal', group: 'Charcoal', name: 'Burn kindling into charcoal', lv: 1, ticks: 4, xp: xpOf(0, 4, 1), in: { kindling: 5 }, out: { charcoal: 1 }, msg: 'The kindling smoulders down into charcoal.' });
 act('fletching', { id: 'stick_shafts', group: 'Arrows', name: 'Shafts from sticks', lv: 1, ticks: 2, xp: xpOf(0, 2, .9), in: { sticks: 2 }, out: { arrow_shaft: 10 }, msg: 'You trim the sticks into shafts.' });
-{ const fa = SKILLS.fletching.actions, j = fa.findIndex(a => a.id === 'stick_shafts'), x = fa.splice(j, 1)[0]; fa.splice(fa.findIndex(a => a.id === 'shafts') + 1, 0, x); }
+{ const fa = SKILLS.fletching.actions, j = fa.findIndex(a => a.id === 'stick_shafts'), x = fa.splice(j, 1)[0]; fa.splice(fa.findIndex(a => a.id === 'shafts_' + (WOODS.length - 1)) + 1, 0, x); }
 { const fm = SKILLS.firemaking.actions, j = fm.findIndex(a => a.id === 'kindling_charcoal'), x = fm.splice(j, 1)[0]; fm.splice(fm.findIndex(a => a.group === 'Charcoal'), 0, x); }
 
 /* ---------- Mining and Fishing extras (Dec 2026): plain actions with their own level requirements ---------- */
