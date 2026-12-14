@@ -107,4 +107,8 @@ Steam reviews the store page and the build before either goes public. That usual
 5. Upload with `steam/upload.sh`, test the `beta` branch on Windows and a Steam Deck, then set the build live on the `default` branch.
 6. In Steamworks: store page (copy in `steam/store_page.md`), screenshots, trailer (optional), pricing, release date, and the content survey.
 7. Submit the store page and the build for review (a few working days). A new Steamworks account must wait 30 days after paying the app fee before its first release, and the "Coming Soon" page must be public for at least two weeks before launch.
-8. Remember: the web version on GitHub Pages stays free and playable. Decide whether to keep it up, limit it to a demo, or take it down at launch.
+8. Archive the free web version at launch:
+   - Make the repo private (GitHub › Settings › General › Danger Zone › Change visibility). A public repo lets anyone download the full game and build it for free. On a free GitHub plan, making it private also switches GitHub Pages off, which takes the web version offline.
+   - Keep developing in the private repo: the desktop builds on GitHub Actions still work (private repos get 2,000 free minutes a month, and macOS builds count 10 times).
+   - Don't use GitHub's "Archive this repository" button on this repo. It makes the repo read-only, so you couldn't push updates or patches.
+   - If you'd rather leave a frozen copy online, publish an old beta build from a separate repo. Keep in mind a free full copy can cost you sales.
