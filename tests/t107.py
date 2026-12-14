@@ -36,7 +36,7 @@ with sync_playwright() as p:
     # thieving
     acts=None
     pg=page(seed(view='thieving')); acts=pg.evaluate("SKILLS.thieving.actions.filter(a=>a.group==='Pickpocketing'&&a.lv<=60).map(a=>a.id)"); pg.close()
-    pg=page(seed(hours=2,view='thieving',act={'s':'thieving','a':acts[-1],'p':0})); print('pickpocket 2h', acts[-1], J(pg,"[RSD.S.bank.coins,RSD.S.wanted,Math.round(RSD.S.skills.thieving-%d)]"%XPT[59])); print('card', pg.inner_text(f'[data-act={acts[-1]}]').replace('\n',' | ')[:200]); pg.close()
+    pg=page(seed(hours=2,view='thieving',act={'s':'thieving','a':acts[-1],'p':0})); print('pickpocket 2h', acts[-1], J(pg,"[RSD.S.bank.coins,Math.round(RSD.S.skills.thieving-%d)]"%XPT[59])); print('card', pg.inner_text(f'[data-act={acts[-1]}]').replace('\n',' | ')[:200]); pg.close()
     pg=page(seed(view='thieving',bank={'coins':1000,'fox_fur':300,'spices':50})); tab(pg,'Fence'); print('fence:', pg.inner_text('#acts').replace('\n',' | ')[-330:]); pg.click('[data-fence=spices]'); pg.wait_for_timeout(100); pg.click('[data-fence=fox_fur]'); pg.wait_for_timeout(100); print('sold', J(pg,"[RSD.S.bank.coins,RSD.S.bank.spices||0,RSD.S.bank.fox_fur,RSD.S.fence]")); pg.close()
     # invocation
     pg=page(seed(view='summoning',bank={'coins':1000,'pouch_3':10,'scroll_pouch_3':3},fams=[{'id':'pouch_3','left':2000,'full':3000,'fg':0,'pt':0,'ht':0,'st':0}],bond={'pouch_3':6000*3-5})); pg.wait_for_timeout(4500)

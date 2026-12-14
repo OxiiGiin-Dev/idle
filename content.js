@@ -2332,8 +2332,11 @@ const GUIDE = [
 ];
 
 /* ======================= VERSION AND CHANGELOG ======================= */
-const GAME_VERSION = '0.30.0-beta';
+const GAME_VERSION = '0.30.1-beta';
 const CHANGELOG = [
+  ['0.30.1-beta', [
+    'Thievery: heat is gone. Every theft now gets the old cool-streets bonus, 15% more loot, wherever you steal and however long you stay.',
+    'Loading screen: an out-of-date tip about old growth on trees is replaced.']],
   ['0.30.0-beta', [
     'Steam build: the game saves the moment you quit, keeps an hourly backup of your save (last 24) that you can restore from Options, and recovers by itself if the save file is ever damaged.',
     'Steam build: fullscreen switch and an "always start in fullscreen" option, the window remembers its size and place, Steam friends can see what you are doing, and Options shows whether Steam is connected.',
@@ -2791,9 +2794,9 @@ SKILLS.smithing.actions.forEach(a => { a.xp = Math.max(.5, Math.round(a.xp * SMI
               a trail; at the end of it you run the quarry down for a big haul. */
 const HUNT = { prime: { base: .05, perLv: .005, max: .25, pristine: .02 }, trail: 60, big: 8, bigXp: 8, bait2: 50 };
 SKILLS.hunter.actions.forEach(a => { if (a.guild || a.in) return; const w = a.name.split(' ')[0]; a.group = ({ Snare: 'Snares', Net: 'Nets', Track: 'Tracking', Lure: 'Lures', Smoke: 'Smoking' })[w] || (w.endsWith('trap') ? 'Traps' : w + 's'); });
-/* THIEVERY   More xp. Stealing in one region raises the heat there: cool streets pay a little more, hot streets pay less, and heat
-              fades when you work elsewhere. A fence pays over the odds for stolen goods, up to a daily limit. */
-const THIEF = { xp: 1.3, rise: .06, cool: 100 / 6000, cold: 25, hot: 50, bonus: 1.15, floor: .7, fence: 1.3, daily: L => 500 + 150 * L };
+/* THIEVERY   More xp, 15% more loot from every theft (not heists), and a fence who pays over the odds for
+              stolen goods, up to a daily limit. (Regional heat was removed in 0.30.1.) */
+const THIEF = { xp: 1.3, loot: 1.15, fence: 1.3, daily: L => 500 + 150 * L };
 SKILLS.thieving.actions.forEach(a => { if (a.group === 'Pickpocketing' || a.group === 'Market stalls' || (a.guild && !a.heist)) a.xp = Math.round(a.xp * THIEF.xp * 2) / 2; });
 // Pickpocketing paid about five times what gathering earns at the same level (coins never went through the gold audit, which
 // priced them wrongly). Coins are now about 0.4x a tier's base value; with seeds, keys and gems that lands at about twice gathering.
