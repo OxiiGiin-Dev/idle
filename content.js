@@ -1809,6 +1809,27 @@ PETS.forEach(p => add(p.id, p.name, 'charm', p.color, 0, `A pet. ${p.desc}.`, { 
 
 /* ======================= COLLECTION LOG ======================= */
 // Rare and unique finds, grouped. Anything with a 1-in-20 or rarer chance counts.
+/* ======================= TREASURE TRAILS =======================
+   Clue scrolls turn up while skilling and fighting. Each one starts a trail of steps (gather or make something,
+   defeat a monster, travel somewhere, dig at a spot, or bring an item); the last step gives a reward casket.
+   One trail of each tier at a time. */
+const CLUE = { tiers: ['Easy', 'Medium', 'Hard', 'Elite', 'Master'], cols: ['#7ac83a', '#5a9ad8', '#b05ad0', '#e0b030', '#e0402a'],
+  steps: [[2, 3], [3, 4], [4, 5], [5, 6], [6, 8]], skillCh: 1 / 1500, killCh: 1 / 150, masterFromElite: .05,
+  tierOf: i => i < 3 ? 0 : i < 6 ? 1 : i < 9 ? 2 : i < 11 ? 3 : 4,
+  actN: t => [15, 25, 40, 60, 90][t], killN: t => [5, 8, 12, 18, 25][t],
+  rolls: [2, 3, 4, 5, 6], coins: t => [[100, 600], [500, 2500], [2500, 9000], [9000, 30000], [25000, 90000]][t], uniq: [1 / 30, 1 / 40, 1 / 55, 1 / 70, 1 / 90] };
+CLUE.tiers.forEach((n, t) => {
+  add('clue_' + t, `Clue scroll (${n.toLowerCase()})`, 'sign', CLUE.cols[t], 0, 'A riddle on old paper. Its trail is in Journal › Treasure trails.');
+  add('casket_' + t, `Reward casket (${n.toLowerCase()})`, 'chest', shade(CLUE.cols[t], -.2), 0, 'The end of a treasure trail. Open it from your bank.', { casket: t });
+});
+// trail-only rewards: [id, name, shape, slot, stats, tier]
+const TRAIL_UNIQ = [
+  ['tt_boots_0', "Wayfarer's boots", 'boots', 'feet', { def: 2, spd: 1 }, 0], ['tt_hat_0', "Pilgrim's hat", 'hood', 'head', { def: 2, xpb: 1 }, 0], ['tt_cape_0', "Wanderer's cape", 'cape', 'cape', { def: 2, spd: 1 }, 0],
+  ['tt_boots_1', 'Pathfinder boots', 'boots', 'feet', { def: 4, racc: 5 }, 1], ['tt_mono_1', "Cartographer's monocle", 'crown', 'head', { acc: 4, racc: 4, macc: 4 }, 1], ['tt_sash_1', "Treasure hunter's sash", 'cape', 'cape', { def: 3, spd: 2 }, 1],
+  ['tt_gloves_2', "Seeker's gloves", 'gloves', 'hands', { acc: 6, def: 5 }, 2], ['tt_hat_2', 'Feathered tricorn', 'hood', 'head', { racc: 8, rstr: 3, def: 4 }, 2], ['tt_amulet_2', 'Compass amulet', 'amulet', 'neck', { acc: 5, def: 4, spd: 2 }, 2],
+  ['tt_crown_3', "Explorer's circlet", 'crown', 'head', { def: 8, acc: 6, macc: 8 }, 3], ['tt_ring_3', 'Ring of the long road', 'ring', 'ring', { acc: 6, str: 4, spd: 2 }, 3], ['tt_cape_3', 'Gilded mantle', 'cape', 'cape', { def: 8, str: 3, xpb: 1 }, 3],
+  ['tt_boots_4', 'Starlit treads', 'boots', 'feet', { def: 10, spd: 3 }, 4], ['tt_cape_4', "Runefinder's cape", 'cape', 'cape', { def: 12, str: 6, xpb: 2 }, 4], ['tt_amulet_4', "Master's sextant", 'amulet', 'neck', { acc: 10, def: 8, spd: 3, xpb: 1 }, 4]];
+TRAIL_UNIQ.forEach(([id, n, shape, slot, stats, t], j) => { add(id, n, shape, shade(CLUE.cols[t], .15 * (j % 3)), [400, 1500, 5000, 15000, 40000][t], `A treasure trail reward (${CLUE.tiers[t].toLowerCase()}).`, { trail: t }); wear(id, slot, stats, {}); });
 const CLOG = [];
 {
   const rareOf = list => (list || []).filter(r => r[1] <= .05 && r[0] !== 'coins').map(r => r[0]);
@@ -1820,6 +1841,7 @@ const CLOG = [];
   CLOG.push({ id: 'gathering', name: 'Gathering finds', items: uniq(Object.keys(GATHER).flatMap(k => SKILLS[k].actions.flatMap(a => rareOf(a.rare).concat(a.loot ? a.loot.map(l => l[0]) : [])))) });
   CLOG.push({ id: 'skilling', name: 'Other skilling finds', items: uniq(SKILL_ORDER.filter(k => !GATHER[k] && k !== 'dungeoneering').flatMap(k => SKILLS[k].actions.flatMap(a => rareOf(a.rare)))) });
   CLOG.push({ id: 'pets', name: 'Pets', items: PETS.map(p => p.id) });
+  CLOG.push({ id: 'trails', name: 'Treasure trails', items: TRAIL_UNIQ.map(u => u[0]) });
 }
 const CLOG_IDS = new Set(CLOG.flatMap(c => c.items));
 
@@ -1848,6 +1870,9 @@ ach('up_max', 'Upgrades', 'Top of the line', 'Fully upgrade any skill upgrade.',
 ach('quest1', 'Quests', 'Adventurer', 'Complete your first quest.', 2, A => A.quests() >= 1);
 ach('questall', 'Quests', 'Legend of the realm', 'Complete every quest.', 15, A => A.quests() >= QUESTS.length);
 ach('made10k', 'Skills', 'Busy hands', 'Finish 10,000 skilling actions.', 4, A => (A.st.made || 0) >= 10000);
+[[1, 'tt1', 'Treasure hunter', 'Finish a treasure trail.', 2], [25, 'tt25', 'Trail regular', 'Finish 25 treasure trails.', 5], [100, 'tt100', 'X marks the spot', 'Finish 100 treasure trails.', 10]]
+  .forEach(([n, id, nm, d, p]) => ach(id, 'Treasure trails', nm, d, p, A => Object.values(A.st.clues || {}).reduce((a, b) => a + b, 0) >= n));
+ach('tt_master', 'Treasure trails', 'Master of riddles', 'Finish a master treasure trail.', 8, A => ((A.st.clues || {})[4] || 0) >= 1);
 // secret achievements: shown as "Secret achievement" until unlocked (and hidden on Steam)
 [['sec_burnt', 'Charcoal chef', 'Collect 5,000 burnt food.', 5, A => (A.st.burnt || 0) >= 5000], ['sec_owl', 'Night owl', 'Be busy at 3 in the morning.', 2, A => A.hour() === 3 && A.busy()],
   ['sec_hoard', "Dragon's hoard", 'Hold 1,000,000 of a single item (gold doesn\'t count).', 5, A => A.bankMax() >= 1e6], ['sec_slip', 'Butterfingers', 'Stumble 1,000 times in Athletics.', 3, A => (A.st.slips || 0) >= 1000]]
@@ -2569,8 +2594,12 @@ const TIPS = [
   { id: 'rekindle', title: 'Rekindling', text: 'You have learned the Rite of Rekindling. Rekindle the stone to start a new age with Runemarks to spend in the Keepers\' Vault.', view: 'prestige', test: () => rekindleKnown() }];
 
 /* ======================= VERSION AND CHANGELOG ======================= */
-const GAME_VERSION = '0.34.3-beta';
+const GAME_VERSION = '0.35.0-beta';
 const CHANGELOG = [
+  ['0.35.0-beta', [
+    'Treasure trails! Clue scrolls turn up now and then while you skill and fight, in five tiers from easy to master (harder actions and monsters give harder clues). Each clue is a trail of steps: gather or make something, defeat monsters, travel somewhere, dig at a spot or bring an item. Follow them in Journal › Treasure trails.',
+    'Finish a trail for a reward casket: gold, resources, seeds, runes and gems, plus a small chance of one of 15 trail-only rewards (boots, hats, capes, amulets and more), logged in a new Treasure trails collection log page. Elite caskets can hold a master clue.',
+    'Four treasure trail achievements.']],
   ['0.34.3-beta', [
     'Steam Deck: button prompts along the bottom of the screen while you play with a controller, and Steam\'s on-screen keyboard opens when you pick a search box with the controller.',
     'Keyboard keys can be changed in Options (Skills, Bank, Gear, Options, Journal, Map, Market, plus new Workers and Rekindle keys). Picking a key that is already taken swaps the two.',

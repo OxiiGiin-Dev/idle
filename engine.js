@@ -158,7 +158,7 @@ const questDone = id => !!(S && S.qdone[id]);
 // a skill can need levels in other skills before it can be trained
 const Rq = k => lvl(S.skills[k]);
 const skillLock = k => { const sk = SKILLS[k]; if (sk.quest && !questDone(sk.quest)) return `complete the quest ${QUEST[sk.quest].name}`; const miss = Object.entries(sk.needs || {}).filter(([s, l]) => Rq(s) < l); return miss.length ? `reach level ${miss.map(([s, l]) => `${l} ${SKILLS[s].name}`).join(', ')}` : ''; };
-const fresh = () => ({ tips: { seen: {}, cur: null }, gm: { per: 0, bought: {}, on: {} }, mach: {}, v: 15, ep: SAVE_EPOCH, autoOff: {}, rp: {}, qv: null, mig22: 1, tgt: {}, xk: { th: {}, x: {}, fd: {}, f: {} }, arch: { p: {}, last: [] }, sets: {}, bar: ['cleave', 'heavy_blow', 'brace'], cd: {}, inc: {}, heat: { v: 100, re: 0, at: 35 }, mine: { stam: 41, rest: 0 }, belt: { woodcutting: 'bronze_axe', mining: 'bronze_pick', farming: 'bronze_trowel', fishing: 'pine_rod', hunter: 'pine_trap', divination: 'glass_lens', archaeology: 'bronze_mattock' }, pray: { on: [], bar: [], quick: [], fl: {}, pp: 10, god: null, adm: {}, d: {} }, bonfire: null, coll: {}, att: {}, sea: { crews: [], offers: [], offAt: 0, isl: [], found: [], dest: 'voyage0', auto: 1, order: 'haul', fit: {}, runs: {}, legends: {}, dmg: {}, crumbs: 0 }, kit: 2, built: {}, fams: [], trap: { style: 'cage', bait: 'none', bait2: 'none', t: {} }, buffs: {}, delve: {}, starter: true, bty: null, farm: { p: {}, bin: { n: 0, r: 0, k: 'compost' }, auto: true, useC: true }, cb: { hp: 10, style: 'accurate', spell: 'wind', regen: 0, stun: 0, tb: [] }, kills: {}, skills: Object.fromEntries(ORDER.map(k => [k, startXp(k)])), bankX: 0, comp: {}, slay: { tokens: 0, streak: 0, tasks: 0, perks: {}, blocks: [], drops: {}, prefs: [], mk: {}, hard: 0, auto: 1, sup: 0 }, potcfg: {}, bp: { done: {}, have: [], res: null }, exped: null, wind: { n: 0, laps: 0, t: 0 }, cour: { job: null, rep: 0, done: {} }, regi: { cur: 'speed', laps: { speed: 0, endurance: 0, balance: 0 } }, agm: {}, agElite: {}, race: { day: 0, place: 0, time: 0, medals: [0, 0, 0] }, furn: [], furnAuto: 1, hunt: { trail: 0 }, fence: { day: 0, used: 0 }, bond: {}, mk: { pos: {}, lim: {}, orders: [], watch: [], pl: 0, tax: 0, last: 0 }, star: { loc: '', i: 0, left: 0, until: 0, next: Date.now() + 600000 }, starshop: {}, tackle: { lure: '' }, mounted: {}, trophy: {}, aqua: [null, null, null], kiln: [], kilnAuto: 1, stoke: 0, div: { mode: 'both' }, cons: {}, chart: null, wc: { tech: {}, grove: { id: '', n: 0 }, anc: null, sel: '' }, foodcfg: {}, foodOpt: { at: 0, order: 'big' }, vat: [], vatAuto: 1, dv: { pace: 'steady', deep: {} }, dbox: { items: {}, streak: 0, auto: 'loot' }, guide: { i: 0, on: 1 }, tkit: {}, wk: {}, btabs: [], btab: 0, loc: 'farms', trav: null, seen: { farms: 1 }, chal: {}, prestN: 0, prestBest: 0, renown: 0, renownAll: 0, rshop: {}, streak: 1, up: {}, box: {}, boxSell: {}, pets: {}, clog: {}, ach: {}, st: {}, quests: {}, qdone: {}, queue: [], qHold: 0, hire: [], bank: { coins: 25 }, equip: {}, act: null, view: 'woodcutting', tab: 'skills', opt: { autoBank: false, autoPotC: true, autoPotS: false, autoFam: true, autoInc: true }, t: Date.now() });
+const fresh = () => ({ clue: {}, tips: { seen: {}, cur: null }, gm: { per: 0, bought: {}, on: {} }, mach: {}, v: 15, ep: SAVE_EPOCH, autoOff: {}, rp: {}, qv: null, mig22: 1, tgt: {}, xk: { th: {}, x: {}, fd: {}, f: {} }, arch: { p: {}, last: [] }, sets: {}, bar: ['cleave', 'heavy_blow', 'brace'], cd: {}, inc: {}, heat: { v: 100, re: 0, at: 35 }, mine: { stam: 41, rest: 0 }, belt: { woodcutting: 'bronze_axe', mining: 'bronze_pick', farming: 'bronze_trowel', fishing: 'pine_rod', hunter: 'pine_trap', divination: 'glass_lens', archaeology: 'bronze_mattock' }, pray: { on: [], bar: [], quick: [], fl: {}, pp: 10, god: null, adm: {}, d: {} }, bonfire: null, coll: {}, att: {}, sea: { crews: [], offers: [], offAt: 0, isl: [], found: [], dest: 'voyage0', auto: 1, order: 'haul', fit: {}, runs: {}, legends: {}, dmg: {}, crumbs: 0 }, kit: 2, built: {}, fams: [], trap: { style: 'cage', bait: 'none', bait2: 'none', t: {} }, buffs: {}, delve: {}, starter: true, bty: null, farm: { p: {}, bin: { n: 0, r: 0, k: 'compost' }, auto: true, useC: true }, cb: { hp: 10, style: 'accurate', spell: 'wind', regen: 0, stun: 0, tb: [] }, kills: {}, skills: Object.fromEntries(ORDER.map(k => [k, startXp(k)])), bankX: 0, comp: {}, slay: { tokens: 0, streak: 0, tasks: 0, perks: {}, blocks: [], drops: {}, prefs: [], mk: {}, hard: 0, auto: 1, sup: 0 }, potcfg: {}, bp: { done: {}, have: [], res: null }, exped: null, wind: { n: 0, laps: 0, t: 0 }, cour: { job: null, rep: 0, done: {} }, regi: { cur: 'speed', laps: { speed: 0, endurance: 0, balance: 0 } }, agm: {}, agElite: {}, race: { day: 0, place: 0, time: 0, medals: [0, 0, 0] }, furn: [], furnAuto: 1, hunt: { trail: 0 }, fence: { day: 0, used: 0 }, bond: {}, mk: { pos: {}, lim: {}, orders: [], watch: [], pl: 0, tax: 0, last: 0 }, star: { loc: '', i: 0, left: 0, until: 0, next: Date.now() + 600000 }, starshop: {}, tackle: { lure: '' }, mounted: {}, trophy: {}, aqua: [null, null, null], kiln: [], kilnAuto: 1, stoke: 0, div: { mode: 'both' }, cons: {}, chart: null, wc: { tech: {}, grove: { id: '', n: 0 }, anc: null, sel: '' }, foodcfg: {}, foodOpt: { at: 0, order: 'big' }, vat: [], vatAuto: 1, dv: { pace: 'steady', deep: {} }, dbox: { items: {}, streak: 0, auto: 'loot' }, guide: { i: 0, on: 1 }, tkit: {}, wk: {}, btabs: [], btab: 0, loc: 'farms', trav: null, seen: { farms: 1 }, chal: {}, prestN: 0, prestBest: 0, renown: 0, renownAll: 0, rshop: {}, streak: 1, up: {}, box: {}, boxSell: {}, pets: {}, clog: {}, ach: {}, st: {}, quests: {}, qdone: {}, queue: [], qHold: 0, hire: [], bank: { coins: 25 }, equip: {}, act: null, view: 'woodcutting', tab: 'skills', opt: { autoBank: false, autoPotC: true, autoPotS: false, autoFam: true, autoInc: true }, t: Date.now() });
 function merge(o) {
   const s = fresh();
   if (!o || typeof o !== 'object') return s;
@@ -302,6 +302,7 @@ function merge(o) {
   if (Array.isArray(o.vat)) s.vat = o.vat.slice(0, VATS.slots.length).map(v => v && SKILLS.herblore.actions.some(a => a.id === v.a && a.group === 'Potions') && v.n > 0 ? { a: v.a, n: Math.min(VATS.cap, v.n | 0), at: +v.at || Date.now(), r: +v.r || Date.now() } : null);
   s.vatAuto = o.vatAuto === 0 ? 0 : 1;
   { const fam = k => ATTUNE.some(a => a[0] === k), okId = x => typeof x === 'string' && fam(x.split(':')[0]) && +x.split(':')[1] >= 1 && +x.split(':')[1] <= 3;
+    if (o.clue && typeof o.clue === 'object') for (const t in o.clue) { const c = o.clue[t]; if (CLUE.tiers[t] && c && Array.isArray(c.steps) && c.steps.length) s.clue[t] = { steps: c.steps.slice(0, 10), i: Math.max(0, c.i | 0), n: Math.max(0, c.n | 0) }; }
     if (o.tips && typeof o.tips === 'object') { for (const k in o.tips.seen || {}) s.tips.seen[k] = 1; if (TIPS.some(t => t.id === o.tips.cur)) s.tips.cur = o.tips.cur; }
     if (o.gm && typeof o.gm === 'object') { s.gm.per = o.gm.per | 0; for (const k in o.gm.bought || {}) if (GM[k]) s.gm.bought[k] = 1; for (const k in o.gm.on || {}) if (GM[k] && +o.gm.on[k] > Date.now()) s.gm.on[k] = +o.gm.on[k]; }
     if (o.mach && typeof o.mach === 'object') for (const [id] of MACHINES) { const m = o.mach[id]; if (!m || typeof m !== 'object') continue; const cl = (v, n) => Math.max(0, Math.min(n, v | 0));
@@ -812,7 +813,7 @@ function completeInner(ac, s) {
   msg(ac.msg || 'You make something.', ac.once ? 'rare' : 'gain'); sfx('skill', s);
   gainXp(s, (ac.xpR ? ac.xpR[0] + Math.random() * (ac.xpR[1] - ac.xpR[0]) : ac.xp) * boostXp * PB * (ac.offering && altarLit() ? ALTAR.mult : 1));
   for (const [k, x] of Object.entries(ac.xpAlso || {})) gainXp(k, x);
-  S.st.made = (S.st.made || 0) + 1; petRoll(s, ac.ticks); devUse(s);
+  S.st.made = (S.st.made || 0) + 1; petRoll(s, ac.ticks); devUse(s); clueAct(s, ac);
   if (queueDone()) return;
   if (ac.once) { S.built[ac.id] = 1; refreshSpeed(); stop(); }
   if (ac.pp) S.pray.pp = Math.min(maxPP(), S.pray.pp + ac.pp);
@@ -1796,7 +1797,7 @@ function gatherSwing(a, ac, mult) {
       rollArtefact(ac);
     } finally { routeBox = null; }
     if (!GATHER_TOOL.xpPerSwing) gainXp(s, ac.xp * (TX ? TX.xp : 1));
-    S.st.made = (S.st.made || 0) + 1; petRoll(s, ac.ticks); devUse(s);
+    S.st.made = (S.st.made || 0) + 1; petRoll(s, ac.ticks); devUse(s); clueAct(s, ac);
     if (queueDone()) return;
     if (!ac.loot) msg((TX && TX.msg || ac.msg) + (NC > 1 ? ` (${NC} traps)` : ''), 'gain'); sfx('skill', s);
   }
@@ -2634,7 +2635,7 @@ function enemyAbility(a, f, def) {
 }
 function bookDrop(m, id, n) { const d = S.slay.drops[m.id] || (S.slay.drops[m.id] = {}); d[id] = (d[id] || 0) + n; }
 function kill(m) {
-  S.kills[m.id] = (S.kills[m.id] || 0) + 1;
+  S.kills[m.id] = (S.kills[m.id] || 0) + 1; clueKill(m);
   regionLoot((id, q) => { give(id, q); });
   give('coins', rollQ(m.coins));
   bpRoll(BP.kill * (m.bounty ? 3 : 1));
@@ -2998,6 +2999,78 @@ function machMenu(id, x, y) { const m = machOf(id), sk = machSk(id), cost = o =>
   for (const [k, nm, arr, unit] of [['battery', 'Battery', MACH.battery, 'h'], ['hopper', 'Hopper', MACH.hopper, ' items'], ['gearing', 'Gearing', MACH.gearing.map(g => Math.round(g * 100)), '% speed']])
     if (m[k] < 4) opts.push(['Upgrade', `${nm} to ${fmt(arr[m[k] + 1])}${unit} (Tinkering ${MACH.upNeed(m[k])}: ${cost(MACH.upCost(k, m[k]))})`, () => { machUp(id, k); save(); render(); }]);
   menu(x, y, opts); }
+/* ---- treasure trails ---- */
+const DIG_SPOTS = ['beneath the old well', 'by the crooked signpost', 'under the lone oak', 'behind the mill', 'at the foot of the standing stone', 'beside the broken cart', 'under the third fence post', 'where the path forks'];
+function clueStep(t) {
+  const L = s => lvl(S.skills[s]), seen = MAP_REGIONS.filter(r => r.id === 'farms' || S.seen[r.id]), pick = rnd, r = Math.random();
+  if (r < .4) {   // gather or make something you can already do, from this tier or the one below
+    const pool = SKILL_ORDER.filter(k => SKILLS[k] && !SKILLS[k].combat && !['farming', 'agility', 'sailing', 'dungeoneering', 'thieving', 'invention'].includes(k)).flatMap(k => SKILLS[k].actions.filter(a => !a.once && !a.heist && !a.guild && !/^g_/.test(a.id) && !a.star && a.out && Object.keys(a.out).length && a.lv <= L(k) && CLUE.tierOf(tierOfLv(a.lv)) <= t && CLUE.tierOf(tierOfLv(a.lv)) >= t - 1).map(a => [k, a]));
+    if (pool.length) { const [k, a] = pick(pool); return { k: 'act', s: k, a: a.id, need: Math.max(5, Math.round(CLUE.actN(t) * (a.ticks > 6 ? .5 : 1) * (a.in ? .5 : 1))) }; } }
+  if (r < .65) {
+    const pool = MONSTERS.filter(m => !m.bounty && m.lv <= combatLv() + 8 && CLUE.tierOf(m.tier || 0) <= t && CLUE.tierOf(m.tier || 0) >= t - 1 && (!m.region || S.seen[m.region] || m.region === 'farms'));
+    if (pool.length) return { k: 'kill', m: pick(pool).id, need: CLUE.killN(t) }; }
+  if (r < .8 && t > 0) {
+    const pool = [...WOODS.map((w, i) => [logId(i), i]), ...FISH.map((f, i) => [f[0], i])].filter(([id, i]) => CLUE.tierOf(i) <= t && CLUE.tierOf(i) >= t - 1 && ITEMS[id]);
+    if (pool.length) { const [id] = pick(pool); return { k: 'bring', id, need: 5 + 5 * t }; } }
+  const g = pick(seen);
+  return r < .9 ? { k: 'go', r: g.id } : { k: 'dig', r: g.id, spot: pick(DIG_SPOTS) };
+}
+function clueStart(t) { const [a, b] = CLUE.steps[t], n = a + Math.floor(Math.random() * (b - a + 1)); S.clue[t] = { steps: Array.from({ length: n }, () => clueStep(t)), i: 0, n: 0 };
+  msg(`You find a clue scroll (${CLUE.tiers[t].toLowerCase()})! Follow it in Journal › Treasure trails.`, 'rare'); sfx('rare'); jver++; dirty = true; }
+function clueRoll(i, ch) { const t = CLUE.tierOf(i); if (S.clue[t] || Math.random() >= ch * (1 + buff('rare') + perk('rare'))) return; clueStart(t); }
+const clueCur = t => { const c = S.clue[t]; return c && c.steps[c.i]; };
+function clueAdv(t) { const c = S.clue[t]; c.i++; c.n = 0; jver++; dirty = true;
+  if (c.i < c.steps.length) { msg(`Treasure trail (${CLUE.tiers[t].toLowerCase()}): step ${c.i} of ${c.steps.length} done. ${clueText(c.steps[c.i])}`, 'sys'); return; }
+  delete S.clue[t]; give('casket_' + t, 1); S.st.clues = S.st.clues || {}; S.st.clues[t] = (S.st.clues[t] || 0) + 1; sfx('quest');
+  msg(`Treasure trail complete! A ${ITEMS['casket_' + t].name.toLowerCase()} is in your bank.`, 'lvl'); }
+function clueAct(s, ac) {
+  for (const t in S.clue) { const st = clueCur(t); if (st && st.k === 'act' && st.s === s && st.a === ac.id && ++S.clue[t].n >= st.need) clueAdv(t); }
+  if (!ac.once && ac.out && Object.keys(ac.out).length && !WORKER.skip.has(s)) clueRoll(tierOfLv(ac.lv), CLUE.skillCh * Math.max(1, ac.ticks / 4));
+}
+function clueKill(m) {
+  for (const t in S.clue) { const st = clueCur(t); if (st && st.k === 'kill' && st.m === m.id && ++S.clue[t].n >= st.need) clueAdv(t); }
+  clueRoll(Math.max(0, Math.min(11, m.tier || 0)), CLUE.killCh);
+}
+function clueTick() { for (const t in S.clue) { const st = clueCur(t); if (st && st.k === 'go' && S.loc === st.r && !S.trav) clueAdv(t); } }
+function clueText(st) {
+  if (!st) return '';
+  if (st.k === 'act') { const a = findA(st.s, st.a); return `${SKILLS[st.s].name}: ${a ? a.name.toLowerCase() : st.a} ${st.need} times.`; }
+  if (st.k === 'kill') return `Defeat ${st.need} × ${MON[st.m].name.toLowerCase()}.`;
+  if (st.k === 'go') return `Travel to ${MAPR[st.r].name}.`;
+  if (st.k === 'dig') return `Dig ${st.spot} in ${MAPR[st.r].name}.`;
+  if (st.k === 'bring') return `Bring ${st.need} × ${ITEMS[st.id].name.toLowerCase()}.`;
+  return '';
+}
+function clueDo(t, what) { const c = S.clue[t], st = clueCur(t); if (!c) return;
+  if (what === 'drop') { delete S.clue[t]; msg(`You throw away the ${CLUE.tiers[t].toLowerCase()} clue scroll.`, 'sys'); jver++; return; }
+  if (what === 'go' && st && (st.k === 'go' || st.k === 'dig')) { if (S.loc !== st.r) travel(st.r); return; }
+  if (what === 'dig' && st && st.k === 'dig') { if (S.loc !== st.r || S.trav) return msg(`You need to be in ${MAPR[st.r].name} to dig there.`, 'warn'); msg(`You dig ${st.spot}… and find the next clue!`, 'gain'); clueAdv(t); return; }
+  if (what === 'bring' && st && st.k === 'bring') { if (have(st.id) < st.need) return msg(`You need ${st.need} × ${ITEMS[st.id].name.toLowerCase()}.`, 'warn'); take(st.id, st.need); clueAdv(t); }
+}
+function openCasket(id) { const t = ITEMS[id].casket; if (!have(id)) return; take(id, 1); const got = {}, add = (k, q) => { if (q > 0) { got[k] = (got[k] || 0) + q; give(k, q); } };
+  const [c0, c1] = CLUE.coins(t), hi = [2, 5, 8, 10, 11][t], lo = [0, 2, 4, 6, 8][t];
+  for (let r = 0; r < CLUE.rolls[t]; r++) {
+    if (Math.random() < CLUE.uniq[t] * (1 + perk('rare'))) { const own = TRAIL_UNIQ.filter(u => u[5] === t), u = rnd(own); add(u[0], 1); msg(`A treasure trail unique: ${ITEMS[u[0]].name}!`, 'rare'); sfx('rare'); continue; }
+    const i = lo + Math.floor(Math.random() * (hi - lo + 1)), kind = Math.floor(Math.random() * 6);
+    if (kind === 0) add('coins', Math.round(c0 + Math.random() * (c1 - c0)));
+    else if (kind === 1) add(logId(i), 10 + Math.floor(Math.random() * 20 * (t + 1)));
+    else if (kind === 2) add(oreId(ORES.filter(o => o[2] <= i && o[0] !== 'coal').pop()[0]), 8 + Math.floor(Math.random() * 15 * (t + 1)));
+    else if (kind === 3) add(HERBS[i][0] + '_seed', 2 + Math.floor(Math.random() * 3 * (t + 1)));
+    else if (kind === 4) add(RUNES[i][0] + '_rune', 30 + Math.floor(Math.random() * 60 * (t + 1)));
+    else add('rough_' + GEMS[Math.min(3, Math.floor(i / 3))][0], 1 + Math.floor(Math.random() * (t + 1)));
+  }
+  if (t === 3 && Math.random() < CLUE.masterFromElite && !S.clue[4]) clueStart(4);
+  msg(`You open the casket: ${Object.entries(got).map(([k, q]) => `${fmt(q)} × ${k === 'coins' ? 'gold' : ITEMS[k].name.toLowerCase()}`).join(', ')}.`, 'gain'); jver++; dirty = true; }
+function trailsHtml() {
+  const done = S.st.clues || {};
+  return `<p class="info">Clue scrolls turn up now and then while you skill and fight: harder tiers from harder actions and monsters. Each starts a trail of steps; finish it for a reward casket (open it from your bank). You can follow one trail of each tier at a time.</p>
+    <div class="acts">${CLUE.tiers.map((n, t) => { const c = S.clue[t], st = c && clueCur(t);
+      if (!c) return tile('', itemSvg('clue_' + t), `${n} trail`, `<span class="dim">No clue yet</span><span>Finished: ${fmt(done[t] || 0)}</span>`, '', null, true);
+      const prog = st && (st.k === 'act' || st.k === 'kill') ? ` <b>${c.n}/${st.need}</b>` : st && st.k === 'bring' ? ` <b>${fmt(have(st.id))}/${st.need}</b>` : '';
+      const btn = (k, label) => `<span class="btn mini" data-clue="${t}" data-cdo="${k}" role="button" tabindex="0">${label}</span>`;
+      const btns = [st.k === 'dig' && S.loc === st.r ? btn('dig', 'Dig') : '', (st.k === 'go' || st.k === 'dig') && S.loc !== st.r ? btn('go', 'Travel there') : '', st.k === 'bring' ? btn('bring', 'Hand in') : '', btn('drop', 'Throw away')].join(' ');
+      return `<div class="act patch trap caught" style="cursor:default"><span class="pi">${itemSvg('clue_' + t)}</span><h3 class="sh">${n} trail</h3><span class="meta"><span>Step ${c.i + 1} of ${c.steps.length}</span><span>${esc(clueText(st))}${prog}</span><span class="btns" style="margin:4px 0 0">${btns}</span></span></div>`; }).join('')}</div>`;
+}
 function machHtml() {
   const now = Date.now();
   return `<p class="info">Auto machines gather on their own, even while you're away. Each one needs power cells (one per hour, made under Machine parts) and stops when its hopper is full. They give no xp. Build them under Machine shop, then tap one here to set its job, load power, collect or upgrade.</p>
@@ -3233,7 +3306,7 @@ const boxAdd = (id, q) => { if (q > 0 && ITEMS[id]) S.dbox.items[id] = (S.dbox.i
 const boxValue = () => Object.entries(S.dbox.items).reduce((t, [id, q]) => t + (id === 'coins' ? q : ITEMS[id].value * q), 0);
 function boxRolls(list, mult = 1) { for (const [id, ch, q = 1, note] of list || []) if (Math.random() < Math.min(.95, ch * mult * (1 + buff('rare') + perk('rare')))) { const n = rollQ(q); boxAdd(id, n); if (note) msg(note, 'rare'); } }
 function boxDrops(m) {   // a dungeon monster's drops go to the box instead of the bank
-  S.kills[m.id] = (S.kills[m.id] || 0) + 1;
+  S.kills[m.id] = (S.kills[m.id] || 0) + 1; clueKill(m);
   boxAdd('coins', rollQ(m.coins)); for (const [id, q] of m.always) boxAdd(id, q); boxRolls(m.drops); regionLoot(boxAdd);
 }
 function lootBox(auto) {
@@ -4186,7 +4259,7 @@ function renderJournal() {
   const pts = achPts(), nAch = Object.keys(S.ach).length, logged = achHelp().logged(), np = Object.keys(S.pets).length;
   document.getElementById('vsub').textContent = `${pts} achievement points · ${clogAll().join('/')} logged · ${np}/${PETS.length} pets`;
   const key = [jver, uiJ, uiCL.tab, uiCL.page, S.opt.clogFav].join('|'); if (!fresh && key === shownJ) return; shownJ = key;
-  document.getElementById('vtop').innerHTML = `<div class="styles" role="group" aria-label="Journal section">${[['quests', `Quests ${Object.keys(S.qdone).length}/${QUESTS.length}`], ['ach', `Achievements ${nAch}/${ACHIEVEMENTS.length}`], ['log', `Collection log ${clogAll().join('/')}`], ['pets', `Pets ${np}/${PETS.length}`], ['rec', 'Records'], ['chal', `Challenges ${Object.keys(S.chal).length}/${MAP_REGIONS.length * 3}`]].map(([id, n]) => `<button data-jtab="${id}" aria-pressed="${uiJ === id}">${n}</button>`).join('')}</div>`;
+  document.getElementById('vtop').innerHTML = `<div class="styles" role="group" aria-label="Journal section">${[['quests', `Quests ${Object.keys(S.qdone).length}/${QUESTS.length}`], ['ach', `Achievements ${nAch}/${ACHIEVEMENTS.length}`], ['log', `Collection log ${clogAll().join('/')}`], ['pets', `Pets ${np}/${PETS.length}`], ['trails', `Treasure trails ${Object.keys(S.clue).length ? '(' + Object.keys(S.clue).length + ')' : ''}`], ['rec', 'Records'], ['chal', `Challenges ${Object.keys(S.chal).length}/${MAP_REGIONS.length * 3}`]].map(([id, n]) => `<button data-jtab="${id}" aria-pressed="${uiJ === id}">${n}</button>`).join('')}</div>`;
   let h = '';
   if (uiJ === 'quests') {
     const qcard = q => {
@@ -4213,6 +4286,8 @@ function renderJournal() {
     h = `<p class="info">Each region has Easy, Medium and Hard challenges. Finish every task in a tier to unlock the next; the reward pays out by itself and its perk lasts forever.</p>` + tabbed('journal:chal', MAP_REGIONS.map(r => `<h4 class="grp">${esc(r.name)}<small class="dim">${CHALLENGES[r.id].filter((T, t) => S.chal[r.id + ':' + t]).length}/3 tiers</small></h4>${chalHtml(r.id)}`).join(''), MAPR[S.loc].name);
   } else if (uiJ === 'log') {
     h = clogHtml();
+  } else if (uiJ === 'trails') {
+    h = trailsHtml();
   } else if (uiJ === 'rec') {
     h = recordsHtml();
   } else {
@@ -4443,6 +4518,7 @@ function renderSide(force) {
 const bankValue = () => 'Bank value: ' + fmt(Object.entries(S.bank).reduce((n, [id, q]) => n + (id === 'coins' ? q : (ITEMS[id].value || 0) * q), 0)) + ' gold. Tap an item to use, sell or destroy it.';
 let shownG = '';
 function guideTick() {   // runs with achievements: completes steps and pays rewards
+  clueTick();
   const G = S.guide;
   if (!G.on && !S.tips.cur) { const t = TIPS.find(x => !S.tips.seen[x.id] && (() => { try { return x.test(); } catch (e) { return false; } })()); if (t) { S.tips.cur = t.id; shownG = null; dirty = true; } }
   if (!G.on) return;
@@ -4861,6 +4937,7 @@ document.addEventListener('click', e => {
     const opts = bActs(B).filter(ac => bMax(B, ac) > 0).reverse().map(ac => [B.verb, `${bMax(B, ac)} × ${ac.name} (${dur(bMs(B, ac, bMax(B, ac)))})`, () => { bFill(B, i, ac.id); msg(`You load ${B.noun} ${i + 1}.`, 'sys'); save(); render(); }]);
     if (!opts.length) msg(`You have nothing to load. The ${B.noun} takes ${B.takes}.`, 'warn'); else menu(e.clientX, e.clientY, opts);
     return; }
+  const clb = t.closest('[data-clue]'); if (clb) { clueDo(+clb.dataset.clue, clb.dataset.cdo); save(); render(); return; }
   const gmb = t.closest('[data-gm]'); if (gmb) { gmBuy(gmb.dataset.gm); save(); render(); return; }
   const mcb = t.closest('[data-mach]'); if (mcb) { processMach(Date.now()); machMenu(mcb.dataset.mach, e.clientX, e.clientY); return; }
   const bpr = t.closest('[data-bpres]'); if (bpr) { bpResearch(bpr.dataset.bpres); save(); render(); return; }
@@ -4987,6 +5064,7 @@ document.addEventListener('click', e => {
     if (it.slot) opts.push([it.slot === 'weapon' ? 'Wield' : 'Wear', n, () => equipItem(id)]);
     if (canOffhand(it)) opts.push(['Wield in off-hand', n, () => equipOff(id)]);
     if (it.loot) opts.push(['Open', n, () => openItem(id, 1)], ['Open-All', `${n} (${fmt(q)})`, () => openItem(id, S.bank[id] || 0)]);
+    if (it.casket != null) opts.push(['Open', n, () => { openCasket(id); save(); render(); renderSide(true); }]);
     if (it.fx) opts.push(['Drink', n, () => drink(id)]);
     if (it.incense) opts.push(['Light', n, () => lightIncense(id, 1)], ['Light-6', `${n} (1 hour)`, () => lightIncense(id, 6)]);
     if (it.fam) opts.push(S.fams.some(x => x.id === id) ? ['Sacrifice to renew', n, () => renewFamiliar(id)] : ['Summon', n, () => summon(id)]);
@@ -5460,5 +5538,5 @@ if (DESK) { presence(); setInterval(presence, 10000); }
 addEventListener('focus', () => { if (AC) audioApply(); }); addEventListener('blur', () => { if (AC) audioApply(); });
 document.addEventListener('visibilitychange', () => { if (AC) audioApply(); });
 
-window.RSD = { get S() { return S; }, start, have, processMach, machHtml, gmStock, gmBuy, perk, render, step, save, speedOf, buff, drink, lightIncense, summon, fight: startFight, bumpVer: () => { jver++; mver++; }, gainXp, qp, qStatus, qReqs, prestOk, prestGain, prestige, shardsHeld, keeperRank, rekindleKnown, qStory, clogTitles, bossAt, offence, foeDef, buff, give, stackCap, bankSlots, usedSlots, strikeVal, ITEMS, card };
+window.RSD = { get S() { return S; }, start, have, processMach, machHtml, gmStock, gmBuy, perk, render, step, save, speedOf, buff, drink, lightIncense, summon, fight: startFight, clueStart, openCasket, clueAct, bumpVer: () => { jver++; mver++; }, gainXp, qp, qStatus, qReqs, prestOk, prestGain, prestige, shardsHeld, keeperRank, rekindleKnown, qStory, clogTitles, bossAt, offence, foeDef, buff, give, stackCap, bankSlots, usedSlots, strikeVal, ITEMS, card };
 }
