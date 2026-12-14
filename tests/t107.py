@@ -32,7 +32,7 @@ with sync_playwright() as p:
     pg=page(seed(hours=3,furn=[{'a':'iron_bar','n':40,'at':now-3*3600000,'r':now-3*3600000+50*60000}],bank={'coins':1000,'iron_ore':1000})); print('furnace offline 3h [bars,ore,runs]', J(pg,"[RSD.S.bank.iron_bar,RSD.S.bank.iron_ore,RSD.S.st.furnaces]")); pg.close()
     # trapping
     pg=page(seed(hours=2,view='hunter',act={'s':'hunter','a':'fox','p':0})); print('fox 2h', J(pg,"[RSD.S.bank,RSD.S.hunt,RSD.S.st.trails,Math.round(RSD.S.skills.hunter-%d)]"%XPT[59])[:300])
-    print('groups', pg.eval_on_selector_all('[data-grp]','e=>e.map(x=>x.textContent.trim())')); tab(pg,'Trap line'); print('trapline has 2nd bait', pg.query_selector('[data-trapbait2]') is not None); pg.click('[data-trapbait2=honey]'); print(J(pg,"RSD.S.trap.bait2")); pg.screenshot(path='/tmp/dv/trap.png'); pg.close()
+    print('groups', pg.eval_on_selector_all('[data-grp]','e=>e.map(x=>x.textContent.trim())')); pg.close()
     # thieving
     acts=None
     pg=page(seed(view='thieving')); acts=pg.evaluate("SKILLS.thieving.actions.filter(a=>a.group==='Pickpocketing'&&a.lv<=60).map(a=>a.id)"); pg.close()
@@ -46,6 +46,6 @@ with sync_playwright() as p:
     ok=pg.query_selector('[data-grp="Pyre"]'); print('pyre tab', ok is not None)
     if ok: tab(pg,'Pyre')
     pg.click('[data-act=cremate_bones]'); pg.wait_for_timeout(16000); print('cremate', J(pg,"[RSD.S.bank.bones,RSD.S.bank.ashes,RSD.S.pray.adm]"), [l[:110] for l in pg.inner_text('#log').split('\n') if 'blessing' in l]); pg.close()
-    for v,t in (('smithing','Blast furnace'),('thieving','Fence'),('hunter','Trap line')):
+    for v,t in (('smithing','Blast furnace'),('thieving','Fence')):
         pg=page(seed(view=v,bank={'coins':5,'fox_fur':3}),{'width':390,'height':844},True); tab(pg,t); print(v,'mobile overflow', pg.evaluate("[...document.querySelectorAll('#acts *')].filter(e=>e.getBoundingClientRect().right>innerWidth+1).length")); pg.close()
 print('errors',errs)

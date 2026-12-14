@@ -78,7 +78,7 @@ const SKILL_DESC = {
   woodcutting: 'Chop trees for logs, used for planks, bows, fires and furnace fuel.',
   mining: 'Mine rocks for ores, gems and runestones.',
   fishing: 'Catch fish to cook into food.',
-  hunter: 'Track creatures for feathers, furs and hides, and run a trap line: traps you set, bait and come back to check.',
+  hunter: 'Track creatures for feathers, furs and hides. Every trap you unlock catches one more each round.',
   farming: 'Grow crops, herbs, flax and trees in your plots, in real time, and forage the wilds for seeds.',
   thieving: 'Pickpocket, rob stalls and burgle buildings. On heists you search rooms, pick locks (lockpicks from Smithing) and have to escape with your sack; Athletics and Strength help.',
   agility: 'Run obstacle courses: keep a clean pace for bonus xp and learn shortcuts as you level. Every level makes all your skills a little faster, raises your stamina and speeds up travel.',
@@ -246,7 +246,7 @@ FISH.forEach(([k, n, m], i) => act('fishing', { id: k, name: `${m} ${low(n)}`, l
 
 BEASTS.forEach(([k, n, m, id], i) => act('hunter', { id: k, name: `${m} ${low(n)}`, lv: TIERS[i], ticks: gt(i) + 1, xp: xpOf(i, gt(i) + 1, 1.15), out: { [id]: id === 'feather' ? [4, 8] : 1 },
   fail: .25, failDrop: .015, failMin: .05, failMsg: `The ${low(n)} gets away.`, msg: `You catch a ${low(n)}.` }));
-/* Trap line (Trapping): traps you set and leave, in real time, like crops.
+/* Trap line (Trapping): removed in 0.27. TRAPS.slots still sets how many traps you have (each one catches every round).
      slots   Trapping levels at which you get another trap (1 to 6)
      wait    minutes until a trap catches something (by the animal's tier), times the trap style's `wait`
      keep    minutes a catch stays in the trap before it gets away
@@ -259,7 +259,11 @@ const TRAPS = { slots: [1, 20, 40, 60, 80, 95], wait: tier => 3 + tier, keep: 12
   styles: { snare: { name: 'Snare', wait: .7, haul: .8, desc: 'Quick: best if you check often' }, cage: { name: 'Cage trap', wait: 1, haul: 1, desc: 'The standard' }, deadfall: { name: 'Deadfall', wait: 1.5, haul: 1.5, desc: 'Slow: holds more, fewer visits' } },
   baits: { none: { name: 'No bait' }, worms: { name: 'Worms', item: 'bait_worms', chance: .15, desc: '+15% chance of a catch' }, veg: { name: 'Vegetables', veg: true, haul: 1.5, desc: '+50% catch size (uses your cheapest vegetable)' },
     fish: { name: 'Fish scraps', fish: true, wait: .7, desc: '30% quicker (uses your cheapest raw fish)' }, honey: { name: 'Honeycomb', item: 'honeycomb', double: .25, desc: '25% chance of a double catch' } } };
-SKILLS.hunter.extraUnlocks = TRAPS.slots.slice(1).map(lv => ({ lv, name: 'another trap on your trap line' }));
+SKILLS.hunter.extraUnlocks = TRAPS.slots.slice(1).map(lv => ({ lv, name: 'another trap: one more catch every time' }));
+// Traps (0.27): every trap you have unlocked catches the creature you are hunting. N traps make N catches a round; a round takes
+// (base + per x N) as long, and each catch gives `xp` of a single catch's xp. Measured Dec 2026 against the old active rates:
+// level 1 (1-2 traps) about 10% less xp, level 40 (3 traps) about the same, level 96 (6 traps) about 15% more xp and 1.5x the catches.
+const TRAP_RUN = { base: .4, per: .6, xp: .75 };
 
 
 const MARKS = [['villager', 'Villager', 3], ['farmhand', 'Farmhand', 8], ['merchant', 'Merchant', 18], ['watchman', 'Watchman', 30], ['taxman', 'Tax collector', 48], ['knight', 'Knight', 75],
@@ -2279,8 +2283,13 @@ const GUIDE = [
 ];
 
 /* ======================= VERSION AND CHANGELOG ======================= */
-const GAME_VERSION = '0.26.0-beta';
+const GAME_VERSION = '0.27.0-beta';
 const CHANGELOG = [
+  ['0.27.0-beta', [
+    'Woodcutting: techniques (fell, tap, coppice), old growth, clear grain and ancient trees are gone. Every log can now drop sticks (common), kindling and leaves, resin (uncommon) and the odd honeycomb; fallen nests stay a rare find.',
+    'Fishing: the Tackle tab, lures and the tackle box are gone (any you had were sold for you). The fish still bite harder at a random spot that moves every 10 minutes. Trophy fish no longer take bank space: they go straight into a new Trophy fish page of the collection log, and a trophy wall gives +1% Fishing xp for each kind logged. The aquarium has its own tab once it is built.',
+    'Trapping: the trap line is gone. Instead, every trap you have unlocked works on the creature you are hunting, so each round catches one per trap (1 trap at level 1, up to 6 at level 95). Anything waiting in your old traps has been put in your bank.',
+    'Athletics: the Training tab (second wind, regimens and course mastery) and the daily race are gone. Expeditions and errands stay.']],
   ['0.26.0-beta', [
     'Excavation reworked. Every dig fills the hotspot\'s excavation bar; when it is full you unearth a damaged artefact, guaranteed. No more luck-of-the-draw digging. Each hotspot keeps its own progress.',
     'Each hotspot now holds two kinds of artefact: its own and its neighbour\'s. A kind you found recently is half as likely to come up again, so you see the one you are missing sooner.',
@@ -2496,29 +2505,15 @@ SKILLS.farming.actions.filter(a => a.forage).forEach((a, i) => { const k = FLOWE
 SKILLS.farming.actions.find(a => a.id === 'weeding').rare.push(['daisy_seed', .02, 1, 'You find a daisy seed among the weeds!']);
 SKILLS.farming.extraUnlocks.push(...CROPS.filter(c => c.type === 'flower'), { lv: 40, name: 'a second flower bed' });
 
-/* ======================= WOODCUTTING: techniques, byproducts, grades, old growth, ancient trees =======================
-   Each tree has a technique you set once. Fell: logs. Tap: resin (slower). Coppice: sticks for arrow shafts (faster, less xp).
-   Every cut can also drop byproducts: kindling (charcoal), leaves (compost) and the odd honeycomb. Felled logs may come out
-   heartwood (it gives an extra product when sawing or fletching) or clear grain (a second log). Staying on one tree builds
-   old growth, which raises grades, nests and byproducts. Now and then an ancient tree appears and is felled for a big haul. */
-const WC = { key: 'wc', idx: 'tree', def: 'fell',
-  tech: { fell: { name: 'Fell', small: 'logs', speed: 1, xp: 1, desc: 'Logs at the normal rate.' },
-    tap: { name: 'Tap', small: 'resin, slower', speed: 1 / 1.4, xp: .8, out: i => ({ resin: 1 + Math.floor(i / 3) }), msg: 'You collect some resin.', desc: 'Resin instead of logs: slower, for sealing arrows and salves.' },
-    coppice: { name: 'Coppice', small: 'sticks, faster', speed: 1.5, xp: .6, out: i => ({ sticks: 2 + Math.floor(i / 4) }), msg: 'You cut some straight sticks.', desc: 'Sticks instead of logs: half as fast again, less xp. Sticks make arrow shafts.' } },
-  by: [['kindling', .08, [1, 2]], ['leaves', .08, [2, 4]], ['honeycomb', .015, 1]],
-  second: .04, perLv: .01, perTool: .1, lvMax: .5,                      // grade chances: +1% a level over the tree (up to +50%), +10% an axe tier over it
-  streak: 600, streakMax: 1,                                            // cuts in a row on one tree for full old growth (+100% grades, nests, byproducts)
-  rare: (id, t, g, gb) => id.endsWith('_heartwood') ? (t === 'fell' ? g : 0) : id === 'bird_nest' ? 1 + gb : 1,
-  big: { ch: 1 / 400, ticks: 25, n: 12, xp: 25, tap: 1.5, extra: (ac, tapped) => ({ [WOODS[ac.tree][0] + '_heartwood']: tapped ? 2 : 1 }) }, worker: .5,
-  text: { node: 'tree', nodes: 'trees', streak: 'Old growth', unit: 'cuts', second: 'clear grain (a second log)', secondShort: 'clear grain', secondMsg: 'Clear grain: you get a second log from that cut.',
-    rares: 'heartwood', rares2: 'grades, nests and byproducts', byp: 'kindling, leaves or honeycomb',
-    big: ac => `ancient ${ac.name.toLowerCase().replace(/ tree$/, '')} tree`, spawn: ac => `An ancient ${ac.name.toLowerCase().replace(/ tree$/, '')} tree looms out of the forest! Tap it for a bigger haul.`,
-    btn: 'Tap to fell it now', done: (tap, n) => `${tap ? 'You fell' : 'Your axe brings down'} the ancient tree: ${n}× the usual haul and some heartwood${tap ? ', with a bonus for being quick' : ''}.` } };
+/* ======================= WOODCUTTING: random drops =======================
+   Every log you cut can also drop something: sticks often, kindling and leaves now and then, resin less often, the odd
+   honeycomb. Fallen nests are a rare find (in each tree's rare list). Workers find them at half the rate. */
+const WOOD_BY = [['sticks', .12, [1, 3]], ['kindling', .08, [1, 2]], ['leaves', .08, [2, 4]], ['resin', .03, i => 1 + Math.floor(i / 3), 'You tap a little resin from the trunk.'], ['honeycomb', .015, 1, 'A honeycomb drops from a hollow in the tree!']];
 add('kindling', 'Kindling', 'shaft', '#c8a070', 1, 'Twigs and split offcuts. Burn it down to charcoal in Pyrecraft.', { stack: true });
 add('leaves', 'Leaves', 'herb', '#6a9a3a', 1, 'A pile of fallen leaves. They rot down nicely in the compost bin.', { stack: true });
-add('sticks', 'Coppiced sticks', 'shaft', '#a07a4a', 1, 'Straight young poles from coppicing. Fletching turns them into arrow shafts.', { stack: true });
-SKILLS.woodcutting.actions.forEach(a => { const i = WOODS.findIndex((w, j) => a.out && a.out[logId(j)]); if (i >= 0) a.tree = i; });
-SKILLS.woodcutting.actions = SKILLS.woodcutting.actions.filter(a => !/^(g_)?resin\d+$/.test(a.id));   // tapping is now a technique on every tree
+add('sticks', 'Sticks', 'shaft', '#a07a4a', 1, 'Straight sticks that fall while you chop. Fletching turns them into arrow shafts.', { stack: true });
+SKILLS.woodcutting.actions.forEach(a => { const i = WOODS.findIndex((w, j) => a.out && a.out[logId(j)]); if (i >= 0) { a.tree = i; a.by = WOOD_BY.map(([id, ch, q, say]) => [id, ch, typeof q === 'function' ? q(i) : q, say]); } });
+SKILLS.woodcutting.actions = SKILLS.woodcutting.actions.filter(a => !/^(g_)?resin\d+$/.test(a.id));   // resin is a random drop from every tree
 act('firemaking', { id: 'kindling_charcoal', group: 'Charcoal', name: 'Burn kindling into charcoal', lv: 1, ticks: 4, xp: xpOf(0, 4, 1), in: { kindling: 5 }, out: { charcoal: 1 }, msg: 'The kindling smoulders down into charcoal.' });
 act('fletching', { id: 'stick_shafts', group: 'Arrows', name: 'Shafts from sticks', lv: 1, ticks: 2, xp: xpOf(0, 2, .9), in: { sticks: 2 }, out: { arrow_shaft: 10 }, msg: 'You trim the sticks into shafts.' });
 { const fa = SKILLS.fletching.actions, j = fa.findIndex(a => a.id === 'stick_shafts'), x = fa.splice(j, 1)[0]; fa.splice(fa.findIndex(a => a.id === 'shafts') + 1, 0, x); }
@@ -2541,8 +2536,8 @@ act('fishing', { id: 'coral_dive', group: 'Reef (trap)', spot: 'Reef', needItem:
 /* ======================= 0.13: Mining, Fishing, Pyrecraft, Crafting, Runebinding, Excavation, Starlore =======================
    MINING   Geodes replace the flat gem roll on ore rocks: crack them open for gems. Shooting stars land in a random region
             now and then: travel there and mine the star for stardust, spent on permanent perks.
-   FISHING  A tackle box lets you fish with lures (each catch uses one). One kind of spot is "hot" at a time (faster while you
-            are playing). Rare trophy fish can be mounted on a trophy wall; an aquarium holds fish that give small bonuses. */
+   FISHING  One kind of spot is "hot" at a time (faster while you are playing). Rare trophy fish are recorded in the collection
+            log (a trophy wall turns each kind into a small bonus); an aquarium holds fish that give small bonuses. */
 const GEODES = [['geode', 'Geode', '#8a8a90', [70, 25, 5, 0]], ['large_geode', 'Large geode', '#7a6a9a', [40, 35, 20, 5]], ['starlit_geode', 'Starlit geode', '#c8d8f0', [15, 30, 35, 20]]];
 const GEODE_CH = 1 / 110;
 GEODES.forEach(([id, n, c, w], g) => add(id, n, 'ore', c, 20 + 60 * g, 'A hollow stone that rattles. Crack it open for a gem.', { stack: true, loot: GEMS.map(([k], j) => ['rough_' + k, w[j], 1]).filter(x => x[1]) }));
@@ -2561,21 +2556,14 @@ const STAR = { every: 75, life: 45, size: [250, 450],   // minutes between stars
 add('stardust', 'Stardust', 'dust', '#ffe9a0', 6, 'Glittering dust from a fallen star. Spend it at the Shooting star tab in Mining.', { stack: true });
 act('mining', { id: 'fallen_star', group: 'Shooting star', name: 'Fallen star', lv: 1, ticks: gt(0), xp: xpOf(0, gt(0), 1.3), out: { stardust: [1, 2] }, star: true, icon: 'stardust', msg: 'You chip stardust from the fallen star.' });
 
-const LURES = {
-  feather_lure: { name: 'Feather lure', lv: 10, in: { feather: 10, linen: 1 }, n: 25, c: '#e0c060', roe: 3, desc: 'three times the roe' },
-  spinner_lure: { name: 'Silver spinner', lv: 35, in: { silver_bar: 1 }, n: 25, c: '#dfe6ea', pearl: 3, desc: 'three times the pearls and sea chests' },
-  heavy_sinker: { name: 'Heavy sinker', lv: 55, in: { stone_block: 4, iron_bar: 1 }, n: 25, c: '#8a8a90', trophy: 3, second: .1, desc: 'three times the trophy fish and a 10% chance of a second fish' } };
-for (const [id, Lr] of Object.entries(LURES)) {
-  add(id, Lr.name, 'arrow', Lr.c, 4 + Math.round(Lr.lv / 4), `A lure for your tackle box: each catch uses one and gives ${Lr.desc}.`, { stack: true, lure: 1 });
-  act('fletching', { id, group: 'Fishing gear', name: Lr.name, lv: Lr.lv, ticks: 4, xp: xpOf(TIERS.findIndex(t => t >= Lr.lv), 4, 1.1), in: Lr.in, out: { [id]: Lr.n }, msg: `You make ${Lr.n} ${low(Lr.name)}s.` }); }
-add('tackle_box', 'Tackle box', 'chest', '#6a8a5a', 80, 'Holds lures. With one in your bank you can fish with a lure (Tackle tab in Fishing).', { gear: 'fishing' });
-act('crafting', { id: 'tackle_box', group: 'Fishing gear', name: 'Tackle box', lv: 10, ticks: 6, xp: xpOf(1, 6, 1.2), in: { birch_logs: 4, linen: 4 }, out: { tackle_box: 1 }, msg: 'You build a tackle box.' });
+const GONE_ITEMS = { feather_lure: 7, spinner_lure: 13, heavy_sinker: 18, tackle_box: 80 };   // removed in 0.27: any left in a save are paid out at this price
 const HOT = { mins: 10, bonus: .25 };
-const TROPHY = { ch: 1 / 400, xp: .01, wall: 'trophy_wall' };   // each mounted species: +1% Fishing xp
-FISH.forEach(([k, n, m, c], i) => add('trophy_' + k, `Trophy ${low(n)}`, 'fish', shade(c, .25), val(i, 15), `A huge ${low(n)}. Mount it on your trophy wall (Tackle tab in Fishing) or sell it.`));
+const TROPHY = { ch: 1 / 400, xp: .01, wall: 'trophy_wall' };   // trophy fish go straight to the collection log; with a trophy wall, each species logged: +1% Fishing xp
+FISH.forEach(([k, n, m, c], i) => add('trophy_' + k, `Trophy ${low(n)}`, 'fish', shade(c, .25), val(i, 15), `A huge ${low(n)}, recorded in your collection log. With a trophy wall built, each kind you have logged gives +1% Fishing xp.`));
 SKILLS.fishing.actions.forEach(a => { const i = FISH.findIndex(f => a.out && a.out['raw_' + f[0]]); if (i >= 0) a.fish = i; });
-act('construction', { id: 'trophy_wall', group: 'Fishing rooms', name: 'Trophy wall', lv: 20, ticks: 20, xp: xpOf(2, 20, 1.3), in: { plank_2: 12 }, out: {}, once: true, icon: 'plank_2', desc: 'Mount trophy fish here: each species mounted gives +1% Fishing xp.', msg: 'The trophy wall is up.' });
+act('construction', { id: 'trophy_wall', group: 'Fishing rooms', name: 'Trophy wall', lv: 20, ticks: 20, xp: xpOf(2, 20, 1.3), in: { plank_2: 12 }, out: {}, once: true, icon: 'plank_2', desc: 'Shows off your trophy fish: each kind in your collection log gives +1% Fishing xp.', msg: 'The trophy wall is up.' });
 act('construction', { id: 'aquarium', group: 'Fishing rooms', name: 'Aquarium', lv: 40, ticks: 30, xp: xpOf(4, 30, 1.3), in: { plank_4: 10, glass: 40 }, out: {}, once: true, icon: 'glass', desc: 'Three tanks. Each holds one kind of fish, which gives a small bonus while it lives there.', msg: 'The aquarium is built.' });
+CLOG.push({ id: 'trophies', name: 'Trophy fish', items: FISH.map(f => 'trophy_' + f[0]) }); FISH.forEach(f => CLOG_IDS.add('trophy_' + f[0]));
 const AQUA = { tanks: 3, cost: 25,
   fx: i => { const m = 1 + Math.floor(i / 4); return [[{ speed: { fishing: .02 * m } }, `+${2 * m}% Fishing speed`], [{ xp: { cooking: .02 * m } }, `+${2 * m}% Cooking xp`], [{ rare: .01 * m }, `+${m}% rare finds`], [{ speed: { sailing: .02 * m } }, `+${2 * m}% Seafaring speed`]][i % 4]; } };
 
@@ -2664,13 +2652,11 @@ SKILLS.summoning.actions.forEach(a => { if (Object.keys(a.out || {}).some(id => 
 [['heist1', 'Skills', 'In and out', 'Escape from your first heist.', 2, () => (S.st.heists || 0) >= 1],
  ['heist50', 'Skills', 'Master thief', 'Escape from 50 heists.', 5, () => (S.st.heists || 0) >= 50],
  ['laps100', 'Skills', 'Lap of honour', 'Finish 100 laps of Athletics courses.', 3, () => (S.st.laps || 0) >= 100],
- ['traps100', 'Skills', 'Trapper', 'Check 100 traps on your trap line.', 3, () => (S.st.traps || 0) >= 100],
  ['perfect100', 'Skills', 'Chef', 'Cook 100 perfect dishes.', 3, () => (S.st.perfect || 0) >= 100],
  ['vat1', 'Skills', 'Slow brew', 'Collect a brewing vat.', 2, () => (S.st.vats || 0) >= 1],
  ['vat100', 'Skills', 'Master brewer', 'Collect 100 brewing vats.', 5, () => (S.st.vats || 0) >= 100],
- ['ancient1', 'Skills', 'Old giant', 'Fell an ancient tree.', 3, () => (S.st.ancient || 0) >= 1],
  ['star1', 'Skills', 'Wish upon a star', 'Mine a shooting star until it crumbles.', 3, () => (S.st.stars || 0) >= 1],
- ['trophy1', 'Skills', 'One for the wall', 'Mount a trophy fish.', 3, () => Object.keys(S.mounted || {}).length >= 1],
+ ['trophy1', 'Skills', 'One for the wall', 'Catch a trophy fish.', 3, () => Object.values(S.trophy || {}).some(n => n > 0)],
  ['collector1', 'Skills', 'Curator', 'Give a restored artefact to the collectors.', 2, () => (S.st.donated || 0) >= 1],
  ['cons1', 'Skills', 'First light', 'Chart a constellation.', 3, () => Object.keys(S.cons || {}).length >= 1],
  ['flawless1', 'Skills', 'Not a scratch', 'Cut a flawless gem.', 2, () => (S.st.flawless || 0) >= 1],
@@ -2678,9 +2664,7 @@ SKILLS.summoning.actions.forEach(a => { if (Object.keys(a.out || {}).some(id => 
  ['trail1', 'Skills', 'Run to ground', 'Follow a trail to its end.', 2, () => (S.st.trails || 0) >= 1],
  ['bond5', 'Skills', 'Old friends', 'Reach bond level 5 with a familiar.', 4, () => Object.values(S.bond || {}).some(t => t >= 15 * 6000)],
  ['bless1', 'Skills', 'Blessed', 'Earn a god\'s lasting blessing.', 5, () => Object.values((S.pray || {}).adm || {}).some(v => v >= 6000)],
- ['race1', 'Skills', 'First past the post', 'Win the daily race.', 4, () => ((S.race || {}).medals || [0])[0] >= 1],
  ['exped1', 'Skills', 'There and back', 'Complete an expedition.', 2, () => (S.st.expeds || 0) >= 1],
- ['elite1', 'Skills', 'Sure-footed', 'Master a course and unlock its elite version.', 3, () => Object.values(S.agm || {}).some(n => n >= 6000)],
  ['bp1', 'Skills', 'Back to the drawing board', 'Research a blueprint.', 3, () => Object.keys((S.bp || {}).done || {}).length >= 1],
  ['prize1', 'Skills', 'Blue ribbon', 'Grow a prize-winning harvest.', 3, () => (S.st.prize || 0) >= 1],
  ['tele1', 'Exploration', 'Blink', 'Teleport for the first time.', 2, () => (S.st.teles || 0) >= 1],
@@ -2712,7 +2696,7 @@ const FURNACE = { slots: [15, 50, 85], cap: 40, mins: i => 1 + i / 4, yield: 1.1
 SKILLS.smithing.actions.forEach(a => { if (!a.once && !a.strikes) { a.ticks = Math.round(a.ticks * 1.4); a.strikes = a.ticks; } });
 SKILLS.smithing.actions.forEach(a => { a.xp = Math.max(.5, Math.round(a.xp * SMITH2.xp * 2) / 2); const m = /^Upgrades \+(\d)$/.exec(a.group || ''); if (m) { a.upg = +m[1]; a.group = 'Upgrades'; } });
 /* TRAPPING   Catches are grouped by method. A prime catch gives a second pelt (and sometimes a pristine one). Every catch adds to
-              a trail; at the end of it you run the quarry down for a big haul. The trap line takes a second bait at level 50. */
+              a trail; at the end of it you run the quarry down for a big haul. */
 const HUNT = { prime: { base: .05, perLv: .005, max: .25, pristine: .02 }, trail: 60, big: 8, bigXp: 8, bait2: 50 };
 SKILLS.hunter.actions.forEach(a => { if (a.guild || a.in) return; const w = a.name.split(' ')[0]; a.group = ({ Snare: 'Snares', Net: 'Nets', Track: 'Tracking', Lure: 'Lures', Smoke: 'Smoking' })[w] || (w.endsWith('trap') ? 'Traps' : w + 's'); });
 /* THIEVERY   More xp. Stealing in one region raises the heat there: cool streets pay a little more, hot streets pay less, and heat
@@ -2745,7 +2729,7 @@ const GOD_BLESS = { at: 6000, solenne: [{ def: .02 }, '+2% defence'], varrok: [{
    Regimens     train speed (travel), endurance (stamina, wind charges) or balance (less damage taken); laps level the one you chose.
    Mastery      every course is mastered by running it: fewer stumbles, then an elite version (more xp and marks, harder).
    Races        one race a day against the high score rivals on a set course, for marks of grace. */
-const ATH = {
+const ATH = {   // 0.27: the Training tab (second wind, regimens, course mastery) and the daily race were removed
   exped: { runs: { short: { name: 'Short run', h: 1 }, long: { name: 'Long run', h: 4 }, far: { name: 'Far run', h: 8 } }, rolls: 60, xp: .2, find: .15 },
   wind: { laps: 50, max: 3, ticks: 300, speed: .2 },
   errand: { every: 30 * 60000, n: 3, wage: .25, rep: 10, repMax: 10, repPay: .02, xp: .1 },
@@ -2836,7 +2820,7 @@ const kitCap = k => XKIT.pieces.reduce((n, p) => n + p[4], 0) + (KITS[k].tool ? 
 /* ---------- bank tags (run last so every item is covered) ----------
    Tags come from an item's shape; TAG_FIX corrects items that borrow a shape from something else. */
 const TAG_FIX = [
-  [/^(cut_bait|bait_worms|feather_lure|spinner_lure|heavy_sinker|tackle_box)$/, 'Tools', 'fishing'], [/^rune_pouch_/, 'Tools', 'rune pouch'], [/^rune_mould_/, 'Tools', 'runebinding'], [/^kit_.*_(tool|off)$/, 'Tools', 'zz-expert'], [/^kit_/, 'Armour', 'zz-skilling'], [/^quiver_/, 'Tools', 'quiver'],
+  [/^(cut_bait|bait_worms)$/, 'Tools', 'fishing'], [/^rune_pouch_/, 'Tools', 'rune pouch'], [/^rune_mould_/, 'Tools', 'runebinding'], [/^kit_.*_(tool|off)$/, 'Tools', 'zz-expert'], [/^kit_/, 'Armour', 'zz-skilling'], [/^quiver_/, 'Tools', 'quiver'],
   [/^trophy_/, 'Creature drops', 'zz-trophy'], [/^(geode|large_geode|starlit_geode)$/, 'Gems', 'geode'],
   [/^(nails|varnish|upholstery|marble|gold_leaf|star_inlay|brick|stone_block)$/, 'Materials', 'building'],
   [/^(unfired_pot|glazed_pot|stone_bowl|grindstone|garden_wall|clay_bowl|pie_dish|clay_urn|glazed_vase)$|^stonework_/, 'Materials', 'pottery and stone'],
@@ -2955,7 +2939,6 @@ for (const id in ITEMS) {
     burnt_fish: X.charred(), stone_block: X.block('#a09a8e'), marble: X.block('#eceae4'), brick: X.brick('#b0553a'), garden_wall: X.wall('#b0553a'), grindstone: X.wheel('#8a8a86'),
     nails: X.nail('#9097a0'), varnish: X.tin('#c8862a'), upholstery: X.cushion('#8a3a4a'), gold_leaf: X.leaf('#f0cc50'), star_inlay: X.inlay('#d0a0ff'),
     geode: X.geode('#b0203a'), large_geode: X.geode('#9a4ad0'), starlit_geode: X.geode('#e8f6ff'), cut_bait: X.chunk('#c8705a'),
-    feather_lure: X.lureF('#e0c060'), spinner_lure: X.lureS('#dfe6ea'), heavy_sinker: X.sinker('#8a8a90'),
     unfired_pot: X.pot('#b08a6a'), glazed_pot: X.pot('#4a8a9a'), stone_bowl: X.bowl('#a09a8e'), clay_bowl: X.bowl('#b0704a'), pie_dish: X.dish('#c08060'),
     rune_mould_1: X.mould('#b0704a'), rune_mould_2: X.mould('#8a8f96'), rune_mould_3: X.mould('#3f8a5a'), rune_pouch_1: X.pouchbag('#b8a080'), rune_pouch_2: X.pouchbag('#8a6a9a'), rune_pouch_3: X.pouchbag('#5a8a6a'), blueprint_piece: X.blueprint(),
     stonework_0: X.birdbath('#a8a294'), stonework_1: X.statue('#a8a294'), stonework_2: X.fountain('#a8a294'),

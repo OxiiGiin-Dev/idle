@@ -23,16 +23,16 @@ with sync_playwright() as p:
                 if pg.query_selector(f'[data-grp="{name}"]'): break
         pg.click(f'[data-grp="{name}"]'); pg.wait_for_timeout(250)
     pg=page(seed()); cid=pg.evaluate("SKILLS.agility.actions.filter(a=>!a.guild&&a.lv<=60&&a.group==='Courses').pop().id"); pg.close()
-    pg=page(seed(hours=4,act={'s':'agility','a':cid,'p':0})); print('4h laps', cid, J(pg,"[RSD.S.agm,RSD.S.regi,RSD.S.wind,RSD.S.st.laps,Math.round(RSD.S.skills.agility-%d)]"%XPT[59]))
-    tab(pg,'Training'); pg.screenshot(path='/tmp/dv/train.png'); pg.click('[data-do=wind]'); pg.click('[data-regi=balance]'); print('wind', J(pg,"[RSD.S.wind,RSD.S.regi.cur]"), pg.inner_text('#log').split('\n')[-1][:90]); pg.close()
-    pg=page(seed(agm={cid:6000},act={'s':'agility','a':cid,'p':0})); tab(pg,'Training'); pg.click(f'[data-elite={cid}]'); print('elite', J(pg,"RSD.S.agElite")); pg.close()
-    pg=page(seed(hours=2,agm={cid:6000},agElite={cid:1},act={'s':'agility','a':cid,'p':0})); a=J(pg,"[RSD.S.st.laps,Math.round(RSD.S.skills.agility-%d)]"%XPT[59]); pg.close()
-    pg=page(seed(hours=2,agm={cid:6000},act={'s':'agility','a':cid,'p':0})); print('2h elite vs mastered [laps,xp]', a, J(pg,"[RSD.S.st.laps,Math.round(RSD.S.skills.agility-%d)]"%XPT[59])); pg.close()
+    pg=page(seed(hours=4,act={'s':'agility','a':cid,'p':0})); print('4h laps', cid, J(pg,"[RSD.S.st.laps,Math.round(RSD.S.skills.agility-%d)]"%XPT[59])); print('tabs', pg.eval_on_selector_all('[data-grp]','e=>e.map(x=>x.dataset.grp)')); pg.close()
+
+
+
+
     pg=page(seed()); tab(pg,'Expeditions'); pg.click('[data-exped=greywood]'); pg.wait_for_timeout(150); print('exp menu', pg.eval_on_selector_all('.menu button','e=>e.map(x=>x.textContent)')); pg.click('.menu [data-mi="1"]'); pg.wait_for_timeout(150); print('exped', J(pg,"[RSD.S.exped.to,RSD.S.exped.k]"))
     tab(pg,'Errands'); print('errands:', pg.inner_text('#acts').replace('\n',' | ')[-300:]); k=pg.evaluate("document.querySelector('[data-errand]').dataset.errand"); pg.click(f'[data-errand="{k}"]'); print('job', J(pg,"RSD.S.cour")); pg.screenshot(path='/tmp/dv/err.png')
-    tab(pg,'Race'); pg.click('[data-do=race]'); pg.wait_for_timeout(200); print('race', J(pg,"[RSD.S.race,RSD.S.bank.grace_mark]"), pg.inner_text('#log').split('\n')[-1][:150]); pg.screenshot(path='/tmp/dv/race.png'); pg.close()
+    pg.close()
     pg=page(seed(hours=5,exped={'to':'greywood','k':'long','at':now-5*3600000,'r':now-3600000},cour={'job':{'from':'farms','to':'greywood','at':now-3600000,'r':now-60000,'pay':77},'rep':95,'done':{}})); pg.wait_for_timeout(1200)
     print('returned', J(pg,"[RSD.S.exped,RSD.S.cour,RSD.S.bank,RSD.S.st.expeds,Math.round(RSD.S.skills.agility-%d)]"%XPT[59])[:420]); print([l[:160] for l in pg.inner_text('#log').split('\n') if 'runner' in l or 'Parcel' in l]); pg.close()
-    for t in ('Training','Expeditions','Errands','Race'):
+    for t in ('Expeditions','Errands'):
         pg=page(seed(),{'width':390,'height':844},True); tab(pg,t); print(t,'mobile overflow', pg.evaluate("[...document.querySelectorAll('#acts *')].filter(e=>e.getBoundingClientRect().right>innerWidth+1).length")); pg.close()
 print('errors',errs)

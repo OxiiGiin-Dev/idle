@@ -23,7 +23,7 @@ const POTS = Object.keys(ITEMS).filter(id => ITEMS[id].fx);
 const POT_KEEP = [0, 1, 5, 10, 25, 50];
 const FOOD_AT = [0, 30, 40, 50, 60, 75];   // food bag: eat at this % of health (0 = automatic)
 // gathering depth (Woodcutting, Mining, Fishing): here so the save loader can use it
-const DEP = { woodcutting: WC };
+const DEP = {};   // gathering techniques: none since 0.27 (woodcutting's were removed)
 const dep = (s, ac) => DEP[s] && ac && ac[DEP[s].idx] != null ? DEP[s] : null;      // the config, if this action has techniques
 const dTechOk = (D, ac, t) => !!D.tech[t] && (!D.tech[t].only || D.tech[t].only(ac));
 const potCfg = id => Object.assign({ c: 1, s: 1, keep: 0 }, S.potcfg[id]);
@@ -110,7 +110,7 @@ function perk(key, sk) {
   const pts = achPts(); for (const r of ACH_REWARDS) if (pts >= r[0]) addP(r[1]);
   for (const id in S.rshop) if (RSHOP[id] && RSHOP[id].perk) addP(RSHOP[id].perk(S.rshop[id]));
   for (const k in S.starshop) if (STAR.shop[k] && S.starshop[k]) addP(STAR.shop[k].perk(S.starshop[k]));
-  { const n = Object.keys(S.mounted).length; if (n && S.built[TROPHY.wall]) addP({ xp: { fishing: TROPHY.xp * n } }); }
+  { const n = Object.values(S.trophy).filter(v => v > 0).length; if (n && S.built[TROPHY.wall]) addP({ xp: { fishing: TROPHY.xp * n } }); }
   if (S.built.aquarium) for (const k of S.aqua) { const i = FISH.findIndex(f => f[0] === k); if (i >= 0) addP(AQUA.fx(i)[0]); }
   for (const k in S.cons) if (CONS[k]) addP(CONS[k][1]);
   for (const k in KITS) addP(kitPerk(k));
@@ -316,7 +316,6 @@ function merge(o) {
     M.pl = +o.mk.pl || 0; M.tax = +o.mk.tax || 0; M.last = o.mk.last | 0; }
   if (o.star && typeof o.star === 'object') s.star = { loc: MAPR[o.star.loc] ? o.star.loc : '', i: Math.max(0, Math.min(11, o.star.i | 0)), left: Math.max(0, o.star.left | 0), until: +o.star.until || 0, next: +o.star.next || 0 };
   for (const k in o.starshop || {}) if (STAR.shop[k]) s.starshop[k] = Math.max(0, Math.min(STAR.shop[k].max, o.starshop[k] | 0));
-  if (o.tackle && LURES[o.tackle.lure]) s.tackle.lure = o.tackle.lure;
   for (const k in o.mounted || {}) if (ITEMS['trophy_' + k]) s.mounted[k] = 1;
   for (const k in o.trophy || {}) if (ITEMS['trophy_' + k]) s.trophy[k] = Math.max(0, o.trophy[k] | 0);
   if (Array.isArray(o.aqua)) s.aqua = [0, 1, 2].map(i => FISH.some(f => f[0] === o.aqua[i]) ? o.aqua[i] : null);
@@ -342,6 +341,14 @@ function merge(o) {
   // older saves: anything already owned counts as found
   const own = [s.bank, ...Object.values(s.box || {})]; for (const o2 of own) for (const x in o2) if (CLOG_IDS.has(x) && !s.clog[x]) s.clog[x] = o2[x];
   for (const sl in s.equip) if (CLOG_IDS.has(s.equip[sl].id) && !s.clog[s.equip[sl].id]) s.clog[s.equip[sl].id] = 1;
+  // 0.27: lures and the tackle box are gone (paid out); trophy fish live in the collection log, not the bank; the trap line is gone
+  { let gold = 0; for (const k in GONE_ITEMS) { const q = Math.floor(+((o.bank || {})[k]) || 0); if (q > 0) gold += q * GONE_ITEMS[k]; } if (gold) s.bank.coins = (s.bank.coins || 0) + gold;
+    for (const f of FISH) { const id = 'trophy_' + f[0]; let q = 0; for (const o2 of own) if (o2[id]) { q += o2[id]; delete o2[id]; }
+      if (q) { gold += q * ITEMS[id].value; s.bank.coins = (s.bank.coins || 0) + q * ITEMS[id].value; }
+      const n = Math.max(s.trophy[f[0]] || 0, (s.mounted || {})[f[0]] ? 1 : 0, q ? 1 : 0); if (n) { s.trophy[f[0]] = n; s.clog[id] = Math.max(s.clog[id] || 0, n); } }
+    if (gold && o.v) s.gone27 = gold;
+    for (const k in s.trap.t || {}) { const x = s.trap.t[k], ac = x && SKILLS.hunter.actions.find(a => a.id === x.b); if (ac && x.st === 'caught' && x.n > 0) { const id = Object.keys(ac.out)[0]; s.bank[id] = (s.bank[id] || 0) + x.n; } }
+    s.trap.t = {}; }
   s.t = +o.t || Date.now();
   // 0.22: batch binding moved from pouches to moulds; quivers only work when worn. Give the mould, and put the quiver on.
   if (!s.mig22) { s.mig22 = 1;
@@ -1216,7 +1223,7 @@ function wRoom(s, w, ac, mult = 1) {   // '' or why there's no room for `mult` l
 const wOnList = (s, w) => wActs(s).filter(a => w.en[a.id]);
 // the next job after `from` (in list order) they can do right now
 function wNext(s, w, from) { const L = wOnList(s, w); if (!L.length) return null; const i = L.findIndex(a => a.id === from); for (let k = 1; k <= L.length; k++) { const a = L[(i + k + L.length) % L.length]; if (!wBlock(s, w, a)) return a; } return null; }
-const wTicks = (s, w, ac) => GATHER[s] && !ac.in ? rockDur(ac) / (wPower(w) * wRate(w) * ((dTx(s, ac) || {}).speed || 1)) : Math.max(1, ac.ticks) / wRate(w);
+const wTicks = (s, w, ac) => GATHER[s] && !ac.in ? rockDur(ac) / (wPower(w) * wRate(w) * (((s === 'hunter' ? null : dTx(s, ac)) || {}).speed || 1)) : Math.max(1, ac.ticks) / wRate(w);
 const outAvg = ac => ac.loot ? 1 : Object.values(ac.out).reduce((n, q) => n + (Array.isArray(q) ? (q[0] + q[1]) / 2 : q), 0);
 const wPerHour = (s, w, ac) => 3600e3 / (wTicks(s, w, ac) * TICK) * outAvg(ac) * (ac.in ? 1 : 1 + WORKER.haulStep * w.ha);
 function wStop(s, w, why) { w.on = 0; stopWarn(`${wName(s)} (${SKILLS[s].name}) stopped: ${why}`); }
@@ -1241,7 +1248,7 @@ function wkTick() {
       let n = !ac.in && Math.random() < WORKER.haulStep * w.ha ? 2 : 1;
       if (n === 2 && wRoom(s, w, ac, 2)) n = 1;      // no room for the double
       if (wToBox(s, w)) routeBox = s;
-      try { const OUT = dOut(s, ac); for (let i = 0; i < n; i++) { for (const [id, q] of Object.entries(OUT)) give(id, rollQ(q)); if (ac.loot) give(rollLoot(ac.loot)[0], 1); dAfter(s, ac, true); } } finally { routeBox = null; }
+      try { const OUT = dOut(s, ac); for (let i = 0; i < n; i++) { for (const [id, q] of Object.entries(OUT)) give(id, rollQ(q)); if (ac.loot) give(rollLoot(ac.loot)[0], 1); if (ac.by) rollBy(ac, .5); } } finally { routeBox = null; }
       w.made += n;
     } else if (ac.failOut) for (const [id, q] of Object.entries(ac.failOut)) give(id, q);
     const nx = wNext(s, w, ac.id); if (nx) w.a = nx.id;     // take turns between the jobs that are on
@@ -1493,7 +1500,7 @@ function catchUp(ms) {
   const n = busy() ? Math.floor(Math.min(ms, offlineCap()) / TICK) : 0;
   const xp0 = { ...S.skills }, c0 = counts(), lv0 = Object.fromEntries(ORDER.map(k => [k, lvl(S.skills[k])]));
   quiet = true; lastStop = ''; lostLog = {}; refreshSpeed();
-  processFarm(Date.now()); processTraps(Date.now()); processSea(Date.now()); processVats(Date.now()); processKiln(Date.now());
+  processFarm(Date.now()); processSea(Date.now()); processVats(Date.now()); processKiln(Date.now());
   { const t0 = Date.now() - n * TICK; for (let i = 0; i < n && busy(); i++) { simNow = t0 + i * TICK; step(); } simNow = 0; }
   processStar(Date.now());
   quiet = false;
@@ -1655,7 +1662,7 @@ function binFillVeg() {
 }
 
 /* ============ GATHERING: durability, opportunities (mining, woodcutting, fishing, divination, archaeology, hunter) ============ */
-const regiLv = k => Math.min(ATH.regi.max, Math.floor(Math.sqrt((S.regi.laps[k] || 0) / ATH.regi.laps)));
+const regiLv = k => 0;   // regimens were removed in 0.27
 const maxStam = () => MINING.stamina(lvl(S.skills.agility)) + ((upCur('stamina') || {}).stam || 0) + regiLv('endurance') * ATH.regi.endurance.per;
 const restTicks = () => (upCur('stamina') || {}).rest || MINING.rest;
 const tierOfLv = lv => { let i = 0; TIERS.forEach((t, j) => { if (t <= lv) i = j; }); return i; };
@@ -1678,6 +1685,7 @@ const dTech = (s, ac) => { const D = DEP[s], t = S[D.key].tech[ac.id]; return dT
 const pouchN = () => { for (let j = MOULD.tiers.length - 1; j >= 0; j--) if (have(MOULD.tiers[j][0]) > 0) return j + 2; return 1; };
 const dTx = (s, ac) => { if (s === 'divination' && ac && /^(g_)?mote\d+$/.test(ac.id)) return DIVMODE[S.div.mode] || DIVMODE.both;
   if (ac && ac.pouch && pouchN() > 1) { const b = pouchN(); return { speed: 1, xp: b / (1 + MOULD.time * (b - 1)) }; }
+  if (s === 'hunter' && ac && !ac.in && !ac.star) { const n = Math.max(1, trapSlots()); return { speed: 1 / (TRAP_RUN.base + TRAP_RUN.per * n), xp: TRAP_RUN.xp * n, n }; }   // every trap catches
   const D = dep(s, ac); return D ? D.tech[dTech(s, ac)] : null; };
 const dOut = (s, ac) => { const D = dep(s, ac); if (!D) return ac.out; const x = D.tech[dTech(s, ac)]; return x.out ? x.out(ac[D.idx], ac) : ac.out; };
 const dStreak = (s, ac) => { const D = DEP[s], G = S[D.key].grove; return G.id === ac.id ? Math.min(D.streakMax, G.n / D.streak) : 0; };
@@ -1704,6 +1712,8 @@ function bigFind(s, tapped) {
   gainXp(s, ac.xp * D.big.xp * m); if (s === 'woodcutting') S.st.ancient = (S.st.ancient || 0) + 1; S.st['big_' + s] = (S.st['big_' + s] || 0) + 1;
   msg(D.text.done(tapped, n), 'rare'); dirty = true; jver++;
 }
+// random drops while gathering (ac.by: [id, chance, amount, message]); workers find them at `rate`
+function rollBy(ac, rate) { for (const [id, ch, q, say] of ac.by) if (Math.random() < ch * rate) { give(id, rollQ(q)); if (say && rate >= 1 && !quiet) msg(say, 'gain'); } }
 function huntTrail(ac, n) {      // every catch follows the trail a little further; at its end you run the quarry down
   S.hunt.trail += n; if (S.hunt.trail < HUNT.trail) return; S.hunt.trail -= HUNT.trail;
   const [hid, hq] = Object.entries(ac.out)[0]; give(hid, maxQ(hq) * HUNT.big); gainXp('hunter', ac.xp * HUNT.bigXp); S.st.trails = (S.st.trails || 0) + 1;
@@ -1719,19 +1729,19 @@ function gatherSwing(a, ac, mult) {
   a.hp -= dmg; if (dmg && GATHER_TOOL.xpPerSwing) gainXp(s, ac.xp * dmg / dur * (TX ? TX.xp : 1));
   while (a.hp <= 0) {
     a.hp += dur;
-    const OUT = dOut(s, ac);
-    { const need = Object.values(OUT).reduce((n, q) => n + maxQ(q), 0) + (ac.loot ? 1 : 0), full = boxFree(s) >= need || (S.boxSell[s] && boxCap(s)) ? '' : outRoom(OUT, 1); if (full) return stop(full); }
+    const OUT = dOut(s, ac), NC = (TX && TX.n) || 1;   // catches this round: one for each trap (Trapping), otherwise 1
+    { const need = Object.values(OUT).reduce((n, q) => n + maxQ(q), 0) * NC + (ac.loot ? 1 : 0), full = boxFree(s) >= need || (S.boxSell[s] && boxCap(s)) ? '' : outRoom(OUT, 1); if (full) return stop(full); }
     routeBox = s;
     try {
-      for (const [id, q] of Object.entries(OUT)) { const n = TX && TX.light != null ? Math.floor(rollQ(q) * TX.light + Math.random()) : rollQ(q); if (n > 0) give(id, n); }
+      for (let c = 0; c < NC; c++) for (const [id, q] of Object.entries(OUT)) { const n = TX && TX.light != null ? Math.floor(rollQ(q) * TX.light + Math.random()) : rollQ(q); if (n > 0) give(id, n); }
+      if (ac.by) rollBy(ac, 1);
       if (Math.random() < perk('extra', s)) for (const [id, q] of Object.entries(OUT)) give(id, rollQ(q));   // expert kit: a second haul
       if (TX) dAfter(s, ac);
-      const LU = s === 'fishing' && ac.fish != null && LURES[S.tackle.lure] && hasKit('tackle_box') && have(S.tackle.lure) > 0 ? LURES[S.tackle.lure] : null;
-      if (LU) { take(S.tackle.lure, 1); if (LU.second && Math.random() < LU.second) give(Object.keys(ac.out)[0], 1); }
-      if (s === 'fishing' && ac.fish != null && Math.random() < TROPHY.ch * (LU && LU.trophy || 1) * (ac.guild ? GUILD.rare : 1)) { const k = FISH[ac.fish][0]; give('trophy_' + k, 1); S.trophy[k] = (S.trophy[k] || 0) + 1; msg(`A monster of a ${FISH[ac.fish][1].toLowerCase()}: a trophy fish!`, 'rare'); jver++; }
+      const LU = null;
+      if (s === 'fishing' && ac.fish != null && Math.random() < TROPHY.ch * (LU && LU.trophy || 1) * (ac.guild ? GUILD.rare : 1)) logTrophy(ac.fish);
       if (s === 'hunter' && !ac.in) { const H = HUNT.prime, [hid, hq] = Object.entries(ac.out)[0];
-        if (Math.random() < Math.min(H.max, H.base + H.perLv * Math.max(0, L - ac.lv))) { give(hid, rollQ(hq)); if (Math.random() < H.pristine) { give('pristine_pelt', 1); msg('A prime catch, and the pelt is pristine!', 'rare'); } else if (!quiet) msg('A prime catch: twice the haul.', 'gain'); }
-        huntTrail(ac, 1); }
+        for (let c = 0; c < NC; c++) if (Math.random() < Math.min(H.max, H.base + H.perLv * Math.max(0, L - ac.lv))) { give(hid, rollQ(hq)); if (Math.random() < H.pristine) { give('pristine_pelt', 1); msg('A prime catch, and the pelt is pristine!', 'rare'); } else if (!quiet) msg('A prime catch: twice the haul.', 'gain'); }
+        huntTrail(ac, NC); }
       if (ac.star && --S.star.left <= 0) { routeBox = null; gainXp(s, ac.xp); starEnd(true); return; }
       if (famFx('haul') && Math.random() < famFx('haul')) { const [hid, hq] = Object.entries(OUT)[0] || []; if (hid) { give(hid, rollQ(hq)); if (!quiet) msg(`Your familiar hauls an extra ${ITEMS[hid].name.toLowerCase()}.`, 'gain'); } }
       if (s === 'fishing' && (ac.spot === 'Riverbank' || ac.spot === 'Fast stream') && (have('cut_bait') || have('bait_worms'))) { const cb = have('cut_bait') > 0; take(cb ? 'cut_bait' : 'bait_worms', 1); if (Math.random() < (cb ? CUT_BAIT : WORMS.bait)) { const [fid] = Object.keys(ac.out); give(fid, 1); msg(`The worm bait lands you an extra ${ITEMS[fid].name.toLowerCase()}.`, 'gain'); } }
@@ -1743,7 +1753,7 @@ function gatherSwing(a, ac, mult) {
     if (!GATHER_TOOL.xpPerSwing) gainXp(s, ac.xp * (TX ? TX.xp : 1));
     S.st.made = (S.st.made || 0) + 1; petRoll(s, ac.ticks);
     if (queueDone()) return;
-    if (!ac.loot) msg(TX && TX.msg || ac.msg, 'gain'); sfx('skill', s);
+    if (!ac.loot) msg((TX && TX.msg || ac.msg) + (NC > 1 ? ` (${NC} traps)` : ''), 'gain'); sfx('skill', s);
   }
   dirty = true;
 }
@@ -2722,7 +2732,7 @@ function forageTick(a) {
   if (Math.random() < FORAGE.extra * (1 + L / 50) * (1 + buff('rare') + perk('rare'))) { const [x, , xq] = pick(F.extras), k = rollQ(xq); give(x, k); msg(`Tucked away nearby you also find ${k > 1 ? fmt(k) + ' × ' : ''}${ITEMS[x].name.toLowerCase()}!`, 'rare'); }
   gainXp('farming', ac.xp); S.st.made = (S.st.made || 0) + 1; petRoll('farming', ac.ticks); queueDone();
 }
-/* ---------- Trapping: the trap line (see TRAPS in content.js) ---------- */
+/* ---------- Trapping: trap count (see TRAPS and TRAP_RUN in content.js); the trap line itself was removed in 0.27 ---------- */
 const trapSlots = () => TRAPS.slots.filter(lv => lvl(S.skills.hunter) >= lv).length;
 const trapBeasts = () => SKILLS.hunter.actions.filter(a => !a.guild && !a.in && Object.keys(a.out).length && BEASTS.some(b => b[0] === a.id));
 // the item a bait setting would use right now (null if you have none)
@@ -2828,14 +2838,12 @@ function timers() {
   const now = Date.now(), out = [], add = (name, r, view, grp, ready) => out.push({ name, left: Math.max(0, r - now), ready: ready != null ? ready : r <= now, view, grp });
   S.vat.forEach((v, i) => v && add(`Vat ${i + 1}: ${findA('herblore', v.a).name}`, v.r, 'herblore', 'Vats'));
   for (const B of Object.values(BATCH)) S[B.key].forEach((v, i) => v && add(`${B.Noun} ${i + 1}: ${findA(B.skill, v.a).name}`, v.r, B.skill, B.key === 'kiln' ? 'Kiln' : 'Blast furnace'));
-  for (const i in S.trap.t) { const x = S.trap.t[i], ac = x && findA('hunter', x.b); if (!x || !ac) continue; if (x.st === 'caught') add(`Trap ${+i + 1}: ${ac.name.replace(/^\S+ /, '')} caught`, now, 'hunter', 'Trap line', true); else if (x.st === 'set') add(`Trap ${+i + 1}: ${ac.name.replace(/^\S+ /, '')}`, x.r, 'hunter', 'Trap line', false); }
   for (const pid in S.farm.p) { const x = S.farm.p[pid]; if (!x || !CROP[x.c]) continue; if (x.st === 'ready') add(`${CROP[x.c].name} ready to harvest`, now, 'farming', null, true); else if (x.st === 'grow') add(`${CROP[x.c].name} growing`, x.r, 'farming', null, false); }
   if (S.bp.res) add(`Research: ${bpName(S.bp.res.id)}`, S.bp.res.r, 'invention', 'Blueprints', false);
   if (S.bp.have.length && !S.bp.res && S.built.bp_bench) add(`${S.bp.have.length} blueprint${S.bp.have.length > 1 ? 's' : ''} waiting to be researched`, now, 'invention', 'Blueprints', true);
   if (S.chart) add(`Charting ${CONS[S.chart.i][0]}`, S.chart.r, 'divination', 'Constellations', false);
   if (S.exped) add(`Runner out to ${MAPR[S.exped.to].name}`, S.exped.r, 'agility', 'Expeditions', false);
   if (S.cour.job) add(`Parcel for ${MAPR[S.cour.job.to].name}`, S.cour.job.r, 'agility', 'Errands', false);
-  if (lvl(S.skills.agility) >= 10 && S.race.day !== raceDay()) add("Today's race is waiting", now, 'agility', 'Race', true);
   S.mk.orders.forEach(o => o.fp ? add(`Market order filled: ${ITEMS[o.id].name}`, now, 'market', null, true) : out.push({ name: `Market order waiting: ${ITEMS[o.id].name}`, left: -1, ready: false, view: 'market', grp: null }));
   if (starOn()) add(`Fallen star in ${MAPR[S.star.loc].name} (fades)`, S.star.until, 'mining', 'Shooting star', false);
   return out;
@@ -2849,21 +2857,10 @@ function timersModal() {
     S.view = x.view; if (x.grp) uiG[x.view] = x.grp; if (x.view === 'market' && x.name.startsWith('Market order')) uiM.tab = 'orders'; shownView = null; stageEl.scrollTop = 0; render(); renderSide(true); save(); if (innerWidth < 900) { document.body.classList.remove('sheet'); mnavSync(); scrollTo({ top: 0 }); } };
   fx.appendChild(d);
 }
-const SPECT = { invention: 'Blueprints', agility: ['Training', 'Expeditions', 'Errands', 'Race'], smithing: 'Blast furnace', thieving: 'Fence', firemaking: 'Kiln', fishing: 'Tackle', archaeology: 'Collectors', divination: 'Constellations' };
+const SPECT = { invention: 'Blueprints', agility: ['Expeditions', 'Errands'], smithing: 'Blast furnace', thieving: 'Fence', firemaking: 'Kiln', archaeology: 'Collectors', divination: 'Constellations' };
 for (const k in KITS) SPECT[k] = [].concat(SPECT[k] || [], 'Expert kit');
-const SPECH = { 'Expert kit': k => kitHtml(k), Blueprints: () => bpHtml(), Training: () => trainHtml(), Expeditions: () => expedHtml(), Errands: () => errandHtml(), Race: () => raceHtml(), Kiln: () => batchHtml(BATCH.kiln), 'Blast furnace': () => batchHtml(BATCH.furnace), Fence: () => fenceHtml(), Tackle: () => tackleHtml(), Collectors: () => collectorsHtml(), Constellations: () => consHtml(), 'Shooting star': () => starHtml() };
+const SPECH = { 'Expert kit': k => kitHtml(k), Aquarium: () => aquaHtml(), Blueprints: () => bpHtml(), Expeditions: () => expedHtml(), Errands: () => errandHtml(), Kiln: () => batchHtml(BATCH.kiln), 'Blast furnace': () => batchHtml(BATCH.furnace), Fence: () => fenceHtml(), Collectors: () => collectorsHtml(), Constellations: () => consHtml(), 'Shooting star': () => starHtml() };
 const tile = (attr, icon, name, lines, cls = '', prog = null, off = false) => `<button class="act patch trap ${cls}" ${attr} ${off ? 'disabled' : ''}><span class="pi">${icon}</span><h3 class="sh">${esc(name)}</h3><span class="meta">${lines}</span>${prog != null ? `<span class="prog"><i style="width:${(prog * 100).toFixed(1)}%"></i></span>` : ''}</button>`;
-function trainHtml() {
-  const W = S.wind, R = ATH.regi, cs = SKILLS.agility.actions.filter(a => !a.guild && lvl(S.skills.agility) >= a.lv);
-  return `<div class="hp"><span>Second wind</span><span class="bar st"><i style="width:${W.n >= windMax() ? 100 : W.laps / ATH.wind.laps * 100}%"></i></span><b>${W.n}/${windMax()}</b></div>
-    <div class="row"><span>${W.t > 0 ? `<span class="good">Sprinting: +${Math.round(ATH.wind.speed * 100)}% speed for ${dur(W.t * TICK)}</span>` : `Every ${ATH.wind.laps} laps builds a charge. Spend one for +${Math.round(ATH.wind.speed * 100)}% speed in every non-combat skill for ${dur(ATH.wind.ticks * TICK)}.`}</span><button class="btn" data-do="wind" ${W.n > 0 && W.t <= 0 ? '' : 'aria-disabled="true"'}>Use a charge</button></div>
-    <h4 class="grp">Regimen <small class="dim">laps train the one you choose; all three keep their levels</small></h4>
-    <div class="styles" role="group" aria-label="Regimen">${['speed', 'endurance', 'balance'].map(k => `<button data-regi="${k}" aria-pressed="${S.regi.cur === k}">${R[k].name} ${regiLv(k)}/${R.max}<small>${R[k].desc}</small></button>`).join('')}</div>
-    <p class="dim" style="margin:4px 0 0">${R[S.regi.cur].name}: ${fmt(S.regi.laps[S.regi.cur])} laps${regiLv(S.regi.cur) < R.max ? `, level ${regiLv(S.regi.cur) + 1} at ${fmt((regiLv(S.regi.cur) + 1) ** 2 * R.laps)}` : ' (complete)'}.</p>
-    <h4 class="grp">Course mastery <small class="dim">run a course to master it: ${Math.round(ATH.mast.safe * 100)}% fewer stumbles a level, then an elite version</small></h4>
-    <div class="acts">${cs.map(a => { const m = mastLv(a.id), n = S.agm[a.id] || 0, max = m >= ATH.mast.at.length, nx = ATH.mast.at[m], el = !!S.agElite[a.id];
-      return tile(`data-elite="${a.id}"`, svg(SKICON.agility), a.name, `<span>Mastery ${m}/${ATH.mast.at.length} · ${fmt(n)} laps${max ? '' : ` (next at ${fmt(nx)})`}</span><span class="${max ? 'good' : 'dim'}">${max ? (el ? `Elite on: +${Math.round((ATH.mast.elite.xp - 1) * 100)}% xp, twice the marks, twice the stumbles. Tap to turn off.` : 'Mastered. Tap to run it elite.') : 'Elite version at full mastery'}</span>`, el && max ? 'caught' : '', max ? null : Math.min(1, n / nx), !max); }).join('')}</div>`;
-}
 function expedHtml() {
   const E = S.exped, now = Date.now(), seen = MAP_REGIONS.filter(r => S.seen[r.id]);
   return `<p class="info">Send a runner to a region you know. They are gone in real time (you carry on as usual) and come back with that region's finds, some Athletics xp, and now and then the way to a region you have not seen. One runner at a time.</p>
@@ -2876,14 +2873,6 @@ function errandHtml() {
     ${J ? `<div class="acts">${tile('', itemSvg('coins'), `Parcel for ${MAPR[J.to].name}`, `<span>${fmt(J.pay)} gold on arrival</span><span class="dim">arrives in ${dur(J.r - now)}</span>`, '', Math.min(1, (now - J.at) / Math.max(1, J.r - J.at)), true)}</div>` : ''}
     ${list.length ? `<div class="acts">${list.map(j => { const taken = S.cour.done[j.key];
       return tile(`data-errand="${j.key}"`, itemSvg('coins'), `${MAPR[j.from].name} to ${MAPR[j.to].name}`, `<span>${fmt(j.pay)} gold · ${dur(j.ms)}</span><span class="${taken ? 'dim' : J ? 'lock' : 'good'}">${taken ? 'Taken' : J ? 'Finish your delivery first' : 'Tap to take it'}</span>`, '', null, !!taken || !!J); }).join('')}</div>` : '<p class="dim">Visit a second region to open the courier board.</p>'}`;
-}
-function raceHtml() {
-  const ac = raceCourse(), ran = S.race.day === raceDay(), field = raceField(ac).map(x => ({ ...x })), M = S.race.medals;
-  if (ran) field.push({ name: hsName(), time: S.race.time, me: true }); field.sort((a, b) => a.time - b.time);
-  const me = field.findIndex(x => x.me), line = (x, i) => `<div class="hsrow ${i < 3 ? 'hs' + (i + 1) : ''} ${x.me ? 'me' : ''}"><b class="hsp">${i + 1}</b><span class="hsn">${esc(x.name)}${x.me ? ' <small>(you)</small>' : ''}</span><span class="hsl"></span><span class="hsx">${x.time.toFixed(1)}s</span></div>`;
-  return `<p class="info">Today's race: <b>${esc(ac.name)}</b>, ${ATH.race.laps} laps, against the ${HS.rivals} high score rivals. One run a day. Your level, mastery of the course and Speed regimen all make you quicker; a stumble costs time. Prizes in marks of grace: ${ATH.race.prize.join(', ')} for the first three, ${ATH.race.top10} for the top ten.</p>
-    <div class="row"><span>Your medals: <span class="hsm hs1">${M[0]} gold</span> <span class="hsm hs2">${M[1]} silver</span> <span class="hsm hs3">${M[2]} bronze</span></span><button class="btn" data-do="race" ${ran ? 'aria-disabled="true"' : ''}>${ran ? `You came ${ordinal(S.race.place)} today` : 'Run the race'}</button></div>
-    <div class="hstab">${field.slice(0, 10).map(line).join('')}${me >= 10 ? `<div class="hsgap">…</div>${line(field[me], me)}` : ''}</div>`;
 }
 /* ---------- Tinkering blueprints (see BP in content.js) ---------- */
 const bpCount = () => Object.values(S.bp.done).reduce((n, v) => n + v, 0) + S.bp.have.length + (S.bp.res ? 1 : 0);
@@ -2945,26 +2934,17 @@ function starHtml() {
 }
 const hotLeft = () => { const m = HOT.mins * 60000; return m - Date.now() % m; };
 function hotPanel() {
-  const lu = LURES[S.tackle.lure] && hasKit('tackle_box') ? S.tackle.lure : '';
+  const lu = '';
   return `<div class="wcp"><p style="margin:0">The fish are biting at the <b>${esc(hotSpot().toLowerCase())}</b>: +${Math.round(HOT.bonus * 100)}% speed there while you play. It moves in ${dur(hotLeft())}.${lu ? ` Lure: ${esc(ITEMS[lu].name.toLowerCase())} (${fmt(have(lu))} left).` : ''}</p></div>`;
 }
-function tackleHtml() {
-  const box = hasKit('tackle_box'), wall = !!S.built[TROPHY.wall], B = SKILLS.construction.name;
-  const lures = box ? `<div class="row wcrow" style="justify-content:flex-start;flex-wrap:wrap;gap:6px"><span class="dim">Lure</span><span class="styles" role="group" aria-label="Lure"><button data-lure="" aria-pressed="${!LURES[S.tackle.lure]}">None<small>plain hook</small></button>${Object.entries(LURES).map(([id, x]) => `<button data-lure="${id}" aria-pressed="${S.tackle.lure === id}" ${have(id) > 0 ? '' : 'aria-disabled="true"'} title="${esc(x.desc)}">${esc(x.name)}<small>${have(id) > 0 ? `${fmt(have(id))} left` : `${SKILLS.fletching.name} ${x.lv}`}</small></button>`).join('')}</span></div>
-      <p class="dim" style="margin:0">${LURES[S.tackle.lure] ? `Each fish you catch uses one and gives ${esc(LURES[S.tackle.lure].desc)}.` : `Lures are made with ${SKILLS.fletching.name}. Each catch uses one.`} Cut bait and worms are still used on their own at bait and fly spots.</p>`
-    : `<p class="info">Make a tackle box (${SKILLS.crafting.name} 10) to fish with lures: more roe, more pearls or more trophy fish.</p>`;
-  const mounted = Object.keys(S.mounted).length;
-  const trophies = FISH.map(([k, n], i) => { const got = S.trophy[k] || 0, h = have('trophy_' + k), m = S.mounted[k];
-    const line = m ? `<span class="good">Mounted: +${Math.round(TROPHY.xp * 100)}% Fishing xp</span>` : h ? (wall ? '<span class="good">Tap to mount it</span>' : `<span class="lock">Needs a trophy wall (${B} 20)</span>`) : got ? '<span class="dim">Caught before, none in your bank</span>' : '<span class="dim">Not caught yet</span>';
-    return tile(`data-mount="${k}"`, itemSvg('trophy_' + k), n, `${line}${got ? `<span class="dim">caught ${fmt(got)}</span>` : ''}`, m ? 'caught' : '', null, !!m || !h || !wall); }).join('');
-  const tanks = S.built.aquarium ? `<div class="acts">${S.aqua.map((k, i) => { const fi = FISH.findIndex(f => f[0] === k);
-      return tile(`data-tank="${i}"`, fi >= 0 ? itemSvg('raw_' + k) : svg(SKICON.fishing), `Tank ${i + 1}`, fi >= 0 ? `<span>${esc(FISH[fi][1])}</span><span class="good">${AQUA.fx(fi)[1]}</span>` : `<span>Empty. Tap to stock it (${AQUA.cost} of one raw fish).</span>`, fi >= 0 ? 'caught' : ''); }).join('')}</div>`
-    : `<p class="more">Build an aquarium (${B} 40) to keep fish that give small bonuses.</p>`;
-  return `${lures}
-    <h4 class="grp">Trophy fish <small class="dim">${mounted}/${FISH.length} mounted${wall ? ` · +${Math.round(mounted * TROPHY.xp * 100)}% Fishing xp` : ''}</small></h4>
-    <p class="dim" style="margin:0 0 6px">About 1 catch in ${Math.round(1 / TROPHY.ch)} is a trophy fish. Mount one of each kind on your trophy wall; sell the spares.</p>
-    <div class="acts">${trophies}</div>
-    <h4 class="grp">Aquarium</h4>${tanks}`;
+function logTrophy(i) {      // a trophy fish: straight into the collection log, never the bank
+  const k = FISH[i][0], id = 'trophy_' + k, first = !S.trophy[k]; S.trophy[k] = (S.trophy[k] || 0) + 1; S.clog[id] = (S.clog[id] || 0) + 1;
+  msg(`A monster of a ${FISH[i][1].toLowerCase()}: a trophy fish!${first ? ` New collection log entry${S.built[TROPHY.wall] ? `, and +${Math.round(TROPHY.xp * 100)}% Fishing xp from your trophy wall` : ''}.` : ` (${fmt(S.trophy[k])} caught)`}`, 'rare'); if (first) refreshSpeed(); jver++;
+}
+function aquaHtml() {
+  const B = SKILLS.construction.name;
+  return `<h4 class="grp">Aquarium</h4>${S.built.aquarium ? `<div class="acts">${S.aqua.map((k, i) => { const fi = FISH.findIndex(f => f[0] === k);
+      return tile(`data-tank="${i}"`, fi >= 0 ? itemSvg('raw_' + k) : svg(SKICON.fishing), `Tank ${i + 1}`, fi >= 0 ? `<span>${esc(FISH[fi][1])}</span><span class="good">${AQUA.fx(fi)[1]}</span>` : `<span>Empty. Tap to stock it (${AQUA.cost} of one raw fish).</span>`, fi >= 0 ? 'caught' : ''); }).join('')}</div>` : `<p class="more">Build an aquarium (${B} 40) to keep fish that give small bonuses.</p>`}`;
 }
 function collectorsHtml() {
   const L = lvl(S.skills.archaeology);
@@ -2987,35 +2967,13 @@ function consHtml() {
       const line = done ? '<span class="good">Charted</span>' : cur ? `<span>Charting…</span><span class="dim">done in ${dur(C.r - now)}</span>` : L < TIERS[i] ? `<span class="lock">Requires level ${TIERS[i]}</span>` : `<span class="${have(id) >= need ? '' : 'lock'}">${fmt(need)} ${esc(ITEMS[id].name.toLowerCase())}</span><span class="dim">takes ${CHART.hours(i)}h${C ? ' · busy charting another' : ''}</span>`;
       return tile(`data-chart="${i}"`, itemSvg(id), name, `<span>${desc}</span>${line}`, done ? 'caught' : '', cur ? Math.min(1, (now - C.at) / Math.max(1, C.r - C.at)) : null, !!done || L < TIERS[i]); }).join('')}</div>`;
 }
-function trapLineHtml() {
-  const n = trapSlots(), now = Date.now(), T = S.trap, w = trapWorker(), nxt = TRAPS.slots[n];
-  const opt = (obj, cur, attr, extra) => Object.entries(obj).map(([k, v]) => `<button data-${attr}="${k}" aria-pressed="${cur === k}" title="${esc(v.desc || '')}">${esc(v.name)}<small>${extra(k, v)}</small></button>`).join('');
-  return `<p class="info">Set traps and leave them: they work in real time, even while you train something else or are away. A catch waits ${dur(TRAPS.keep * 60000)} before it gets away. Checking a trap empties and resets it.${w ? ` <span class="good">${esc(wName('hunter'))} is minding your traps.</span>` : wSkill('hunter') ? ' Your Trapping worker minds them while working (no xp).' : ''}</p>
-    <div class="styles" role="group" aria-label="Trap style"><span class="dim" style="align-self:center">Style</span>${opt(TRAPS.styles, T.style, 'trapstyle', (k, v) => v.desc)}</div>
-    <div class="styles" role="group" aria-label="Bait"><span class="dim" style="align-self:center">Bait</span>${opt(TRAPS.baits, T.bait, 'trapbait', (k, v) => k === 'none' ? 'nothing used' : `${v.desc.replace(/ \(.*/, '')} · ${baitItem(k) ? fmt(have(baitItem(k))) + ' ' + ITEMS[baitItem(k)].name.toLowerCase() : 'none owned'}`)}</div>
-    ${lvl(S.skills.hunter) >= HUNT.bait2 ? `<div class="styles" role="group" aria-label="Second bait"><span class="dim" style="align-self:center">Second bait</span>${opt(TRAPS.baits, T.bait2 || 'none', 'trapbait2', (k, v) => k === 'none' ? 'nothing used' : k === T.bait ? 'already your first bait' : v.desc.replace(/ \(.*/, ''))}</div>` : `<p class="more">A second bait on every trap at ${SKILLS.hunter.name} ${HUNT.bait2}.</p>`}
-    <p class="dim" style="margin:0">Trail: ${S.hunt.trail}/${HUNT.trail} catches. At the end you run your quarry down for ${HUNT.big}× the haul.</p>
-    <div class="acts">${Array.from({ length: n }, (_, i) => { const x = T.t[i], ac = x && findA('hunter', x.b), id = ac && Object.keys(ac.out)[0], nm = ac && ac.name.replace(/^\S+ /, '');
-      let line, f = 0;
-      if (!x) line = '<span>Empty. Tap to set a trap.</span>';
-      else if (x.st === 'set') { f = Math.min(1, (now - x.at) / (x.r - x.at)); line = `<span>${TRAPS.styles[x.style].name}${x.bait !== 'none' ? ' · ' + TRAPS.baits[x.bait].name.toLowerCase() : ''} · check in ${dur(x.r - now)}</span>`; }
-      else if (x.st === 'caught') line = `<span class="good">Caught! About ${fmt(x.n)} ${x.n === 1 ? 'animal' : 'animals'}. Tap to collect and reset.</span><span class="${x.d - now < 900e3 ? 'fail' : 'dim'}">Gets away in ${dur(x.d - now)}</span>`;
-      else line = `<span class="fail">${x.st === 'gone' ? 'It got away.' : 'Sprung, but empty.'} Tap to reset.</span>`;
-      return `<button class="act patch trap ${x && x.st === 'caught' ? 'caught' : ''}" data-trap="${i}"><span class="pi">${id ? itemSvg(id) : svg(SKICON.hunter)}</span><h3 class="sh">${x ? `Trap ${i + 1}: ${esc(nm)}` : `Trap ${i + 1}`}</h3><span class="meta">${line}</span>${x && x.st === 'set' ? `<span class="prog"><i style="width:${(f * 100).toFixed(1)}%"></i></span>` : ''}</button>`; }).join('')}</div>
-    <div class="btns"><button class="btn mini" data-do="trapall">Check all traps</button>${nxt ? `<small class="dim" style="align-self:center">Trap ${n + 1} at ${SKILLS.hunter.name} ${nxt}.</small>` : ''}</div>`;
-}
 /* ---------- Athletics obstacle courses (see AGI in content.js) ---------- */
 const agiShortcuts = ac => AGI.shortcuts.filter(d => lvl(S.skills.agility) >= ac.lv + d).length;
 const agiObs = ac => ac.obs.slice(0, Math.max(2, ac.obs.length - agiShortcuts(ac)));
 /* ---------- Athletics extras (see ATH in content.js) ---------- */
-const mastLv = id => ATH.mast.at.filter(n => (S.agm[id] || 0) >= n).length;
+const mastLv = id => 0;   // course mastery was removed in 0.27
 const windMax = () => ATH.wind.max + Math.floor(regiLv('endurance') / 5);
-function lapDone(ac) {
-  const m0 = mastLv(ac.id); S.agm[ac.id] = (S.agm[ac.id] || 0) + 1;
-  if (mastLv(ac.id) > m0) { msg(mastLv(ac.id) >= ATH.mast.at.length ? `You have mastered ${ac.name}! Its elite version is open (Training tab).` : `${ac.name} mastery ${mastLv(ac.id)}: ${Math.round(mastLv(ac.id) * ATH.mast.safe * 100)}% fewer stumbles here.`, 'rare'); jver++; }
-  const r0 = regiLv(S.regi.cur); S.regi.laps[S.regi.cur]++; if (regiLv(S.regi.cur) > r0) { msg(`${ATH.regi[S.regi.cur].name} training reaches level ${r0 + 1}.`, 'rare'); refreshSpeed(); jver++; }
-  if (S.wind.n < windMax() && ++S.wind.laps >= ATH.wind.laps) { S.wind.laps = 0; S.wind.n++; if (!quiet) msg(`You feel a second wind building (${S.wind.n}/${windMax()} charges).`, 'gain'); }
-}
+function lapDone(ac) { S.agm[ac.id] = (S.agm[ac.id] || 0) + 1; }   // laps per course (stats only since 0.27)
 function useWind() { if (S.wind.t > 0) return msg('You are already sprinting.', 'warn'); if (S.wind.n < 1) return msg('No second wind yet. Run laps to build a charge.', 'warn'); S.wind.n--; S.wind.t = ATH.wind.ticks; refreshSpeed(); msg(`Second wind! +${Math.round(ATH.wind.speed * 100)}% speed in every non-combat skill for ${dur(ATH.wind.ticks * TICK)}.`, 'rare'); }
 const mapDist = (a, b) => Math.hypot(MAPR[a].x - MAPR[b].x, MAPR[a].y - MAPR[b].y);
 const athWage = () => 800 * val(tierOfLv(lvl(S.skills.agility)));      // what gathering earns an hour at your Athletics level
@@ -3321,7 +3279,7 @@ let lastFarmPaint = 0;
 function loop() {
   const now = Date.now(), n = Math.floor((now - lastTick) / TICK);
   if (n <= 0) return;
-  processFarm(now); processTraps(now); processSea(now); processVats(now); processKiln(now); processAth(now); processBp(now); processMarket(now); if (n < 100) processStar(now);
+  processFarm(now); processSea(now); processVats(now); processKiln(now); processAth(now); processBp(now); processMarket(now); if (n < 100) processStar(now);
   if ((S.view === 'workers' || S.view === 'market' || S.view === 'farming' || S.view === 'sailing' || S.view === 'dungeoneering' || S.view === 'prayer' || S.view === 'smithing' || S.view === 'thieving' || S.view === 'agility' || isGather(S.view) || Object.keys(S.inc).length || S.pray.on.length || S.bonfire || S.fams.length || Object.keys(S.buffs).length) && now - lastFarmPaint > 1000) { lastFarmPaint = now; dirty = true; }
   if (n > 100) { const r = catchUp(n * TICK); lastTick = now; if (r) awayModal(r, 'While the tab slept'); }
   else { for (let i = 0; i < n; i++) step(); lastTick += n * TICK; }
@@ -3373,6 +3331,8 @@ function card(s, ac) {
       <span class="wk" style="color:var(--ink)">Rare extras (${pc(keep * xc * 100)} of searches turn one up as well):</span>
       <span class="req loot">${ew.sort((a, b) => b[1] - a[1]).map(x => chip(x, keep * xc * x[1] / et)).join('')}</span>`;
   }
+  if (s === 'hunter' && !locked && !ac.in && !ac.star) { const n = Math.max(1, trapSlots()), nx = TRAPS.slots[n]; extra += `<span class="wk good">${n} trap${n > 1 ? 's' : ''}: ${n} catch${n > 1 ? 'es' : ''} a round${nx ? ` · trap ${n + 1} at level ${nx}` : ''}</span>`; }
+  if (s === 'woodcutting' && !locked && ac.by) extra += '<span class="wk dim">Also drops sticks, kindling, leaves, resin and the odd honeycomb or nest</span>';
   if (s === 'fishing' && !locked && ac.spot && ac.spot === hotSpot()) extra += `<span class="wk good">Hot spot: +${Math.round(HOT.bonus * 100)}% speed</span>`;
   if (ac.pouch && !locked && pouchN() > 1) extra += `<span class="wk good">Mould: binds ${pouchN()} at a time</span>`;
   if (ac.att && !locked) { const need = BP.mk(ac.att.i), ok = (S.bp.done[ac.att.key] || 0) >= need; extra += `<span class="wk ${ok ? '' : 'rs'}">${ok ? `Blueprint ${BP.names[need - 1]} researched` : `Needs blueprint ${BP.names[need - 1]}`}</span>`; }
@@ -3425,7 +3385,7 @@ function actionsHtml(k) {
     return `<p class="more">${hits.length} match${hits.length === 1 ? '' : 'es'} for “${esc(uiAQ)}”${hits.length > 60 ? ' (showing the first 60)' : ''}.</p><div class="acts">${hits.slice(0, 60).map(a => card(k, a)).join('')}</div>`;
   }
   const sk = SKILLS[k], L = lvl(S.skills[k]), all = [...new Set(sk.actions.map(a => a.group || ''))];
-  if (k === 'hunter') all.push('Trap line');
+  if (k === 'fishing' && S.built.aquarium) all.push('Aquarium');
   if (k === 'herblore') all.push('Vats');
   for (const g of [].concat(SPECT[k] || [])) all.push(g);
   if (wSkill(k)) all.push('Worker');
@@ -3446,7 +3406,6 @@ function actionsHtml(k) {
   }
   return tabs + groups.map(g => {
     if (g === 'Worker') return workerHtml(k);
-    if (g === 'Trap line') return trapLineHtml();
     if (g === 'Vats') return vatHtml();
     if (SPECH[g]) return SPECH[g](k);
     const list = sk.actions.filter(a => (a.group || '') === g && (!a.upg || upgShow(a)) && (!a.att || attShow(a))), shown = [], later = [];
@@ -4757,8 +4716,6 @@ document.addEventListener('click', e => {
     else { const x = STAR.shop[k], r = S.starshop[k] || 0; if (!x || r >= x.max) return; const c = x.cost(r);
       if (have('stardust') < c) msg(`${x.name} rank ${r + 1} costs ${fmt(c)} stardust.`, 'warn'); else { take('stardust', c); S.starshop[k] = r + 1; refreshSpeed(); msg(`${x.name} is now rank ${r + 1}: ${x.desc.replace(' a rank', '')}.`, 'rare'); } }
     save(); render(); return; }
-  const lub = t.closest('[data-lure]'); if (lub) { const id = lub.dataset.lure; if (!id || (LURES[id] && have(id) > 0)) S.tackle.lure = id; else msg(`You have no ${ITEMS[id] ? ITEMS[id].name.toLowerCase() + 's' : 'lures'}. Make them with ${SKILLS.fletching.name}.`, 'warn'); save(); render(); return; }
-  const mtb = t.closest('[data-mount]'); if (mtb) { const k = mtb.dataset.mount; if (S.built[TROPHY.wall] && !S.mounted[k] && have('trophy_' + k) > 0) { take('trophy_' + k, 1); S.mounted[k] = 1; refreshSpeed(); msg(`You mount the ${ITEMS['trophy_' + k].name.toLowerCase()} on your wall: +${Math.round(TROPHY.xp * 100)}% Fishing xp.`, 'rare'); jver++; } save(); render(); return; }
   const tkb = t.closest('[data-tank]');
   if (tkb && S.built.aquarium) { const i = +tkb.dataset.tank, opts = FISH.filter(f => have('raw_' + f[0]) >= AQUA.cost && !S.aqua.includes(f[0])).reverse().map(f => { const fi = FISH.indexOf(f); return ['Stock', `${f[1]} (${AQUA.fx(fi)[1]})`, () => { take('raw_' + f[0], AQUA.cost); S.aqua[i] = f[0]; refreshSpeed(); msg(`You stock tank ${i + 1} with ${f[1].toLowerCase()}.`, 'gain'); save(); render(); }]; });
     if (S.aqua[i]) opts.push(['Empty the tank', 'the fish are released', () => { S.aqua[i] = null; refreshSpeed(); save(); render(); }]);

@@ -34,12 +34,12 @@ with sync_playwright() as p:
     # star offline 2h
     pg=page(seed(hours=2,star={'loc':'farms','i':5,'left':400,'until':now-3600000,'next':0},act={'s':'mining','a':'fallen_star','p':0})); pg.wait_for_timeout(1200); print('star offline', q(pg,['stardust'],",S.star.loc,S.st.stars,Math.round(S.skills.mining-%d)"%XPT[59])); pg.close()
     # --- fishing
-    pg=page(seed(hours=2,view='fishing',tackle={'lure':'heavy_sinker'},bank={'coins':1000,'crab_cage':1,'tackle_box':1,'heavy_sinker':5000},act={'s':'fishing','a':'rockclaw','p':0}))
-    print('rockclaw 2h sinker [fish,trophy,sinkers,roe]', q(pg,['raw_rockclaw','trophy_rockclaw','heavy_sinker','rockclaw_roe'],",S.trophy")); pg.close()
+    pg=page(seed(hours=2,view='fishing',bank={'coins':1000,'crab_cage':1},act={'s':'fishing','a':'rockclaw','p':0}))
+    print('rockclaw 2h [fish,trophy items in bank,roe] + log', q(pg,['raw_rockclaw','trophy_rockclaw','rockclaw_roe'],",S.trophy")); pg.close()
     pg=page(seed(view='fishing',built={'trophy_wall':1,'aquarium':1},trophy={'rockclaw':2},bank={'coins':1000,'tackle_box':1,'feather_lure':30,'trophy_rockclaw':2,'raw_bluefin':60,'raw_silverfry':100,'fishing_net':1}))
-    print('hot panel:', pg.inner_text('.wcp')); tab(pg,'Tackle'); pg.screenshot(path='/tmp/dv/tackle.png',full_page=True)
-    pg.click('[data-lure=feather_lure]'); pg.click('[data-mount=rockclaw]'); pg.click('[data-tank="0"]'); pg.wait_for_timeout(150); print('tank menu', pg.eval_on_selector_all('.menu button','e=>e.map(x=>x.textContent)')); pg.click('.menu [data-mi="0"]'); pg.wait_for_timeout(150)
-    print('tackle state', pg.evaluate("JSON.stringify([RSD.S.tackle,RSD.S.mounted,RSD.S.aqua,RSD.S.bank.trophy_rockclaw,RSD.S.bank.raw_bluefin,RSD.S.ach.trophy1?1:0])"))
+    print('hot panel:', pg.inner_text('.wcp')); tab(pg,'Aquarium'); pg.screenshot(path='/tmp/dv/aquarium.png',full_page=True)
+    pg.click('[data-tank="0"]'); pg.wait_for_timeout(150); print('tank menu', pg.eval_on_selector_all('.menu button','e=>e.map(x=>x.textContent)')); pg.click('.menu [data-mi="0"]'); pg.wait_for_timeout(150)
+    print('state [aqua, bank trophies, log, ach]', pg.evaluate("JSON.stringify([RSD.S.aqua,RSD.S.bank.trophy_rockclaw||0,RSD.S.clog.trophy_rockclaw,RSD.S.bank.raw_bluefin,RSD.S.ach.trophy1?1:0])"))
     pg.reload(); pg.wait_for_timeout(1000); print('reload', pg.evaluate("JSON.stringify([RSD.S.tackle,RSD.S.mounted,RSD.S.aqua])")); pg.close()
     # --- kiln
     pg=page(seed(view='firemaking',bank={'coins':1000,'clay':200,'sand':50,'ashes':50,'pine_logs':100,'charcoal':50},bonfire={'t':0,'left':5000,'full':5000}))
@@ -70,7 +70,7 @@ with sync_playwright() as p:
     pg=page(seed(hours=2,view='divination',chart={'i':0,'at':now-7200000,'r':now-3600000})); pg.wait_for_timeout(1300); print('charted', pg.evaluate("JSON.stringify([RSD.S.cons,RSD.S.chart,RSD.S.ach.cons1?1:0])")); pg.close()
     # --- gold + mobile
     pg=page(seed(tab='bank')); print('bank head:', pg.evaluate("document.querySelector('.bgold')===null"), pg.inner_text('#gold')); pg.close()
-    for v,t in (('mining','Shooting star'),('fishing','Tackle'),('firemaking','Kiln'),('archaeology','Collectors'),('divination','Constellations')):
+    for v,t in (('mining','Shooting star'),('fishing','Aquarium'),('firemaking','Kiln'),('archaeology','Collectors'),('divination','Constellations')):
         pg=page(seed(view=v,built={'aquarium':1,'trophy_wall':1},star={'loc':'farms','i':5,'left':300,'until':now+1800000,'next':0}),{'width':390,'height':844},True); tab(pg,t)
         print(v,'mobile overflow', pg.evaluate("[...document.querySelectorAll('#acts *, #mineui *')].filter(e=>e.getBoundingClientRect().right>innerWidth+1).length"), 'gold visible', pg.evaluate("(()=>{window.scrollTo(0,600);const r=document.getElementById('gold').getBoundingClientRect();return r.bottom>0&&r.top<innerHeight})()")); pg.screenshot(path='/tmp/dv/m_%s.png'%v); pg.close()
 print('errors',errs)
