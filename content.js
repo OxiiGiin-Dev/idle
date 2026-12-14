@@ -143,7 +143,7 @@ const BARS = [
   ['silver', 'Silver', '#e4ecf0', 3, { silver_ore: 1 }], ['cobalt', 'Cobalt', '#3a5fcd', 4, { cobalt_ore: 1, coal: 3 }], ['gold', 'Gold', '#e8b923', 5, { gold_ore: 1 }],
   ['verdite', 'Verdite', '#3fae6a', 6, { verdite_ore: 1, coal: 4 }], ['duskiron', 'Duskiron', '#7a5aa8', 7, { duskiron_ore: 1, coal: 5 }], ['azurite', 'Azurite', '#2a8fd6', 8, { azurite_ore: 1, coal: 6 }],
   ['embersteel', 'Embersteel', '#e0562a', 9, { emberstone_ore: 1, coal: 7 }], ['lunarite', 'Lunarite', '#b9c8ff', 10, { lunarite_ore: 1, coal: 8 }], ['celestium', 'Celestium', '#f2eeb0', 11, { celestium_ore: 1, coal: 8 }]];
-BARS.forEach(([k, n, c, i]) => add(k + '_bar', n + ' bar', 'bar', c, val(i, 2.2), `A bar of ${low(n)}.`));
+BARS.forEach(([k, n, c, i]) => add(k + '_bar', n + ' bar', 'bar', c, val(i, 1.95), `A bar of ${low(n)}.`));
 ITEMS.steel_bar.value = 30; ITEMS.cobalt_bar.value = 58;   // worth more than the ore and coal that go into them
 const TOOLMETALS = BARS.filter(b => b[0] !== 'silver' && b[0] !== 'gold'); // 10 metals for tools, weapons and armour
 
@@ -163,7 +163,7 @@ const BEASTS = [
   ['wolf', 'Grey wolf', 'Track', 'wolf_pelt', 'Wolf pelt', 'fur', '#7a7a80'], ['bear', 'Cave bear', 'Pit-trap', 'bear_hide', 'Bear hide', 'hide', '#4a3222'],
   ['griffin', 'Griffin', 'Lure', 'griffin_feather', 'Griffin plume', 'feather', '#e0c060'], ['basilisk', 'Basilisk', 'Mirror-trap', 'basilisk_scale', 'Basilisk scale', 'scale', '#4f8f4a'],
   ['wyvern', 'Wyvern', 'Net', 'wyvern_scale', 'Wyvern scale', 'scale', '#7a3a8a'], ['phoenix', 'Phoenix', 'Lure', 'phoenix_feather', 'Phoenix plume', 'feather', '#ff6a1f']];
-BEASTS.forEach(([k, n, m, id, item, shape, c], i) => add(id, item, shape, c, val(i, 1.2), `Taken from a ${low(n)}.`, id === 'feather' ? { stack: true } : null));
+BEASTS.forEach(([k, n, m, id, item, shape, c], i) => add(id, item, shape, c, val(i, 1.4), `Taken from a ${low(n)}.`, id === 'feather' ? { stack: true } : null));
 
 const HERBS = [['sweetleaf', 'Sweetleaf', '#7cc04a'], ['marrowroot', 'Marrowroot', '#c9a46a'], ['bitterwort', 'Bitterwort', '#5f8f3a'], ['sunpetal', 'Sunpetal', '#f0c419'],
   ['frostmint', 'Frostmint', '#8fd8e8'], ['duskbloom', 'Duskbloom', '#7a4ab0'], ['ironthistle', 'Ironthistle', '#8a8f98'], ['glimmerweed', 'Glimmerweed', '#b8f0a0'],
@@ -187,7 +187,8 @@ BONES.forEach(([id, n, c], i) => add(id, n, id === 'spirit_dust' ? 'dust' : id =
 const toolDesc = (skillKey, bonus, lv) => skillKey === 'farming' ? `+${Math.round(bonus * 100)}% ${SKILLS[skillKey].name} yield. Needs ${SKILLS[skillKey].name} ${lv}. Goes on your toolbelt.`
   : `Tool power ${GATHER_TOOL.power(TIERS.indexOf(lv))}. Needs ${SKILLS[skillKey].name} ${lv}. Goes on your toolbelt.`;
 // Gathering: your tool's power is how much durability each swing removes; nodes need a tool no more than `gap` tiers below them.
-const GATHER_TOOL = { durMult: 1.15, power: ti => 8 + 3 * ti, nodeDur: tier => 40 + 25 * tier,  // durMult: nodes are 15% tougher since gathering no longer uses stamina
+const GATHER_TOOL = { minTicks: 3, durMult: 1.15,   // minTicks: a node always takes at least 3 swings, so a strong tool can't strip low nodes faster than high ones pay
+  power: ti => 8 + 3 * ti, nodeDur: tier => 40 + 25 * tier,  // durMult: nodes are 15% tougher since gathering no longer uses stamina
   gap: 2, xpPerSwing: false }; // xp is given when the resource is collected (set true for xp on every swing)
 const METAL_TOOLS = [['axe', 'felling axe', 'hatchet', 'woodcutting', 2], ['pick', 'pick', 'pickaxe', 'mining', 2], ['trowel', 'trowel', 'trowel', 'farming', 1], ['mattock', 'mattock', 'pickaxe', 'archaeology', 2]];
 METAL_TOOLS.forEach(([key, nm, shape, sk, bars]) => TOOLMETALS.forEach(([k, n, c, i], t) => {
@@ -243,7 +244,7 @@ SKILLS.mining.actions.forEach(a => { if (!a.group) a.group = 'Rocks'; });
 FISH.forEach(([k, n, m], i) => act('fishing', { id: k, name: `${m} ${low(n)}`, lv: TIERS[i], ticks: gt(i) + 1, xp: xpOf(i, gt(i) + 1), out: { ['raw_' + k]: 1 },
   fail: .35, failDrop: .02, failMin: .05, msg: `You catch a ${low(n)}.` }));
 
-BEASTS.forEach(([k, n, m, id], i) => act('hunter', { id: k, name: `${m} ${low(n)}`, lv: TIERS[i], ticks: gt(i) + 1, xp: xpOf(i, gt(i) + 1, 1.15), out: { [id]: id === 'feather' ? [4, 8] : 1 },
+BEASTS.forEach(([k, n, m, id], i) => act('hunter', { id: k, name: `${m} ${low(n)}`, lv: TIERS[i], ticks: gt(i) + 1, xp: xpOf(i, gt(i) + 1, 1.15), out: { [id]: id === 'feather' ? [6, 12] : [1, 2] },
   fail: .25, failDrop: .015, failMin: .05, failMsg: `The ${low(n)} gets away.`, msg: `You catch a ${low(n)}.` }));
 /* Trap line (Trapping): removed in 0.27. TRAPS.slots still sets how many traps you have (each one catches every round).
      slots   Trapping levels at which you get another trap (1 to 6)
@@ -450,9 +451,11 @@ const TRINKETS = [
   ['wolf_cloak', 'Wolf-pelt mantle', 'cape', '#7a7a80', 6, { wolf_pelt: 3 }, 'cape', { def: 6, str: 2 }, { defence: 54 }],
   ['amethyst_ring', 'Amethyst ring', 'ring', '#9a4ad0', 8, { gold_bar: 1, amethyst: 1 }, 'ring', { str: 8, rstr: 6, mdmg: 3 }, {}],
   ['basilisk_bracers', 'Basilisk bracers', 'gloves', '#4f8f4a', 9, { basilisk_scale: 2 }, 'hands', { def: 6, racc: 10 }, { ranged: 81 }],
+  ['pearl_necklace', 'Pearl necklace', 'amulet', '#f4f0ff', 4, { silver_bar: 1, pearl: 3 }, 'neck', { macc: 8, mdmg: 2, def: 3 }, {}, 480],
+  ['coral_bracelet', 'Coral bracelet', 'gloves', '#ff7a6a', 4, { silver_bar: 1, coral: 12 }, 'hands', { def: 3, racc: 6, acc: 4 }, {}, 400],
   ['phoenix_crown', 'Phoenix crown', 'crown', '#ff6a1f', 11, { gold_bar: 2, starstone: 1, phoenix_feather: 1 }, 'head', { def: 12, macc: 20, mdmg: 6 }, { magic: 99 }]];
-TRINKETS.forEach(([id, n, shape, c, i, inp, slot, stats, req]) => {
-  add(id, n, shape, c, val(i, 3.5), 'Fine work.'); wear(id, slot, stats, req);
+TRINKETS.forEach(([id, n, shape, c, i, inp, slot, stats, req, value]) => {
+  add(id, n, shape, c, value || val(i, 3.5), 'Fine work.'); wear(id, slot, stats, req);
   act('crafting', { id, group: 'Gems & trinkets', name: n, lv: TIERS[i], ticks: 5, xp: xpOf(i, 5, 1.4), in: inp, out: { [id]: 1 }, msg: `You craft a ${low(n)}.` });
 });
 const HIDEMATS = [['rabbit_fur', 'Hare-pelt', 0], ['fox_fur', 'Fox-pelt', 2], ['boar_hide', 'Boar-hide', 3], ['deer_hide', 'Stag-hide', 4], ['lynx_pelt', 'Lynx-pelt', 5],
@@ -460,7 +463,7 @@ const HIDEMATS = [['rabbit_fur', 'Hare-pelt', 0], ['fox_fur', 'Fox-pelt', 2], ['
 HIDEMATS.forEach(([mat, n, i]) => {
   const c = ITEMS[mat].color, mk = (key, nm, shape, slot, qty, stats) => {
     const id = `${mat.split('_')[0]}_${key}`;
-    add(id, `${n} ${nm}`, shape, c, val(i, 2 * qty), 'Light armour for archers.'); wear(id, slot, stats, { ranged: TIERS[i] });
+    add(id, `${n} ${nm}`, shape, c, val(i, 2.4 * qty), 'Light armour for archers.'); wear(id, slot, stats, { ranged: TIERS[i] });
     act('crafting', { id, group: 'Archer armour', name: `${n} ${nm}`, lv: TIERS[i], ticks: 3 + qty, xp: xpOf(i, 3 + qty, 1.2), in: { [mat]: qty }, out: { [id]: 1 }, msg: `You stitch a ${low(n)} ${nm}.` });
   };
   mk('jerkin', 'jerkin', 'body', 'body', 3, { def: lin(8, 6, i), racc: lin(3, 2, i) });
@@ -831,13 +834,13 @@ const PLANK_FEE = i => 3 * (i + 1);   // gold to saw one log into two planks
 WOODS.forEach(([k, n, c], i) => {
   // one log makes two planks for a small sawing fee. A plank is worth half a log plus half the fee, so buying logs to saw and sell never pays.
   add('plank_' + i, `${n} plank`, 'plank', c, Math.max(1, Math.floor((val(i, 1) + PLANK_FEE(i)) / 2)), 'Sawn and ready to build with.');
-  act('construction', { id: 'plank_' + i, group: 'Sawing', name: `Saw ${low(n)} planks`, lv: TIERS[i], ticks: 3, xp: xpOf(i, 3, .7), in: { [logId(i)]: 1, coins: PLANK_FEE(i) }, out: { ['plank_' + i]: 2 }, msg: `You saw two ${low(n)} planks.` });
+  act('construction', { id: 'plank_' + i, group: 'Sawing', name: `Saw ${low(n)} planks`, lv: TIERS[i], ticks: 3, xp: xpOf(i, 3, .9), in: { [logId(i)]: 1, coins: PLANK_FEE(i) }, out: { ['plank_' + i]: 2 }, msg: `You saw two ${low(n)} planks.` });
 });
 const FURN = ['Stool', 'Chair', 'Dining table', 'Bench', 'Bookcase', 'Wardrobe', 'Writing desk', 'Canopy bed', 'Grand table', 'Carved chest', 'Star clock', 'Worldroot throne'];
 FURN.forEach((n, i) => {
   const p = 2 + Math.floor(i / 2), id = 'furn_' + i, wn = WOODS[i][1];
   add(id, `${wn} ${low(n)}`, 'furniture', WOODS[i][2], val(i, 2 * p), 'Fine furniture. Merchants pay well.');
-  act('construction', { id, group: 'Furniture', name: `${wn} ${low(n)}`, lv: TIERS[i], ticks: 5, xp: xpOf(i, 5, 1.15), in: { ['plank_' + i]: p }, out: { [id]: 1 }, msg: `You build a ${low(wn)} ${low(n)}.` });
+  act('construction', { id, group: 'Furniture', name: `${wn} ${low(n)}`, lv: TIERS[i], ticks: 5, xp: xpOf(i, 5, 1.55), in: { ['plank_' + i]: p }, out: { [id]: 1 }, msg: `You build a ${low(wn)} ${low(n)}.` });
 });
 // Rooms: build the room once, then furnish each of its 3 hotspots (Basic, then Fine, then Grand).
 // Every furnishing fitted adds an equal share (a ninth) of the bonus, so a fully Grand room gives all of it. Higher tiers need more levels.
@@ -847,22 +850,22 @@ FURN.forEach((n, i) => {
 // Bonuses were trimmed in 0.14 (none above 25%), every room has 4 spots, and furnishings come in 5 tiers. A 7th entry gives a
 // room its own plank tier and level (rooms without one use their place in the list).
 const ROOMS = [
-  ['hearth', 'Kitchen', ['Stove', 'Larder', 'Sink', 'Spice rack'], { speed: { cooking: .08 }, safe: { cooking: .25 } }, 'Cooking speed, a quarter fewer burns', { bronze_bar: 5 }],
+  ['hearth', 'Kitchen', ['Stove', 'Larder', 'Sink', 'Spice rack'], { speed: { cooking: .08 }, safe: { cooking: .25 } }, 'Cooking speed, a quarter fewer burns', { bronze_bar: 5, clay_bowl: 9, glazed_pot: 6 }],
   ['workshop', 'Workshop', ['Workbench', 'Tool rack', 'Lathe', 'Vice'], { speed: { fletching: .07, crafting: .07 }, extra: { fletching: .06, crafting: .06 } }, 'Fletching and Crafting speed, chance of a second product', { iron_bar: 8 }],
   ['smithy', 'Smithy', ['Anvil', 'Bellows', 'Quench tub', 'Tool chest'], { speed: { smithing: .08 }, save: { smithing: .06 } }, 'Smithing speed, chance to save your bars', { steel_bar: 10 }],
-  ['chapel', 'Chapel', ['Altar', 'Pews', 'Stained window', 'Font'], { xp: { prayer: .12 } }, 'Prayer xp', { silver_bar: 10, garnet: 1 }],
+  ['chapel', 'Chapel', ['Altar', 'Pews', 'Stained window', 'Font'], { xp: { prayer: .12 } }, 'Prayer xp', { silver_bar: 10, garnet: 1, glazed_vase: 3 }],
   ['study', 'Study', ['Desk', 'Bookcase', 'Rune lectern', 'Globe'], { speed: { runecrafting: .07, herblore: .07 }, extra: { runecrafting: .08 }, save: { herblore: .08 } }, 'Runebinding and Apothecary speed, extra runes, chance to save ingredients', { linen: 30 }],
-  ['greenhouse', 'Greenhouse', ['Planters', 'Glass roof', 'Water barrel', 'Potting bench'], { grow: .12 }, 'faster crop growth', { glass: 40 }],
+  ['greenhouse', 'Greenhouse', ['Planters', 'Glass roof', 'Water barrel', 'Potting bench'], { grow: .12 }, 'faster crop growth', { glass: 40, clay_urn: 6 }],
   ['trophy_hall', 'Trophy hall', ['Mounted head', 'Weapon rack', 'Banner', 'Display case'], { dmg: .04 }, 'damage in all combat', { verdite_bar: 12 }],
   ['armoury', 'Armoury', ['Armour stand', 'Shield wall', 'Whetstone', 'Training dummy'], { def: .04 }, 'defence', { duskiron_bar: 12 }],
   ['menagerie', 'Menagerie', ['Pet bed', 'Feeding trough', 'Spirit perch', 'Aviary'], { fam: .25 }, 'familiar duration', { azurite_bar: 12, starlight_8: 50 }],
   ['observatory', 'Observatory', ['Telescope', 'Star chart', 'Orrery', 'Sextant'], { speed: { divination: .12 }, save: { invention: .1 } }, 'Starlore speed, chance to save Tinkering materials', { glass: 60, amethyst: 1 }],
-  ['vault_room', 'Strongroom', ['Vault door', 'Coffers', 'Lock wheel', 'Ledger'], { offline: 4 }, 'extra offline hours', { lunarite_bar: 15 }],
-  ['throne_room', 'Throne room', ['Throne', 'Carpet', 'Chandelier', 'Dais'], { xpAll: .03 }, 'xp in every skill', { celestium_bar: 15, starstone: 1 }],
+  ['vault_room', 'Strongroom', ['Vault door', 'Coffers', 'Lock wheel', 'Ledger'], { offline: 4 }, 'extra offline hours', { lunarite_bar: 15, pearl: 6 }],
+  ['throne_room', 'Throne room', ['Throne', 'Carpet', 'Chandelier', 'Dais'], { xpAll: .03 }, 'xp in every skill', { celestium_bar: 15, starstone: 1, pearl: 12 }],
   ['lumber_yard', 'Lumber yard', ['Saw pit', 'Log rack', 'Drying shed', 'Chopping block'], { speed: { woodcutting: .06, construction: .06 } }, 'Woodcutting and Building speed', { bronze_bar: 6 }, { i: 0, lv: 5 }],
   ['masons_yard', "Mason's yard", ['Stone saw', 'Block hoist', 'Chisel bench', 'Rubble cart'], { speed: { mining: .06 }, xp: { mining: .04 } }, 'Mining speed and xp', { stone_block: 30 }, { i: 1, lv: 14 }],
-  ['boathouse', 'Boathouse', ['Net loft', 'Slipway', 'Bait cellar', 'Rope walk'], { speed: { fishing: .06, sailing: .06 } }, 'Fishing and Seafaring speed', { linen: 30 }, { i: 2, lv: 23 }],
-  ['stillroom', 'Stillroom', ['Drying racks', 'Copper still', 'Herb press', 'Vial shelf'], { xp: { herblore: .06 }, extra: { herblore: .05 } }, 'Apothecary xp, chance of a second potion', { glass: 30 }, { i: 3, lv: 32 }],
+  ['boathouse', 'Boathouse', ['Net loft', 'Slipway', 'Bait cellar', 'Rope walk'], { speed: { fishing: .06, sailing: .06 } }, 'Fishing and Seafaring speed', { linen: 30, coral: 30 }, { i: 2, lv: 23 }],
+  ['stillroom', 'Stillroom', ['Drying racks', 'Copper still', 'Herb press', 'Vial shelf'], { xp: { herblore: .06 }, extra: { herblore: .05 } }, 'Apothecary xp, chance of a second potion', { glass: 30, stone_bowl: 9 }, { i: 3, lv: 32 }],
   ['stable', 'Stable', ['Stalls', 'Tack wall', 'Hay loft', 'Farrier’s corner'], { speed: { agility: .08, hunter: .06 } }, 'Athletics and Trapping speed', { steel_bar: 10 }, { i: 4, lv: 41 }],
   ['counting_house', 'Counting house', ['Ledger desk', 'Coin scales', 'Strongbox', 'Abacus'], { speed: { thieving: .06 }, xp: { thieving: .05 } }, 'Thievery speed and xp', { gold_bar: 8 }, { i: 5, lv: 50 }],
   ['war_room', 'War room', ['Map table', 'Bounty board', 'Trophy case', 'Drill yard'], { xp: { slayer: .08, dungeoneering: .06 } }, 'Slayer and Delving xp', { verdite_bar: 10 }, { i: 6, lv: 59 }],
@@ -885,7 +888,7 @@ act('mining', { id: 'marble', group: 'Rocks', name: 'Marble quarry', lv: 45, tic
 const ROOM_SPOTS = [];
 ROOMS.forEach(([id, n, spots, perk, what, extra, own], idx) => {
   const i = own ? own.i : idx, lv0 = own ? own.lv : TIERS[idx];
-  act('construction', { id, group: n, name: `Build the ${low(n)}`, lv: lv0, ticks: 30, xp: xpOf(i, 30, 1.3), in: { ['plank_' + i]: 10 + 4 * i, nails: 20 + 10 * i }, out: {}, once: true, roomPerk: perk, icon: 'plank_' + i,
+  act('construction', { id, group: n, name: `Build the ${low(n)}`, lv: lv0, ticks: 30, xp: xpOf(i, 30, 1.75), in: { ['plank_' + i]: 10 + 4 * i, nails: 20 + 10 * i }, out: {}, once: true, roomPerk: perk, icon: 'plank_' + i,
     desc: `Every furnishing you fit adds a share of its bonus (${what}): ${spots.length} spots, each in ${ROOM_TIERS.length} tiers from Basic to Mythic.`, msg: `The ${low(n)} is built! Now furnish it.` });
   spots.forEach((sp, j) => ROOM_TIERS.forEach((tn, t) => {
     const sid = `${id}_${j}_${t}`, w = Math.min(11, i + 2 * t);
@@ -896,7 +899,7 @@ ROOMS.forEach(([id, n, spots, perk, what, extra, own], idx) => {
     if (t >= 3) { inp.marble = 2 + Math.floor(i / 2); inp.gold_leaf = 1 + Math.floor(i / 3); }
     if (t === 4) inp.star_inlay = 1;
     ROOM_SPOTS.push({ id: sid, room: id, spot: j, tier: t });
-    act('construction', { id: sid, group: n, name: `${tn} ${low(sp)}`, lv: Math.min(99, lv0 + 8 * t), ticks: 20, xp: xpOf(Math.min(11, i + t), 20, 1.4), in: inp, out: {}, once: true,
+    act('construction', { id: sid, group: n, name: `${tn} ${low(sp)}`, lv: Math.min(99, lv0 + 8 * t), ticks: 20, xp: xpOf(Math.min(11, i + t), 20, 1.9), in: inp, out: {}, once: true,
       needBuilt: t ? `${id}_${j}_${t - 1}` : id, icon: 'plank_' + w, desc: `${tn} furnishing for the ${low(n)}.`, msg: `You install a ${low(tn)} ${low(sp)}. The ${low(n)}'s bonus grows.` });
   }));
 });
@@ -1081,7 +1084,7 @@ SEA.kitAt = .5; SEA.lossDmg = 2.5;      // lossDmg: a lost ambush costs this man
 const SHIP_KITS = [['ship_kit_0', 'Patching kit', 0, 20, 'bronze_bar', '#a8794a'], ['ship_kit_1', 'Caulking kit', 3, 45, 'iron_bar', '#8a8f96'], ['ship_kit_2', "Shipwright's kit", 6, 80, 'verdite_bar', '#3f8f6a'], ['ship_kit_3', "Master shipwright's kit", 9, 130, 'embersteel_bar', '#d06030']];
 SHIP_KITS.forEach(([id, n, i, heal, bar, c]) => {
   add(id, n, 'toolbox', c, val(i, 3), `Planks, pitch and nails. Your crew uses it at sea to mend ${heal} hull when the ship is below half strength.`, { stack: true, hull: heal });
-  act('construction', { id, group: 'Shipwright', name: n, lv: TIERS[i], ticks: 6, xp: xpOf(i, 6, 1.1), in: { ['plank_' + i]: 4, [bar]: 1, linen: 2 }, out: { [id]: 1 }, msg: `You pack ${/^[aeiou]/i.test(n) ? 'an' : 'a'} ${low(n)}.` });
+  act('construction', { id, group: 'Shipwright', name: n, lv: TIERS[i], ticks: 6, xp: xpOf(i, 6, 1.45), in: { ['plank_' + i]: 4, [bar]: 1, linen: 2 }, out: { [id]: 1 }, msg: `You pack ${/^[aeiou]/i.test(n) ? 'an' : 'a'} ${low(n)}.` });
 });
 // any ship you have the level for can be built without owning the one before it
 SKILLS.sailing.actions.forEach(a => { if (a.group === 'Shipyard') { const x = SEA.ships[a.id]; a.desc += `. Hold ${x.hold} hauls, hull ${x.hp}, speed ${Math.round(x.speed * 100)}%, ${x.crew} crew${x.crew > 1 ? 's' : ''}, battle power ${SEA.hull[a.id]}`; } });
@@ -1436,7 +1439,7 @@ SKILLS.crafting.actions.filter(a => { const o = Object.keys(a.out || {})[0]; ret
 FURN.forEach((n, i) => {
   const id = 'ffurn_' + i, wn = WOODS[i][1];
   add(id, `Fine ${low(wn)} ${low(n)}`, 'furniture', shade(WOODS[i][2], .15), val(i, 14), 'Fittings and upholstery: a collector\'s piece.');
-  act('construction', { id, group: 'Fine furniture', name: `Fine ${low(wn)} ${low(n)}`, lv: Math.min(99, TIERS[i] + 6), ticks: 8, xp: xpOf(i, 8, 1.5), in: { ['plank_' + i]: 3 + Math.floor(i / 2), [BARS[i][0] + '_bar']: 2, linen: 4 }, out: { [id]: 1 }, msg: `You finish a fine ${low(wn)} ${low(n)}.` });
+  act('construction', { id, group: 'Fine furniture', name: `Fine ${low(wn)} ${low(n)}`, lv: Math.min(99, TIERS[i] + 6), ticks: 8, xp: xpOf(i, 8, 2), in: { ['plank_' + i]: 3 + Math.floor(i / 2), [BARS[i][0] + '_bar']: 2, linen: 4 }, out: { [id]: 1 }, msg: `You finish a fine ${low(wn)} ${low(n)}.` });
 });
 // keep each skill's recipe groups in a sensible order
 { const after = { cooking: 'Stews', fletching: 'Composite bows', crafting: 'Enchanting', construction: 'Fine furniture' };
@@ -2464,8 +2467,16 @@ const GUIDE = [
 ];
 
 /* ======================= VERSION AND CHANGELOG ======================= */
-const GAME_VERSION = '0.32.1-beta';
+const GAME_VERSION = '0.33.0-beta';
 const CHANGELOG = [
+  ['0.33.0-beta', [
+    'Skill balance pass for 1.0. Every non-combat skill was measured for content, xp per hour, gold per hour and how its products feed other skills.',
+    'Gathering: every node now takes at least three swings, so a top tool can no longer strip pine, copper or hares faster than your best node pays. High-level nodes are now the best xp from level 70 up.',
+    'Building: about 35% more xp from planks, furniture, rooms, furnishings, stonework and shipwright packs. 99 now takes about 185 hours instead of 237.',
+    'Trapping: each catch gives 1 or 2 pelts (feathers 6 to 12), and pelts are worth a bit more. Trapping now earns about as much as the other gathering skills. Archer armour is repriced to match.',
+    'Thievery: pickpocketing pays about 35% more coins, so mid levels are no longer flat.',
+    'Smithing: bars are worth a little less (they earned far more per hour than anything else). Smithed gear keeps its value.',
+    'New uses: pearls make a Pearl necklace and coral a Coral bracelet (Crafting). Coral goes into the Aquarium and Boathouse furnishings; pearls into Strongroom and Throne room furnishings. Pottery now furnishes rooms: clay bowls and glazed pots in the Kitchen, clay urns in the Greenhouse, stone bowls in the Stillroom and glazed vases in the Chapel.']],
   ['0.32.1-beta', [
     'Fletching: arrow shafts can be made from every kind of log, like RuneScape. Better wood gives more shafts per log, from 10 for pine up to 120 for worldroot, and more xp. Each one needs the same Fletching level as the Woodcutting level for its log. Shafts can no longer be sold (they would have earned more than the logs); they are for making arrows.']],
   ['0.32.0-beta', [
@@ -2766,7 +2777,7 @@ act('fishing', { id: 'coral_dive', group: 'Reef (trap)', spot: 'Reef', needItem:
 [[1, 'Stone birdbath', 8, 6, 26], [30, 'Garden statue', 20, 10, 70], [60, 'Stone fountain', 40, 14, 150]].forEach(([lv, n, q, ticks, v], j) => {
   const id = 'stonework_' + j, i = TIERS.findIndex(t => t >= lv);
   add(id, n, 'furniture', '#a8a294', v, 'Carved stonework. Merchants pay well.');
-  act('construction', { id, group: 'Stonework', name: n, lv, ticks, xp: xpOf(i, ticks, 1), in: { stone_block: q }, out: { [id]: 1 }, msg: `You carve a ${low(n)}.` }); });
+  act('construction', { id, group: 'Stonework', name: n, lv, ticks, xp: xpOf(i, ticks, 1.35), in: { stone_block: q }, out: { [id]: 1 }, msg: `You carve a ${low(n)}.` }); });
 
 /* ======================= 0.13: Mining, Fishing, Pyrecraft, Crafting, Runebinding, Excavation, Starlore =======================
    MINING   Geodes replace the flat gem roll on ore rocks: crack them open for gems. Shooting stars land in a random region
@@ -2797,7 +2808,7 @@ const TROPHY = { ch: 1 / 400, xp: .01, wall: 'trophy_wall' };   // trophy fish g
 FISH.forEach(([k, n, m, c], i) => add('trophy_' + k, `Trophy ${low(n)}`, 'fish', shade(c, .25), val(i, 15), `A huge ${low(n)}, recorded in your collection log. With a trophy wall built, each kind you have logged gives +1% Fishing xp.`));
 SKILLS.fishing.actions.forEach(a => { const i = FISH.findIndex(f => a.out && a.out['raw_' + f[0]]); if (i >= 0) a.fish = i; });
 act('construction', { id: 'trophy_wall', group: 'Fishing rooms', name: 'Trophy wall', lv: 20, ticks: 20, xp: xpOf(2, 20, 1.3), in: { plank_2: 12 }, out: {}, once: true, icon: 'plank_2', desc: 'Shows off your trophy fish: each kind in your collection log gives +1% Fishing xp.', msg: 'The trophy wall is up.' });
-act('construction', { id: 'aquarium', group: 'Fishing rooms', name: 'Aquarium', lv: 40, ticks: 30, xp: xpOf(4, 30, 1.3), in: { plank_4: 10, glass: 40 }, out: {}, once: true, icon: 'glass', desc: 'Three tanks. Each holds one kind of fish, which gives a small bonus while it lives there.', msg: 'The aquarium is built.' });
+act('construction', { id: 'aquarium', group: 'Fishing rooms', name: 'Aquarium', lv: 40, ticks: 30, xp: xpOf(4, 30, 1.3), in: { plank_4: 10, glass: 40, coral: 20 }, out: {}, once: true, icon: 'glass', desc: 'Three tanks. Each holds one kind of fish, which gives a small bonus while it lives there.', msg: 'The aquarium is built.' });
 CLOG.push({ id: 'trophies', name: 'Trophy fish', items: FISH.map(f => 'trophy_' + f[0]) }); FISH.forEach(f => CLOG_IDS.add('trophy_' + f[0]));
 const AQUA = { tanks: 3, cost: 25,
   fx: i => { const m = 1 + Math.floor(i / 4); return [[{ speed: { fishing: .02 * m } }, `+${2 * m}% Fishing speed`], [{ xp: { cooking: .02 * m } }, `+${2 * m}% Cooking xp`], [{ rare: .01 * m }, `+${m}% rare finds`], [{ speed: { sailing: .02 * m } }, `+${2 * m}% Seafaring speed`]][i % 4]; } };
@@ -2955,7 +2966,7 @@ const THIEF = { xp: 1.3, loot: 1.15, fence: 1.3, daily: L => 500 + 150 * L };
 SKILLS.thieving.actions.forEach(a => { if (a.group === 'Pickpocketing' || a.group === 'Market stalls' || (a.guild && !a.heist)) a.xp = Math.round(a.xp * THIEF.xp * 2) / 2; });
 // Pickpocketing paid about five times what gathering earns at the same level (coins never went through the gold audit, which
 // priced them wrongly). Coins are now about 0.4x a tier's base value; with seeds, keys and gems that lands at about twice gathering.
-SKILLS.thieving.actions.forEach(a => { if (!a.out || !a.out.coins || a.heist) return; let i = 0; TIERS.forEach((t, j) => { if (t <= (a.guild ? SKILLS.thieving.actions.find(x => 'g_' + x.id === a.id).lv : a.lv)) i = j; }); const c = Math.max(2, Math.round(val(i) * .4)); a.out = Object.assign({}, a.out, { coins: [c, Math.round(c * 1.5)] }); });
+SKILLS.thieving.actions.forEach(a => { if (!a.out || !a.out.coins || a.heist) return; let i = 0; TIERS.forEach((t, j) => { if (t <= (a.guild ? SKILLS.thieving.actions.find(x => 'g_' + x.id === a.id).lv : a.lv)) i = j; }); const c = Math.max(2, Math.round(val(i) * .55)); a.out = Object.assign({}, a.out, { coins: [c, Math.round(c * 1.5)] }); });
 const STOLEN = [...new Set(SKILLS.thieving.actions.flatMap(a => [...Object.keys(a.out || {}), ...(a.rare || []).map(r => r[0]), ...(a.loot || []).map(r => r[0])]))].filter(id => id !== 'coins' && ITEMS[id] && !ITEMS[id].loot && id !== 'chest_key');
 /* INVOCATION Scrolls (made from a pouch) empower a familiar: half as strong again while one burns. Each familiar has a bond that
               grows the longer it is out and lengthens its stay. */

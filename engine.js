@@ -1751,7 +1751,7 @@ function gatherSwing(a, ac, mult) {
   const TX = dTx(s, ac);
   let dmg = toolPower(s) * SP * (.6 + Math.random() * .8) * (1 + (L - ac.lv) * .005) * mult * (TX ? TX.speed : 1);
   if (s === 'fishing' && !quiet && ac.spot === hotSpot()) dmg *= 1 + HOT.bonus;
-  dmg = Math.min(dmg, a.hp + dur * 2);
+  dmg = Math.min(dmg, a.hp + dur * 2, dur / GATHER_TOOL.minTicks * (TX && TX.speed ? TX.speed : 1) * (mult > 1 ? mult : 1));   // at least minTicks swings a node (lucky strikes still cut it short)
   a.hp -= dmg; if (dmg && GATHER_TOOL.xpPerSwing) gainXp(s, ac.xp * dmg / dur * (TX ? TX.xp : 1));
   while (a.hp <= 0) {
     a.hp += dur;
@@ -3314,7 +3314,7 @@ function upgShow(a) { const base = a.id.replace(/_p\d$/, ''), inOf = u => u === 
 const attShow = a => a.att.i === 0 || have(`att_${a.att.key}_${a.att.i - 1}`) > 0;
 function card(s, ac) {
   const L = lvl(S.skills[s]), built = ac.once && S.built[ac.id], needB = ac.needBuilt && !builtOk(ac.needBuilt), locked = L < ac.lv || built || needB, on = S.act && S.act.s === s && S.act.a === ac.id;
-  const sp = speedOf(s), sec = (gatherAct(s, ac) && toolPower(s) ? rockDur(ac) / (toolPower(s) * (1 + Math.max(0, L - ac.lv) * .005) * ((dTx(s, ac) || {}).speed || 1)) : s === 'smithing' ? ac.ticks / strikeVal() : ac.obs ? ac.ticks * (1 - AGI.cut * agiShortcuts(ac)) : ac.ticks) * TICK / 1000 / sp, mult = multOf(ac, Math.max(L, ac.lv));
+  const sp = speedOf(s), sec = (gatherAct(s, ac) && toolPower(s) ? Math.max(GATHER_TOOL.minTicks * ((dTx(s, ac) || {}).speed ? 1 / dTx(s, ac).speed : 1), rockDur(ac) / (toolPower(s) * (1 + Math.max(0, L - ac.lv) * .005) * ((dTx(s, ac) || {}).speed || 1))) : s === 'smithing' ? ac.ticks / strikeVal() : ac.obs ? ac.ticks * (1 - AGI.cut * agiShortcuts(ac)) : ac.ticks) * TICK / 1000 / sp, mult = multOf(ac, Math.max(L, ac.lv));
   const prodId = ac.icon || Object.keys(ac.out)[0], pic = prodId ? itemSvg(prodId) : svg(SKICON[s]);
   const famItem = prodId && ITEMS[prodId] && ITEMS[prodId].fam ? prodId : null;   // pouches show the familiar they call, beside the pouch
   // recipes read "x + y = z": what goes in (with how many you have / need), then what comes out
