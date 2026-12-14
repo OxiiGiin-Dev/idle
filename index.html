@@ -88,7 +88,7 @@ body.nohelp .helptip{display:none}
   var el = document.getElementById('splash'), force = /[?&]splash=1/.test(location.search);
   if (!window.desktop && !force) { el.remove(); return; }       // the Steam and desktop build only (add ?splash=1 to preview it in a browser)
   el.style.display = 'grid';
-  var tips = ['Progress carries on while you are away, for up to 12 hours.', 'Tap the glowing spot while gathering for a triple-strength swing.', 'Limit orders at the Market fill by themselves while you sleep.', 'A lit bonfire lights your way in Delving.', 'Workers need a Bunkhouse, and their own tools.', 'Stay on one tree to build old growth.', 'Shooting stars land in places you have visited.', 'Every furnishing you fit adds a share of its room’s bonus.'];
+  var tips = ['Progress carries on while you are away, for up to 12 hours.', 'Tap the glowing spot while gathering for a triple-strength swing.', 'Limit orders at the Market fill by themselves while you sleep.', 'A lit bonfire lights your way in Delving.', 'Workers need a Bunkhouse, and their own tools.', 'The main story in your Journal leads all the way to the end game.', 'Shooting stars land in places you have visited.', 'Every furnishing you fit adds a share of its room’s bonus.'];
   document.getElementById('sptip').textContent = tips[Math.floor(Math.random() * tips.length)];
   var bar = document.getElementById('spbar'), st = document.getElementById('spst'), t0 = Date.now(), n = 0;
   var steps = [['Sharpening the axes…', 30], ['Stocking the bank…', 60], ['Waking the world…', 88]];
