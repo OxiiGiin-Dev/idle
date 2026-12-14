@@ -1873,6 +1873,8 @@ ach('made10k', 'Skills', 'Busy hands', 'Finish 10,000 skilling actions.', 4, A =
 [[1, 'tt1', 'Treasure hunter', 'Finish a treasure trail.', 2], [25, 'tt25', 'Trail regular', 'Finish 25 treasure trails.', 5], [100, 'tt100', 'X marks the spot', 'Finish 100 treasure trails.', 10]]
   .forEach(([n, id, nm, d, p]) => ach(id, 'Treasure trails', nm, d, p, A => Object.values(A.st.clues || {}).reduce((a, b) => a + b, 0) >= n));
 ach('tt_master', 'Treasure trails', 'Master of riddles', 'Finish a master treasure trail.', 8, A => ((A.st.clues || {})[4] || 0) >= 1);
+ach('lone_1000', 'Game modes', 'Self-made', 'Reach total level 1,000 as a Lone Keeper (or Last Ember).', 6, A => !!A.mode() && A.total() >= 1000);
+ach('ember_1500', 'Game modes', 'The ember still burns', 'Reach total level 1,500 in Last Ember mode without ever being knocked out.', 12, A => A.mode() === 'ember' && A.total() >= 1500);
 // secret achievements: shown as "Secret achievement" until unlocked (and hidden on Steam)
 [['sec_burnt', 'Charcoal chef', 'Collect 5,000 burnt food.', 5, A => (A.st.burnt || 0) >= 5000], ['sec_owl', 'Night owl', 'Be busy at 3 in the morning.', 2, A => A.hour() === 3 && A.busy()],
   ['sec_hoard', "Dragon's hoard", 'Hold 1,000,000 of a single item (gold doesn\'t count).', 5, A => A.bankMax() >= 1e6], ['sec_slip', 'Butterfingers', 'Stumble 1,000 times in Athletics.', 3, A => (A.st.slips || 0) >= 1000]]
@@ -2593,9 +2595,20 @@ const TIPS = [
   { id: 'museum', title: 'The Museum', text: 'Building 38 opens the Museum: furnish it with restored antiques from Excavation for faster Excavation.', view: 'construction', grp: 'Museum', test: () => lvl(S.skills.construction) >= 38 },
   { id: 'rekindle', title: 'Rekindling', text: 'You have learned the Rite of Rekindling. Rekindle the stone to start a new age with Runemarks to spend in the Keepers\' Vault.', view: 'prestige', test: () => rekindleKnown() }];
 
+/* Game modes, chosen once at the start of a new game (see modeModal in engine.js). */
+const MODES = {
+  lone: { name: 'Lone Keeper', badge: '◈', short: 'No buying from the Market: you gather and make everything yourself.',
+    long: 'You make your own way. You can sell at the Market, but never buy from it, so every bar, potion and plank is one you gathered or made. You can leave this mode at any time from Options (and become a standard game), but never come back to it.' },
+  ember: { name: 'Last Ember', badge: '✦', short: 'A Lone Keeper with one life: if you are knocked out, you become a regular Lone Keeper.',
+    long: 'Everything a Lone Keeper has, with one ember of life. Get knocked out once, in any fight, delve or forage, and the ember goes out: you carry on as a regular Lone Keeper. Bragging rights only, and a couple of achievements.' } };
+
 /* ======================= VERSION AND CHANGELOG ======================= */
-const GAME_VERSION = '0.35.0-beta';
+const GAME_VERSION = '0.36.0-beta';
 const CHANGELOG = [
+  ['0.36.0-beta', [
+    'Game modes. A new game now asks how you want to play: Standard, Lone Keeper (you can sell at the Market but never buy, so you gather and make everything yourself) or Last Ember (a Lone Keeper with one life: get knocked out once and you carry on as a regular Lone Keeper).',
+    'Your mode shows beside your total level. You can leave a mode from Options at any time, but never go back into it.',
+    'Two game mode achievements.']],
   ['0.35.0-beta', [
     'Treasure trails! Clue scrolls turn up now and then while you skill and fight, in five tiers from easy to master (harder actions and monsters give harder clues). Each clue is a trail of steps: gather or make something, defeat monsters, travel somewhere, dig at a spot or bring an item. Follow them in Journal › Treasure trails.',
     'Finish a trail for a reward casket: gold, resources, seeds, runes and gems, plus a small chance of one of 15 trail-only rewards (boots, hats, capes, amulets and more), logged in a new Treasure trails collection log page. Elite caskets can hold a master clue.',

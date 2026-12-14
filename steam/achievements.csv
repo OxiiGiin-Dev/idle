@@ -117,6 +117,8 @@ api_name,display_name,description,group,points,hidden
 "tt25","Trail regular","Finish 25 treasure trails.","Treasure trails","5","0"
 "tt100","X marks the spot","Finish 100 treasure trails.","Treasure trails","10","0"
 "tt_master","Master of riddles","Finish a master treasure trail.","Treasure trails","8","0"
+"lone_1000","Self-made","Reach total level 1,000 as a Lone Keeper (or Last Ember).","Game modes","6","0"
+"ember_1500","The ember still burns","Reach total level 1,500 in Last Ember mode without ever being knocked out.","Game modes","12","0"
 "sec_burnt","Charcoal chef","Collect 5,000 burnt food.","Secrets","5","1"
 "sec_owl","Night owl","Be busy at 3 in the morning.","Secrets","2","1"
 "sec_hoard","Dragon's hoard","Hold 1,000,000 of a single item (gold doesn't count).","Secrets","5","1"

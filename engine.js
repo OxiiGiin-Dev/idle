@@ -158,7 +158,7 @@ const questDone = id => !!(S && S.qdone[id]);
 // a skill can need levels in other skills before it can be trained
 const Rq = k => lvl(S.skills[k]);
 const skillLock = k => { const sk = SKILLS[k]; if (sk.quest && !questDone(sk.quest)) return `complete the quest ${QUEST[sk.quest].name}`; const miss = Object.entries(sk.needs || {}).filter(([s, l]) => Rq(s) < l); return miss.length ? `reach level ${miss.map(([s, l]) => `${l} ${SKILLS[s].name}`).join(', ')}` : ''; };
-const fresh = () => ({ clue: {}, tips: { seen: {}, cur: null }, gm: { per: 0, bought: {}, on: {} }, mach: {}, v: 15, ep: SAVE_EPOCH, autoOff: {}, rp: {}, qv: null, mig22: 1, tgt: {}, xk: { th: {}, x: {}, fd: {}, f: {} }, arch: { p: {}, last: [] }, sets: {}, bar: ['cleave', 'heavy_blow', 'brace'], cd: {}, inc: {}, heat: { v: 100, re: 0, at: 35 }, mine: { stam: 41, rest: 0 }, belt: { woodcutting: 'bronze_axe', mining: 'bronze_pick', farming: 'bronze_trowel', fishing: 'pine_rod', hunter: 'pine_trap', divination: 'glass_lens', archaeology: 'bronze_mattock' }, pray: { on: [], bar: [], quick: [], fl: {}, pp: 10, god: null, adm: {}, d: {} }, bonfire: null, coll: {}, att: {}, sea: { crews: [], offers: [], offAt: 0, isl: [], found: [], dest: 'voyage0', auto: 1, order: 'haul', fit: {}, runs: {}, legends: {}, dmg: {}, crumbs: 0 }, kit: 2, built: {}, fams: [], trap: { style: 'cage', bait: 'none', bait2: 'none', t: {} }, buffs: {}, delve: {}, starter: true, bty: null, farm: { p: {}, bin: { n: 0, r: 0, k: 'compost' }, auto: true, useC: true }, cb: { hp: 10, style: 'accurate', spell: 'wind', regen: 0, stun: 0, tb: [] }, kills: {}, skills: Object.fromEntries(ORDER.map(k => [k, startXp(k)])), bankX: 0, comp: {}, slay: { tokens: 0, streak: 0, tasks: 0, perks: {}, blocks: [], drops: {}, prefs: [], mk: {}, hard: 0, auto: 1, sup: 0 }, potcfg: {}, bp: { done: {}, have: [], res: null }, exped: null, wind: { n: 0, laps: 0, t: 0 }, cour: { job: null, rep: 0, done: {} }, regi: { cur: 'speed', laps: { speed: 0, endurance: 0, balance: 0 } }, agm: {}, agElite: {}, race: { day: 0, place: 0, time: 0, medals: [0, 0, 0] }, furn: [], furnAuto: 1, hunt: { trail: 0 }, fence: { day: 0, used: 0 }, bond: {}, mk: { pos: {}, lim: {}, orders: [], watch: [], pl: 0, tax: 0, last: 0 }, star: { loc: '', i: 0, left: 0, until: 0, next: Date.now() + 600000 }, starshop: {}, tackle: { lure: '' }, mounted: {}, trophy: {}, aqua: [null, null, null], kiln: [], kilnAuto: 1, stoke: 0, div: { mode: 'both' }, cons: {}, chart: null, wc: { tech: {}, grove: { id: '', n: 0 }, anc: null, sel: '' }, foodcfg: {}, foodOpt: { at: 0, order: 'big' }, vat: [], vatAuto: 1, dv: { pace: 'steady', deep: {} }, dbox: { items: {}, streak: 0, auto: 'loot' }, guide: { i: 0, on: 1 }, tkit: {}, wk: {}, btabs: [], btab: 0, loc: 'farms', trav: null, seen: { farms: 1 }, chal: {}, prestN: 0, prestBest: 0, renown: 0, renownAll: 0, rshop: {}, streak: 1, up: {}, box: {}, boxSell: {}, pets: {}, clog: {}, ach: {}, st: {}, quests: {}, qdone: {}, queue: [], qHold: 0, hire: [], bank: { coins: 25 }, equip: {}, act: null, view: 'woodcutting', tab: 'skills', opt: { autoBank: false, autoPotC: true, autoPotS: false, autoFam: true, autoInc: true }, t: Date.now() });
+const fresh = () => ({ mode: '', clue: {}, tips: { seen: {}, cur: null }, gm: { per: 0, bought: {}, on: {} }, mach: {}, v: 15, ep: SAVE_EPOCH, autoOff: {}, rp: {}, qv: null, mig22: 1, tgt: {}, xk: { th: {}, x: {}, fd: {}, f: {} }, arch: { p: {}, last: [] }, sets: {}, bar: ['cleave', 'heavy_blow', 'brace'], cd: {}, inc: {}, heat: { v: 100, re: 0, at: 35 }, mine: { stam: 41, rest: 0 }, belt: { woodcutting: 'bronze_axe', mining: 'bronze_pick', farming: 'bronze_trowel', fishing: 'pine_rod', hunter: 'pine_trap', divination: 'glass_lens', archaeology: 'bronze_mattock' }, pray: { on: [], bar: [], quick: [], fl: {}, pp: 10, god: null, adm: {}, d: {} }, bonfire: null, coll: {}, att: {}, sea: { crews: [], offers: [], offAt: 0, isl: [], found: [], dest: 'voyage0', auto: 1, order: 'haul', fit: {}, runs: {}, legends: {}, dmg: {}, crumbs: 0 }, kit: 2, built: {}, fams: [], trap: { style: 'cage', bait: 'none', bait2: 'none', t: {} }, buffs: {}, delve: {}, starter: true, bty: null, farm: { p: {}, bin: { n: 0, r: 0, k: 'compost' }, auto: true, useC: true }, cb: { hp: 10, style: 'accurate', spell: 'wind', regen: 0, stun: 0, tb: [] }, kills: {}, skills: Object.fromEntries(ORDER.map(k => [k, startXp(k)])), bankX: 0, comp: {}, slay: { tokens: 0, streak: 0, tasks: 0, perks: {}, blocks: [], drops: {}, prefs: [], mk: {}, hard: 0, auto: 1, sup: 0 }, potcfg: {}, bp: { done: {}, have: [], res: null }, exped: null, wind: { n: 0, laps: 0, t: 0 }, cour: { job: null, rep: 0, done: {} }, regi: { cur: 'speed', laps: { speed: 0, endurance: 0, balance: 0 } }, agm: {}, agElite: {}, race: { day: 0, place: 0, time: 0, medals: [0, 0, 0] }, furn: [], furnAuto: 1, hunt: { trail: 0 }, fence: { day: 0, used: 0 }, bond: {}, mk: { pos: {}, lim: {}, orders: [], watch: [], pl: 0, tax: 0, last: 0 }, star: { loc: '', i: 0, left: 0, until: 0, next: Date.now() + 600000 }, starshop: {}, tackle: { lure: '' }, mounted: {}, trophy: {}, aqua: [null, null, null], kiln: [], kilnAuto: 1, stoke: 0, div: { mode: 'both' }, cons: {}, chart: null, wc: { tech: {}, grove: { id: '', n: 0 }, anc: null, sel: '' }, foodcfg: {}, foodOpt: { at: 0, order: 'big' }, vat: [], vatAuto: 1, dv: { pace: 'steady', deep: {} }, dbox: { items: {}, streak: 0, auto: 'loot' }, guide: { i: 0, on: 1 }, tkit: {}, wk: {}, btabs: [], btab: 0, loc: 'farms', trav: null, seen: { farms: 1 }, chal: {}, prestN: 0, prestBest: 0, renown: 0, renownAll: 0, rshop: {}, streak: 1, up: {}, box: {}, boxSell: {}, pets: {}, clog: {}, ach: {}, st: {}, quests: {}, qdone: {}, queue: [], qHold: 0, hire: [], bank: { coins: 25 }, equip: {}, act: null, view: 'woodcutting', tab: 'skills', opt: { autoBank: false, autoPotC: true, autoPotS: false, autoFam: true, autoInc: true, pickMode: 1 }, t: Date.now() });
 function merge(o) {
   const s = fresh();
   if (!o || typeof o !== 'object') return s;
@@ -302,6 +302,7 @@ function merge(o) {
   if (Array.isArray(o.vat)) s.vat = o.vat.slice(0, VATS.slots.length).map(v => v && SKILLS.herblore.actions.some(a => a.id === v.a && a.group === 'Potions') && v.n > 0 ? { a: v.a, n: Math.min(VATS.cap, v.n | 0), at: +v.at || Date.now(), r: +v.r || Date.now() } : null);
   s.vatAuto = o.vatAuto === 0 ? 0 : 1;
   { const fam = k => ATTUNE.some(a => a[0] === k), okId = x => typeof x === 'string' && fam(x.split(':')[0]) && +x.split(':')[1] >= 1 && +x.split(':')[1] <= 3;
+    s.mode = MODES[o.mode] ? o.mode : ''; if (o.opt && o.opt.pickMode) s.opt.pickMode = 1; else delete s.opt.pickMode;
     if (o.clue && typeof o.clue === 'object') for (const t in o.clue) { const c = o.clue[t]; if (CLUE.tiers[t] && c && Array.isArray(c.steps) && c.steps.length) s.clue[t] = { steps: c.steps.slice(0, 10), i: Math.max(0, c.i | 0), n: Math.max(0, c.n | 0) }; }
     if (o.tips && typeof o.tips === 'object') { for (const k in o.tips.seen || {}) s.tips.seen[k] = 1; if (TIPS.some(t => t.id === o.tips.cur)) s.tips.cur = o.tips.cur; }
     if (o.gm && typeof o.gm === 'object') { s.gm.per = o.gm.per | 0; for (const k in o.gm.bought || {}) if (GM[k]) s.gm.bought[k] = 1; for (const k in o.gm.on || {}) if (GM[k] && +o.gm.on[k] > Date.now()) s.gm.on[k] = +o.gm.on[k]; }
@@ -1142,7 +1143,7 @@ function step() {
 const achHelp = () => ({
   L: k => lvl(S.skills[k]), total: () => total(), kills: () => Object.values(S.kills).reduce((n, x) => n + x, 0), killsOf: id => S.kills[id] || 0,
   depth: i => S.delve[i] || 0, maxDepth: () => Math.max(0, ...Object.values(S.delve)), logged: () => Object.keys(S.clog).filter(id => CLOG_IDS.has(id)).length,
-  logTotal: CLOG_IDS.size, pets: () => Object.keys(S.pets).length, gold: () => S.bank.coins || 0, st: S.st,
+  mode: () => S.mode, logTotal: CLOG_IDS.size, pets: () => Object.keys(S.pets).length, gold: () => S.bank.coins || 0, st: S.st,
   bankMax: () => Math.max(0, ...Object.entries(S.bank).filter(([k]) => k !== 'coins').map(([, q]) => q)), hour: () => new Date().getHours(), busy: () => !!S.act,
   quests: () => Object.keys(S.qdone).length, upgrades: () => Object.values(S.up).filter(t => t > 0).length, maxedUpgrades: () => Object.keys(S.up).filter(id => UPG[id] && S.up[id] >= UPG[id].tiers.length).length });
 /* ---------- quests ---------- */
@@ -1492,6 +1493,7 @@ function mPosBuy(id, q, cost) { const P = S.mk.pos[id] || (S.mk.pos[id] = { q: 0
 function mPosSell(id, q, got) { const P = S.mk.pos[id]; if (!P || P.q <= 0) return; const k = Math.min(q, P.q), basis = P.cost * k / P.q; S.mk.pl += Math.round(got * k / q - basis); P.q -= k; P.cost -= basis; if (P.q <= 0) delete S.mk.pos[id]; }
 // every trade returns { ok, text } so the ticket can say plainly what happened
 function mBuy(id, q) {
+  if (S.mode) return { ok: false, text: `As a ${MODES[S.mode].name} you make your own way: you can sell at the Market, but not buy.` };
   q = Math.floor(q); if (!(q > 0)) return { ok: false, text: 'Enter how many to buy.' };
   const p = mPrice(id), sub = p * q, cost = sub + mTax(sub);
   if (q > mLimLeft(id)) return { ok: false, text: mLimLeft(id) > 0 ? `Only ${fmt(mLimLeft(id))} more ${ITEMS[id].name.toLowerCase()} can be bought for now (the buy limit resets in ${dur(mLimReset(id))}).` : `You have hit the buy limit for ${ITEMS[id].name.toLowerCase()}. It resets in ${dur(mLimReset(id))}.` };
@@ -1510,6 +1512,7 @@ function mSell(id, q) {
 function mOrder(side, id, q, px) {
   q = Math.floor(q); px = Math.floor(px); if (!(q > 0) || !(px > 0)) return { ok: false, text: 'Enter an amount and a price.' };
   if (S.mk.orders.length >= MARKET.slots) return { ok: false, text: `All ${MARKET.slots} order slots are in use. Collect or cancel one first.` };
+  if (side === 'buy' && S.mode) return { ok: false, text: `As a ${MODES[S.mode].name} you can't place buy orders.` };
   if (side === 'buy') {
     const sub = px * q, cost = sub + mTax(sub);
     if (q > mLimLeft(id)) return { ok: false, text: `That is over the buy limit: ${fmt(Math.max(0, mLimLeft(id)))} left (resets in ${dur(mLimReset(id))}).` };
@@ -2707,7 +2710,7 @@ function fightTick(a, onDie) {
     else if (S.cb.hp > 0 && S.cb.hp <= worst) { stop("You're out of food, so you retreat to safety."); return 'stop'; }
   }
   if (S.cb.hp <= 0 && have('lifeward')) { take('lifeward', 1); S.cb.hp = maxHp(); S.cb.dots = {}; msg('Your lifeward sign shatters and pulls you back from the brink!', 'rare'); dirty = true; return null; }
-  if (S.cb.hp <= 0) { S.cb.hp = maxHp(); S.cb.dots = {}; S.cb.stun = 0; return 'down'; }
+  if (S.cb.hp <= 0) { S.cb.hp = maxHp(); S.cb.dots = {}; S.cb.stun = 0; emberOut(); return 'down'; }
   return null;
 }
 function combatTick() {
@@ -4393,7 +4396,7 @@ function renderStage() {
 }
 const total = () => ORDER.reduce((n, k) => n + lvl(S.skills[k]), 0);
 function renderHeader() {
-  document.getElementById('tot').textContent = `${S.opt.title && clogTitles().includes(S.opt.title) ? S.opt.title[0].toUpperCase() + S.opt.title.slice(1) + ' · ' : ''}Total level ${total()} · Combat ${combatLv()}`;
+  document.getElementById('tot').textContent = `${S.mode ? MODES[S.mode].badge + ' ' : ''}${S.opt.title && clogTitles().includes(S.opt.title) ? S.opt.title[0].toUpperCase() + S.opt.title.slice(1) + ' · ' : ''}Total level ${total()} · Combat ${combatLv()}`;
   { const g = document.getElementById('gold'), n = S.bank.coins || 0; if (g && g.dataset.n !== String(n)) { g.dataset.n = n; g.title = `${fmt(n)} gold`; g.innerHTML = `${itemSvg('coins')}<b>${n >= 1e7 ? shortN(n) : fmt(n)}</b>`; } }
   { const T = timers(), r = T.filter(x => x.ready).length; document.body.classList.toggle('nohelp', S.opt.help === false); var tmrChip = T.length ? `<button class="buff tmr ${r ? 'rdy' : ''}" data-do="timers" title="Everything that runs on a timer">Timers ${r ? `<b>${r} ready</b>` : `<b>${T.length}</b> running`}</button>` : ''; }
   document.getElementById('buffs').innerHTML = tmrChip + (S.pray.on.length ? `<span class="buff" title="${esc(S.pray.on.map(id => PRAYER[id].name).join(', '))}">${svg(SKICON.prayer)}Prayer <b>${pts1(S.pray.pp)}/${maxPP()}</b> <small>${S.act ? `−${rate1(prayDrain())}/min` : 'paused'}</small></span>` : '') + (S.bonfire ? `<span class="buff" title="Lights delves and fires the smithing forge">${itemSvg(logId(S.bonfire.t))}Bonfire <b>${dur(S.bonfire.left * TICK)}</b></span>` : '') + Object.entries(S.gm.on).filter(([k, t]) => GM[k] && t > Date.now()).map(([k, t]) => `<span class="buff" title="${esc(GM[k][3])}">${itemSvg('grace_mark')}${esc(GM[k][1])} <b>${dur(t - Date.now())}</b></span>`).join('') + Object.entries(S.inc).map(([id, t]) => `<span class="buff" title="${esc(ITEMS[id].incense.desc)}">${itemSvg(id)}${esc(ITEMS[id].name)} <b>${dur(t * TICK)}</b></span>`).join('') + S.fams.map(x => `<span class="buff" title="${esc(ITEMS[x.id].fam.desc)}">${itemSvg(x.id)}${esc(ITEMS[x.id].fam.name)} <b>${dur(x.left * TICK)}</b></span>`).join('') + Object.entries(S.buffs).map(([i, t]) => `<span class="buff" title="${esc(ITEMS['potion_' + i].fx.desc)}">${itemSvg('potion_' + i)}${esc(ITEMS['potion_' + i].name)} <b>${dur(t * TICK)}</b></span>`).join('');
@@ -4494,6 +4497,7 @@ function renderSide(force) {
       <div class="row"><span>Effects volume</span><input type="range" min="0" max="100" value="${Math.round((S.opt.sfx ?? .6) * 100)}" data-vol="sfx" aria-label="Effects volume"></div>
       <div class="row"><span>Preview sounds</span><span class="btns" style="margin:0"><select id="sndpick" aria-label="Sound to preview">${[['level', 'Level up'], ['level99', 'Level 99'], ['quest', 'Quest complete'], ['rare', 'Rare drop'], ...Object.keys(SKILL_SND).filter(k => SKILLS[k]).map(k => ['skill:' + k, SKILLS[k].name]), ...Object.keys(CREATURE_SND).map(k => ['voice:' + k, 'Creature: ' + k]), ...Object.keys(ATTACK_SND).map(k => ['atk:' + k, 'Attack: ' + k]), ['strike', 'Smithing strike'], ['eat', 'Eat'], ['drink', 'Drink'], ['equip', 'Equip'], ['coin', 'Coins']].map(([v, n]) => `<option value="${v}">${esc(n)}</option>`).join('')}</select><button class="btn mini" data-do="sndplay">Play</button></span></div>
       <div class="row"><span>Compact cards <small class="dim">less detail on every action card</small></span><button class="tog" role="switch" data-do="compact" aria-checked="${!!S.opt.compact}" aria-label="Compact cards"></button></div>
+      <div class="row"><span>Game mode: <b>${S.mode ? esc(MODES[S.mode].name) : 'Standard'}</b>${S.mode ? ` <small class="dim">${esc(MODES[S.mode].short)}</small>` : ''}</span>${S.mode ? `<button class="btn mini" data-do="modeleave">${modeArmed ? 'Tap again: it can\'t be undone' : 'Leave this mode'}</button>` : ''}</div>
       <div class="ph" style="margin-top:6px"><h3>Keyboard keys</h3></div>
       ${KEY_ACTS.filter(x => x[0] !== 'rekindle' || rekindleKnown()).map(([id, n]) => `<div class="row"><span>${esc(n)}</span><button class="btn mini" data-do="rebind" data-k="${id}" aria-label="Change the ${esc(n)} key">${rebinding === id ? 'Press a key…' : keyName(keyOf(id))}</button></div>`).join('')}
       <div class="row"><span><small class="dim">Tap a key, then press the new one. Esc cancels.</small></span><button class="btn mini" data-do="keyreset">Reset keys</button></div>
@@ -5110,7 +5114,7 @@ document.addEventListener('click', e => {
     case 'copy': (box.value ? Promise.resolve(box.value) : packSave(S)).then(code => { box.value = code; box.select(); return navigator.clipboard?.writeText(code); }).then(() => info.textContent = 'Copied to clipboard.', () => info.textContent = 'Copy blocked. The code is selected, so copy it manually.'); break;
     case 'import': unpackSave(box.value).then(o => { S = merge(o); reboot('Save imported.'); }).catch(() => { info.textContent = "That code didn't work. Check you copied all of it."; }); break;
     case 'reset':
-      if (Date.now() - resetArmed < 4000) { S = fresh(); resetArmed = 0; reboot('A fresh start. Welcome, adventurer.'); }
+      if (Date.now() - resetArmed < 4000) { S = fresh(); resetArmed = 0; reboot('A fresh start. Welcome, adventurer.'); setTimeout(modeModal, 300); }
       else { resetArmed = Date.now(); d.textContent = 'Tap again to wipe'; setTimeout(() => { if (d.isConnected) d.textContent = 'Reset game'; }, 4000); }
       break;
     case 'fcomp': S.farm.useC = !S.farm.useC; save(); render(); break;
@@ -5133,6 +5137,8 @@ document.addEventListener('click', e => {
     case 'dquit': deskSave(); DESK.quit(); break;
     case 'guideshow': guideShow(); break;
     case 'tipshow': tipShow(); break;
+    case 'modeleave': if (Date.now() - modeArmed < 4000) { const was = MODES[S.mode].name; S.mode = S.mode === 'ember' ? 'lone' : ''; modeArmed = 0; msg(`You leave ${was} mode${S.mode ? ' and carry on as a Lone Keeper' : ''}.`, 'sys'); save(); } else { modeArmed = Date.now(); setTimeout(() => { modeArmed = 0; renderSide(true); }, 4000); } renderSide(true); render(); break;
+    case 'pickmode': { const m = d.dataset.m; S.mode = MODES[m] ? m : ''; delete S.opt.pickMode; save(); document.querySelectorAll('.modal').forEach(x => x.remove()); msg(S.mode ? `You begin as a ${MODES[S.mode].name}. ${MODES[S.mode].short}` : 'You begin a standard game.', 'sys'); render(); renderSide(true); break; }
     case 'rebind': rebinding = d.dataset.k; renderSide(true); break;
     case 'keyreset': S.opt.keys = {}; msg('Keys reset to the defaults.', 'sys'); save(); renderSide(true); break;
     case 'tipok': tipDone(); break;
@@ -5344,6 +5350,7 @@ function changelogModal() {
   d.onclick = e => { if (e.target === d || e.target.closest('button')) d.remove(); };
   fx.appendChild(d); d.querySelector('button').focus();
 }
+if (S.opt.pickMode && (!navigator.webdriver || localStorage.getItem('rs-mode-modal'))) setTimeout(modeModal, 300);   // automated tests skip the picker unless they ask for it
 if (S.opt.seenVer !== GAME_VERSION) { if (!isNew && S.opt.seenVer) setTimeout(changelogModal, 800); S.opt.seenVer = GAME_VERSION; }
 
 /* ======================= SKILL UNLOCKS (a skill guide, like RuneScape 3's) =======================
@@ -5431,6 +5438,16 @@ function deskBackupModal() {
     if (e.target === d || e.target.closest('[data-close]')) d.remove();
   };
   fx.appendChild(d); (d.querySelector('[data-dbak]') || d.querySelector('[data-close]')).focus();
+}
+/* ---- game modes: chosen once at the start of a new game ---- */
+let modeArmed = 0;
+function emberOut() { if (S.mode !== 'ember') return; S.mode = 'lone'; S.st.emberOut = (S.st.emberOut || 0) + 1; msg('Your last ember goes out. You carry on as a Lone Keeper.', 'fail'); sfx('fail'); jver++; dirty = true; }
+function modeModal() {
+  const d = document.createElement('div'); d.className = 'modal';
+  d.innerHTML = `<div class="panel" role="dialog" aria-modal="true" aria-label="Choose how to play"><h2>Choose how to play</h2><p>You can't switch into a harder mode later, so pick now.</p>
+    <div class="acts">${[['', 'Standard', 'The full game: buy and sell at the Market as you like.']].concat(Object.entries(MODES).map(([k, m]) => [k, `${m.badge} ${m.name}`, m.long])).map(([k, n, t]) =>
+      `<button class="act" data-do="pickmode" data-m="${k}" style="text-align:left"><h3 class="sh">${esc(n)}</h3><span class="meta"><span>${esc(t)}</span></span></button>`).join('')}</div></div>`;
+  fx.appendChild(d); const b = d.querySelector('[data-do=pickmode]'); if (b) b.focus();
 }
 function infoModal(title, html) {
   const d = document.createElement('div'); d.className = 'modal';
@@ -5538,5 +5555,5 @@ if (DESK) { presence(); setInterval(presence, 10000); }
 addEventListener('focus', () => { if (AC) audioApply(); }); addEventListener('blur', () => { if (AC) audioApply(); });
 document.addEventListener('visibilitychange', () => { if (AC) audioApply(); });
 
-window.RSD = { get S() { return S; }, start, have, processMach, machHtml, gmStock, gmBuy, perk, render, step, save, speedOf, buff, drink, lightIncense, summon, fight: startFight, clueStart, openCasket, clueAct, bumpVer: () => { jver++; mver++; }, gainXp, qp, qStatus, qReqs, prestOk, prestGain, prestige, shardsHeld, keeperRank, rekindleKnown, qStory, clogTitles, bossAt, offence, foeDef, buff, give, stackCap, bankSlots, usedSlots, strikeVal, ITEMS, card };
+window.RSD = { get S() { return S; }, start, have, processMach, machHtml, gmStock, gmBuy, perk, render, step, save, speedOf, buff, drink, lightIncense, summon, fight: startFight, mBuy, emberOut, clueStart, openCasket, clueAct, bumpVer: () => { jver++; mver++; }, gainXp, qp, qStatus, qReqs, prestOk, prestGain, prestige, shardsHeld, keeperRank, rekindleKnown, qStory, clogTitles, bossAt, offence, foeDef, buff, give, stackCap, bankSlots, usedSlots, strikeVal, ITEMS, card };
 }
