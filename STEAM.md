@@ -1,6 +1,15 @@
 # Steam beta release
 
-The desktop build wraps the same game files as the web version in Electron and adds a save file that Steam Cloud syncs, Steam achievements, fullscreen and a single game window.
+The desktop build wraps the same game files as the web version in Electron and adds:
+
+- a save file that Steam Cloud syncs, saved again the moment the player quits
+- hourly local backups (last 24) with a Restore button in Options, and automatic recovery if the save file is ever damaged
+- Steam achievements, rich presence ("Training Woodcutting (level 54)" in the friends list) and the Steam overlay
+- fullscreen (F11, Alt+Enter, or Options), with an option to always start fullscreen; the window remembers its size and place
+- controller and Steam Deck support (D-pad/stick to move, A to press, B to go back, LB/RB for tabs) and keyboard shortcuts
+- a log file for bug reports (Options › Log folder), and a crashed page reloads itself instead of going blank
+- fonts bundled for offline play, with their licenses, and THIRD_PARTY_NOTICES.txt next to the game
+- a game started outside Steam relaunches through Steam once you have a real App ID
 
 ## What's in the repo
 
@@ -32,7 +41,7 @@ F11 or Alt+Enter toggles fullscreen. Saves go to:
 - macOS: `~/Library/Application Support/Runestone Idle/saves/runestone.json`
 - Linux: `~/.config/Runestone Idle/saves/runestone.json`
 
-The game also keeps its normal browser save, and loads whichever of the two is newer.
+The game also keeps its normal browser save, and loads whichever of the two is newer. Backups go in `backups/` and the log in `logs/`, next to `saves/` (neither is synced to Steam Cloud).
 
 ## Steamworks setup (things only you can do)
 
@@ -48,8 +57,10 @@ The game also keeps its normal browser save, and loads whichever of the two is n
    - macOS: `MacAppSupport` › `Runestone Idle/saves`, pattern `*.json`
    - Linux: `LinuxXdgConfigHome` › `Runestone Idle/saves`, pattern `*.json`
 6. **Achievements.** Under Stats & Achievements, add each row of `steam/achievements.csv`. The API name must match the `api_name` column exactly. Icons are ready in `steam/achievement_icons/`: `<api_name>.png` is the unlocked icon and `<api_name>_locked.png` the locked one (64×64). Publish the changes.
-7. **Beta branch.** Under SteamPipe › Builds, create a branch called `beta`. Give it a password if the beta is closed, or hand out keys (Request Steam Product Keys) to testers.
-8. **Upload.** Install steamcmd, build with `npm run dist` (or download the GitHub builds into `desktop/dist/`), then run `STEAM_USER=yourlogin ./steam/upload.sh`. The build goes live on the `beta` branch.
+7. **Rich presence.** Under Community › Rich Presence, upload `steam/rich_presence_english.vdf`. Without it the friends list just shows "Runestone Idle".
+8. **Controller.** Under Application › Steam Input, pick "Gamepad" as the default configuration (the game reads a standard gamepad). On Steam Deck the touchscreen also works as a mouse.
+9. **Beta branch.** Under SteamPipe › Builds, create a branch called `beta`. Give it a password if the beta is closed, or hand out keys (Request Steam Product Keys) to testers.
+10. **Upload.** Install steamcmd, build with `npm run dist` (or download the GitHub builds into `desktop/dist/`), then run `STEAM_USER=yourlogin ./steam/upload.sh`. The build goes live on the `beta` branch.
 
 ## Store page assets
 
@@ -77,3 +88,23 @@ Steam reviews the store page and the build before either goes public. That usual
 - **macOS** builds aren't signed or notarized, so macOS warns players when they open the game. That's fine for a closed beta. A public release needs an Apple Developer account ($99 a year) and signing settings in `desktop/package.json`.
 - **Steam Deck** should work, since the game is mouse and touch driven. Check it once on a Deck before applying for "Verified".
 - **Steam overlay** uses `steamworks.js`. If the overlay doesn't show on Windows, launch through Steam rather than running the .exe directly.
+
+## Testing on real Steam (with App ID 480 before you have your own)
+
+1. Install Steam and log in. Keep it running.
+2. Build: `cd desktop && npm install && npm run dist`, or download a build from the Actions tab.
+3. Run the game from `desktop/dist/<os>-unpacked/`. With App ID 480, Steam shows you as playing "Spacewar". Shift+Tab opens the overlay.
+4. Check: Options › Desktop says "Steam connected"; fullscreen and Restore a backup work; quitting and reopening keeps your progress.
+5. Achievements only show once your real App ID has them (step 6 above). Unlocks earned before that are sent again on the next launch, so nothing is lost.
+6. Once you have your App ID and depots, upload to the `beta` branch, install it from your Steam library (Properties › Betas), and test cloud saves between two computers.
+
+## Launch checklist for 1.0
+
+1. Set `GAME_VERSION` in `content.js` to `1.0.0` and the version in `desktop/package.json` to `1.0.0`. Any 1.x version starts everyone with a fresh save; beta saves are archived, not deleted.
+2. Write the 1.0 entry at the top of `CHANGELOG` in `content.js`.
+3. Put your real App ID in `desktop/steam_appid.txt` and `steam/app_build.vdf`.
+4. Run the tests in `tests/`, then push a tag `v1.0.0` to build all three versions on GitHub.
+5. Upload with `steam/upload.sh`, test the `beta` branch on Windows and a Steam Deck, then set the build live on the `default` branch.
+6. In Steamworks: store page (copy in `steam/store_page.md`), screenshots, trailer (optional), pricing, release date, and the content survey.
+7. Submit the store page and the build for review (a few working days). A new Steamworks account must wait 30 days after paying the app fee before its first release, and the "Coming Soon" page must be public for at least two weeks before launch.
+8. Remember: the web version on GitHub Pages stays free and playable. Decide whether to keep it up, limit it to a demo, or take it down at launch.

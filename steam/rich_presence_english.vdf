@@ -1,0 +1,11 @@
+"lang"
+{
+	"Language"	"english"
+	"Tokens"
+	{
+		"#Status_Skill"		"Training %skill% (level %level%)"
+		"#Status_Combat"	"Fighting %foe% in %place%"
+		"#Status_Delve"		"Delving (level %level%)"
+		"#Status_Idle"		"Idling in %place%"
+	}
+}

@@ -1,8 +1,8 @@
 {
   "name": "runestone-idle",
   "productName": "Runestone Idle",
-  "version": "0.29.0-beta",
-  "description": "A RuneScape-inspired idle skilling game",
+  "version": "0.30.0-beta",
+  "description": "An idle skilling RPG: gather, craft, fight and explore while you are away",
   "main": "main.js",
   "private": true,
   "scripts": {
@@ -22,12 +22,49 @@
   "build": {
     "appId": "com.oxiigiin.runestoneidle",
     "productName": "Runestone Idle",
-    "directories": { "output": "dist", "buildResources": "build" },
-    "files": ["main.js", "preload.js", "game/**", "package.json"],
-    "extraFiles": [{ "from": "steam_appid.txt", "to": "steam_appid.txt" }],
-    "asarUnpack": ["node_modules/steamworks.js/**"],
-    "win": { "target": ["zip"], "icon": "build/icon.png" },
-    "mac": { "target": ["zip"], "icon": "build/icon.png", "category": "public.app-category.games" },
-    "linux": { "target": ["tar.gz"], "icon": "build/icon.png", "category": "Game" }
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "game/**",
+      "package.json"
+    ],
+    "extraFiles": [
+      {
+        "from": "steam_appid.txt",
+        "to": "steam_appid.txt"
+      },
+      {
+        "from": "THIRD_PARTY_NOTICES.txt",
+        "to": "THIRD_PARTY_NOTICES.txt"
+      }
+    ],
+    "asarUnpack": [
+      "node_modules/steamworks.js/**"
+    ],
+    "win": {
+      "target": [
+        "zip"
+      ],
+      "icon": "build/icon.png"
+    },
+    "mac": {
+      "target": [
+        "zip"
+      ],
+      "icon": "build/icon.png",
+      "category": "public.app-category.games"
+    },
+    "linux": {
+      "target": [
+        "tar.gz"
+      ],
+      "icon": "build/icon.png",
+      "category": "Game"
+    },
+    "copyright": "Copyright \u00a9 2026 OxiiGiin-Dev"
   }
 }

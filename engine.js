@@ -4310,12 +4310,18 @@ function renderSide(force) {
       <div class="row"><span>Music volume</span><input type="range" min="0" max="100" value="${Math.round((S.opt.music ?? .5) * 100)}" data-vol="music" aria-label="Music volume"></div>
       <div class="row"><span>Effects volume</span><input type="range" min="0" max="100" value="${Math.round((S.opt.sfx ?? .6) * 100)}" data-vol="sfx" aria-label="Effects volume"></div>
       <div class="row"><span>Preview sounds</span><span class="btns" style="margin:0"><select id="sndpick" aria-label="Sound to preview">${[['level', 'Level up'], ['level99', 'Level 99'], ['quest', 'Quest complete'], ['rare', 'Rare drop'], ...Object.keys(SKILL_SND).filter(k => SKILLS[k]).map(k => ['skill:' + k, SKILLS[k].name]), ...Object.keys(CREATURE_SND).map(k => ['voice:' + k, 'Creature: ' + k]), ...Object.keys(ATTACK_SND).map(k => ['atk:' + k, 'Attack: ' + k]), ['strike', 'Smithing strike'], ['eat', 'Eat'], ['drink', 'Drink'], ['equip', 'Equip'], ['coin', 'Coins']].map(([v, n]) => `<option value="${v}">${esc(n)}</option>`).join('')}</select><button class="btn mini" data-do="sndplay">Play</button></span></div>
-      <div class="row"><span>Version ${esc(GAME_VERSION)}</span><button class="btn mini" data-do="changelog">What's new</button></div>
+      <div class="row"><span>Mute when the game is in the background</span><button class="tog" role="switch" data-do="mutebg" aria-checked="${!!S.opt.muteBg}" aria-label="Mute in background"></button></div>
+      ${DESK ? `<div class="ph" style="margin-top:6px"><h3>Desktop</h3></div>
+      <div class="row"><span>Fullscreen <small class="dim">F11 or Alt+Enter</small></span><button class="tog" role="switch" data-do="dfull" aria-checked="${deskFull}" aria-label="Fullscreen"></button></div>
+      <div class="row"><span>Always start in fullscreen</span><button class="tog" role="switch" data-do="dstartfull" aria-checked="${!!DESK.setting('startFull')}" aria-label="Start in fullscreen"></button></div>
+      <div class="row"><span>Steam${DESK.steam ? ' <small class="good">connected</small>' : ' <small class="dim">not running: achievements wait until it is</small>'}</span><span class="btns" style="margin:0"><button class="btn mini" data-do="dfolder" data-k="saves">Save folder</button><button class="btn mini" data-do="dfolder" data-k="logs">Log folder</button></span></div>
+      <div class="row"><span>Save file backups <small class="dim">one an hour, last 24, kept on this computer</small></span><button class="btn mini" data-do="dbackups">Restore a backup</button></div>` : ''}
+      <div class="row"><span>Version ${esc(GAME_VERSION)}</span><span class="btns" style="margin:0"><button class="btn mini" data-do="changelog">What's new</button><button class="btn mini" data-do="controls">Controls</button><button class="btn mini" data-do="credits">Credits</button></span></div>
       <div class="row"><span>New-player guide</span><button class="btn mini" data-do="guidere">${S.guide.on ? 'Restart' : 'Start'} guide</button></div>
       <div class="btns"><button class="btn" data-do="save">Save now</button><button class="btn" data-do="export">Export save</button><button class="btn" data-do="import">Import save</button></div>
       <textarea id="savebox" placeholder="Export puts your save code here. Paste a code here and tap Import." aria-label="Save code"></textarea>
-      <div class="btns"><button class="btn" data-do="copy">Copy code</button><button class="btn" data-do="reset" style="color:var(--red)">Reset game</button></div>
-      <small id="saveinfo">Saves automatically every 10 seconds, in this browser only.</small>
+      <div class="btns"><button class="btn" data-do="copy">Copy code</button><button class="btn" data-do="reset" style="color:var(--red)">Reset game</button>${DESK ? '<button class="btn" data-do="dquit">Save and quit</button>' : ''}</div>
+      <small id="saveinfo">${DESK ? 'Saves automatically every 10 seconds, to this computer and to Steam Cloud.' : 'Saves automatically every 10 seconds, in this browser only.'}</small>
       <div class="ph"><h3>Backups</h3><span class="btns" style="margin:0"><button class="btn mini" data-do="bakdl">Download save file</button><label class="btn mini" style="cursor:pointer">Load save file<input type="file" id="savefile" accept=".txt,text/plain" hidden></label></span></div>
       <small>A backup is kept every 10 minutes (last 6). Restore one if something goes wrong.</small>
       ${backups().map((b, i) => `<div class="row"><span>${new Date(b.t).toLocaleString()} <small>· total level ${b.tl || '?'}</small></span><button class="btn mini" data-bakload="${i}">Restore</button></div>`).join('') || '<small>No backups yet.</small>'}</div>`;
@@ -4912,6 +4918,14 @@ document.addEventListener('click', e => {
     case 'setsail': { const d = findA('sailing', S.sea.dest), fs = activeShip(); if (fs && S.sea.dmg[fs]) msg(`Your ${shipName(fs)} is holed. Repair it with ${repairText(fs)} first.`, 'warn'); else if (d) start('sailing', d.id); save(); render(); break; }
     case 'sound': S.opt.sound = S.opt.sound === 0 ? 1 : 0; audioApply(); save(); renderSide(true); break;
     case 'changelog': changelogModal(); break;
+    case 'controls': infoModal('Controls', CONTROLS_HTML); break;
+    case 'credits': infoModal('Credits', CREDITS_HTML); break;
+    case 'mutebg': S.opt.muteBg = !S.opt.muteBg; audioApply(); save(); renderSide(true); break;
+    case 'dfull': deskFull = DESK.fullscreen(!deskFull); renderSide(true); break;
+    case 'dstartfull': DESK.setting('startFull', !DESK.setting('startFull')); renderSide(true); break;
+    case 'dfolder': DESK.openFolder(d.dataset.k); break;
+    case 'dbackups': deskBackupModal(); break;
+    case 'dquit': deskSave(); DESK.quit(); break;
     case 'guideshow': guideShow(); break;
     case 'guideskip': S.guide.on = 0; msg('Guide hidden. You can restart it from Options.', 'sys'); save(); render(); break;
     case 'guidere': S.guide = { i: 0, on: 1 }; msg('Guide restarted.', 'sys'); save(); render(); break;
@@ -4998,7 +5012,7 @@ function audioInit() {
 }
 function audioApply() {
   if (!AC) return audioInit();
-  const on = S.opt.sound !== 0; master.gain.value = on ? 1 : 0;
+  const on = S.opt.sound !== 0 && !(S.opt.muteBg && (document.hidden || !document.hasFocus())); master.gain.value = on ? 1 : 0;
   musicBus.gain.value = .16 * (S.opt.music ?? .5); sfxBus.gain.value = .5 * (S.opt.sfx ?? .6);
   if (on && AC.state === 'suspended') AC.resume();
 }
@@ -5120,6 +5134,118 @@ function changelogModal() {
   fx.appendChild(d); d.querySelector('button').focus();
 }
 if (S.opt.seenVer !== GAME_VERSION) { if (!isNew && S.opt.seenVer) setTimeout(changelogModal, 800); S.opt.seenVer = GAME_VERSION; }
+
+/* ======================= DESKTOP (STEAM) BUILD ======================= */
+let deskFull = false;
+function deskSave() { S.t = Date.now(); const j = JSON.stringify(S); try { localStorage.setItem(KEY, j); } catch (e) {} if (DESK) try { return DESK.saveNow ? DESK.saveNow(j) : (DESK.writeSave(j), true); } catch (e) {} return false; }
+if (DESK) {
+  try { deskFull = !!DESK.fullscreen(); } catch (e) {}
+  if (DESK.onFullscreen) DESK.onFullscreen(v => { deskFull = v; if (S.tab === 'options') renderSide(true); });
+  if (DESK.onClose) DESK.onClose(deskSave);   // the app asks the game to save before it closes
+}
+function deskBackupModal() {
+  const list = (DESK && DESK.backups && DESK.backups()) || [];
+  const d = document.createElement('div'); d.className = 'modal';
+  d.innerHTML = `<div class="panel" role="dialog" aria-modal="true" aria-label="Restore a backup"><h2>Restore a backup</h2>
+    <p class="dim">Your save file is copied here once an hour. Restoring replaces your current progress with the backup; your current save is backed up first.</p>
+    ${list.length ? list.map(b => `<div class="row"><span>${new Date(b.t).toLocaleString()} <small class="dim">${fmt(Math.round(b.size / 1024))} KB</small></span><button class="btn mini" data-dbak="${esc(b.name)}">Restore</button></div>`).join('') : '<p class="dim">No backups yet. The first one is made an hour after you start playing.</p>'}
+    <div class="btns"><button class="btn" data-do="dfolder" data-k="backups">Open backup folder</button><button class="btn" data-close>Close</button></div></div>`;
+  d.onclick = e => {
+    const b = e.target.closest('[data-dbak]');
+    if (b) { const j = DESK.readBackup(b.dataset.dbak); let o = null; try { o = j && JSON.parse(j); } catch (err) {}
+      if (!o) { msg("That backup couldn't be read.", 'warn'); return; }
+      deskSave(); S = merge(o); S.t = Date.now(); d.remove(); reboot('Backup restored.'); deskSave(); return; }
+    if (e.target === d || e.target.closest('[data-close]')) d.remove();
+  };
+  fx.appendChild(d); (d.querySelector('[data-dbak]') || d.querySelector('[data-close]')).focus();
+}
+function infoModal(title, html) {
+  const d = document.createElement('div'); d.className = 'modal';
+  d.innerHTML = `<div class="panel" role="dialog" aria-modal="true" aria-label="${esc(title)}"><h2>${esc(title)}</h2>${html}<div class="btns"><button class="btn" data-close>Close</button></div></div>`;
+  d.onclick = e => { if (e.target === d || e.target.closest('[data-close]')) d.remove(); };
+  fx.appendChild(d); d.querySelector('[data-close]').focus();
+}
+const CONTROLS_HTML = `<h3 class="sh">Mouse and touch</h3><p>Tap an action to start it; tap it again to stop. Hover (or long-press) anything for details.</p>
+  <h3 class="sh">Keyboard</h3><ul class="cl"><li><b>S</b> Skills, <b>B</b> Bank, <b>G</b> Gear, <b>O</b> Options</li><li><b>J</b> Journal, <b>M</b> Map, <b>K</b> Market</li><li><b>1–7</b> fire abilities in a fight</li><li><b>Esc</b> closes a window; <b>Backspace</b> goes back</li><li><b>F11</b> or <b>Alt+Enter</b> fullscreen (desktop)</li></ul>
+  <h3 class="sh">Controller and Steam Deck</h3><ul class="cl"><li><b>D-pad</b> or <b>left stick</b> moves between buttons</li><li><b>A</b> presses, <b>B</b> closes or goes back</li><li><b>LB / RB</b> switch the side tabs (Skills, Bank, Gear, Options)</li><li><b>Right stick</b> scrolls</li><li><b>Start</b> opens Options, <b>Back/View</b> opens the Journal</li><li>The touchscreen and trackpads work as a mouse too.</li></ul>`;
+const CREDITS_HTML = `<p><b>Runestone Idle</b> · version ${esc(GAME_VERSION)}</p>
+  <p>Game design and direction: <b>OxiiGiin-Dev</b>.<br>Made with the help of Claude by Anthropic.</p>
+  <p>All art is drawn in code and all music and sound effects are synthesised by the game itself.</p>
+  <h3 class="sh">Fonts</h3><ul class="cl"><li>Alegreya Sans by Juan Pablo del Peral (Huerta Tipográfica), SIL Open Font License 1.1</li><li>IM Fell English SC by Igino Marini, SIL Open Font License 1.1</li></ul>
+  <h3 class="sh">Software</h3><ul class="cl"><li>Electron (MIT License), including Chromium and Node.js</li><li>steamworks.js (MIT License) and the Steamworks SDK by Valve</li></ul>
+  <p class="dim">Full license texts ship with the game in THIRD_PARTY_NOTICES.txt. Runestone Idle is an independent game and is not affiliated with or endorsed by any other game or company.</p>`;
+
+// Keyboard shortcuts (not while typing)
+const KEYS = { s: ['tab', 'skills'], b: ['tab', 'bank'], g: ['tab', 'gear'], o: ['tab', 'options'], j: ['view', 'journal'], m: ['view', 'map'], k: ['view', 'market'] };
+document.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || (e.target.closest && e.target.closest('input,textarea,select'))) return;
+  if (e.key === 'Backspace' && !document.querySelector('.modal')) { const b = document.getElementById('navback'); if (b) { e.preventDefault(); b.click(); } return; }
+  const k = KEYS[e.key.toLowerCase()]; if (!k || document.querySelector('.modal')) return;
+  if (k[0] === 'tab') { S.tab = k[1]; renderSide(true); } else { S.tab = 'skills'; S.view = k[1]; shownView = null; stageEl.scrollTop = 0; render(); renderSide(true); }
+});
+
+// Controller / Steam Deck: D-pad or left stick moves focus, A presses, B closes or goes back,
+// LB/RB switch side tabs, right stick scrolls, Start opens Options, Back opens the Journal.
+const PAD = { held: {}, next: {}, raf: 0 };
+function padTargets() {
+  const top = [...document.querySelectorAll('.modal')].pop(), root = top || document;
+  return [...root.querySelectorAll('button,[tabindex="0"],input,select,a[href],summary')].filter(el => {
+    if (el.disabled || el.closest('[hidden]')) return false;
+    const r = el.getBoundingClientRect(); return r.width > 2 && r.height > 2 && r.bottom > -2000 && r.top < innerHeight + 2000;
+  });
+}
+function padMove(dx, dy) {
+  const list = padTargets(); if (!list.length) return;
+  const cur = document.activeElement && list.includes(document.activeElement) ? document.activeElement : null;
+  if (!cur) { const vis = list.find(el => { const r = el.getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight; }) || list[0]; padFocus(vis); return; }
+  const a = cur.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2; let best = null, bs = 1e9;
+  for (const el of list) { if (el === cur) continue;
+    const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, along = (x - ax) * dx + (y - ay) * dy, across = Math.abs((x - ax) * dy + (y - ay) * dx);
+    if (along <= 4) continue; const sc = along + across * 2.5; if (sc < bs) { bs = sc; best = el; } }
+  if (best) padFocus(best);
+}
+function padFocus(el) { el.focus({ preventScroll: true }); el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+function padAdjust(dir) {   // left/right on a slider or a list changes its value
+  const el = document.activeElement; if (!el) return false;
+  if (el.type === 'range') { el.value = +el.value + dir * (+el.step || 1) * 5; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); return true; }
+  if (el.tagName === 'SELECT') { el.selectedIndex = Math.max(0, Math.min(el.options.length - 1, el.selectedIndex + dir)); el.dispatchEvent(new Event('change', { bubbles: true })); return true; }
+  return false;
+}
+function padBack() {
+  const m = [...document.querySelectorAll('.modal')].pop(); if (m) { m.remove(); return; }
+  if (document.querySelector('.menu')) { closeMenu(); return; }
+  const b = document.getElementById('navback'); if (b) b.click();
+}
+function padTab(dir) { const T = ['skills', 'bank', 'gear', 'options']; S.tab = T[(T.indexOf(S.tab) + dir + T.length) % T.length]; renderSide(true); }
+function padPoll() {
+  PAD.raf = 0; const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : []; if (!pads.length) return;
+  const g = pads[0], now = performance.now(), ax = g.axes || [], btn = i => !!(g.buttons[i] && g.buttons[i].pressed);
+  const press = (k, on, fn, rep) => { if (!on) { PAD.held[k] = 0; return; } if (!PAD.held[k]) { PAD.held[k] = 1; PAD.next[k] = now + 350; fn(); document.body.classList.add('pad'); } else if (rep && now >= PAD.next[k]) { PAD.next[k] = now + 110; fn(); } };
+  press('up', btn(12) || ax[1] < -.6, () => padMove(0, -1), 1); press('down', btn(13) || ax[1] > .6, () => padMove(0, 1), 1);
+  press('left', btn(14) || ax[0] < -.6, () => padAdjust(-1) || padMove(-1, 0), 1); press('right', btn(15) || ax[0] > .6, () => padAdjust(1) || padMove(1, 0), 1);
+  press('a', btn(0), () => { const el = document.activeElement; if (el && el !== document.body) el.click(); else padMove(0, 1); });
+  press('b', btn(1), padBack); press('lb', btn(4), () => padTab(-1)); press('rb', btn(5), () => padTab(1));
+  press('start', btn(9), () => { S.tab = 'options'; renderSide(true); }); press('back', btn(8), () => { S.tab = 'skills'; S.view = 'journal'; shownView = null; render(); renderSide(true); });
+  if (Math.abs(ax[3] || 0) > .2) { const sc = window.matchMedia('(min-width:900px)').matches ? stageEl : document.scrollingElement; sc.scrollBy(0, ax[3] * 18); }
+  PAD.raf = requestAnimationFrame(padPoll);
+}
+addEventListener('gamepadconnected', () => { if (!PAD.raf) PAD.raf = requestAnimationFrame(padPoll); });
+addEventListener('mousemove', () => document.body.classList.remove('pad'), { passive: true });
+
+// Steam rich presence: what the player is doing, shown to their friends
+let presKey = '';
+function presence() {
+  if (!DESK || !DESK.presence || !DESK.steam) return;
+  const a = S.act, place = MAPR[S.loc] ? MAPR[S.loc].name : '';
+  let p = { kind: 'Idle', place, text: `Idling in ${place}` };
+  if (a && a.s === 'combat' && MON[a.a]) p = { kind: 'Combat', foe: MON[a.a].name, place, text: `Fighting ${MON[a.a].name}` };
+  else if (a && a.s === 'dungeoneering') p = { kind: 'Delve', skill: SKILLS.dungeoneering.name, level: lvl(S.skills.dungeoneering), place, text: `Delving (level ${lvl(S.skills.dungeoneering)})` };
+  else if (a && SKILLS[a.s]) p = { kind: 'Skill', skill: SKILLS[a.s].name, level: lvl(S.skills[a.s]), place, text: `Training ${SKILLS[a.s].name} (level ${lvl(S.skills[a.s])})` };
+  const k = JSON.stringify(p); if (k === presKey) return; presKey = k; try { DESK.presence(p); } catch (e) {}
+}
+if (DESK) { presence(); setInterval(presence, 10000); }
+addEventListener('focus', () => { if (AC) audioApply(); }); addEventListener('blur', () => { if (AC) audioApply(); });
+document.addEventListener('visibilitychange', () => { if (AC) audioApply(); });
 
 window.RSD = { get S() { return S; }, start, gainXp, bossAt, offence, foeDef, buff, give, stackCap, bankSlots, usedSlots, strikeVal, ITEMS, card };
 }

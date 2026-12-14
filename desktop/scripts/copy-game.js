@@ -27,5 +27,10 @@ const FONT_CSS = ((fs.readFileSync(path.join(root, 'index.html'), 'utf8').match(
     html = html.replace(/<link rel="preconnect"[^>]*>\s*/g, '').replace(/<link href="https:\/\/fonts\.googleapis\.com[^>]*>/, '<link href="fonts.css" rel="stylesheet">');
     fs.writeFileSync(path.join(out, 'index.html'), html);
     console.log(`Bundled ${urls.length} font files for offline play.`);
+    // the font licenses travel with the fonts (SIL Open Font License 1.1)
+    for (const [dir, name] of [['alegreyasans', 'AlegreyaSans'], ['imfellenglishsc', 'IMFellEnglishSC']]) {
+      try { const r = await fetch(`https://raw.githubusercontent.com/google/fonts/main/ofl/${dir}/OFL.txt`); if (r.ok) fs.writeFileSync(path.join(out, 'fonts', `OFL-${name}.txt`), await r.text()); }
+      catch (e) { console.log('Font license not downloaded:', name, e.message); }
+    }
   } catch (e) { console.log('Fonts not bundled (the game will use Google Fonts when online):', e.message); }
 })();

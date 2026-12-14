@@ -2332,8 +2332,14 @@ const GUIDE = [
 ];
 
 /* ======================= VERSION AND CHANGELOG ======================= */
-const GAME_VERSION = '0.29.0-beta';
+const GAME_VERSION = '0.30.0-beta';
 const CHANGELOG = [
+  ['0.30.0-beta', [
+    'Steam build: the game saves the moment you quit, keeps an hourly backup of your save (last 24) that you can restore from Options, and recovers by itself if the save file is ever damaged.',
+    'Steam build: fullscreen switch and an "always start in fullscreen" option, the window remembers its size and place, Steam friends can see what you are doing, and Options shows whether Steam is connected.',
+    'Controller and Steam Deck support: D-pad or left stick moves between buttons, A presses, B closes or goes back, LB and RB switch tabs, the right stick scrolls, Start opens Options.',
+    'Keyboard shortcuts: S, B, G and O for the side tabs; J, M and K for the Journal, Map and Market; Backspace goes back. Options › Controls lists them all.',
+    'New options: mute when the game is in the background, Credits, and Save and quit (Steam build).']],
   ['0.29.0-beta', [
     'Main story: The Shattered Runestone, 24 chapters that take you from your first copper ore to the Hollow King, with 16 side quests that show off newer systems (excavation, stars, trails, errands, heists, finishers and more). 73 quests in all; the main story is listed first in the Journal.',
     'Magic: two new families of combat spells. Flares (Tide, Stone, Frost, Light and Star) hit every enemy at once; siphons (Life, Shadow and Void) heal you for a fifth of the damage.',

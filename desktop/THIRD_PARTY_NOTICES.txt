@@ -1,0 +1,41 @@
+Runestone Idle - third-party notices
+====================================
+
+Runestone Idle includes the following third-party software and fonts.
+
+Fonts (bundled in game/fonts/ when the build could download them)
+-----------------------------------------------------------------
+- Alegreya Sans, by Juan Pablo del Peral (Huerta Tipografica).
+- IM Fell English SC, by Igino Marini.
+Both are licensed under the SIL Open Font License, Version 1.1. The full license
+text for each font is in game/fonts/ (OFL-AlegreyaSans.txt, OFL-IMFellEnglishSC.txt)
+and at https://openfontlicense.org
+
+Software
+--------
+- Electron (MIT License), Copyright (c) Electron contributors and GitHub Inc.
+  Electron includes Chromium and Node.js; their licenses are in the files
+  LICENSE.electron.txt and LICENSES.chromium.html next to the game executable.
+- steamworks.js (MIT License), Copyright (c) 2022 Rafael Mendes (ceifa).
+  https://github.com/ceifa/steamworks.js
+- Steamworks SDK redistributables, Copyright (c) Valve Corporation, used under the
+  Steamworks SDK Access Agreement.
+
+MIT License (Electron, steamworks.js)
+-------------------------------------
+Permission is hereby granted, free of charge, to any person obtaining a copy of this
+software and associated documentation files (the "Software"), to deal in the Software
+without restriction, including without limitation the rights to use, copy, modify,
+merge, publish, distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice shall be included in all copies
+or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF
+CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE
+OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
