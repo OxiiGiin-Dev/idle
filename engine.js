@@ -341,6 +341,7 @@ function merge(o) {
   // older saves: anything already owned counts as found
   const own = [s.bank, ...Object.values(s.box || {})]; for (const o2 of own) for (const x in o2) if (CLOG_IDS.has(x) && !s.clog[x]) s.clog[x] = o2[x];
   for (const sl in s.equip) if (CLOG_IDS.has(s.equip[sl].id) && !s.clog[s.equip[sl].id]) s.clog[s.equip[sl].id] = 1;
+  for (const id in s.coll || {}) if (CLOG_IDS.has('art_' + id) && !s.clog['art_' + id]) s.clog['art_' + id] = 1;   // 0.28: artefacts given to the collectors are logged
   // 0.27: lures and the tackle box are gone (paid out); trophy fish live in the collection log, not the bank; the trap line is gone
   { let gold = 0; for (const k in GONE_ITEMS) { const q = Math.floor(+((o.bank || {})[k]) || 0); if (q > 0) gold += q * GONE_ITEMS[k]; } if (gold) s.bank.coins = (s.bank.coins || 0) + gold;
     for (const f of FISH) { const id = 'trophy_' + f[0]; let q = 0; for (const o2 of own) if (o2[id]) { q += o2[id]; delete o2[id]; }
@@ -823,7 +824,7 @@ function rollArtefact(ac) {
   while (S.arch.p[ar.id] >= need) { S.arch.p[ar.id] -= need;
     const w = archWeights(ar), tot = w.reduce((n, x) => n + x[1], 0); let roll = Math.random() * tot, id = w[0][0]; for (const [k, v] of w) { if (roll < v) { id = k; break; } roll -= v; }
     const got = AREAS.find(x => x.id === id); S.arch.last.push(id); if (S.arch.last.length > ARCH.recent) S.arch.last.shift();
-    give('dmg_' + id, 1); msg(`The excavation is complete: you unearth a damaged ${got.art.toLowerCase()}! Restore it${S.coll[id] ? '' : ', then give it to the collectors'}.`, 'rare'); jver++; }
+    S.st.digs = (S.st.digs || 0) + 1; give('dmg_' + id, 1); msg(`The excavation is complete: you unearth a damaged ${got.art.toLowerCase()}! Restore it${S.coll[id] ? '' : ', then give it to the collectors'}.`, 'rare'); jver++; }
 }
 function donate(id) {
   const ar = AREAS.find(x => x.id === id); if (!ar || S.coll[id] || have('art_' + id) < 1) return;
@@ -2491,6 +2492,7 @@ function useAbility(id, auto) {
   const fx = x.fx, o = offence(), st = o.st, tg = target(a);
   if ((fx.mult != null || fx.markOnly) && !tg) return 0;
   if (fx.spend && !resNow(st, tg)) return say(`${x.name} needs ${STYLE_RES[st].name} to spend.`);
+  if (fx.spend && resNow(st, tg) >= STYLE_RES[st].max) S.st.fullfin = (S.st.fullfin || 0) + 1;
   S.mine.stam -= x.stam; S.cd[id] = x.cd;
   if (fx.heal) S.cb.hp = Math.min(maxHp(), S.cb.hp + Math.round(maxHp() * fx.heal));
   if (fx.tb) S.cb.tb.push({ id, b: fx.tb, left: fx.dur });
@@ -3779,6 +3781,7 @@ function skillHead(k) {
     <small>${L >= MAXLV ? 'Maximum level reached' : fmt(Math.ceil(nx - x)) + ' xp to level ' + (L + 1)}${perk ? `<span class="perk">${esc(perk)}</span>` : ''}</small></div>`;
 }
 const uiM = { cat: 'ores', q: '', tab: 'ex', n: 20 }; let uiJ = 'quests', shownM = '', shownJ = '';
+const uiCL = { tab: '', page: '' };
 const icon = id => ITEMS[id].pet ? monSvg(ITEMS[id].pet) : itemSvg(id);
 function viewShell(key, title, sub, svgIcon) {
   stageEl.classList.toggle('on', false);
@@ -4053,12 +4056,47 @@ function renderWorkers() {
       <div class="btns"><button class="btn mini" data-wk="go" data-ws="${s}">${w.on ? 'Pause' : 'Start work'}</button><button class="btn mini" data-wk="open" data-ws="${s}">Open</button></div></div>`;
   }).join('')}</div>`;
 }
+// Collection log (see CLOG_TABS in content.js): category tabs, a page list, and the open page with counts and drop rates
+const clogGot = p => p.items.filter(([id]) => S.clog[id]).length;
+function clogSrc(p) {      // what you have done toward this page: kills, clears, catches...
+  const x = p.src, sum = ids => ids.reduce((n, id) => n + (S.kills[id] || 0), 0);
+  if (x.kills) return `${fmt(sum(x.kills))} kill${sum(x.kills) === 1 ? '' : 's'}`;
+  if (x.delve != null) return `${fmt(S.delve[x.delve] || 0)} clear${S.delve[x.delve] === 1 ? '' : 's'}`;
+  if (x.legends) return `${Object.keys(S.sea.legends || {}).length}/${SEA_LEGENDS.length} legends beaten`;
+  if (x.trophy) return `${fmt(Object.values(S.trophy).reduce((n, v) => n + v, 0))} trophies caught`;
+  if (x.region != null) return `${AREAS.filter(a => a.region === x.region && S.coll[a.id]).length}/4 given to the collectors`;
+  if (x.skill) return `${SKILLS[x.skill].name} level ${lvl(S.skills[x.skill])}`;
+  return '';
+}
+function clogHtml() {
+  const fav = CLOG_PAGE[S.opt.clogFav];
+  if (!CLOG_PAGE[uiCL.page]) { const P = fav || CLOG_TABS[0].pages[0]; uiCL.page = P.id; uiCL.tab = P.tab; }
+  const T = CLOG_TABS.find(t => t.id === uiCL.tab) || CLOG_TABS[0], P = CLOG_PAGE[uiCL.page].tab === T.id ? CLOG_PAGE[uiCL.page] : T.pages[0];
+  const tGot = t => t.pages.reduce((n, p) => n + clogGot(p), 0), tAll = t => t.pages.reduce((n, p) => n + p.items.length, 0), done = p => clogGot(p) === p.items.length;
+  const got = clogGot(P), isFav = S.opt.clogFav === P.id;
+  return `<div class="clogv"><div class="styles cltabs" role="tablist" aria-label="Collection log category">${CLOG_TABS.map(t => `<button role="tab" data-cltab="${t.id}" aria-pressed="${t.id === T.id}">${esc(t.name)}<small>${tGot(t)}/${tAll(t)}</small></button>`).join('')}</div>
+    <div class="clbody"><nav class="clpages" aria-label="${esc(T.name)} pages">${T.pages.map(p => `<button data-clpage="${p.id}" aria-pressed="${p.id === P.id}" class="${done(p) ? 'done' : ''}">${S.opt.clogFav === p.id ? '★ ' : ''}${esc(p.name)}<small>${clogGot(p)}/${p.items.length}</small></button>`).join('')}</nav>
+    <section class="clpage"><div class="clh"><h3>${esc(P.name)}</h3><span class="${got === P.items.length ? 'good' : 'dim'}">${got}/${P.items.length} found${got === P.items.length ? ' ✔ complete' : ''}</span><span class="dim">${esc(clogSrc(P))}</span>
+      <button class="btn mini ${isFav ? 'on' : ''}" data-do="clfav" data-id="${P.id}" aria-pressed="${isFav}">${isFav ? '★ Favourite' : '☆ Make favourite'}</button></div>
+      <div class="clgrid">${P.items.map(([id, r]) => { const n = S.clog[id] || 0; return `<div class="clslot ${n ? '' : 'missing'}" data-item="${id}" aria-label="${esc(ITEMS[id].name)}: ${n ? fmt(n) + ' found' : 'not found yet'}, ${esc(r)}"><span class="ci">${icon(id)}${n ? `<span class="q">${stackTxt(n)[0]}</span>` : ''}</span><b>${n || ITEMS[id].pet ? esc(ITEMS[id].pet && !n ? '???' : ITEMS[id].name) : esc(ITEMS[id].name)}</b><small>${esc(r)}</small></div>`; }).join('')}</div>
+      <p class="dim" style="margin:6px 0 0">The log counts each item once, wherever it came from. ${CLOG_TABS.reduce((n, t) => n + t.pages.filter(done).length, 0)} of ${CLOG_TABS.reduce((n, t) => n + t.pages.length, 0)} pages complete.</p></section></div></div>`;
+}
+// Records: lifetime numbers from S.st and elsewhere
+function recordsHtml() {
+  const st = S.st, sum = o => Object.values(o || {}).reduce((n, v) => n + (+v || 0), 0), totXp = sum(S.skills);
+  const rows = [['General', [['Total level', total()], ['Total xp', fmt(Math.floor(totXp))], ['Combat level', combatLv()], ['Quest points', qp()], ['Achievement points', achPts()], ['Prestige', S.prestN || 0], ['Gold in the bank', fmt(S.bank.coins || 0)], ['Actions finished', fmt(st.made || 0)], ['Tasks queued', fmt(st.queued || 0)]]],
+    ['Combat', [['Monsters killed', fmt(sum(S.kills))], ['Ruins cleared', fmt(sum(S.delve))], ['Slayer tasks', fmt(st.slayTasks || 0)], ['Superior creatures', fmt((S.slay || {}).sup || 0)], ['Full finishers', fmt(st.fullfin || 0)], ['Sea legends beaten', Object.keys(S.sea.legends || {}).length]]],
+    ['Skilling', [['Threads found', fmt(sum((S.xk || {}).fd))], ['Excavations completed', fmt(st.digs || 0)], ['Artefacts given away', fmt(st.donated || 0)], ['Trophy fish', fmt(sum(S.trophy))], ['Trails run down', fmt(st.trails || 0)], ['Perfect dishes', fmt(st.perfect || 0)], ['Flawless gems', fmt(st.flawless || 0)], ['Masterwork strikes', fmt(st.master || 0)], ['Prize harvests', fmt(st.prize || 0)], ['Vats finished', fmt(st.vats || 0)], ['Fallen stars mined', fmt(st.stars || 0)], ['Laps run', fmt(st.laps || 0)], ['Heists', fmt(st.heists || 0)]]],
+    ['Travel and trade', [['Expeditions', fmt(st.expeds || 0)], ['Errands', fmt(st.errands || 0)], ['Teleports', fmt(st.teles || 0)], ['Voyages', fmt(st.voyages || 0)], ['Market trades', fmt(st.mkTrades || 0)], ['Market profit', fmt(Math.round(st.mkEarned || 0))]]],
+    ['Collections', [['Collection log', `${achHelp().logged()}/${CLOG_IDS.size}`], ['Pets', `${Object.keys(S.pets).length}/${PETS.length}`], ['Achievements', `${Object.keys(S.ach).length}/${ACHIEVEMENTS.length}`], ['Challenges', `${Object.keys(S.chal).length}/${MAP_REGIONS.length * 3}`]]]];
+  return `<div class="recs">${rows.map(([g, list]) => `<div class="crew"><b class="cn">${g}</b><dl>${list.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join('')}</dl></div>`).join('')}</div>`;
+}
 function renderJournal() {
   const fresh = viewShell('journal', 'Journal', '', svg(SKICON.archaeology));
   const pts = achPts(), nAch = Object.keys(S.ach).length, logged = achHelp().logged(), np = Object.keys(S.pets).length;
   document.getElementById('vsub').textContent = `${pts} achievement points · ${logged}/${CLOG_IDS.size} logged · ${np}/${PETS.length} pets`;
-  const key = [jver, uiJ].join('|'); if (!fresh && key === shownJ) return; shownJ = key;
-  document.getElementById('vtop').innerHTML = `<div class="styles" role="group" aria-label="Journal section">${[['quests', `Quests ${Object.keys(S.qdone).length}/${QUESTS.length}`], ['ach', `Achievements ${nAch}/${ACHIEVEMENTS.length}`], ['log', `Collection log ${logged}/${CLOG_IDS.size}`], ['pets', `Pets ${np}/${PETS.length}`], ['chal', `Challenges ${Object.keys(S.chal).length}/${MAP_REGIONS.length * 3}`]].map(([id, n]) => `<button data-jtab="${id}" aria-pressed="${uiJ === id}">${n}</button>`).join('')}</div>`;
+  const key = [jver, uiJ, uiCL.tab, uiCL.page, S.opt.clogFav].join('|'); if (!fresh && key === shownJ) return; shownJ = key;
+  document.getElementById('vtop').innerHTML = `<div class="styles" role="group" aria-label="Journal section">${[['quests', `Quests ${Object.keys(S.qdone).length}/${QUESTS.length}`], ['ach', `Achievements ${nAch}/${ACHIEVEMENTS.length}`], ['log', `Collection log ${logged}/${CLOG_IDS.size}`], ['pets', `Pets ${np}/${PETS.length}`], ['rec', 'Records'], ['chal', `Challenges ${Object.keys(S.chal).length}/${MAP_REGIONS.length * 3}`]].map(([id, n]) => `<button data-jtab="${id}" aria-pressed="${uiJ === id}">${n}</button>`).join('')}</div>`;
   let h = '';
   if (uiJ === 'quests') {
     h = `<p class="info">Quest points: <b>${qp()}</b>. Steps that don't need items finish by themselves; tap Hand in when you have what's needed. Quests start in a region of the map: starting one elsewhere takes you there.</p>` + tabbed('journal:q', MAP_REGIONS.map(R => `<h4 class="grp">${esc(R.name)}<small class="dim">${QUESTS.filter(q => QUEST_REGION[q.id] === R.id && S.qdone[q.id]).length}/${QUESTS.filter(q => QUEST_REGION[q.id] === R.id).length} done</small></h4><div class="crews">` + QUESTS.filter(q => QUEST_REGION[q.id] === R.id).map(q => {
@@ -4078,7 +4116,9 @@ function renderJournal() {
   } else if (uiJ === 'chal') {
     h = `<p class="info">Each region has Easy, Medium and Hard challenges. Finish every task in a tier to unlock the next; the reward pays out by itself and its perk lasts forever.</p>` + tabbed('journal:chal', MAP_REGIONS.map(r => `<h4 class="grp">${esc(r.name)}<small class="dim">${CHALLENGES[r.id].filter((T, t) => S.chal[r.id + ':' + t]).length}/3 tiers</small></h4>${chalHtml(r.id)}`).join(''), MAPR[S.loc].name);
   } else if (uiJ === 'log') {
-    h = CLOG.map(c => `<h4 class="grp">${c.name} <small class="dim">${c.items.filter(id => S.clog[id]).length}/${c.items.length}</small></h4><div class="grid clog">${c.items.map(id => `<span class="slot ${S.clog[id] ? '' : 'missing'}" data-item="${id}" aria-label="${esc(ITEMS[id].name)}${S.clog[id] ? ', ' + S.clog[id] : ', not found yet'}">${icon(id)}${S.clog[id] ? `<span class="q">${stackTxt(S.clog[id])[0]}</span>` : ''}</span>`).join('')}</div>`).join('');
+    h = clogHtml();
+  } else if (uiJ === 'rec') {
+    h = recordsHtml();
   } else {
     h = `<p class="info">Skill pets have a tiny chance to join you whenever you finish an action (slower actions roll better odds). Boss pets can follow you home after a delve clear. Every pet you own gives its bonus permanently.</p><div class="pets">${PETS.map(p => `<div class="pet ${S.pets[p.id] ? 'got' : ''}"><span class="pa">${monSvg(p)}</span><b>${S.pets[p.id] ? esc(p.name) : '???'}</b><small>${p.skill ? SKILLS[p.skill].name : 'Boss: ' + esc(BOSSES[p.boss].name)}</small><small class="${S.pets[p.id] ? 'good' : 'dim'}">${esc(p.desc)}</small></div>`).join('')}</div>`;
   }
@@ -4793,6 +4833,8 @@ document.addEventListener('click', e => {
   const mcl = t.closest('[data-mcollect]'); if (mcl) { mCollect(+mcl.dataset.mcollect); save(); render(); return; }
   const mcn = t.closest('[data-mcancel]'); if (mcn) { mCancel(+mcn.dataset.mcancel); save(); render(); return; }
   const mc = t.closest('[data-mcat]'); if (mc) { uiM.cat = mc.dataset.mcat; uiM.n = 20; mver++; render(); return; }
+  const clt = t.closest('[data-cltab]'); if (clt) { uiCL.tab = clt.dataset.cltab; const T = CLOG_TABS.find(x => x.id === uiCL.tab); uiCL.page = T.pages[0].id; render(); return; }
+  const clp = t.closest('[data-clpage]'); if (clp) { uiCL.page = clp.dataset.clpage; uiCL.tab = CLOG_PAGE[uiCL.page].tab; render(); return; }
   const jt = t.closest('[data-jtab]'); if (jt) { uiJ = jt.dataset.jtab; if (uiJ === 'chal') S.guide.sawChal = 1; jver++; render(); return; }
   const ug = t.closest('[data-upg]'); if (ug) { buyUpgrade(ug.dataset.upg); save(); render(); return; }
   const bi = t.closest('[data-boxitem]'); if (bi) { const id = bi.dataset.boxitem, sk = bi.dataset.boxsk, n = ITEMS[id].name, q = (S.box[sk] || {})[id] || 0, go = f => () => { f(); save(); render(); renderSide(true); };
@@ -4916,6 +4958,7 @@ document.addEventListener('click', e => {
     case 'settab': uiSet = d.dataset.k; renderSide(true); break;
     case 'setsave': setSave(d.dataset.k); save(); renderSide(true); render(); break;
     case 'setwear': setEquip(d.dataset.k); save(); renderSide(true); render(); break;
+    case 'clfav': S.opt.clogFav = S.opt.clogFav === d.dataset.id ? '' : d.dataset.id; save(); render(); break;
     case 'kitwear': kitWear(d.dataset.k); save(); render(); renderSide(true); break;
     case 'kitmake': kitMake(d.dataset.k, d.dataset.p); save(); render(); renderSide(true); break;
     case 'cbtab': uiCb.tab = d.dataset.k; render(); break;

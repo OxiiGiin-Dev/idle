@@ -536,11 +536,23 @@ button.gs .q{position:absolute;left:3px;top:1px;font-size:13px;text-shadow:1px 1
 .kitc.bnk{border-color:#c0703a;border-style:dashed}
 .gsets{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0}.gsets .sl{font-weight:700;color:var(--gold,#e8c050);margin-right:2px}.gsets .btn{min-height:40px;display:inline-flex;align-items:center;gap:4px}.gsets .btn svg{width:18px;height:18px}.gsets .btn.on{border-color:#e8c050;color:#ffe2a0}.gsets small{font-size:12px;color:var(--dim)}
 .styles .elx{display:block;color:#c8a8ff;font-size:12px}.wk .kbar{width:70px}
+.clogv{display:grid;gap:8px}.cltabs button small{display:block;font-size:12px;color:var(--dim)}
+.clbody{display:grid;grid-template-columns:minmax(170px,230px) minmax(0,1fr);gap:10px;align-items:start}
+.clpages{display:flex;flex-direction:column;gap:3px;max-height:70vh;overflow:auto;padding-right:2px}
+.clpages button{display:flex;justify-content:space-between;gap:6px;text-align:left;min-height:36px;padding:4px 8px;background:#241e16;border:1px solid #4a3f30;border-radius:3px;color:var(--ink)}
+.clpages button small{color:var(--dim)}.clpages button[aria-pressed=true]{border-color:#e8c050;background:#3a2e1e;color:#ffe2a0}.clpages button.done small{color:var(--grn)}
+.clpage{background:#1f1a13;border:1px solid #4a3f30;border-radius:4px;padding:8px 10px}.clh{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin-bottom:8px}.clh h3{color:var(--gold);font-size:24px}.clh .btn{margin-left:auto}
+.clgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:6px}
+.clslot{display:grid;justify-items:center;text-align:center;gap:1px;padding:6px 4px;background:#2a231a;border:1px solid #000;border-radius:3px}
+.clslot .ci{position:relative;width:46px;height:46px}.clslot .ci svg{width:46px;height:46px}.clslot .q{position:absolute;left:-2px;top:-4px;font-size:13px;color:var(--yel);text-shadow:1px 1px 0 #000}
+.clslot b{font-weight:500;font-size:13px;line-height:1.15}.clslot small{font-size:12px;color:var(--dim)}.clslot.missing svg{filter:grayscale(1) brightness(.35)}.clslot.missing b{color:var(--dim)}
+.recs{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:8px}.recs dl{display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin:6px 0 0}.recs dt{color:var(--dim)}.recs dd{margin:0;color:var(--yel);text-align:right}
+@media(max-width:699px){.clbody{grid-template-columns:1fr}.clpages{flex-direction:row;flex-wrap:wrap;max-height:none}.clpages button{flex:1 1 auto}.clgrid{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}.clh .btn{margin-left:0}}
 </style>
 <div id="fx"></div>
 
-<script src="art.js?v=845c126b" onload="window.__splashStep&&__splashStep()"></script>
-<script src="content.js?v=845c126b" onload="window.__splashStep&&__splashStep()"></script>
-<script src="engine.js?v=845c126b" onload="window.__splashStep&&__splashStep()"></script>
+<script src="art.js?v=2ee50991" onload="window.__splashStep&&__splashStep()"></script>
+<script src="content.js?v=2ee50991" onload="window.__splashStep&&__splashStep()"></script>
+<script src="engine.js?v=2ee50991" onload="window.__splashStep&&__splashStep()"></script>
 </body>
 </html>

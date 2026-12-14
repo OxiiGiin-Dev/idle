@@ -2283,8 +2283,12 @@ const GUIDE = [
 ];
 
 /* ======================= VERSION AND CHANGELOG ======================= */
-const GAME_VERSION = '0.27.1-beta';
+const GAME_VERSION = '0.28.0-beta';
 const CHANGELOG = [
+  ['0.28.0-beta', [
+    'Collection log rebuilt along RuneScape 3 lines: six categories (Bosses, Slayer, Monsters, Skilling, Artefacts, Pets) with a page for every source. Each page shows what you have found, how many, the drop rate, and your kill count or clears. Star a page to open it first.',
+    'Restored artefacts are now logged (one page per excavation region). Anything you have already restored or given to the collectors counts.',
+    'Journal: a new Records page with your lifetime stats, and eight new achievements for expert kits, threads, excavations, finishers, gear sets and completing a collection log page.']],
   ['0.27.1-beta', [
     'New text font: Alegreya Sans replaces the pixel font. It keeps the old-book feel, and every number has a clear, even shape, so 5, S and 8 no longer look alike.',
     'The game now fills the whole window on any size of screen. On large monitors the text, skill cards and log grow with it, and the sidebar widens.']],
@@ -2673,6 +2677,14 @@ SKILLS.summoning.actions.forEach(a => { if (Object.keys(a.out || {}).some(id => 
  ['tele1', 'Exploration', 'Blink', 'Teleport for the first time.', 2, () => (S.st.teles || 0) >= 1],
  ['superior1', 'Combat', 'A cut above', 'Slay a superior creature.', 3, () => (S.slay.sup || 0) >= 1],
  ['nemesis', 'Combat', 'Nemesis', `Reach the top mastery rank with any slayer creature.`, 8, () => Object.values(S.slay.mk || {}).some(k => k >= SLAY.mastery.at[SLAY.mastery.at.length - 1])],
+ ['clogpage', 'Collection', 'Page turner', 'Complete a page of the collection log.', 5, () => CLOG_TABS.some(t => t.pages.some(p => p.items.every(([id]) => S.clog[id])))],
+ ['kittool', 'Skills', 'Tools of the trade', 'Make an expert tool.', 4, () => Object.keys(S.bank).concat(Object.values(S.equip).map(e => e.id)).some(id => /^kit_.*_tool$/.test(id))],
+ ['kitpair', 'Skills', 'Both hands full', 'Hold an expert tool and its off-hand together.', 3, () => { const w = S.equip.weapon && S.equip.weapon.id, o = S.equip.shield && S.equip.shield.id; return !!w && !!o && /^kit_.*_tool$/.test(w) && o === w.replace(/_tool$/, '_off'); }],
+ ['kitset', 'Skills', 'Dressed for the job', 'Wear a full five-piece skilling outfit.', 6, () => { const ids = ['head', 'hands', 'feet', 'legs', 'body'].map(k => S.equip[k] && S.equip[k].id); return ids.every(x => x && /^kit_/.test(x)) && new Set(ids.map(x => x.split('_')[1])).size === 1; }],
+ ['thread100', 'Skills', 'Spool', 'Find 100 threads for expert kits.', 3, () => Object.values((S.xk || {}).fd || {}).reduce((n, v) => n + v, 0) >= 100],
+ ['arch10', 'Skills', 'Dig deep', 'Complete 10 excavations.', 3, () => (S.st.digs || 0) >= 10],
+ ['finisher', 'Combat', 'All in', 'Use a finisher with full Fury, five Marks or five Charge.', 3, () => (S.st.fullfin || 0) >= 1],
+ ['sets3', 'Combat', 'Quick change', 'Save a melee, a ranged and a magic gear set.', 2, () => ['melee', 'ranged', 'magic'].every(k => S.sets && S.sets[k])],
  ['bossuniq1', 'Delving', 'One of a kind', 'Find a boss unique in Delving.', 4, () => Object.values(BOSS_UNIQUE).some(id => S.clog[id])],
  ['bossuniqall', 'Delving', 'The full hoard', 'Find all twelve boss uniques.', 15, () => Object.values(BOSS_UNIQUE).every(id => S.clog[id])],
  ['legend1', 'Exploration', 'Here be monsters', 'Beat a legend of the sea.', 5, () => Object.keys(S.sea.legends || {}).length >= 1],
@@ -2819,6 +2831,32 @@ const kitCap = k => XKIT.pieces.reduce((n, p) => n + p[4], 0) + (KITS[k].tool ? 
     for (const P of XKIT.pieces) { const id = kitId(k, P[0]); add(id, `${K2.who}'s ${P[1]}`, P[2], K2.c, 0, `Part of the ${low(K2.who)}'s outfit: +1% ${SKILLS[k].name} xp, and it counts toward the set. It only works while you wear it.`, { slot: P[0], stats: {}, kit: [k, P[0]] }); ITEMS[id].art = SHAPE[P[2]](K2.c) + fr; }
     for (const part of ['tool', 'off']) { const T = K2[part]; if (!T) continue; for (const id in T[3]) if (!ITEMS[id]) throw new Error('KITS ' + k + ': no item ' + id);
       const id = kitId(k, part); add(id, T[0], T[1], K2.c, 0, `${part === 'tool' ? 'An expert tool' : 'An expert off-hand'} for ${SKILLS[k].name}. ${part === 'tool' ? 'Hold it in your weapon hand' : 'Hold it in your off-hand (the shield slot)'} to use it; it works alongside the tool on your belt.`, { kit: [k, part], slot: part === 'tool' ? 'weapon' : 'shield', stats: {} }); ITEMS[id].art = SHAPE[T[1]](part === 'tool' ? shade(K2.c, .25) : K2.c) + fr; } } }
+
+/* ======================= COLLECTION LOG (RS3 style) =======================
+   Categories, each with one page per source: every boss, slayer creature, monster region, skill and excavation region.
+   Each slot shows how many you have found and the drop rate where there is one. An item can sit on more than one page; it is
+   logged once and counts everywhere it appears. Restored artefacts are logged when you restore them (or give them away). */
+const CLOG_TABS = (() => {
+  const N = x => Math.round(x).toLocaleString('en-US'), rate = (ch, per) => ch >= .5 ? 'common' : `1/${N(1 / ch)}${per ? ' ' + per : ''}`;
+  const rares = (list, per) => (list || []).filter(r => r[1] <= .05 && r[0] !== 'coins' && ITEMS[r[0]]).map(r => [r[0], rate(r[1], per)]);
+  const dedupe = list => { const seen = new Set(); return list.filter(([id]) => !seen.has(id) && seen.add(id)); };
+  const page = (id, name, items, src) => ({ id, name, items: dedupe(items), src: src || {} });
+  const tabs = [];
+  tabs.push({ id: 'bosses', name: 'Bosses', pages: [...BOSSES.map((b, i) => page('boss' + i, b.name, [...(b.unique ? [[b.unique, rate(DELVE.uniq, 'a clear')]] : []), ...rares(SKILLS.dungeoneering.actions[i] && SKILLS.dungeoneering.actions[i].rare, 'a clear'), ...(ITEMS['pet_boss' + i] ? [['pet_boss' + i, rate(PET.bossRate, 'a clear')]] : [])], { delve: i })),
+    page('legends', 'Sea legends', SEA_LEGENDS.map(l => [l.drop, l.name.replace(/^the /, '')]), { legends: 1 })] });
+  tabs.push({ id: 'slayer', name: 'Slayer', pages: MONSTERS.filter(m => m.bounty).map(m => page('sl_' + m.id, m.name, [[m.drops[0][0], 'trophy'], ...rares(m.drops.slice(1), 'a kill')], { kills: [m.id] })) });
+  tabs.push({ id: 'monsters', name: 'Monsters', pages: MAP_REGIONS.map(r => { const ms = MONSTERS.filter(m => !m.bounty && (m.region || 'farms') === r.id);
+    return page('mon_' + r.id, r.name, ms.flatMap(m => rares(m.drops).map(([id, t]) => [id, `${m.name.toLowerCase()} ${t}`])), { kills: ms.map(m => m.id) }); }).filter(p => p.items.length) });
+  const skp = SKILL_ORDER.filter(k => !SKILLS[k].combat && k !== 'dungeoneering' && k !== 'prayer').map(k => page('sk_' + k, SKILLS[k].name,
+    SKILLS[k].actions.flatMap(a => rares(a.rare, 'an action').concat(a.loot ? a.loot.map(l => [l[0], 'loot']) : [])), { skill: k })).filter(p => p.items.length);
+  skp.splice(skp.findIndex(p => p.id === 'sk_fishing') + 1, 0, page('trophies', 'Trophy fish', FISH.map(f => ['trophy_' + f[0], rate(TROPHY.ch, 'a catch')]), { trophy: 1 }));
+  tabs.push({ id: 'skilling', name: 'Skilling', pages: skp });
+  tabs.push({ id: 'artefacts', name: 'Artefacts', pages: REGIONS.map((reg, r) => page('art_r' + r, reg[0], AREAS.filter(a => a.region === r).map(a => ['art_' + a.id, 'restore']), { region: r })) });
+  tabs.push({ id: 'pets', name: 'Pets', pages: [page('pets_skill', 'Skill pets', PETS.filter(p => p.skill).map(p => [p.id, 'very rare'])), page('pets_boss', 'Boss pets', PETS.filter(p => !p.skill).map(p => [p.id, rate(PET.bossRate, 'a clear')]))] });
+  for (const t of tabs) { t.pages = t.pages.filter(p => p.items.length); for (const p of t.pages) for (const [id] of p.items) CLOG_IDS.add(id); }
+  return tabs;
+})();
+const CLOG_PAGE = Object.fromEntries(CLOG_TABS.flatMap(t => t.pages.map(p => [p.id, Object.assign(p, { tab: t.id })])));
 
 /* ---------- bank tags (run last so every item is covered) ----------
    Tags come from an item's shape; TAG_FIX corrects items that borrow a shape from something else. */
