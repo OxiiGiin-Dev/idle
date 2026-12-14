@@ -158,7 +158,7 @@ const questDone = id => !!(S && S.qdone[id]);
 // a skill can need levels in other skills before it can be trained
 const Rq = k => lvl(S.skills[k]);
 const skillLock = k => { const sk = SKILLS[k]; if (sk.quest && !questDone(sk.quest)) return `complete the quest ${QUEST[sk.quest].name}`; const miss = Object.entries(sk.needs || {}).filter(([s, l]) => Rq(s) < l); return miss.length ? `reach level ${miss.map(([s, l]) => `${l} ${SKILLS[s].name}`).join(', ')}` : ''; };
-const fresh = () => ({ mode: '', clue: {}, tips: { seen: {}, cur: null }, gm: { per: 0, bought: {}, on: {} }, mach: {}, v: 15, ep: SAVE_EPOCH, autoOff: {}, rp: {}, qv: null, mig22: 1, tgt: {}, xk: { th: {}, x: {}, fd: {}, f: {} }, arch: { p: {}, last: [] }, sets: {}, bar: ['cleave', 'heavy_blow', 'brace'], cd: {}, inc: {}, heat: { v: 100, re: 0, at: 35 }, mine: { stam: 41, rest: 0 }, belt: { woodcutting: 'bronze_axe', mining: 'bronze_pick', farming: 'bronze_trowel', fishing: 'pine_rod', hunter: 'pine_trap', divination: 'glass_lens', archaeology: 'bronze_mattock' }, pray: { on: [], bar: [], quick: [], fl: {}, pp: 10, god: null, adm: {}, d: {} }, bonfire: null, coll: {}, att: {}, sea: { crews: [], offers: [], offAt: 0, isl: [], found: [], dest: 'voyage0', auto: 1, order: 'haul', fit: {}, runs: {}, legends: {}, dmg: {}, crumbs: 0 }, kit: 2, built: {}, fams: [], trap: { style: 'cage', bait: 'none', bait2: 'none', t: {} }, buffs: {}, delve: {}, starter: true, bty: null, farm: { p: {}, bin: { n: 0, r: 0, k: 'compost' }, auto: true, useC: true }, cb: { hp: 10, style: 'accurate', spell: 'wind', regen: 0, stun: 0, tb: [] }, kills: {}, skills: Object.fromEntries(ORDER.map(k => [k, startXp(k)])), bankX: 0, comp: {}, slay: { tokens: 0, streak: 0, tasks: 0, perks: {}, blocks: [], drops: {}, prefs: [], mk: {}, hard: 0, auto: 1, sup: 0 }, potcfg: {}, bp: { done: {}, have: [], res: null }, exped: null, wind: { n: 0, laps: 0, t: 0 }, cour: { job: null, rep: 0, done: {} }, regi: { cur: 'speed', laps: { speed: 0, endurance: 0, balance: 0 } }, agm: {}, agElite: {}, race: { day: 0, place: 0, time: 0, medals: [0, 0, 0] }, furn: [], furnAuto: 1, hunt: { trail: 0 }, fence: { day: 0, used: 0 }, bond: {}, mk: { pos: {}, lim: {}, orders: [], watch: [], pl: 0, tax: 0, last: 0 }, star: { loc: '', i: 0, left: 0, until: 0, next: Date.now() + 600000 }, starshop: {}, tackle: { lure: '' }, mounted: {}, trophy: {}, aqua: [null, null, null], kiln: [], kilnAuto: 1, stoke: 0, div: { mode: 'both' }, cons: {}, chart: null, wc: { tech: {}, grove: { id: '', n: 0 }, anc: null, sel: '' }, foodcfg: {}, foodOpt: { at: 0, order: 'big' }, vat: [], vatAuto: 1, dv: { pace: 'steady', deep: {} }, dbox: { items: {}, streak: 0, auto: 'loot' }, guide: { i: 0, on: 1 }, tkit: {}, wk: {}, btabs: [], btab: 0, loc: 'farms', trav: null, seen: { farms: 1 }, chal: {}, prestN: 0, prestBest: 0, renown: 0, renownAll: 0, rshop: {}, streak: 1, up: {}, box: {}, boxSell: {}, pets: {}, clog: {}, ach: {}, st: {}, quests: {}, qdone: {}, queue: [], qHold: 0, hire: [], bank: { coins: 25 }, equip: {}, act: null, view: 'woodcutting', tab: 'skills', opt: { autoBank: false, autoPotC: true, autoPotS: false, autoFam: true, autoInc: true, pickMode: 1 }, t: Date.now() });
+const fresh = () => ({ led: { h: [], d: [] }, mode: '', clue: {}, tips: { seen: {}, cur: null }, gm: { per: 0, bought: {}, on: {} }, mach: {}, v: 15, ep: SAVE_EPOCH, autoOff: {}, rp: {}, qv: null, mig22: 1, tgt: {}, xk: { th: {}, x: {}, fd: {}, f: {} }, arch: { p: {}, last: [] }, sets: {}, bar: ['cleave', 'heavy_blow', 'brace'], cd: {}, inc: {}, heat: { v: 100, re: 0, at: 35 }, mine: { stam: 41, rest: 0 }, belt: { woodcutting: 'bronze_axe', mining: 'bronze_pick', farming: 'bronze_trowel', fishing: 'pine_rod', hunter: 'pine_trap', divination: 'glass_lens', archaeology: 'bronze_mattock' }, pray: { on: [], bar: [], quick: [], fl: {}, pp: 10, god: null, adm: {}, d: {} }, bonfire: null, coll: {}, att: {}, sea: { crews: [], offers: [], offAt: 0, isl: [], found: [], dest: 'voyage0', auto: 1, order: 'haul', fit: {}, runs: {}, legends: {}, dmg: {}, crumbs: 0 }, kit: 2, built: {}, fams: [], trap: { style: 'cage', bait: 'none', bait2: 'none', t: {} }, buffs: {}, delve: {}, starter: true, bty: null, farm: { p: {}, bin: { n: 0, r: 0, k: 'compost' }, auto: true, useC: true }, cb: { hp: 10, style: 'accurate', spell: 'wind', regen: 0, stun: 0, tb: [] }, kills: {}, skills: Object.fromEntries(ORDER.map(k => [k, startXp(k)])), bankX: 0, comp: {}, slay: { tokens: 0, streak: 0, tasks: 0, perks: {}, blocks: [], drops: {}, prefs: [], mk: {}, hard: 0, auto: 1, sup: 0 }, potcfg: {}, bp: { done: {}, have: [], res: null }, exped: null, wind: { n: 0, laps: 0, t: 0 }, cour: { job: null, rep: 0, done: {} }, regi: { cur: 'speed', laps: { speed: 0, endurance: 0, balance: 0 } }, agm: {}, agElite: {}, race: { day: 0, place: 0, time: 0, medals: [0, 0, 0] }, furn: [], furnAuto: 1, hunt: { trail: 0 }, fence: { day: 0, used: 0 }, bond: {}, mk: { pos: {}, lim: {}, orders: [], watch: [], pl: 0, tax: 0, last: 0 }, star: { loc: '', i: 0, left: 0, until: 0, next: Date.now() + 600000 }, starshop: {}, tackle: { lure: '' }, mounted: {}, trophy: {}, aqua: [null, null, null], kiln: [], kilnAuto: 1, stoke: 0, div: { mode: 'both' }, cons: {}, chart: null, wc: { tech: {}, grove: { id: '', n: 0 }, anc: null, sel: '' }, foodcfg: {}, foodOpt: { at: 0, order: 'big' }, vat: [], vatAuto: 1, dv: { pace: 'steady', deep: {} }, dbox: { items: {}, streak: 0, auto: 'loot' }, guide: { i: 0, on: 1 }, tkit: {}, wk: {}, btabs: [], btab: 0, loc: 'farms', trav: null, seen: { farms: 1 }, chal: {}, prestN: 0, prestBest: 0, renown: 0, renownAll: 0, rshop: {}, streak: 1, up: {}, box: {}, boxSell: {}, pets: {}, clog: {}, ach: {}, st: {}, quests: {}, qdone: {}, queue: [], qHold: 0, hire: [], bank: { coins: 25 }, equip: {}, act: null, view: 'woodcutting', tab: 'skills', opt: { autoBank: false, autoPotC: true, autoPotS: false, autoFam: true, autoInc: true, pickMode: 1 }, t: Date.now() });
 function merge(o) {
   const s = fresh();
   if (!o || typeof o !== 'object') return s;
@@ -280,7 +280,7 @@ function merge(o) {
     if (o.farm.bin) s.farm.bin = { n: Math.max(0, Math.min(FARM.binCap, o.farm.bin.n | 0)), r: +o.farm.bin.r || 0, k: COMPOST[o.farm.bin.k] ? o.farm.bin.k : 'compost' };
     if ('useC' in o.farm) s.farm.useC = !!o.farm.useC;
   }
-  if ((SKILLS[o.view] && ORDER.includes(o.view)) || ['combat', 'market', 'journal', 'workers', 'prestige', 'map'].includes(o.view)) s.view = o.view;
+  if ((SKILLS[o.view] && ORDER.includes(o.view)) || ['combat', 'market', 'journal', 'workers', 'prestige', 'map', 'ledger'].includes(o.view)) s.view = o.view;
   if (MAPR[o.loc]) s.loc = o.loc;
   if (o.wk && typeof o.wk === 'object') for (const sk in o.wk) if (SKILLS[sk] && wSkill(sk) && o.wk[sk]) { const w = o.wk[sk], acs = wActs(sk);
     const en = {}; if (w.en && typeof w.en === 'object') { for (const k in w.en) if (acs.some(x => x.id === k)) en[k] = 1; } else if (acs.some(x => x.id === w.a)) en[w.a] = 1;
@@ -302,6 +302,7 @@ function merge(o) {
   if (Array.isArray(o.vat)) s.vat = o.vat.slice(0, VATS.slots.length).map(v => v && SKILLS.herblore.actions.some(a => a.id === v.a && a.group === 'Potions') && v.n > 0 ? { a: v.a, n: Math.min(VATS.cap, v.n | 0), at: +v.at || Date.now(), r: +v.r || Date.now() } : null);
   s.vatAuto = o.vatAuto === 0 ? 0 : 1;
   { const fam = k => ATTUNE.some(a => a[0] === k), okId = x => typeof x === 'string' && fam(x.split(':')[0]) && +x.split(':')[1] >= 1 && +x.split(':')[1] <= 3;
+    if (o.led && typeof o.led === 'object') { s.led.h = (Array.isArray(o.led.h) ? o.led.h : []).filter(x => Array.isArray(x) && x.length === 4).slice(-720); s.led.d = (Array.isArray(o.led.d) ? o.led.d : []).filter(x => Array.isArray(x) && x[1] && typeof x[1] === 'object').slice(-120); }
     s.mode = MODES[o.mode] ? o.mode : ''; if (o.opt && o.opt.pickMode) s.opt.pickMode = 1; else delete s.opt.pickMode;
     if (o.clue && typeof o.clue === 'object') for (const t in o.clue) { const c = o.clue[t]; if (CLUE.tiers[t] && c && Array.isArray(c.steps) && c.steps.length) s.clue[t] = { steps: c.steps.slice(0, 10), i: Math.max(0, c.i | 0), n: Math.max(0, c.n | 0) }; }
     if (o.tips && typeof o.tips === 'object') { for (const k in o.tips.seen || {}) s.tips.seen[k] = 1; if (TIPS.some(t => t.id === o.tips.cur)) s.tips.cur = o.tips.cur; }
@@ -4197,6 +4198,52 @@ function renderPrestige() {
   document.getElementById('vbody').innerHTML = `<h4 class="grp" style="margin:4px 0 0">The Keepers' Vault <small class="dim">bonuses that last through every Rekindling · every rank you buy makes the next one cost 1 more</small></h4><div class="prayers">${shop}</div>`;
 }
 
+/* ---- Keeper's Ledger (Steam DLC): session xp/gold tracker and history graphs. History is recorded for everyone, so
+   it is already there on the day the DLC is bought. ---- */
+const SESSION = { t: Date.now(), xp: { ...S.skills }, coins: have('coins') };   // set before offline catch-up, so away gains aren't counted
+let ledgerOwnedC = null;
+function ledgerOwned() {
+  if (ledgerOwnedC == null) { try { ledgerOwnedC = !!(DESK && DESK.dlc && DESK.dlc('tracker')) || (navigator.webdriver && localStorage.getItem('rs-dlc') === 'tracker'); } catch (e) { ledgerOwnedC = false; } }
+  return ledgerOwnedC; }
+const totXp = () => SKILL_ORDER.reduce((n, k) => n + (S.skills[k] || 0), 0);
+function ledgerTick() {
+  const now = Date.now(), L = S.led, h = L.h[L.h.length - 1], day = Math.floor(now / 864e5), d = L.d[L.d.length - 1];
+  if (!h || now - h[0] >= 3600e3) { L.h.push([now, Math.round(totXp()), have('coins'), total()]); if (L.h.length > 720) L.h.shift(); }
+  if (!d || d[0] !== day) { L.d.push([day, Object.fromEntries(SKILL_ORDER.map(k => [k, Math.round(S.skills[k] || 0)]))]); if (L.d.length > 120) L.d.shift(); }
+}
+let uiLed = { range: 24, sk: 'woodcutting' };
+function lineChart(pts, w = 640, h = 180, col = '#ffd24a', fmtY = fmt) {
+  if (pts.length < 2) return '<p class="more">Not enough history yet: the ledger records once an hour.</p>';
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys) || 1, pad = 34;
+  const X = x => pad + (x - x0) / Math.max(1, x1 - x0) * (w - pad - 6), Y = y => h - 18 - (y - y0) / Math.max(1, y1 - y0) * (h - 30);
+  const path = pts.map((p, i) => `${i ? 'L' : 'M'}${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join('');
+  return `<svg viewBox="0 0 ${w} ${h}" style="width:100%;max-width:${w}px;height:auto" role="img" aria-label="chart"><line x1="${pad}" y1="${h - 18}" x2="${w - 6}" y2="${h - 18}" stroke="#6b5a3a"/><line x1="${pad}" y1="8" x2="${pad}" y2="${h - 18}" stroke="#6b5a3a"/>
+    <text x="${pad - 4}" y="${Y(y1) + 4}" fill="#c8b890" font-size="11" text-anchor="end">${shortN(Math.round(y1))}</text><text x="${pad - 4}" y="${Y(y0)}" fill="#c8b890" font-size="11" text-anchor="end">${shortN(Math.round(y0))}</text>
+    <path d="${path}" fill="none" stroke="${col}" stroke-width="2.2"/></svg>`;
+}
+function renderLedger() {
+  const fresh = viewShell('ledger', "Keeper's Ledger", '', svg(SHAPE.sign('#c8a060')));
+  document.getElementById('vsub').textContent = ledgerOwned() ? 'Your xp and gold, this session and over time' : 'Downloadable content';
+  if (!fresh && S.view === 'ledger' && Date.now() - (renderLedger.t || 0) < 2000 && !dirty) return; renderLedger.t = Date.now();
+  document.getElementById('vtop').innerHTML = '';
+  if (!ledgerOwned()) {
+    document.getElementById('vbody').innerHTML = `<p class="info">The Keeper's Ledger is an optional add-on${DESK ? ' on Steam' : ' for the Steam version'}. It adds:</p><ul class="cl"><li>A session tracker: xp gained and xp per hour in every skill, gold per hour, and time to your next level.</li><li>History graphs of your total xp, total level and gold, by day, week and month.</li><li>Daily xp for any skill, for the last four months.</li></ul><p class="dim">Your history is already being recorded, so it is all there the day you add the Ledger.</p>`; return; }
+  ledgerTick();
+  const hrs = Math.max(1 / 60, (Date.now() - SESSION.t) / 3600e3), gained = SKILL_ORDER.map(k => [k, (S.skills[k] || 0) - (SESSION.xp[k] || 0)]).filter(([, g]) => g > 0.5).sort((a, b) => b[1] - a[1]);
+  const goldH = (have('coins') - SESSION.coins) / hrs, now = Date.now(), H = S.led.h.filter(p => now - p[0] <= uiLed.range * 3600e3);
+  const rows = gained.map(([k, g]) => { const L = lvl(S.skills[k]), rate = g / hrs, left = L >= MAXLV ? 0 : XP[L + 1] - S.skills[k];
+    return `<tr><td>${svg(SKICON[k])} ${esc(SKILLS[k].name)}</td><td>${fmt(Math.round(g))}</td><td>${fmt(Math.round(rate))}</td><td>${L >= MAXLV ? '—' : rate > 0 ? dur(left / rate * 3600e3) : '—'}</td></tr>`; }).join('');
+  const D = S.led.d, sk = uiLed.sk, daily = D.map((d, i) => [d[0] * 864e5, ((D[i + 1] ? D[i + 1][1][sk] : S.skills[sk]) || 0) - (d[1][sk] || 0)]);
+  document.getElementById('vbody').innerHTML = `
+    <h4 class="grp">This session <small class="dim">${dur(Date.now() - SESSION.t)} · ${fmt(Math.round(goldH))} gold an hour</small></h4>
+    ${rows ? `<table class="ledger"><thead><tr><th>Skill</th><th>xp gained</th><th>xp an hour</th><th>Next level in</th></tr></thead><tbody>${rows}</tbody></table>` : '<p class="more">Train something and it shows up here.</p>'}
+    <div class="row" style="margin-top:10px"><h4 class="grp" style="margin:0">History</h4><span class="btns" style="margin:0">${[[24, 'Day'], [168, 'Week'], [720, 'Month']].map(([r, n]) => `<button class="btn mini" data-ledr="${r}" aria-pressed="${uiLed.range === r}">${n}</button>`).join('')}</span></div>
+    <h4 class="sth">Total xp</h4>${lineChart(H.map(p => [p[0], p[1]]))}
+    <h4 class="sth">Total level</h4>${lineChart(H.map(p => [p[0], p[3]]), 640, 140, '#7ac83a')}
+    <h4 class="sth">Gold</h4>${lineChart(H.map(p => [p[0], p[2]]), 640, 140, '#e8b923')}
+    <div class="row"><h4 class="sth" style="margin:0">Daily xp</h4><select data-ledsk aria-label="Skill">${SKILL_ORDER.map(k => `<option value="${k}" ${k === sk ? 'selected' : ''}>${esc(SKILLS[k].name)}</option>`).join('')}</select></div>
+    ${lineChart(daily, 640, 140, '#5a9ad8')}`;
+}
 let shownW = '';
 function renderWorkers() {
   const fresh = viewShell('workers', 'Workers', '', svg(SKICON.construction));
@@ -4331,6 +4378,7 @@ function renderStage() {
   if (S.view === 'market') return renderMarket();
   if (S.view === 'journal') return renderJournal();
   if (S.view === 'workers') return renderWorkers();
+  if (S.view === 'ledger') return renderLedger();
   if (S.view === 'slayer') return renderSlayer();
   if (S.view === 'prestige') return renderPrestige();
   if (S.view === 'map') return renderMap();
@@ -4465,7 +4513,7 @@ function renderSide(force) {
   if (t === 'skills') {
     h = `<div class="skg">${ORDER.map(k => `<button class="sk ${k === S.view || (S.view === 'combat' && SKILLS[k].combat) ? 'sel' : ''} ${S.act && (S.act.s === k || (S.act.s === 'combat' && SKILLS[k].combat)) ? 'act-now' : ''}" data-skill="${k}" aria-label="${SKILLS[k].name} level ${lvl(S.skills[k])}${S.tgt[k] ? `, target ${tgtName(k)}` : ''}">${svg(SKICON[k])}<span>${lvl(S.skills[k])}<small>${SKILLS[k].name}</small></span>${xpMile(k) ? `<b class="mile m${xpMile(k)}" title="${XP_MILES[xpMile(k) - 1][1]} xp milestone">${XP_MILES[xpMile(k) - 1][1]}</b>` : ''}${S.tgt[k] ? `<i class="tgtmini" style="width:${Math.min(100, (S.skills[k] - (S.tgt[k].from || 0)) / Math.max(1, tgtXp(k) - (S.tgt[k].from || 0)) * 100).toFixed(1)}%"></i>` : ''}</button>`).join('')}
       <div class="sk total"><span>Total level: ${total()}</span></div></div>
-      <div class="btns navb"><button class="btn" data-view="journal" aria-pressed="${S.view === 'journal'}">Journal <small>${achPts()} pts</small></button><button class="btn" data-view="workers" aria-pressed="${S.view === 'workers'}">Workers <small>${wOn()}/${wCap()}</small></button><button class="btn" data-view="map" aria-pressed="${S.view === 'map'}">Map</button><button class="btn" data-view="prestige" aria-pressed="${S.view === 'prestige'}">Rekindle <small>${S.prestN ? '✦' + S.prestN : fmt(S.renown)}</small></button></div>
+      <div class="btns navb"><button class="btn" data-view="journal" aria-pressed="${S.view === 'journal'}">Journal <small>${achPts()} pts</small></button><button class="btn" data-view="workers" aria-pressed="${S.view === 'workers'}">Workers <small>${wOn()}/${wCap()}</small></button><button class="btn" data-view="map" aria-pressed="${S.view === 'map'}">Map</button><button class="btn" data-view="ledger" aria-pressed="${S.view === 'ledger'}">Ledger${ledgerOwned() ? '' : ' <small>DLC</small>'}</button><button class="btn" data-view="prestige" aria-pressed="${S.view === 'prestige'}">Rekindle <small>${S.prestN ? '✦' + S.prestN : fmt(S.renown)}</small></button></div>
       <div class="qbox"><div class="ph"><h3>Queue <small class="dim">${S.queue.length}/${QMAX}</small></h3><button class="btn mini" data-do="qmode" aria-pressed="${uiQ}">${uiQ ? 'Done adding' : 'Add tasks'}</button></div>
       ${uiQ ? '<p class="dim">Tap any action to queue it.</p>' : ''}
       ${S.act && S.act.qn ? `<p class="info">Now: ${esc((findA(S.act.s, S.act.a) || {}).name || '')} · ${fmt(S.act.qn)} left</p>` : ''}
@@ -4522,7 +4570,7 @@ function renderSide(force) {
 const bankValue = () => 'Bank value: ' + fmt(Object.entries(S.bank).reduce((n, [id, q]) => n + (id === 'coins' ? q : (ITEMS[id].value || 0) * q), 0)) + ' gold. Tap an item to use, sell or destroy it.';
 let shownG = '';
 function guideTick() {   // runs with achievements: completes steps and pays rewards
-  clueTick();
+  clueTick(); ledgerTick();
   const G = S.guide;
   if (!G.on && !S.tips.cur) { const t = TIPS.find(x => !S.tips.seen[x.id] && (() => { try { return x.test(); } catch (e) { return false; } })()); if (t) { S.tips.cur = t.id; shownG = null; dirty = true; } }
   if (!G.on) return;
@@ -4554,7 +4602,7 @@ function guideShow() {
   setTimeout(() => { const t = document.querySelector(st.sel); if (t) { t.scrollIntoView({ block: 'center', behavior: 'smooth' }); t.classList.add('hint'); setTimeout(() => t.classList.remove('hint'), 4000); } }, 60);
 }
 // Back button: sub-pages (Market, Journal, Workers, Map, Prestige, Slayer) and any page opened from one get a Back button.
-const SUBPAGES = new Set(['market', 'journal', 'workers', 'map', 'prestige', 'slayer']);
+const SUBPAGES = new Set(['market', 'journal', 'workers', 'map', 'prestige', 'slayer', 'ledger']);
 let navCur = null, navHist = [], navBack = false;
 function navTrack() {
   if (S.view !== navCur) { if (navCur && !navBack && navHist[navHist.length - 1] !== navCur) { navHist.push(navCur); if (navHist.length > 12) navHist.shift(); } navBack = false; navCur = S.view; }
@@ -4941,6 +4989,7 @@ document.addEventListener('click', e => {
     const opts = bActs(B).filter(ac => bMax(B, ac) > 0).reverse().map(ac => [B.verb, `${bMax(B, ac)} × ${ac.name} (${dur(bMs(B, ac, bMax(B, ac)))})`, () => { bFill(B, i, ac.id); msg(`You load ${B.noun} ${i + 1}.`, 'sys'); save(); render(); }]);
     if (!opts.length) msg(`You have nothing to load. The ${B.noun} takes ${B.takes}.`, 'warn'); else menu(e.clientX, e.clientY, opts);
     return; }
+  const ldr = t.closest('[data-ledr]'); if (ldr) { uiLed.range = +ldr.dataset.ledr; renderLedger.t = 0; render(); return; }
   const clb = t.closest('[data-clue]'); if (clb) { clueDo(+clb.dataset.clue, clb.dataset.cdo); save(); render(); return; }
   const gmb = t.closest('[data-gm]'); if (gmb) { gmBuy(gmb.dataset.gm); save(); render(); return; }
   const mcb = t.closest('[data-mach]'); if (mcb) { processMach(Date.now()); machMenu(mcb.dataset.mach, e.clientX, e.clientY); return; }
@@ -5290,6 +5339,7 @@ function startMusic() {
 }
 document.addEventListener('pointerdown', audioInit, { once: false, passive: true });
 document.addEventListener('keydown', audioInit, { passive: true });
+document.addEventListener('change', e => { const l = e.target.closest && e.target.closest('[data-ledsk]'); if (l) { uiLed.sk = l.value; renderLedger.t = 0; render(); } });
 document.addEventListener('change', e => { const t = e.target.closest && e.target.closest('[data-title]'); if (!t) return; S.opt.title = t.value; save(); renderHeader(); renderSide(true); });
 const uiScale = () => document.documentElement.style.setProperty('--z', String(S.opt.ui || 1)); uiScale();
 document.addEventListener('change', e => { const u = e.target.closest && e.target.closest('[data-uis]'); if (!u) return; S.opt.ui = Math.min(1.4, Math.max(.8, +u.value / 100)); uiScale(); save(); });
@@ -5555,5 +5605,5 @@ if (DESK) { presence(); setInterval(presence, 10000); }
 addEventListener('focus', () => { if (AC) audioApply(); }); addEventListener('blur', () => { if (AC) audioApply(); });
 document.addEventListener('visibilitychange', () => { if (AC) audioApply(); });
 
-window.RSD = { get S() { return S; }, start, have, processMach, machHtml, gmStock, gmBuy, perk, render, step, save, speedOf, buff, drink, lightIncense, summon, fight: startFight, mBuy, emberOut, clueStart, openCasket, clueAct, bumpVer: () => { jver++; mver++; }, gainXp, qp, qStatus, qReqs, prestOk, prestGain, prestige, shardsHeld, keeperRank, rekindleKnown, qStory, clogTitles, bossAt, offence, foeDef, buff, give, stackCap, bankSlots, usedSlots, strikeVal, ITEMS, card };
+window.RSD = { get S() { return S; }, start, have, processMach, machHtml, gmStock, gmBuy, perk, render, step, save, speedOf, buff, drink, lightIncense, summon, fight: startFight, mBuy, ledgerTick, emberOut, clueStart, openCasket, clueAct, bumpVer: () => { jver++; mver++; }, gainXp, qp, qStatus, qReqs, prestOk, prestGain, prestige, shardsHeld, keeperRank, rekindleKnown, qStory, clogTitles, bossAt, offence, foeDef, buff, give, stackCap, bankSlots, usedSlots, strikeVal, ITEMS, card };
 }

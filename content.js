@@ -2603,8 +2603,11 @@ const MODES = {
     long: 'Everything a Lone Keeper has, with one ember of life. Get knocked out once, in any fight, delve or forage, and the ember goes out: you carry on as a regular Lone Keeper. Bragging rights only, and a couple of achievements.' } };
 
 /* ======================= VERSION AND CHANGELOG ======================= */
-const GAME_VERSION = '0.36.0-beta';
+const GAME_VERSION = '0.37.0-beta';
 const CHANGELOG = [
+  ['0.37.0-beta', [
+    "Keeper's Ledger (optional Steam DLC): a session tracker with xp gained, xp an hour and time to next level for every skill you train, gold an hour, and history graphs of total xp, total level, gold and daily xp per skill. Open it from the new Ledger button.",
+    'Your history is recorded for everyone (hourly totals for a month, daily skill xp for four months), so it is all there the day you add the Ledger.']],
   ['0.36.0-beta', [
     'Game modes. A new game now asks how you want to play: Standard, Lone Keeper (you can sell at the Market but never buy, so you gather and make everything yourself) or Last Ember (a Lone Keeper with one life: get knocked out once and you carry on as a regular Lone Keeper).',
     'Your mode shows beside your total level. You can leave a mode from Options at any time, but never go back into it.',
