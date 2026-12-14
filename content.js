@@ -2332,8 +2332,10 @@ const GUIDE = [
 ];
 
 /* ======================= VERSION AND CHANGELOG ======================= */
-const GAME_VERSION = '0.30.1-beta';
+const GAME_VERSION = '0.30.2-beta';
 const CHANGELOG = [
+  ['0.30.2-beta', [
+    'New text font: Tiny5, a pixel font close to the original Pixelify Sans, but with numbers you can tell apart: 5 and S, 8 and B, and 0 and O all have different shapes. It ships with the game, so it works offline too.']],
   ['0.30.1-beta', [
     'Thievery: heat is gone. Every theft now gets the old cool-streets bonus, 15% more loot, wherever you steal and however long you stay.',
     'Loading screen: an out-of-date tip about old growth on trees is replaced.']],

@@ -6,6 +6,8 @@ const fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..', '..'), out = path.join(__dirname, '..', 'game');
 fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out, { recursive: true });
 for (const f of ['index.html', 'art.js', 'content.js', 'engine.js']) fs.copyFileSync(path.join(root, f), path.join(out, f));
+// the text font (Tiny5) and its licence ship in fonts/
+fs.cpSync(path.join(root, 'fonts'), path.join(out, 'fonts'), { recursive: true });
 console.log('Game files copied to', out);
 
 // the stylesheet link is read from index.html, so a font change in the game is picked up here too
@@ -28,7 +30,7 @@ const FONT_CSS = ((fs.readFileSync(path.join(root, 'index.html'), 'utf8').match(
     fs.writeFileSync(path.join(out, 'index.html'), html);
     console.log(`Bundled ${urls.length} font files for offline play.`);
     // the font licenses travel with the fonts (SIL Open Font License 1.1)
-    for (const [dir, name] of [['alegreyasans', 'AlegreyaSans'], ['imfellenglishsc', 'IMFellEnglishSC']]) {
+    for (const [dir, name] of [['imfellenglishsc', 'IMFellEnglishSC']]) {
       try { const r = await fetch(`https://raw.githubusercontent.com/google/fonts/main/ofl/${dir}/OFL.txt`); if (r.ok) fs.writeFileSync(path.join(out, 'fonts', `OFL-${name}.txt`), await r.text()); }
       catch (e) { console.log('Font license not downloaded:', name, e.message); }
     }

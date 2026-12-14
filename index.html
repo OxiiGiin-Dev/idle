@@ -7,16 +7,18 @@
 <meta name="claude:search" content="An idle skilling game in the style of classic fantasy MMOs with 29 original skills including homesteads, familiars, starcalling, tinkering, antiquity and seafaring, plus melee, archery and sorcery combat, bounties, delving, lumbering, quarrying, metalwork, alchemy and runebinding: pick a skill, start an action, and earn experience and items tick by tick, even while away. Stone-and-parchment interface with a bank, gear panel, chatbox and an illustrated scene for each skill. Similar to Melvor Idle or old-school RuneScape skilling.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=Alegreya+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&display=swap" rel="stylesheet">
 <style>
 /* Design: dark stone panels with bevelled edges, parchment chatbox, RS-style yellow/orange text with hard black shadows. One palette in every theme. */
 :root{color-scheme:dark;--bg:#14110d;--stone:#3b3328;--stone2:#4a4034;--hi:#6e604a;--lo:#1b1711;--ink:#eadfc4;--dim:#a99a7c;--gold:#ff981f;--yel:#ffff00;--grn:#2bd92b;--red:#ff4a33;--parch:#d3c49b;--pink:#2a1d0e}
 *{box-sizing:border-box;min-width:0}
-/* Text font: Alegreya Sans, a humanist face drawn from old calligraphy, with lining, even-width numbers so 5, S and 8 never blur together.
+/* Text font: Tiny5, a pixel face (like the original Pixelify Sans) whose 5/S, 8/B and 0/O all have different shapes.
+   It ships with the game (fonts/Tiny5.woff, SIL Open Font License, fonts/OFL-Tiny5.txt), so it works offline.
    No ligatures (they read oddly on small labels). (!important on *: the font shorthand resets these.) */
+@font-face{font-family:'Tiny5';src:url(fonts/Tiny5.woff) format('woff');font-weight:300 800;font-style:normal;font-display:swap}
 *,*::before,*::after{font-variant-ligatures:none!important;font-feature-settings:"liga" 0,"clig" 0,"dlig" 0,"calt" 0,"lnum" 1,"tnum" 1!important}
 html{zoom:var(--z,1)}
-body{margin:0;background:var(--bg);background-image:radial-gradient(ellipse at 50% -10%,#3a2c1a 0,transparent 60%);color:var(--ink);font:500 16px/1.4 'Alegreya Sans','Segoe UI',system-ui,sans-serif;font-size-adjust:.52;overflow-x:clip;min-height:calc(100vh / var(--z, 1))}
+body{margin:0;background:var(--bg);background-image:radial-gradient(ellipse at 50% -10%,#3a2c1a 0,transparent 60%);color:var(--ink);font:400 16px/1.4 'Tiny5','Segoe UI',system-ui,sans-serif;overflow-x:clip;min-height:calc(100vh / var(--z, 1))}
 h1,h2,h3{font-family:'IM Fell English SC',Georgia,serif;font-weight:400;margin:0;line-height:1.05;font-size-adjust:none}
 .grp,.sth{font-size-adjust:none}
 button,input,textarea{font:inherit;color:inherit}
@@ -103,7 +105,7 @@ body.nohelp .helptip{display:none}
 <style>
 .top{max-width:1240px;margin:0 auto;padding:14px 16px 4px;display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap}
 .top h1{font-size:clamp(32px,6vw,48px);color:var(--gold);text-shadow:2px 2px 0 #000}
-.top h1 small{font-family:'Alegreya Sans',sans-serif;font-size:15px;color:var(--dim);margin-left:6px;letter-spacing:0}
+.top h1 small{font-family:'Tiny5',sans-serif;font-size:15px;color:var(--dim);margin-left:6px;letter-spacing:0}
 .top .now{margin-left:auto;text-align:right;font-size:14px;color:var(--dim)}
 .buffs{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
 .buffs:empty{display:none}
@@ -396,7 +398,7 @@ button.chip{font:inherit;color:inherit;cursor:pointer}button.chip:hover{border-c
 .bin .bar{display:block;height:8px;margin-top:4px;background:#1a0d08;border:1px solid #000;border-radius:2px;overflow:hidden}
 .bin .bar i{display:block;height:100%;background:linear-gradient(#8a6a3a,#5a3a1a)}
 .bin .btn{min-height:40px;padding:4px 10px;font-size:14px}
-.grp small{font-family:'Alegreya Sans',sans-serif;margin-left:6px}
+.grp small{font-family:'Tiny5',sans-serif;margin-left:6px}
 .cbsk{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:15px;text-shadow:1px 1px 0 #000;margin:2px 0}
 .cbsk span{display:inline-flex;align-items:center;gap:3px}
 .cbsk svg{width:18px;height:18px}
@@ -556,8 +558,8 @@ button.gs .q{position:absolute;left:3px;top:1px;font-size:13px;text-shadow:1px 1
 </style>
 <div id="fx"></div>
 
-<script src="art.js?v=bd5cca42" onload="window.__splashStep&&__splashStep()"></script>
-<script src="content.js?v=bd5cca42" onload="window.__splashStep&&__splashStep()"></script>
-<script src="engine.js?v=bd5cca42" onload="window.__splashStep&&__splashStep()"></script>
+<script src="art.js?v=5b9a35ee" onload="window.__splashStep&&__splashStep()"></script>
+<script src="content.js?v=5b9a35ee" onload="window.__splashStep&&__splashStep()"></script>
+<script src="engine.js?v=5b9a35ee" onload="window.__splashStep&&__splashStep()"></script>
 </body>
 </html>

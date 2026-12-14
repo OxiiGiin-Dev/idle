@@ -5166,7 +5166,7 @@ const CONTROLS_HTML = `<h3 class="sh">Mouse and touch</h3><p>Tap an action to st
 const CREDITS_HTML = `<p><b>Runestone Idle</b> · version ${esc(GAME_VERSION)}</p>
   <p>Game design and direction: <b>OxiiGiin-Dev</b>.<br>Made with the help of Claude by Anthropic.</p>
   <p>All art is drawn in code and all music and sound effects are synthesised by the game itself.</p>
-  <h3 class="sh">Fonts</h3><ul class="cl"><li>Alegreya Sans by Juan Pablo del Peral (Huerta Tipográfica), SIL Open Font License 1.1</li><li>IM Fell English SC by Igino Marini, SIL Open Font License 1.1</li></ul>
+  <h3 class="sh">Fonts</h3><ul class="cl"><li>Tiny5 by Stefan Schmidt and the Tiny5 Project Authors, SIL Open Font License 1.1</li><li>IM Fell English SC by Igino Marini, SIL Open Font License 1.1</li></ul>
   <h3 class="sh">Software</h3><ul class="cl"><li>Electron (MIT License), including Chromium and Node.js</li><li>steamworks.js (MIT License) and the Steamworks SDK by Valve</li></ul>
   <p class="dim">Full license texts ship with the game in THIRD_PARTY_NOTICES.txt. Runestone Idle is an independent game and is not affiliated with or endorsed by any other game or company.</p>`;
 
