@@ -2283,8 +2283,11 @@ const GUIDE = [
 ];
 
 /* ======================= VERSION AND CHANGELOG ======================= */
-const GAME_VERSION = '0.27.0-beta';
+const GAME_VERSION = '0.27.1-beta';
 const CHANGELOG = [
+  ['0.27.1-beta', [
+    'New text font: Alegreya Sans replaces the pixel font. It keeps the old-book feel, and every number has a clear, even shape, so 5, S and 8 no longer look alike.',
+    'The game now fills the whole window on any size of screen. On large monitors the text, skill cards and log grow with it, and the sidebar widens.']],
   ['0.27.0-beta', [
     'Woodcutting: techniques (fell, tap, coppice), old growth, clear grain and ancient trees are gone. Every log can now drop sticks (common), kindling and leaves, resin (uncommon) and the odd honeycomb; fallen nests stay a rare find.',
     'Fishing: the Tackle tab, lures and the tackle box are gone (any you had were sold for you). The fish still bite harder at a random spot that moves every 10 minutes. Trophy fish no longer take bank space: they go straight into a new Trophy fish page of the collection log, and a trophy wall gives +1% Fishing xp for each kind logged. The aquarium has its own tab once it is built.',
