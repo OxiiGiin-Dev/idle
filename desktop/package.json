@@ -1,7 +1,7 @@
 {
   "name": "runestone-idle",
   "productName": "Runestone Idle",
-  "version": "0.37.0",
+  "version": "0.37.1",
   "description": "An idle skilling RPG: gather, craft, fight and explore while you are away",
   "main": "main.js",
   "private": true,

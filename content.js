@@ -1238,7 +1238,7 @@ const BOX_TIERS = [
   ['Strongbox', 50, 20000, 90000, 6, 4], ['Great chest', 65, 50000, 300000, 8, 6], ['Vault', 80, 120000, 1000000, 10, 9]];
 for (const k in GATHER) UPGRADES[k] = [{
   id: 'box_' + k, kind: 'box', name: 'Storage box',
-  desc: `Everything you gather with ${SKILLS[k].name} goes into this box first, so it doesn't use bank slots or hit bank stack limits. When it's full, items go to the bank as normal. Your worker can be told to fill this box or your bank, and pauses when the one you chose is full.`,
+  desc: `Everything you gather with ${SKILLS[k].name} goes into this box first, so it doesn't use bank slots or hit bank stack limits. When it's full, items go to the bank as normal. You and your worker each choose this box or your bank; your worker pauses when the one it uses is full.`,
   tiers: BOX_TIERS.map(([name, lv, cap, gold, w, b], t) => ({ name, lv, cap, mats: { coins: gold, ['plank_' + w]: 20 + 10 * t, [BARS[b][0] + '_bar']: 10 + 5 * t } })) }];
 const FURNACE_STORE = [500, 1500, 4000, 10000, 25000, 60000]; // ores, bars and logs it holds, by tier (0 = clay furnace)
 const FURNACE_TIERS = [
@@ -2603,8 +2603,10 @@ const MODES = {
     long: 'Everything a Lone Keeper has, with one ember of life. Get knocked out once, in any fight, delve or forage, and the ember goes out: you carry on as a regular Lone Keeper. Bragging rights only, and a couple of achievements.' } };
 
 /* ======================= VERSION AND CHANGELOG ======================= */
-const GAME_VERSION = '0.37.0-beta';
+const GAME_VERSION = '0.37.1-beta';
 const CHANGELOG = [
+  ['0.37.1-beta', [
+    'You now choose where your own haul goes, just like your workers: the skill\'s storage box (or the furnace for Smithing) or straight to your bank. Set it in each skill\'s Upgrades and storage panel.']],
   ['0.37.0-beta', [
     "Keeper's Ledger (optional Steam DLC): a session tracker with xp gained, xp an hour and time to next level for every skill you train, gold an hour, and history graphs of total xp, total level, gold and daily xp per skill. Open it from the new Ledger button.",
     'Your history is recorded for everyone (hourly totals for a month, daily skill xp for four months), so it is all there the day you add the Ledger.']],

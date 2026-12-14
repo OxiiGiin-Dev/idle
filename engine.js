@@ -158,7 +158,7 @@ const questDone = id => !!(S && S.qdone[id]);
 // a skill can need levels in other skills before it can be trained
 const Rq = k => lvl(S.skills[k]);
 const skillLock = k => { const sk = SKILLS[k]; if (sk.quest && !questDone(sk.quest)) return `complete the quest ${QUEST[sk.quest].name}`; const miss = Object.entries(sk.needs || {}).filter(([s, l]) => Rq(s) < l); return miss.length ? `reach level ${miss.map(([s, l]) => `${l} ${SKILLS[s].name}`).join(', ')}` : ''; };
-const fresh = () => ({ led: { h: [], d: [] }, mode: '', clue: {}, tips: { seen: {}, cur: null }, gm: { per: 0, bought: {}, on: {} }, mach: {}, v: 15, ep: SAVE_EPOCH, autoOff: {}, rp: {}, qv: null, mig22: 1, tgt: {}, xk: { th: {}, x: {}, fd: {}, f: {} }, arch: { p: {}, last: [] }, sets: {}, bar: ['cleave', 'heavy_blow', 'brace'], cd: {}, inc: {}, heat: { v: 100, re: 0, at: 35 }, mine: { stam: 41, rest: 0 }, belt: { woodcutting: 'bronze_axe', mining: 'bronze_pick', farming: 'bronze_trowel', fishing: 'pine_rod', hunter: 'pine_trap', divination: 'glass_lens', archaeology: 'bronze_mattock' }, pray: { on: [], bar: [], quick: [], fl: {}, pp: 10, god: null, adm: {}, d: {} }, bonfire: null, coll: {}, att: {}, sea: { crews: [], offers: [], offAt: 0, isl: [], found: [], dest: 'voyage0', auto: 1, order: 'haul', fit: {}, runs: {}, legends: {}, dmg: {}, crumbs: 0 }, kit: 2, built: {}, fams: [], trap: { style: 'cage', bait: 'none', bait2: 'none', t: {} }, buffs: {}, delve: {}, starter: true, bty: null, farm: { p: {}, bin: { n: 0, r: 0, k: 'compost' }, auto: true, useC: true }, cb: { hp: 10, style: 'accurate', spell: 'wind', regen: 0, stun: 0, tb: [] }, kills: {}, skills: Object.fromEntries(ORDER.map(k => [k, startXp(k)])), bankX: 0, comp: {}, slay: { tokens: 0, streak: 0, tasks: 0, perks: {}, blocks: [], drops: {}, prefs: [], mk: {}, hard: 0, auto: 1, sup: 0 }, potcfg: {}, bp: { done: {}, have: [], res: null }, exped: null, wind: { n: 0, laps: 0, t: 0 }, cour: { job: null, rep: 0, done: {} }, regi: { cur: 'speed', laps: { speed: 0, endurance: 0, balance: 0 } }, agm: {}, agElite: {}, race: { day: 0, place: 0, time: 0, medals: [0, 0, 0] }, furn: [], furnAuto: 1, hunt: { trail: 0 }, fence: { day: 0, used: 0 }, bond: {}, mk: { pos: {}, lim: {}, orders: [], watch: [], pl: 0, tax: 0, last: 0 }, star: { loc: '', i: 0, left: 0, until: 0, next: Date.now() + 600000 }, starshop: {}, tackle: { lure: '' }, mounted: {}, trophy: {}, aqua: [null, null, null], kiln: [], kilnAuto: 1, stoke: 0, div: { mode: 'both' }, cons: {}, chart: null, wc: { tech: {}, grove: { id: '', n: 0 }, anc: null, sel: '' }, foodcfg: {}, foodOpt: { at: 0, order: 'big' }, vat: [], vatAuto: 1, dv: { pace: 'steady', deep: {} }, dbox: { items: {}, streak: 0, auto: 'loot' }, guide: { i: 0, on: 1 }, tkit: {}, wk: {}, btabs: [], btab: 0, loc: 'farms', trav: null, seen: { farms: 1 }, chal: {}, prestN: 0, prestBest: 0, renown: 0, renownAll: 0, rshop: {}, streak: 1, up: {}, box: {}, boxSell: {}, pets: {}, clog: {}, ach: {}, st: {}, quests: {}, qdone: {}, queue: [], qHold: 0, hire: [], bank: { coins: 25 }, equip: {}, act: null, view: 'woodcutting', tab: 'skills', opt: { autoBank: false, autoPotC: true, autoPotS: false, autoFam: true, autoInc: true, pickMode: 1 }, t: Date.now() });
+const fresh = () => ({ pdep: {}, led: { h: [], d: [] }, mode: '', clue: {}, tips: { seen: {}, cur: null }, gm: { per: 0, bought: {}, on: {} }, mach: {}, v: 15, ep: SAVE_EPOCH, autoOff: {}, rp: {}, qv: null, mig22: 1, tgt: {}, xk: { th: {}, x: {}, fd: {}, f: {} }, arch: { p: {}, last: [] }, sets: {}, bar: ['cleave', 'heavy_blow', 'brace'], cd: {}, inc: {}, heat: { v: 100, re: 0, at: 35 }, mine: { stam: 41, rest: 0 }, belt: { woodcutting: 'bronze_axe', mining: 'bronze_pick', farming: 'bronze_trowel', fishing: 'pine_rod', hunter: 'pine_trap', divination: 'glass_lens', archaeology: 'bronze_mattock' }, pray: { on: [], bar: [], quick: [], fl: {}, pp: 10, god: null, adm: {}, d: {} }, bonfire: null, coll: {}, att: {}, sea: { crews: [], offers: [], offAt: 0, isl: [], found: [], dest: 'voyage0', auto: 1, order: 'haul', fit: {}, runs: {}, legends: {}, dmg: {}, crumbs: 0 }, kit: 2, built: {}, fams: [], trap: { style: 'cage', bait: 'none', bait2: 'none', t: {} }, buffs: {}, delve: {}, starter: true, bty: null, farm: { p: {}, bin: { n: 0, r: 0, k: 'compost' }, auto: true, useC: true }, cb: { hp: 10, style: 'accurate', spell: 'wind', regen: 0, stun: 0, tb: [] }, kills: {}, skills: Object.fromEntries(ORDER.map(k => [k, startXp(k)])), bankX: 0, comp: {}, slay: { tokens: 0, streak: 0, tasks: 0, perks: {}, blocks: [], drops: {}, prefs: [], mk: {}, hard: 0, auto: 1, sup: 0 }, potcfg: {}, bp: { done: {}, have: [], res: null }, exped: null, wind: { n: 0, laps: 0, t: 0 }, cour: { job: null, rep: 0, done: {} }, regi: { cur: 'speed', laps: { speed: 0, endurance: 0, balance: 0 } }, agm: {}, agElite: {}, race: { day: 0, place: 0, time: 0, medals: [0, 0, 0] }, furn: [], furnAuto: 1, hunt: { trail: 0 }, fence: { day: 0, used: 0 }, bond: {}, mk: { pos: {}, lim: {}, orders: [], watch: [], pl: 0, tax: 0, last: 0 }, star: { loc: '', i: 0, left: 0, until: 0, next: Date.now() + 600000 }, starshop: {}, tackle: { lure: '' }, mounted: {}, trophy: {}, aqua: [null, null, null], kiln: [], kilnAuto: 1, stoke: 0, div: { mode: 'both' }, cons: {}, chart: null, wc: { tech: {}, grove: { id: '', n: 0 }, anc: null, sel: '' }, foodcfg: {}, foodOpt: { at: 0, order: 'big' }, vat: [], vatAuto: 1, dv: { pace: 'steady', deep: {} }, dbox: { items: {}, streak: 0, auto: 'loot' }, guide: { i: 0, on: 1 }, tkit: {}, wk: {}, btabs: [], btab: 0, loc: 'farms', trav: null, seen: { farms: 1 }, chal: {}, prestN: 0, prestBest: 0, renown: 0, renownAll: 0, rshop: {}, streak: 1, up: {}, box: {}, boxSell: {}, pets: {}, clog: {}, ach: {}, st: {}, quests: {}, qdone: {}, queue: [], qHold: 0, hire: [], bank: { coins: 25 }, equip: {}, act: null, view: 'woodcutting', tab: 'skills', opt: { autoBank: false, autoPotC: true, autoPotS: false, autoFam: true, autoInc: true, pickMode: 1 }, t: Date.now() });
 function merge(o) {
   const s = fresh();
   if (!o || typeof o !== 'object') return s;
@@ -183,6 +183,7 @@ function merge(o) {
   for (const k of ['pets', 'clog', 'ach', 'st']) if (o[k] && typeof o[k] === 'object') for (const x in o[k]) if (+o[k][x] > 0) s[k][x] = +o[k][x];
   for (const x in s.pets) if (!ITEMS[x] || !ITEMS[x].pet) delete s.pets[x];
   for (const x in s.ach) if (!ACHIEVEMENTS.some(a => a.id === x)) delete s.ach[x];
+  if (o.pdep && typeof o.pdep === 'object') for (const k in o.pdep) if (SKILLS[k] && o.pdep[k] === 'bank') s.pdep[k] = 'bank';
   if (o.boxSell && typeof o.boxSell === 'object') for (const k in o.boxSell) if (GATHER[k] && o.boxSell[k]) s.boxSell[k] = 1;
   if (o.box && typeof o.box === 'object') for (const sk in o.box) if ((GATHER[sk] || sk === 'smithing') && o.box[sk]) { s.box[sk] = {}; for (const k in o.box[sk]) if (ITEMS[mig(k)] && o.box[sk][k] > 0) s.box[sk][mig(k)] = Math.floor(o.box[sk][k]); }
   if (!o.starter) for (const id in STARTER_KIT) s.bank[id] = (s.bank[id] || 0) + STARTER_KIT[id];
@@ -413,6 +414,7 @@ function noRoom(id, q = 1) {
 let lostLog = {}; const lostAt = {};
 // put items in the bank; anything that doesn't fit is lost. Returns how many were kept.
 let routeBox = null; // set while a gathering skill hands out its items
+const pBox = s => S.pdep[s] === 'bank' ? null : s;   // your own haul goes to the skill's box unless you chose the bank
 function giveRaw(id, q) {
   if (!(q > 0)) return 0;
   if (ITEMS[id] && (ITEMS[id].dev || ITEMS[id].bankPerk) && S && !have(id)) { perkCache = {}; if (S.act) refreshSpeed(); }   // a new device or bank tool starts working at once
@@ -764,7 +766,7 @@ function start(s, a) {
 }
 function stop(reason) { if (reason) msg(reason, 'warn'); if (quiet && S.act) lastStop = reason || pendingWarn || lastStop; S.act = null; S.cb.dots = {}; S.cb.stun = 0; S.cb.tb = []; S.cb.fury = 0; S.cb.charge = 0; dirty = true; }
 function complete(ac, s) {
-  if (s === 'smithing') routeBox = 'smithing';
+  if (s === 'smithing') routeBox = pBox('smithing');
   try { return completeInner(ac, s); } finally { routeBox = null; }
 }
 const mwNext = id => { const m = /_p(\d)$/.exec(id); if (m) return +m[1] < SMITH.upgrades ? id.replace(/_p\d$/, '_p' + (+m[1] + 1)) : null; return ITEMS[id + '_p1'] ? id + '_p1' : null; };
@@ -1757,7 +1759,7 @@ function bigFind(s, tapped) {
   const D = DEP[s], st = S[D.key], x = st.anc; if (!x) return; st.anc = null;
   const ac = findA(s, x.id); if (!ac || !dep(s, ac)) return;
   const m = tapped ? D.big.tap : 1, n = Math.round(D.big.n * m), out = dOut(s, ac);
-  routeBox = s;
+  routeBox = pBox(s);
   try { for (const [id, q] of Object.entries(out)) give(id, rollQ(q) * n); for (const [id, q] of Object.entries(D.big.extra(ac, tapped))) give(id, q); } finally { routeBox = null; }
   gainXp(s, ac.xp * D.big.xp * m); if (s === 'woodcutting') S.st.ancient = (S.st.ancient || 0) + 1; S.st['big_' + s] = (S.st['big_' + s] || 0) + 1;
   msg(D.text.done(tapped, n), 'rare'); dirty = true; jver++;
@@ -1780,8 +1782,8 @@ function gatherSwing(a, ac, mult) {
   while (a.hp <= 0) {
     a.hp += dur;
     const OUT = dOut(s, ac), NC = (TX && TX.n) || 1;   // catches this round: one for each trap (Trapping), otherwise 1
-    { const need = Object.values(OUT).reduce((n, q) => n + maxQ(q), 0) * NC + (ac.loot ? 1 : 0), full = boxFree(s) >= need || (S.boxSell[s] && boxCap(s)) ? '' : outRoom(OUT, 1); if (full) return stop(full); }
-    routeBox = s;
+    { const need = Object.values(OUT).reduce((n, q) => n + maxQ(q), 0) * NC + (ac.loot ? 1 : 0), full = pBox(s) && (boxFree(s) >= need || (S.boxSell[s] && boxCap(s))) ? '' : outRoom(OUT, 1); if (full) return stop(full); }
+    routeBox = pBox(s);
     try {
       for (let c = 0; c < NC; c++) for (const [id, q] of Object.entries(OUT)) { const n = TX && TX.light != null ? Math.floor(rollQ(q) * TX.light + Math.random()) : rollQ(q); if (n > 0) give(id, n); }
       if (ac.by) rollBy(ac, 1);
@@ -4358,6 +4360,7 @@ function upgradesHtml(k) {
       h += `<div class="hp"><span>Stored</span><span class="bar st"><i style="width:${Math.min(100, used / capN * 100)}%"></i></span><b>${fmt(used)}/${fmt(capN)}</b></div>
         ${ids.length ? `<div class="req">${ids.map(id => `<button class="chip" data-boxitem="${id}" data-boxsk="${k}" data-item="${id}" aria-label="${esc(ITEMS[id].name)}, ${b[id]}: take out">${itemSvg(id)}${fmt(b[id])}</button>`).join('')}</div><small class="dim">Tap an item to take it out or sell it.</small>
         <div class="btns">${u.kind === 'furnace' ? '<button class="btn" data-do="fdep">Store ores, bars & charcoal</button>' : ''}<button class="btn" data-boxbank="${k}">Move all to bank</button><button class="btn" data-boxsell="${k}">Sell all (${fmt(ids.reduce((n, id) => n + (ITEMS[id].value || 0) * b[id], 0))} gp)</button></div>` : (u.kind === 'furnace' ? '<p class="dim">Empty. Smelted bars land here; store ores and charcoal too.</p><div class="btns"><button class="btn" data-do="fdep">Store ores, bars & charcoal</button></div>' : '<p class="dim">Empty. Items you gather land here first.</p>')}
+        <div class="wdep"><span class="lab">Your own ${u.kind === 'furnace' ? 'bars' : 'haul'} goes to</span><span class="styles" role="group" aria-label="Your own haul goes to"><button data-pdep="${k}" data-v="box" aria-pressed="${S.pdep[k] !== 'bank'}">${u.kind === 'furnace' ? 'Furnace' : 'Storage box'}</button><button data-pdep="${k}" data-v="bank" aria-pressed="${S.pdep[k] === 'bank'}">Bank</button></span></div>
         ${u.kind === 'furnace' ? '' : `<div class="row"><span>When the box is full, sell what doesn't fit instead of banking it</span><button class="tog" role="switch" data-boxauto="${k}" aria-checked="${!!S.boxSell[k]}" aria-label="Auto-sell when full"></button></div>`}`;
     }
     if (nx) {
@@ -5093,6 +5096,7 @@ document.addEventListener('click', e => {
   const bi = t.closest('[data-boxitem]'); if (bi) { const id = bi.dataset.boxitem, sk = bi.dataset.boxsk, n = ITEMS[id].name, q = (S.box[sk] || {})[id] || 0, go = f => () => { f(); save(); render(); renderSide(true); };
     hideTip(); menu(e.clientX, e.clientY, [['Take-All', `${n} (${fmt(q)})`, go(() => boxTake(sk, id, q))], ...[1, 10, 100, 1000].filter(x => x < q).map(x => [`Take-${fmt(x)}`, n, go(() => boxTake(sk, id, x))]), ...(ITEMS[id].value ? [['Sell-All', `${n} (${fmt(q * ITEMS[id].value)} gp)`, go(() => boxSellItem(sk, id))]] : []), ['Examine', n, () => examine(id)]]); return; }
   const bb = t.closest('[data-boxbank]'); if (bb) { boxToBank(bb.dataset.boxbank); save(); render(); return; }
+  const pd = t.closest('[data-pdep]'); if (pd) { const k = pd.dataset.pdep; if (pd.dataset.v === 'bank') S.pdep[k] = 'bank'; else delete S.pdep[k]; msg(`Your ${SKILLS[k].name} haul now goes to your ${pd.dataset.v === 'bank' ? 'bank' : k === 'smithing' ? 'furnace' : 'storage box'}.`, 'sys'); save(); render(); return; }
   const ba2 = t.closest('[data-boxauto]'); if (ba2) { const k = ba2.dataset.boxauto; if (S.boxSell[k]) delete S.boxSell[k]; else S.boxSell[k] = 1; save(); render(); return; }
   const bs = t.closest('[data-boxsell]'); if (bs) { boxSell(bs.dataset.boxsell); save(); render(); return; }
   const rh = t.closest('[data-reheat]'); if (rh) { S.heat.at = +rh.dataset.reheat; save(); render(); return; }
