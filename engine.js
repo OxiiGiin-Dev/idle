@@ -83,6 +83,10 @@ function removeRoom(id) {
 const collDone = c => c.areas.every(id => S.coll[id]);
 let perkCache = {};
 const BANK_PERKS = Object.keys(ITEMS).filter(id => ITEMS[id].bankPerk);
+const DEVICE_IDS = Object.keys(ITEMS).filter(id => ITEMS[id].dev);
+// a finished action in skill s uses one charge of each of that skill's devices
+function devUse(s) { for (const id of DEVICE_IDS) { if (ITEMS[id].dev.skill !== s || (S.opt.devOff || {})[id] || have(id) <= 0) continue; take(id, 1);
+  if (have(id) <= 0) { perkCache = {}; refreshSpeed(); msg(`Your ${ITEMS[id].name.toLowerCase()} runs out of charges.`, 'warn'); } } }
 const ACH = Object.fromEntries(ACHIEVEMENTS.map(a => [a.id, a]));
 const achPts = () => Object.keys(S.ach).reduce((n, id) => n + (ACH[id] ? ACH[id].pts : 0), 0);
 // Expert kits: what you own for a skill, as one perk object (see KIT / KITS in content.js)
@@ -115,7 +119,8 @@ function perk(key, sk) {
   if (S.built.aquarium) for (const k of S.aqua) { const i = FISH.findIndex(f => f[0] === k); if (i >= 0) addP(AQUA.fx(i)[0]); }
   for (const k in S.cons) if (CONS[k]) addP(CONS[k][1]);
   for (const k in KITS) addP(kitPerk(k));
-  for (const id of BANK_PERKS) if (S.bank[id] > 0) addP(ITEMS[id].bankPerk);   // tools that work just by being in your bank
+  for (const id of BANK_PERKS) if (have(id) > 0) addP(ITEMS[id].bankPerk);   // tools that work just by being in your bank
+  for (const id of DEVICE_IDS) if (have(id) > 0 && !(S.opt.devOff || {})[id]) addP(ITEMS[id].dev.perk);   // charged Tinkering devices
   for (const x of CLOG_RANKS.slice(0, clogRank())) addP(x[2]);
   for (const k in S.chal) { const [r, t] = k.split(':'); const T = CHALLENGES[r] && CHALLENGES[r][+t]; if (T) addP(T.reward.perk); }
   return (perkCache[ck] = v);
@@ -149,7 +154,7 @@ const questDone = id => !!(S && S.qdone[id]);
 // a skill can need levels in other skills before it can be trained
 const Rq = k => lvl(S.skills[k]);
 const skillLock = k => { const sk = SKILLS[k]; if (sk.quest && !questDone(sk.quest)) return `complete the quest ${QUEST[sk.quest].name}`; const miss = Object.entries(sk.needs || {}).filter(([s, l]) => Rq(s) < l); return miss.length ? `reach level ${miss.map(([s, l]) => `${l} ${SKILLS[s].name}`).join(', ')}` : ''; };
-const fresh = () => ({ v: 15, ep: SAVE_EPOCH, autoOff: {}, rp: {}, qv: null, mig22: 1, tgt: {}, xk: { th: {}, x: {}, fd: {}, f: {} }, arch: { p: {}, last: [] }, sets: {}, bar: ['cleave', 'heavy_blow', 'brace'], cd: {}, inc: {}, heat: { v: 100, re: 0, at: 35 }, mine: { stam: 41, rest: 0 }, belt: { woodcutting: 'bronze_axe', mining: 'bronze_pick', farming: 'bronze_trowel', fishing: 'pine_rod', hunter: 'pine_trap', divination: 'glass_lens', archaeology: 'bronze_mattock' }, pray: { on: [], bar: [], quick: [], fl: {}, pp: 10, god: null, adm: {}, d: {} }, bonfire: null, coll: {}, att: {}, sea: { crews: [], offers: [], offAt: 0, isl: [], found: [], dest: 'voyage0', auto: 1, order: 'haul', fit: {}, runs: {}, legends: {}, dmg: {}, crumbs: 0 }, kit: 2, built: {}, fams: [], trap: { style: 'cage', bait: 'none', bait2: 'none', t: {} }, buffs: {}, delve: {}, starter: true, bty: null, farm: { p: {}, bin: { n: 0, r: 0, k: 'compost' }, auto: true, useC: true }, cb: { hp: 10, style: 'accurate', spell: 'wind', regen: 0, stun: 0, tb: [] }, kills: {}, skills: Object.fromEntries(ORDER.map(k => [k, startXp(k)])), bankX: 0, comp: {}, slay: { tokens: 0, streak: 0, tasks: 0, perks: {}, blocks: [], drops: {}, prefs: [], mk: {}, hard: 0, auto: 1, sup: 0 }, potcfg: {}, bp: { done: {}, have: [], res: null }, exped: null, wind: { n: 0, laps: 0, t: 0 }, cour: { job: null, rep: 0, done: {} }, regi: { cur: 'speed', laps: { speed: 0, endurance: 0, balance: 0 } }, agm: {}, agElite: {}, race: { day: 0, place: 0, time: 0, medals: [0, 0, 0] }, furn: [], furnAuto: 1, hunt: { trail: 0 }, fence: { day: 0, used: 0 }, bond: {}, mk: { pos: {}, lim: {}, orders: [], watch: [], pl: 0, tax: 0, last: 0 }, star: { loc: '', i: 0, left: 0, until: 0, next: Date.now() + 600000 }, starshop: {}, tackle: { lure: '' }, mounted: {}, trophy: {}, aqua: [null, null, null], kiln: [], kilnAuto: 1, stoke: 0, div: { mode: 'both' }, cons: {}, chart: null, wc: { tech: {}, grove: { id: '', n: 0 }, anc: null, sel: '' }, foodcfg: {}, foodOpt: { at: 0, order: 'big' }, vat: [], vatAuto: 1, dv: { pace: 'steady', deep: {} }, dbox: { items: {}, streak: 0, auto: 'loot' }, guide: { i: 0, on: 1 }, tkit: {}, wk: {}, btabs: [], btab: 0, loc: 'farms', trav: null, seen: { farms: 1 }, chal: {}, prestN: 0, prestBest: 0, renown: 0, renownAll: 0, rshop: {}, streak: 1, up: {}, box: {}, boxSell: {}, pets: {}, clog: {}, ach: {}, st: {}, quests: {}, qdone: {}, queue: [], qHold: 0, hire: [], bank: { coins: 25 }, equip: {}, act: null, view: 'woodcutting', tab: 'skills', opt: { autoBank: false, autoPotC: true, autoPotS: false, autoFam: true, autoInc: true }, t: Date.now() });
+const fresh = () => ({ mach: {}, v: 15, ep: SAVE_EPOCH, autoOff: {}, rp: {}, qv: null, mig22: 1, tgt: {}, xk: { th: {}, x: {}, fd: {}, f: {} }, arch: { p: {}, last: [] }, sets: {}, bar: ['cleave', 'heavy_blow', 'brace'], cd: {}, inc: {}, heat: { v: 100, re: 0, at: 35 }, mine: { stam: 41, rest: 0 }, belt: { woodcutting: 'bronze_axe', mining: 'bronze_pick', farming: 'bronze_trowel', fishing: 'pine_rod', hunter: 'pine_trap', divination: 'glass_lens', archaeology: 'bronze_mattock' }, pray: { on: [], bar: [], quick: [], fl: {}, pp: 10, god: null, adm: {}, d: {} }, bonfire: null, coll: {}, att: {}, sea: { crews: [], offers: [], offAt: 0, isl: [], found: [], dest: 'voyage0', auto: 1, order: 'haul', fit: {}, runs: {}, legends: {}, dmg: {}, crumbs: 0 }, kit: 2, built: {}, fams: [], trap: { style: 'cage', bait: 'none', bait2: 'none', t: {} }, buffs: {}, delve: {}, starter: true, bty: null, farm: { p: {}, bin: { n: 0, r: 0, k: 'compost' }, auto: true, useC: true }, cb: { hp: 10, style: 'accurate', spell: 'wind', regen: 0, stun: 0, tb: [] }, kills: {}, skills: Object.fromEntries(ORDER.map(k => [k, startXp(k)])), bankX: 0, comp: {}, slay: { tokens: 0, streak: 0, tasks: 0, perks: {}, blocks: [], drops: {}, prefs: [], mk: {}, hard: 0, auto: 1, sup: 0 }, potcfg: {}, bp: { done: {}, have: [], res: null }, exped: null, wind: { n: 0, laps: 0, t: 0 }, cour: { job: null, rep: 0, done: {} }, regi: { cur: 'speed', laps: { speed: 0, endurance: 0, balance: 0 } }, agm: {}, agElite: {}, race: { day: 0, place: 0, time: 0, medals: [0, 0, 0] }, furn: [], furnAuto: 1, hunt: { trail: 0 }, fence: { day: 0, used: 0 }, bond: {}, mk: { pos: {}, lim: {}, orders: [], watch: [], pl: 0, tax: 0, last: 0 }, star: { loc: '', i: 0, left: 0, until: 0, next: Date.now() + 600000 }, starshop: {}, tackle: { lure: '' }, mounted: {}, trophy: {}, aqua: [null, null, null], kiln: [], kilnAuto: 1, stoke: 0, div: { mode: 'both' }, cons: {}, chart: null, wc: { tech: {}, grove: { id: '', n: 0 }, anc: null, sel: '' }, foodcfg: {}, foodOpt: { at: 0, order: 'big' }, vat: [], vatAuto: 1, dv: { pace: 'steady', deep: {} }, dbox: { items: {}, streak: 0, auto: 'loot' }, guide: { i: 0, on: 1 }, tkit: {}, wk: {}, btabs: [], btab: 0, loc: 'farms', trav: null, seen: { farms: 1 }, chal: {}, prestN: 0, prestBest: 0, renown: 0, renownAll: 0, rshop: {}, streak: 1, up: {}, box: {}, boxSell: {}, pets: {}, clog: {}, ach: {}, st: {}, quests: {}, qdone: {}, queue: [], qHold: 0, hire: [], bank: { coins: 25 }, equip: {}, act: null, view: 'woodcutting', tab: 'skills', opt: { autoBank: false, autoPotC: true, autoPotS: false, autoFam: true, autoInc: true }, t: Date.now() });
 function merge(o) {
   const s = fresh();
   if (!o || typeof o !== 'object') return s;
@@ -293,6 +298,9 @@ function merge(o) {
   if (Array.isArray(o.vat)) s.vat = o.vat.slice(0, VATS.slots.length).map(v => v && SKILLS.herblore.actions.some(a => a.id === v.a && a.group === 'Potions') && v.n > 0 ? { a: v.a, n: Math.min(VATS.cap, v.n | 0), at: +v.at || Date.now(), r: +v.r || Date.now() } : null);
   s.vatAuto = o.vatAuto === 0 ? 0 : 1;
   { const fam = k => ATTUNE.some(a => a[0] === k), okId = x => typeof x === 'string' && fam(x.split(':')[0]) && +x.split(':')[1] >= 1 && +x.split(':')[1] <= 3;
+    if (o.mach && typeof o.mach === 'object') for (const [id] of MACHINES) { const m = o.mach[id]; if (!m || typeof m !== 'object') continue; const cl = (v, n) => Math.max(0, Math.min(n, v | 0));
+      s.mach[id] = { a: typeof m.a === 'string' ? m.a : null, mk: cl(m.mk, 2), battery: cl(m.battery, 4), hopper: cl(m.hopper, 4), gearing: cl(m.gearing, 4), pow: Math.max(0, +m.pow || 0), t: +m.t || Date.now(), acc: +m.acc || 0,
+        store: Object.fromEntries(Object.entries(m.store || {}).filter(([k, q]) => ITEMS[k] && q > 0).map(([k, q]) => [k, Math.floor(q)])) }; }
     if (o.bp && typeof o.bp === 'object') { for (const k in o.bp.done || {}) if (fam(k)) s.bp.done[k] = Math.max(1, Math.min(3, o.bp.done[k] | 0));
       if (Array.isArray(o.bp.have)) s.bp.have = o.bp.have.filter(okId).slice(0, 30);
       if (o.bp.res && okId(o.bp.res.id)) s.bp.res = { id: o.bp.res.id, at: +o.bp.res.at || Date.now(), r: +o.bp.res.r || Date.now() }; }
@@ -797,7 +805,7 @@ function completeInner(ac, s) {
   msg(ac.msg || 'You make something.', ac.once ? 'rare' : 'gain'); sfx('skill', s);
   gainXp(s, (ac.xpR ? ac.xpR[0] + Math.random() * (ac.xpR[1] - ac.xpR[0]) : ac.xp) * boostXp * PB * (ac.offering && altarLit() ? ALTAR.mult : 1));
   for (const [k, x] of Object.entries(ac.xpAlso || {})) gainXp(k, x);
-  S.st.made = (S.st.made || 0) + 1; petRoll(s, ac.ticks);
+  S.st.made = (S.st.made || 0) + 1; petRoll(s, ac.ticks); devUse(s);
   if (queueDone()) return;
   if (ac.once) { S.built[ac.id] = 1; refreshSpeed(); stop(); }
   if (ac.pp) S.pray.pp = Math.min(maxPP(), S.pray.pp + ac.pp);
@@ -1623,7 +1631,7 @@ function harvest(pid, wk = null) {
   let q = rollQ(cr.yield) * (s.cp ? cpOf(s.cp).yield : 1) * (1 + (tw ? ITEMS[tw].tool.bonus : 0)) * (cr.type === 'flower' ? 1 : 1 + flowerFx().boost) * (1 + perk('yield', 'farming')); q = Math.max(1, Math.round(q));
   if (wk) { if (Math.random() < WORKER.haulStep * wk.ha) q *= 2; give(cr.prod, q); delete S.farm.p[pid]; wk.made += q; dirty = true; return s.c; }
   const prize = (cr.type === 'allotment' || cr.type === 'herb') && Math.random() < PRIZE.ch; if (prize) { q *= PRIZE.mult; S.st.prize = (S.st.prize || 0) + 1; }
-  give(cr.prod, q); delete S.farm.p[pid]; sfx('skill', 'farming');
+  give(cr.prod, q); delete S.farm.p[pid]; sfx('skill', 'farming'); devUse('farming');
   if (cr.type === 'flower' && Math.random() < .35) { give(cr.seed, 1); msg(`A ${ITEMS[cr.seed].name.toLowerCase()} falls from the flowers.`, 'sys'); }
   if (prize) msg(`A prize-winning harvest! Your ${cr.name.toLowerCase()} came up ${PRIZE.mult} times as big.`, 'rare');
   if (Math.random() < WORMS.harvest) { const w = rollQ(WORMS.qty); give('bait_worms', w); msg(`You dig up ${w} worms while harvesting.`, 'sys'); }
@@ -1779,7 +1787,7 @@ function gatherSwing(a, ac, mult) {
       rollArtefact(ac);
     } finally { routeBox = null; }
     if (!GATHER_TOOL.xpPerSwing) gainXp(s, ac.xp * (TX ? TX.xp : 1));
-    S.st.made = (S.st.made || 0) + 1; petRoll(s, ac.ticks);
+    S.st.made = (S.st.made || 0) + 1; petRoll(s, ac.ticks); devUse(s);
     if (queueDone()) return;
     if (!ac.loot) msg((TX && TX.msg || ac.msg) + (NC > 1 ? ` (${NC} traps)` : ''), 'gain'); sfx('skill', s);
   }
@@ -2886,9 +2894,9 @@ function timersModal() {
     S.view = x.view; if (x.grp) uiG[x.view] = x.grp; if (x.view === 'market' && x.name.startsWith('Market order')) uiM.tab = 'orders'; shownView = null; stageEl.scrollTop = 0; render(); renderSide(true); save(); if (innerWidth < 900) { document.body.classList.remove('sheet'); mnavSync(); scrollTo({ top: 0 }); } };
   fx.appendChild(d);
 }
-const SPECT = { invention: 'Blueprints', agility: ['Expeditions', 'Errands'], smithing: 'Blast furnace', thieving: 'Fence', firemaking: 'Kiln', archaeology: 'Collectors', divination: 'Constellations' };
+const SPECT = { invention: ['Blueprints', 'Auto machines'], agility: ['Expeditions', 'Errands'], smithing: 'Blast furnace', thieving: 'Fence', firemaking: 'Kiln', archaeology: 'Collectors', divination: 'Constellations' };
 for (const k in KITS) SPECT[k] = [].concat(SPECT[k] || [], 'Expert kit');
-const SPECH = { 'Expert kit': k => kitHtml(k), Aquarium: () => aquaHtml(), Blueprints: () => bpHtml(), Expeditions: () => expedHtml(), Errands: () => errandHtml(), Kiln: () => batchHtml(BATCH.kiln), 'Blast furnace': () => batchHtml(BATCH.furnace), Fence: () => fenceHtml(), Collectors: () => collectorsHtml(), Constellations: () => consHtml(), 'Shooting star': () => starHtml() };
+const SPECH = { 'Expert kit': k => kitHtml(k), Aquarium: () => aquaHtml(), Blueprints: () => bpHtml(), 'Auto machines': () => machHtml(), Expeditions: () => expedHtml(), Errands: () => errandHtml(), Kiln: () => batchHtml(BATCH.kiln), 'Blast furnace': () => batchHtml(BATCH.furnace), Fence: () => fenceHtml(), Collectors: () => collectorsHtml(), Constellations: () => consHtml(), 'Shooting star': () => starHtml() };
 const tile = (attr, icon, name, lines, cls = '', prog = null, off = false) => `<button class="act patch trap ${cls}" ${attr} ${off ? 'disabled' : ''}><span class="pi">${icon}</span><h3 class="sh">${esc(name)}</h3><span class="meta">${lines}</span>${prog != null ? `<span class="prog"><i style="width:${(prog * 100).toFixed(1)}%"></i></span>` : ''}</button>`;
 function expedHtml() {
   const E = S.exped, now = Date.now(), seen = MAP_REGIONS.filter(r => S.seen[r.id]);
@@ -2922,6 +2930,56 @@ function bpResearch(id) {
 }
 function processBp(now) { const R = S.bp.res; if (!R || R.r > now) return; const [k, mk] = R.id.split(':'); S.bp.res = null; S.bp.done[k] = Math.max(S.bp.done[k] || 0, +mk);
   gainXp('invention', XPH(tierOfLv(lvl(S.skills.invention))) * .1 * BP.hours[mk - 1]); msg(`Research complete: the ${bpName(R.id)}. You can now ${+mk === 1 ? 'build' : 'upgrade to'} ${ATTUNE.find(a => a[0] === k)[1]} attunements ${RANKS[(mk - 1) * 4]} to ${RANKS[mk * 4 - 1]}.`, 'lvl'); jver++; dirty = true; }
+/* ---- auto machines (Tinkering): set a gathering job, load power cells, collect the hopper ---- */
+const machOf = id => S.mach[id] || (S.mach[id] = { a: null, mk: 0, battery: 0, hopper: 0, gearing: 0, pow: 0, t: Date.now(), acc: 0, store: {} });
+const machSk = id => MACHINES.find(m => m[0] === id)[2];
+const machHeld = m => Object.values(m.store).reduce((n, q) => n + q, 0);
+const machCap = m => MACH.hopper[m.hopper];
+const machSec = (id, m) => { const ac = m.a && findA(machSk(id), m.a); return ac ? MACH.sec(Math.max(0, TIERS.findIndex(t => t >= ac.lv))) / MACH.gearing[m.gearing] : 0; };
+const machActs = id => { const sk = machSk(id), m = machOf(id), L = lvl(S.skills[sk]);
+  return SKILLS[sk].actions.filter(a => !a.in && !a.once && !a.star && !a.guild && !/^g_/.test(a.id) && a.out && Object.keys(a.out).length && !a.needItem && a.lv <= Math.min(L, MACH.mkLv[m.mk])); };
+function processMach(now) {
+  for (const [id] of MACHINES) { if (!S.built[id] || !S.mach[id]) continue; const m = S.mach[id], dt = Math.max(0, now - m.t); m.t = now;
+    const sec = machSec(id, m); if (!sec || m.pow <= 0) continue;
+    const room = machCap(m) - machHeld(m); if (room <= 0) continue;
+    const ac = findA(machSk(id), m.a), per = Object.values(ac.out).reduce((n, q) => n + (Array.isArray(q) ? (q[0] + q[1]) / 2 : q), 0) || 1;
+    const run = Math.min(dt, m.pow, room / per * sec * 1000 + 1); m.pow -= run; m.acc += run / 1000 / sec;
+    const n = Math.floor(m.acc); if (!n) continue; m.acc -= n;
+    for (const [oid, q] of Object.entries(ac.out)) { let got = 0; for (let k = 0; k < Math.min(n, 5000); k++) got += rollQ(q); got = Math.min(got, machCap(m) - machHeld(m)); if (got > 0) m.store[oid] = (m.store[oid] || 0) + got; }
+    if (m.pow <= 0) msg(`Your ${MACHINES.find(x => x[0] === id)[1].toLowerCase()} has run out of power.`, 'warn');
+    dirty = true; }
+}
+function machLoad(id) { const m = machOf(id), cap = MACH.battery[m.battery] * 3600e3, n = Math.min(have('power_cell'), Math.floor((cap - m.pow) / 3600e3));
+  if (n <= 0) return msg(have('power_cell') ? 'The battery is full.' : 'You have no power cells. Make them in Tinkering (Machine parts).', 'warn');
+  take('power_cell', n); m.pow += n * 3600e3; m.t = Date.now(); msg(`You load ${n} power cell${n > 1 ? 's' : ''}.`, 'sys'); }
+function machCollect(id) { const m = machOf(id), e = Object.entries(m.store); if (!e.length) return msg('The hopper is empty.', 'warn');
+  for (const [k, q] of e) give(k, q); m.store = {}; msg(`You empty the hopper: ${e.map(([k, q]) => `${fmt(q)} × ${ITEMS[k].name.toLowerCase()}`).join(', ')}.`, 'gain'); }
+function machUp(id, k) { const m = machOf(id), L = lvl(S.skills.invention);
+  if (k === 'mk') { const nx = m.mk + 1, cost = MACH.mkCost[nx]; if (!cost) return; if (L < MACH.mkNeed[nx]) return msg(`Needs Tinkering ${MACH.mkNeed[nx]}.`, 'warn');
+    for (const [c, q] of Object.entries(cost)) if (have(c) < q) return msg(`You need ${q} × ${ITEMS[c].name.toLowerCase()}.`, 'warn');
+    for (const [c, q] of Object.entries(cost)) take(c, q); m.mk = nx; return msg(`Upgraded to Mk ${['I', 'II', 'III'][nx]}: it can now work nodes up to level ${MACH.mkLv[nx]}.`, 'gain'); }
+  const n = m[k]; if (n >= 4) return; if (L < MACH.upNeed(n)) return msg(`Needs Tinkering ${MACH.upNeed(n)}.`, 'warn');
+  const cost = MACH.upCost(k, n); for (const [c, q] of Object.entries(cost)) if (have(c) < q) return msg(`You need ${q} × ${ITEMS[c].name.toLowerCase()}.`, 'warn');
+  for (const [c, q] of Object.entries(cost)) take(c, q); m[k] = n + 1; msg('Upgrade fitted.', 'gain'); }
+function machMenu(id, x, y) { const m = machOf(id), sk = machSk(id), cost = o => Object.entries(o).map(([c, q]) => `${q} ${ITEMS[c].name.toLowerCase()}`).join(', '), L = lvl(S.skills.invention);
+  const opts = [];
+  if (machHeld(m)) opts.push(['Collect', `${fmt(machHeld(m))} items in the hopper`, () => { machCollect(id); save(); render(); }]);
+  opts.push(['Load power', `${fmt(have('power_cell'))} power cells (1 hour each)`, () => { machLoad(id); save(); render(); }]);
+  for (const ac of machActs(id).reverse()) opts.push(['Set job', `${ac.name}${m.a === ac.id ? ' (current)' : ''}`, () => { processMach(Date.now()); m.a = ac.id; m.acc = 0; msg(`Job set: ${ac.name.toLowerCase()}.`, 'sys'); save(); render(); }]);
+  if (MACH.mkCost[m.mk + 1]) opts.push(['Upgrade', `to Mk ${['I', 'II', 'III'][m.mk + 1]}, nodes up to ${MACH.mkLv[m.mk + 1]} (Tinkering ${MACH.mkNeed[m.mk + 1]}: ${cost(MACH.mkCost[m.mk + 1])})`, () => { machUp(id, 'mk'); save(); render(); }]);
+  for (const [k, nm, arr, unit] of [['battery', 'Battery', MACH.battery, 'h'], ['hopper', 'Hopper', MACH.hopper, ' items'], ['gearing', 'Gearing', MACH.gearing.map(g => Math.round(g * 100)), '% speed']])
+    if (m[k] < 4) opts.push(['Upgrade', `${nm} to ${fmt(arr[m[k] + 1])}${unit} (Tinkering ${MACH.upNeed(m[k])}: ${cost(MACH.upCost(k, m[k]))})`, () => { machUp(id, k); save(); render(); }]);
+  menu(x, y, opts); }
+function machHtml() {
+  const now = Date.now();
+  return `<p class="info">Auto machines gather on their own, even while you're away. Each one needs power cells (one per hour, made under Machine parts) and stops when its hopper is full. They give no xp. Build them under Machine shop, then tap one here to set its job, load power, collect or upgrade.</p>
+    <div class="acts">${MACHINES.map(([id, n, sk, lv]) => { if (!S.built[id]) return tile('', svg(SKICON[sk]), n, `<span class="lock">Build it at Tinkering ${lv} (Machine shop)</span>`, '', null, true);
+      const m = machOf(id), ac = m.a && findA(sk, m.a), sec = machSec(id, m), pid = ac && Object.keys(ac.out)[0], held = machHeld(m), cap = machCap(m);
+      const lines = `<span>Mk ${['I', 'II', 'III'][m.mk]} · ${ac ? esc(ac.name) : '<span class="fail">no job set</span>'}</span>`
+        + `<span class="${m.pow > 0 ? '' : 'fail'}">Power ${m.pow > 0 ? dur(m.pow) : 'empty'} of ${MACH.battery[m.battery]}h${sec ? ` · about ${fmt(Math.round(3600 / sec))} an hour` : ''}</span>`
+        + `<span class="${held >= cap ? 'fail' : held ? 'good' : 'dim'}">Hopper ${fmt(held)} / ${fmt(cap)}${held >= cap ? ' · full' : ''}</span>`;
+      return tile(`data-mach="${id}"`, pid ? itemSvg(pid) : svg(SKICON[sk]), n, lines, held ? 'caught' : '', cap ? held / cap : null); }).join('')}</div>`;
+}
 function bpHtml() {
   const n = have('blueprint_piece'), need = BP.need(bpCount()), R = S.bp.res, now = Date.now(), pool = bpPool();
   return `<p class="info">Blueprint fragments turn up now and then while you train any skill, and on rare kills (bosses most of all). Piece enough together at a drafting table and you get a random blueprint. Research it at a research bench, which takes real time, to unlock that attunement. Mk I opens ranks I to IV, Mk II ranks V to VIII, Mk III ranks IX to XII.</p>
@@ -3293,8 +3351,8 @@ let lastFarmPaint = 0;
 function loop() {
   const now = Date.now(), n = Math.floor((now - lastTick) / TICK);
   if (n <= 0) return;
-  processFarm(now); processSea(now); processVats(now); processKiln(now); processAth(now); processBp(now); processMarket(now); if (n < 100) processStar(now);
-  if ((S.view === 'workers' || S.view === 'market' || S.view === 'farming' || S.view === 'sailing' || S.view === 'dungeoneering' || S.view === 'prayer' || S.view === 'smithing' || S.view === 'thieving' || S.view === 'agility' || isGather(S.view) || Object.keys(S.inc).length || S.pray.on.length || S.bonfire || S.fams.length || Object.keys(S.buffs).length) && now - lastFarmPaint > 1000) { lastFarmPaint = now; dirty = true; }
+  processFarm(now); processSea(now); processVats(now); processKiln(now); processAth(now); processBp(now); processMach(now); processMarket(now); if (n < 100) processStar(now);
+  if ((S.view === 'workers' || S.view === 'market' || S.view === 'farming' || S.view === 'sailing' || S.view === 'dungeoneering' || S.view === 'prayer' || S.view === 'smithing' || S.view === 'thieving' || S.view === 'agility' || S.view === 'invention' || isGather(S.view) || Object.keys(S.inc).length || S.pray.on.length || S.bonfire || S.fams.length || Object.keys(S.buffs).length) && now - lastFarmPaint > 1000) { lastFarmPaint = now; dirty = true; }
   if (n > 100) { const r = catchUp(n * TICK); lastTick = now; if (r) awayModal(r, 'While the tab slept'); }
   else { for (let i = 0; i < n; i++) step(); lastTick += n * TICK; }
   if (dirty) render();
@@ -4759,6 +4817,7 @@ document.addEventListener('click', e => {
     const opts = bActs(B).filter(ac => bMax(B, ac) > 0).reverse().map(ac => [B.verb, `${bMax(B, ac)} × ${ac.name} (${dur(bMs(B, ac, bMax(B, ac)))})`, () => { bFill(B, i, ac.id); msg(`You load ${B.noun} ${i + 1}.`, 'sys'); save(); render(); }]);
     if (!opts.length) msg(`You have nothing to load. The ${B.noun} takes ${B.takes}.`, 'warn'); else menu(e.clientX, e.clientY, opts);
     return; }
+  const mcb = t.closest('[data-mach]'); if (mcb) { processMach(Date.now()); machMenu(mcb.dataset.mach, e.clientX, e.clientY); return; }
   const bpr = t.closest('[data-bpres]'); if (bpr) { bpResearch(bpr.dataset.bpres); save(); render(); return; }
   const rgb = t.closest('[data-regi]'); if (rgb) { if (S.regi.laps[rgb.dataset.regi] != null) S.regi.cur = rgb.dataset.regi; save(); render(); return; }
   const elb = t.closest('[data-elite]'); if (elb) { const id = elb.dataset.elite; if (mastLv(id) >= ATH.mast.at.length) { if (S.agElite[id]) delete S.agElite[id]; else S.agElite[id] = 1; } save(); render(); return; }
@@ -5333,5 +5392,5 @@ if (DESK) { presence(); setInterval(presence, 10000); }
 addEventListener('focus', () => { if (AC) audioApply(); }); addEventListener('blur', () => { if (AC) audioApply(); });
 document.addEventListener('visibilitychange', () => { if (AC) audioApply(); });
 
-window.RSD = { get S() { return S; }, start, gainXp, qp, qStatus, qReqs, prestOk, prestGain, prestige, shardsHeld, keeperRank, rekindleKnown, qStory, clogTitles, bossAt, offence, foeDef, buff, give, stackCap, bankSlots, usedSlots, strikeVal, ITEMS, card };
+window.RSD = { get S() { return S; }, start, have, processMach, machHtml, gainXp, qp, qStatus, qReqs, prestOk, prestGain, prestige, shardsHeld, keeperRank, rekindleKnown, qStory, clogTitles, bossAt, offence, foeDef, buff, give, stackCap, bankSlots, usedSlots, strikeVal, ITEMS, card };
 }

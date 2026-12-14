@@ -95,7 +95,7 @@ const SKILL_DESC = {
   runecrafting: 'Bind runestones into runes, and make staffs, wands, orbs and robes.',
   construction: 'Build rooms and furniture in your house for permanent bonuses, including the Bunkhouse for your workers.',
   summoning: 'Make pouches from charms and summon familiars that fight or skill with you.',
-  invention: 'Salvage items into components and build attunements for your gear.',
+  invention: 'Salvage items into components, then build attunements for your gear, machine parts, charged devices that boost other skills, and auto machines that gather while you\'re away.',
 };
 skill('woodcutting', 'Woodcutting', 'Felling', 'woods', { tool: 'axe', toolMaker: 'Smithing' });
 skill('mining', 'Mining', 'Mining', 'mine', { tool: 'pick', toolMaker: 'Smithing' });
@@ -900,6 +900,7 @@ ROOMS.forEach(([id, n, spots, perk, what, extra, own], idx) => {
     if (t === 2 || t === 4) for (const [k, q] of Object.entries(extra)) inp[k] = (inp[k] || 0) + Math.max(1, Math.ceil(q / 3));
     if (t >= 3) { inp.marble = 2 + Math.floor(i / 2); inp.gold_leaf = 1 + Math.floor(i / 3); }
     if (t === 4) inp.star_inlay = 1;
+    if (t >= 3) inp['mp_cog_' + (t - 2)] = 2 + Math.floor(i / 4);   // machine parts (Tinkering) in the top furnishings
     ROOM_SPOTS.push({ id: sid, room: id, spot: j, tier: t });
     act('construction', { id: sid, group: n, name: `${tn} ${low(sp)}`, lv: Math.min(99, lv0 + 8 * t), ticks: 20, xp: xpOf(Math.min(11, i + t), 20, 1.9), in: inp, out: {}, once: true,
       needBuilt: t ? `${id}_${j}_${t - 1}` : id, icon: 'plank_' + w, desc: `${tn} furnishing for the ${low(n)}.`, msg: `You install a ${low(tn)} ${low(sp)}. The ${low(n)}'s bonus grows.` });
@@ -951,6 +952,48 @@ add('blueprint_piece', 'Blueprint fragment', 'sign', '#7ab0e0', 0, 'A torn corne
 [['bp_table', 'Drafting table', 1, { plank_0: 6, linen: 2 }, 'Piece blueprint fragments together into a blueprint.'], ['bp_bench', 'Research bench', 5, { plank_0: 8, glass: 2 }, 'Research a blueprint to unlock its attunement. Takes time.'],
   ['bp_forge', 'Tinker’s forge', 20, { plank_2: 8, iron_bar: 4 }, 'Upgrade attunements to higher ranks.']].forEach(([id, n, lv, inp, d]) =>
   act('invention', { id, group: 'Workstations', name: n, lv, ticks: 20, xp: xpOf(TIERS.findIndex(t => t >= lv), 20, 1.3), in: inp, out: {}, once: true, icon: Object.keys(inp)[0], desc: d, msg: `You build the ${low(n)}.` }));
+/* 0.34: Tinkering gives back. Machine parts (cogs, springs, lenses, power cores) go into other skills' late-game builds; devices
+   are charged gadgets that boost another skill (one charge per action); auto machines gather on their own while powered. */
+const PART_TIERS = [['Basic', 9, 'iron_bar'], ['Fine', 45, 'cobalt_bar'], ['Arcane', 81, 'embersteel_bar']];
+const PARTS = [['cog', 'cogs', 'parts', ['#9aa0a8', '#5a7ad0', '#e0663a'], t => ({ metal_frag: 15 + 15 * t, [PART_TIERS[t][2]]: 1 })],
+  ['spring', 'springs', 'parts', ['#c0c4ca', '#6a8ae0', '#f07a4a'], t => ({ metal_frag: 10 + 10 * t, [PART_TIERS[t][2]]: 2 })],
+  ['lens', 'lenses', 'lens', ['#cfe8ff', '#9ad0ff', '#ffd0a0'], t => ({ gem_dust: 15 + 15 * t, glass: 2 })],
+  ['core', 'power cores', 'gizmo', ['#d0e870', '#70e8c0', '#ff9ae0'], t => ({ rare_essence: 3 + 3 * t, arcane_thread: 10 + 10 * t })]];
+PARTS.forEach(([k, nm, shape, cols, inp]) => PART_TIERS.forEach(([tn, lv], t) => {
+  const id = `mp_${k}_${t}`, i = TIERS.findIndex(x => x >= lv);
+  add(id, `${tn} ${nm}`, shape, cols[t], val(i, 2), `Machine parts (Tinkering). Used for devices, auto machines${t ? ', top room furnishings and big ships' : ''}.`, { stack: true });
+  act('invention', { id, group: 'Machine parts', name: `${tn} ${nm}`, lv, ticks: 5, xp: xpOf(i, 5, 1.4), in: inp(t), out: { [id]: 2 }, msg: `You machine a pair of ${low(tn)} ${nm}.` });
+}));
+// devices: [id, name, skill, perk while charged, Tinkering level, parts per batch, colour, what it does]
+const DEVICES = [
+  ['dev_ore_scanner', 'Ore scanner', 'mining', { extra: { mining: .1 } }, 20, { mp_lens_0: 1, mp_core_0: 1 }, '#7ad0ff', '10% chance of a second ore'],
+  ['dev_sap_tap', 'Sap tap', 'woodcutting', { extra: { woodcutting: .1 } }, 20, { mp_spring_0: 1, mp_cog_0: 1 }, '#b07b3a', '10% chance of a second log'],
+  ['dev_fish_finder', 'Fish finder', 'fishing', { extra: { fishing: .1 } }, 25, { mp_lens_0: 1, mp_spring_0: 1 }, '#3aa0d0', '10% chance of a second fish'],
+  ['dev_snare_trigger', 'Snare trigger', 'hunter', { speed: { hunter: .1 } }, 30, { mp_spring_0: 2 }, '#a07850', '10% faster Trapping'],
+  ['dev_heat_reg', 'Heat regulator', 'cooking', { safe: { cooking: .3 } }, 35, { mp_cog_0: 1, mp_lens_0: 1 }, '#e0562a', '30% fewer burns'],
+  ['dev_auto_bellows', 'Auto-bellows', 'smithing', { save: { smithing: .08 } }, 45, { mp_cog_1: 1, mp_spring_1: 1 }, '#c0c4ca', '8% chance to keep your bars or ore'],
+  ['dev_crop_sprinkler', 'Crop sprinkler', 'farming', { grow: .15 }, 48, { mp_spring_1: 1, mp_cog_1: 1 }, '#5fbf3a', 'crops grow 15% faster (one charge per harvest)'],
+  ['dev_loom', 'Loom shuttle', 'crafting', { speed: { crafting: .1 } }, 52, { mp_spring_1: 1, mp_cog_1: 1 }, '#e8e0c8', '10% faster Crafting'],
+  ['dev_alembic', 'Alembic coil', 'herblore', { save: { herblore: .06 } }, 58, { mp_core_1: 1, mp_spring_1: 1 }, '#7ac87a', '6% chance to keep your ingredients'],
+  ['dev_rune_lathe', 'Rune lathe', 'runecrafting', { extra: { runecrafting: .08 } }, 64, { mp_core_1: 1, mp_lens_1: 1 }, '#9a7af0', '8% chance of extra runes'],
+  ['dev_star_lens', 'Star siphon', 'divination', { speed: { divination: .12 } }, 84, { mp_lens_2: 1, mp_core_2: 1 }, '#f2e6a0', '12% faster Starlore'],
+  ['dev_deep_drill', 'Deep drill', 'mining', { speed: { mining: .1 } }, 86, { mp_cog_2: 1, mp_core_2: 1 }, '#e0663a', '10% faster Mining']];
+const DEVICE_CHARGES = 50;
+DEVICES.forEach(([id, n, sk, perk, lv, inp, c, what]) => { const i = TIERS.findIndex(x => x >= lv);
+  add(id, n, 'gizmo', c, val(i, .3), `A ${SKILLS[sk].name} device: ${what}. Works while it's in your bank; each one is a single charge, used up per action.`, { stack: true, dev: { skill: sk, perk } });
+  act('invention', { id, group: 'Devices', name: n, lv, ticks: 8, xp: xpOf(i, 8, 1.6), in: inp, out: { [id]: DEVICE_CHARGES }, desc: `${SKILLS[sk].name}: ${what}. Makes ${DEVICE_CHARGES} charges.`, msg: `You assemble a ${low(n)} with ${DEVICE_CHARGES} charges.` }); });
+// auto machines: built once, then set to a gathering action. They need power cells (one per hour) and fill their own hopper.
+add('power_cell', 'Power cell', 'gizmo', '#ffe14a', 30, 'One hour of power for an auto machine (Tinkering).', { stack: true });
+act('invention', { id: 'power_cell', group: 'Machine parts', name: 'Power cells', lv: 25, ticks: 5, xp: xpOf(2, 5, 1.2), in: { coal: 10, arcane_thread: 3 }, out: { power_cell: 4 }, msg: 'You charge four power cells.' });
+const MACHINES = [['mach_drill', 'Auto-drill', 'mining', 30], ['mach_feller', 'Auto-feller', 'woodcutting', 30], ['mach_trawler', 'Auto-trawler', 'fishing', 40], ['mach_trapper', 'Auto-trapper', 'hunter', 50]];
+const MACH = { mkLv: [36, 72, 99], mkNeed: [0, 60, 85], mkCost: [null, { mp_cog_1: 6, mp_core_1: 3 }, { mp_cog_2: 6, mp_core_2: 3 }],
+  battery: [4, 8, 12, 18, 24], hopper: [200, 500, 1000, 2500, 5000], gearing: [1, 1.15, 1.3, 1.45, 1.6],
+  upCost: (k, n) => { const t = Math.min(2, Math.floor(n / 2)); return { battery: { ['mp_core_' + t]: 2 + n }, hopper: { ['mp_spring_' + t]: 3 + n, plank_3: 5 }, gearing: { ['mp_cog_' + t]: 3 + 2 * n } }[k]; },
+  upNeed: n => [20, 35, 50, 70][n],
+  sec: i => (gt(i) + 1) * .6 * 2.5 };   // seconds per item: about 40% of a player at the same node, before gearing
+MACHINES.forEach(([id, n, sk, lv]) => act('invention', { id, group: 'Machine shop', name: `Build an ${low(n)}`, lv, ticks: 30, xp: xpOf(TIERS.findIndex(t => t >= lv), 30, 1.6),
+  in: { mp_cog_0: 4, mp_spring_0: 4, mp_core_0: 2, iron_bar: 10 }, out: {}, once: true, icon: 'mp_cog_0', mach: sk,
+  desc: `Gathers ${SKILLS[sk].name} resources on its own, even while you're away, as long as it has power cells. Set it up on the Auto machines tab.`, msg: `Your ${low(n)} rattles to life. Set its job on the Auto machines tab.` }));
 { const ia = SKILLS.invention.actions, ws = ia.filter(a => a.group === 'Workstations'); SKILLS.invention.actions = [...ws, ...ia.filter(a => a.group !== 'Workstations')]; }
 
 // what each kind of item breaks down into (set after all items exist, see end of file)
@@ -996,7 +1039,7 @@ ITEMS.rations.ex = "Packed food for a voyage. Better provisions count as several
 SKILLS.cooking.actions.forEach(a => { if (!a.group) a.group = 'Cooking'; });
 const SHIPS = [['raft', 'Raft', 0, { plank_0: 20, linen: 10 }], ['sloop', 'Sloop', 3, { plank_3: 40, linen: 30, iron_bar: 20 }],
   ['brig', 'Brigantine', 6, { plank_6: 60, linen: 60, verdite_bar: 30 }], ['galleon', 'Galleon', 9, { plank_9: 80, linen: 100, embersteel_bar: 40 }]];
-SHIPS.forEach(([id, n, i, inp]) => act('sailing', { id, group: 'Shipyard', name: `Build a ${low(n)}`, lv: TIERS[i], ticks: 50, xp: xpOf(i, 50, 1.5), in: inp, out: {}, once: true, icon: 'plank_' + i,
+SHIPS.forEach(([id, n, i, inp]) => act('sailing', { id, group: 'Shipyard', name: `Build a ${low(n)}`, lv: TIERS[i], ticks: 50, xp: xpOf(i, 50, 1.5), in: i >= 6 ? Object.assign({}, inp, { [i >= 9 ? 'mp_spring_2' : 'mp_spring_1']: 6 }) : inp, out: {}, once: true, icon: 'plank_' + i,
   desc: `Unlocks voyages up to level ${TIERS[Math.min(11, i + 2)]}`, msg: `Your ${low(n)} is ready to sail!` }));
 add('coral', 'Coral', 'coral', '#ff7a6a', 25, 'Bright coral from the reefs.', { stack: true });
 add('pearl', 'Pearl', 'pearl', '#f4f0ff', 120, 'A lustrous sea pearl.', { stack: true });
@@ -2486,8 +2529,12 @@ const GUIDE = [
 ];
 
 /* ======================= VERSION AND CHANGELOG ======================= */
-const GAME_VERSION = '0.33.2-beta';
+const GAME_VERSION = '0.34.0-beta';
 const CHANGELOG = [
+  ['0.34.0-beta', [
+    'Tinkering gives back. Machine parts: cogs, springs, lenses and power cores in Basic, Fine and Arcane grades. Fine and Arcane parts go into the top two tiers of every room furnishing and into the two biggest ships.',
+    'Devices: charged gadgets that boost another skill while they sit in your bank, using one charge per action (50 charges a build). Ore scanner, sap tap and fish finder (10% chance of a second haul), snare trigger, heat regulator (30% fewer burns), auto-bellows, crop sprinkler, loom shuttle, alembic coil, rune lathe, star siphon and deep drill.',
+    'Auto machines, like RuneScape: build an auto-drill, auto-feller, auto-trawler or auto-trapper, set its job, and it gathers on its own, even while you are away. It runs on power cells (one per hour) and stops when its hopper is full. Upgrade the Mk (higher nodes), battery (up to 24 hours), hopper (up to 5,000) and gearing (up to 60% faster). Machines give no xp.']],
   ['0.33.2-beta', [
     'Excavation: a new Museum room (Building 38) for Excavation xp and speed, furnished with restored antiques. Antiques also go into Chapel, Observatory and Throne room furnishings.',
     'Cooking feeds other skills: honey glaze (Apothecary salves now use it), burnt food scraped into compost (Cultivation), and every Invocation familiar pouch takes a cooked fish as familiar food.',
