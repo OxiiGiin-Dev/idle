@@ -1,10 +1,12 @@
 # Builds the desktop (Steam) version for Windows, macOS and Linux.
-# Run it from the Actions tab ("Run workflow") or push a tag like v0.9.0. Download the builds from the run's Artifacts.
+# Runs from the Actions tab ("Run workflow"), when a tag like v1.0.0 is pushed, or when the desktop app changes. Download the builds from the run's Artifacts.
 name: Desktop builds
 on:
   workflow_dispatch:
   push:
     tags: ['v*']
+    branches: [main]
+    paths: ['desktop/**', '.github/workflows/desktop.yml']
 jobs:
   build:
     strategy:
