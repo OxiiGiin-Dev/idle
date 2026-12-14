@@ -23,4 +23,7 @@ contextBridge.exposeInMainWorld('desktop', {
   onClose: fn => { onClose = fn; },
   quit: () => ipcRenderer.send('app:quit'),
   log: m => ipcRenderer.send('app:log', String(m).slice(0, 2000)),
+  deck: () => ipcRenderer.sendSync('steam:deck'),
+  keyboard: r => ipcRenderer.send('steam:keyboard', r),                 // show Steam's floating keyboard over rect r {x,y,w,h}
+  dlc: key => ipcRenderer.sendSync('steam:dlc', key),                   // true if the player owns that DLC
 });

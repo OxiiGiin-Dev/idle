@@ -95,6 +95,18 @@ ipcMain.on('steam:presence', (e, p) => {
     set('steam_display', ['Skill', 'Combat', 'Delve', 'Idle'].includes(p.kind) ? '#Status_' + p.kind : '#Status_Idle');
   } catch (err) { /* older steamworks.js without rich presence */ }
 });
+// Steam Deck: the floating on-screen keyboard over a text box the player taps with the controller
+ipcMain.on('steam:deck', e => { try { e.returnValue = !!(steam && steam.utils && typeof steam.utils.isSteamRunningOnSteamDeck === 'function' && steam.utils.isSteamRunningOnSteamDeck()); } catch (err) { e.returnValue = false; } });
+ipcMain.on('steam:keyboard', (e, r) => {
+  try { if (steam && steam.utils && typeof steam.utils.showFloatingGamepadTextInput === 'function' && r) steam.utils.showFloatingGamepadTextInput(0, Math.round(r.x), Math.round(r.y), Math.round(r.w), Math.round(r.h)); } catch (err) { log('keyboard failed', err && err.message); }
+});
+// DLC: dlc.json maps each DLC key to its Steam App ID ({ "tracker": 1234560 }). With no ID yet (0), unpackaged dev builds unlock it.
+const DLC = (() => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'dlc.json'), 'utf8')); } catch (err) { return {}; } })();
+ipcMain.on('steam:dlc', (e, key) => {
+  const id = +DLC[key] || 0;
+  if (!id) { e.returnValue = !app.isPackaged; return; }
+  try { e.returnValue = !!(steam && steam.apps && steam.apps.isDlcInstalled(id)); } catch (err) { e.returnValue = false; }
+});
 ipcMain.on('steam:name', e => { try { e.returnValue = steam ? String(steam.localplayer.getName() || '').slice(0, 20) : ''; } catch (err) { e.returnValue = ''; } });
 
 // ---- small app bridge ----

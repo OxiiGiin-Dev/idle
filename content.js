@@ -2556,9 +2556,26 @@ const GUIDE = [
   { title: 'Set your goals', text: 'Open Journal › Challenges. Each region has Easy, Medium and Hard tasks with permanent rewards. Later on, skilling turns up threads for expert tools and outfits (see the Gear tab). You\'re ready!', view: 'journal', sel: '[data-jtab="chal"]', test: () => S.guide && S.guide.sawChal, reward: { coins: 2000, portent: 5, lifeward: 1 } },
 ];
 
+// Feature tips: once the guide is done, newer systems introduce themselves the first time they open up.
+const TIPS = [
+  { id: 'parts', title: 'Machine parts', text: 'Tinkering can now machine cogs, springs, lenses and power cores from components. They build devices and auto machines, and the finer grades go into top furnishings and big ships.', view: 'invention', grp: 'Machine parts', test: () => lvl(S.skills.invention) >= 9 },
+  { id: 'devices', title: 'Devices', text: 'Build a device in Tinkering and keep it in your bank: it boosts another skill, using one charge per action. Switch devices on or off on the Devices tab.', view: 'invention', grp: 'Build devices', test: () => lvl(S.skills.invention) >= 20 },
+  { id: 'machines', title: 'Auto machines', text: 'Build an auto machine in Tinkering (Machine shop). Give it a job and power cells and it gathers on its own, even while you are away.', view: 'invention', grp: 'Machine shop', test: () => lvl(S.skills.invention) >= 30 },
+  { id: 'grace', title: 'The Grace market', text: 'Marks of grace from rooftop runs buy short buffs at the Grace market in Athletics. The stock changes every half hour.', view: 'agility', grp: 'Grace market', test: () => have('grace_mark') >= 3 },
+  { id: 'shortcuts', title: 'Athletics shortcuts', text: 'Build shortcuts in Athletics with marks of grace. Each one is a small, permanent boost to another skill.', view: 'agility', grp: 'Shortcuts', test: () => lvl(S.skills.agility) >= 15 && have('grace_mark') >= 10 },
+  { id: 'banktools', title: 'Bank tools', text: 'Some things work just by sitting in your bank: the harvest sack and pestle and mortar (Crafting) and the barbed hunting spear (Fletching).', view: 'crafting', grp: 'Pottery & stone', test: () => lvl(S.skills.crafting) >= 16 },
+  { id: 'bless', title: 'Blessing symbols', text: 'Crafted holy symbols must be blessed at the altar (Prayer, Blessing tab) before you can wear them. Blessing gives Prayer xp.', view: 'prayer', grp: 'Blessing', test: () => Object.keys(S.bank).some(k => /^holy_symbol_\d+_u$/.test(k)) },
+  { id: 'museum', title: 'The Museum', text: 'Building 38 opens the Museum: furnish it with restored antiques from Excavation for faster Excavation.', view: 'construction', grp: 'Museum', test: () => lvl(S.skills.construction) >= 38 },
+  { id: 'rekindle', title: 'Rekindling', text: 'You have learned the Rite of Rekindling. Rekindle the stone to start a new age with Runemarks to spend in the Keepers\' Vault.', view: 'prestige', test: () => rekindleKnown() }];
+
 /* ======================= VERSION AND CHANGELOG ======================= */
-const GAME_VERSION = '0.34.2-beta';
+const GAME_VERSION = '0.34.3-beta';
 const CHANGELOG = [
+  ['0.34.3-beta', [
+    'Steam Deck: button prompts along the bottom of the screen while you play with a controller, and Steam\'s on-screen keyboard opens when you pick a search box with the controller.',
+    'Keyboard keys can be changed in Options (Skills, Bank, Gear, Options, Journal, Map, Market, plus new Workers and Rekindle keys). Picking a key that is already taken swaps the two.',
+    'Feature tips: once the guide is done, newer systems introduce themselves the first time they open up, with a Show me button: machine parts, devices, auto machines, the Grace market, shortcuts, bank tools, blessing symbols, the Museum and Rekindling.',
+    'The Welcome back window no longer pops up when you were away for less than a minute.']],
   ['0.34.2-beta', [
     'Fixed the skill progress bar: it no longer sits full for a moment before each action lands, and gathering bars glide between swings instead of jumping. Runebinding with a rune pouch no longer fills the bar early.',
     'A new device or bank tool (harvest sack, pestle and mortar, barbed spear) starts working the moment you make it.',

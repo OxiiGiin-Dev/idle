@@ -158,7 +158,7 @@ const questDone = id => !!(S && S.qdone[id]);
 // a skill can need levels in other skills before it can be trained
 const Rq = k => lvl(S.skills[k]);
 const skillLock = k => { const sk = SKILLS[k]; if (sk.quest && !questDone(sk.quest)) return `complete the quest ${QUEST[sk.quest].name}`; const miss = Object.entries(sk.needs || {}).filter(([s, l]) => Rq(s) < l); return miss.length ? `reach level ${miss.map(([s, l]) => `${l} ${SKILLS[s].name}`).join(', ')}` : ''; };
-const fresh = () => ({ gm: { per: 0, bought: {}, on: {} }, mach: {}, v: 15, ep: SAVE_EPOCH, autoOff: {}, rp: {}, qv: null, mig22: 1, tgt: {}, xk: { th: {}, x: {}, fd: {}, f: {} }, arch: { p: {}, last: [] }, sets: {}, bar: ['cleave', 'heavy_blow', 'brace'], cd: {}, inc: {}, heat: { v: 100, re: 0, at: 35 }, mine: { stam: 41, rest: 0 }, belt: { woodcutting: 'bronze_axe', mining: 'bronze_pick', farming: 'bronze_trowel', fishing: 'pine_rod', hunter: 'pine_trap', divination: 'glass_lens', archaeology: 'bronze_mattock' }, pray: { on: [], bar: [], quick: [], fl: {}, pp: 10, god: null, adm: {}, d: {} }, bonfire: null, coll: {}, att: {}, sea: { crews: [], offers: [], offAt: 0, isl: [], found: [], dest: 'voyage0', auto: 1, order: 'haul', fit: {}, runs: {}, legends: {}, dmg: {}, crumbs: 0 }, kit: 2, built: {}, fams: [], trap: { style: 'cage', bait: 'none', bait2: 'none', t: {} }, buffs: {}, delve: {}, starter: true, bty: null, farm: { p: {}, bin: { n: 0, r: 0, k: 'compost' }, auto: true, useC: true }, cb: { hp: 10, style: 'accurate', spell: 'wind', regen: 0, stun: 0, tb: [] }, kills: {}, skills: Object.fromEntries(ORDER.map(k => [k, startXp(k)])), bankX: 0, comp: {}, slay: { tokens: 0, streak: 0, tasks: 0, perks: {}, blocks: [], drops: {}, prefs: [], mk: {}, hard: 0, auto: 1, sup: 0 }, potcfg: {}, bp: { done: {}, have: [], res: null }, exped: null, wind: { n: 0, laps: 0, t: 0 }, cour: { job: null, rep: 0, done: {} }, regi: { cur: 'speed', laps: { speed: 0, endurance: 0, balance: 0 } }, agm: {}, agElite: {}, race: { day: 0, place: 0, time: 0, medals: [0, 0, 0] }, furn: [], furnAuto: 1, hunt: { trail: 0 }, fence: { day: 0, used: 0 }, bond: {}, mk: { pos: {}, lim: {}, orders: [], watch: [], pl: 0, tax: 0, last: 0 }, star: { loc: '', i: 0, left: 0, until: 0, next: Date.now() + 600000 }, starshop: {}, tackle: { lure: '' }, mounted: {}, trophy: {}, aqua: [null, null, null], kiln: [], kilnAuto: 1, stoke: 0, div: { mode: 'both' }, cons: {}, chart: null, wc: { tech: {}, grove: { id: '', n: 0 }, anc: null, sel: '' }, foodcfg: {}, foodOpt: { at: 0, order: 'big' }, vat: [], vatAuto: 1, dv: { pace: 'steady', deep: {} }, dbox: { items: {}, streak: 0, auto: 'loot' }, guide: { i: 0, on: 1 }, tkit: {}, wk: {}, btabs: [], btab: 0, loc: 'farms', trav: null, seen: { farms: 1 }, chal: {}, prestN: 0, prestBest: 0, renown: 0, renownAll: 0, rshop: {}, streak: 1, up: {}, box: {}, boxSell: {}, pets: {}, clog: {}, ach: {}, st: {}, quests: {}, qdone: {}, queue: [], qHold: 0, hire: [], bank: { coins: 25 }, equip: {}, act: null, view: 'woodcutting', tab: 'skills', opt: { autoBank: false, autoPotC: true, autoPotS: false, autoFam: true, autoInc: true }, t: Date.now() });
+const fresh = () => ({ tips: { seen: {}, cur: null }, gm: { per: 0, bought: {}, on: {} }, mach: {}, v: 15, ep: SAVE_EPOCH, autoOff: {}, rp: {}, qv: null, mig22: 1, tgt: {}, xk: { th: {}, x: {}, fd: {}, f: {} }, arch: { p: {}, last: [] }, sets: {}, bar: ['cleave', 'heavy_blow', 'brace'], cd: {}, inc: {}, heat: { v: 100, re: 0, at: 35 }, mine: { stam: 41, rest: 0 }, belt: { woodcutting: 'bronze_axe', mining: 'bronze_pick', farming: 'bronze_trowel', fishing: 'pine_rod', hunter: 'pine_trap', divination: 'glass_lens', archaeology: 'bronze_mattock' }, pray: { on: [], bar: [], quick: [], fl: {}, pp: 10, god: null, adm: {}, d: {} }, bonfire: null, coll: {}, att: {}, sea: { crews: [], offers: [], offAt: 0, isl: [], found: [], dest: 'voyage0', auto: 1, order: 'haul', fit: {}, runs: {}, legends: {}, dmg: {}, crumbs: 0 }, kit: 2, built: {}, fams: [], trap: { style: 'cage', bait: 'none', bait2: 'none', t: {} }, buffs: {}, delve: {}, starter: true, bty: null, farm: { p: {}, bin: { n: 0, r: 0, k: 'compost' }, auto: true, useC: true }, cb: { hp: 10, style: 'accurate', spell: 'wind', regen: 0, stun: 0, tb: [] }, kills: {}, skills: Object.fromEntries(ORDER.map(k => [k, startXp(k)])), bankX: 0, comp: {}, slay: { tokens: 0, streak: 0, tasks: 0, perks: {}, blocks: [], drops: {}, prefs: [], mk: {}, hard: 0, auto: 1, sup: 0 }, potcfg: {}, bp: { done: {}, have: [], res: null }, exped: null, wind: { n: 0, laps: 0, t: 0 }, cour: { job: null, rep: 0, done: {} }, regi: { cur: 'speed', laps: { speed: 0, endurance: 0, balance: 0 } }, agm: {}, agElite: {}, race: { day: 0, place: 0, time: 0, medals: [0, 0, 0] }, furn: [], furnAuto: 1, hunt: { trail: 0 }, fence: { day: 0, used: 0 }, bond: {}, mk: { pos: {}, lim: {}, orders: [], watch: [], pl: 0, tax: 0, last: 0 }, star: { loc: '', i: 0, left: 0, until: 0, next: Date.now() + 600000 }, starshop: {}, tackle: { lure: '' }, mounted: {}, trophy: {}, aqua: [null, null, null], kiln: [], kilnAuto: 1, stoke: 0, div: { mode: 'both' }, cons: {}, chart: null, wc: { tech: {}, grove: { id: '', n: 0 }, anc: null, sel: '' }, foodcfg: {}, foodOpt: { at: 0, order: 'big' }, vat: [], vatAuto: 1, dv: { pace: 'steady', deep: {} }, dbox: { items: {}, streak: 0, auto: 'loot' }, guide: { i: 0, on: 1 }, tkit: {}, wk: {}, btabs: [], btab: 0, loc: 'farms', trav: null, seen: { farms: 1 }, chal: {}, prestN: 0, prestBest: 0, renown: 0, renownAll: 0, rshop: {}, streak: 1, up: {}, box: {}, boxSell: {}, pets: {}, clog: {}, ach: {}, st: {}, quests: {}, qdone: {}, queue: [], qHold: 0, hire: [], bank: { coins: 25 }, equip: {}, act: null, view: 'woodcutting', tab: 'skills', opt: { autoBank: false, autoPotC: true, autoPotS: false, autoFam: true, autoInc: true }, t: Date.now() });
 function merge(o) {
   const s = fresh();
   if (!o || typeof o !== 'object') return s;
@@ -302,6 +302,7 @@ function merge(o) {
   if (Array.isArray(o.vat)) s.vat = o.vat.slice(0, VATS.slots.length).map(v => v && SKILLS.herblore.actions.some(a => a.id === v.a && a.group === 'Potions') && v.n > 0 ? { a: v.a, n: Math.min(VATS.cap, v.n | 0), at: +v.at || Date.now(), r: +v.r || Date.now() } : null);
   s.vatAuto = o.vatAuto === 0 ? 0 : 1;
   { const fam = k => ATTUNE.some(a => a[0] === k), okId = x => typeof x === 'string' && fam(x.split(':')[0]) && +x.split(':')[1] >= 1 && +x.split(':')[1] <= 3;
+    if (o.tips && typeof o.tips === 'object') { for (const k in o.tips.seen || {}) s.tips.seen[k] = 1; if (TIPS.some(t => t.id === o.tips.cur)) s.tips.cur = o.tips.cur; }
     if (o.gm && typeof o.gm === 'object') { s.gm.per = o.gm.per | 0; for (const k in o.gm.bought || {}) if (GM[k]) s.gm.bought[k] = 1; for (const k in o.gm.on || {}) if (GM[k] && +o.gm.on[k] > Date.now()) s.gm.on[k] = +o.gm.on[k]; }
     if (o.mach && typeof o.mach === 'object') for (const [id] of MACHINES) { const m = o.mach[id]; if (!m || typeof m !== 'object') continue; const cl = (v, n) => Math.max(0, Math.min(n, v | 0));
       s.mach[id] = { a: typeof m.a === 'string' ? m.a : null, mk: cl(m.mk, 2), battery: cl(m.battery, 4), hopper: cl(m.hopper, 4), gearing: cl(m.gearing, 4), pow: Math.max(0, +m.pow || 0), t: +m.t || Date.now(), acc: +m.acc || 0,
@@ -4418,6 +4419,9 @@ function renderSide(force) {
       <div class="row"><span>Effects volume</span><input type="range" min="0" max="100" value="${Math.round((S.opt.sfx ?? .6) * 100)}" data-vol="sfx" aria-label="Effects volume"></div>
       <div class="row"><span>Preview sounds</span><span class="btns" style="margin:0"><select id="sndpick" aria-label="Sound to preview">${[['level', 'Level up'], ['level99', 'Level 99'], ['quest', 'Quest complete'], ['rare', 'Rare drop'], ...Object.keys(SKILL_SND).filter(k => SKILLS[k]).map(k => ['skill:' + k, SKILLS[k].name]), ...Object.keys(CREATURE_SND).map(k => ['voice:' + k, 'Creature: ' + k]), ...Object.keys(ATTACK_SND).map(k => ['atk:' + k, 'Attack: ' + k]), ['strike', 'Smithing strike'], ['eat', 'Eat'], ['drink', 'Drink'], ['equip', 'Equip'], ['coin', 'Coins']].map(([v, n]) => `<option value="${v}">${esc(n)}</option>`).join('')}</select><button class="btn mini" data-do="sndplay">Play</button></span></div>
       <div class="row"><span>Compact cards <small class="dim">less detail on every action card</small></span><button class="tog" role="switch" data-do="compact" aria-checked="${!!S.opt.compact}" aria-label="Compact cards"></button></div>
+      <div class="ph" style="margin-top:6px"><h3>Keyboard keys</h3></div>
+      ${KEY_ACTS.filter(x => x[0] !== 'rekindle' || rekindleKnown()).map(([id, n]) => `<div class="row"><span>${esc(n)}</span><button class="btn mini" data-do="rebind" data-k="${id}" aria-label="Change the ${esc(n)} key">${rebinding === id ? 'Press a key…' : keyName(keyOf(id))}</button></div>`).join('')}
+      <div class="row"><span><small class="dim">Tap a key, then press the new one. Esc cancels.</small></span><button class="btn mini" data-do="keyreset">Reset keys</button></div>
       <div class="row"><span>Mute when the game is in the background</span><button class="tog" role="switch" data-do="mutebg" aria-checked="${!!S.opt.muteBg}" aria-label="Mute in background"></button></div>
       ${DESK ? `<div class="ph" style="margin-top:6px"><h3>Desktop</h3></div>
       <div class="row"><span>Fullscreen <small class="dim">F11 or Alt+Enter</small></span><button class="tog" role="switch" data-do="dfull" aria-checked="${deskFull}" aria-label="Fullscreen"></button></div>
@@ -4439,7 +4443,9 @@ function renderSide(force) {
 const bankValue = () => 'Bank value: ' + fmt(Object.entries(S.bank).reduce((n, [id, q]) => n + (id === 'coins' ? q : (ITEMS[id].value || 0) * q), 0)) + ' gold. Tap an item to use, sell or destroy it.';
 let shownG = '';
 function guideTick() {   // runs with achievements: completes steps and pays rewards
-  const G = S.guide; if (!G.on) return;
+  const G = S.guide;
+  if (!G.on && !S.tips.cur) { const t = TIPS.find(x => !S.tips.seen[x.id] && (() => { try { return x.test(); } catch (e) { return false; } })()); if (t) { S.tips.cur = t.id; shownG = null; dirty = true; } }
+  if (!G.on) return;
   while (G.i < GUIDE.length) {
     let ok = false; try { ok = GUIDE[G.i].test(); } catch (e) {} if (!ok) break;
     for (const [id, q] of Object.entries(GUIDE[G.i].reward)) giveRaw(id, q);
@@ -4448,11 +4454,14 @@ function guideTick() {   // runs with achievements: completes steps and pays rew
   }
   if (G.i >= GUIDE.length) { G.on = 0; msg('Guide complete. Enjoy Runestone!', 'lvl'); }
 }
+function tipShow() { const t = TIPS.find(x => x.id === S.tips.cur); if (!t) return; S.tab = 'skills'; S.view = t.view; if (t.grp) uiG[t.view] = t.grp; shownView = null; stageEl.scrollTop = 0; render(); renderSide(true); tipDone(); }
+function tipDone() { if (S.tips.cur) S.tips.seen[S.tips.cur] = 1; S.tips.cur = null; shownG = null; save(); renderGuide(); }
 function renderGuide() {
   const el = document.getElementById('guide'), G = S.guide; if (!el) return;
-  const st = G.on && GUIDE[G.i], key = st ? G.i + '|' + S.view : '';
+  const st = G.on && GUIDE[G.i], tip = !st && S.tips.cur && TIPS.find(x => x.id === S.tips.cur), key = st ? G.i + '|' + S.view : tip ? 'tip|' + tip.id : '';
   if (key === shownG) return; shownG = key;
-  el.hidden = !st; if (!st) return;
+  el.hidden = !st && !tip; if (!st && !tip) return;
+  if (tip) { el.innerHTML = `<div class="ph"><h3>New <b>${esc(tip.title)}</b></h3><span><button class="btn mini" data-do="tipshow">Show me</button> <button class="btn mini" data-do="tipok">Got it</button></span></div><p>${esc(tip.text)}</p>`; return; }
   el.innerHTML = `<div class="ph"><h3>Guide <small class="dim">${G.i + 1}/${GUIDE.length}</small> <b>${esc(st.title)}</b></h3><span><button class="btn mini" data-do="guideshow">Show me</button> <button class="btn mini" data-do="guideskip" title="Hide the guide (restart it from Options)">Skip</button></span></div>
     <p>${esc(st.text)}</p>`;
 }
@@ -4724,6 +4733,7 @@ function menu(x, y, opts) {
 }
 function awayModal(r, title = 'Welcome back') {
   if (!r || (!r.xp.length && !r.items.length)) return;
+  if (r.ms < 60000) return;   // back within a minute: nothing worth a window (the log still shows it)
   const mins = Math.round(r.ms / 60000), dur = mins >= 60 ? `${Math.floor(mins / 60)}h ${mins % 60}m` : `${mins}m`;
   const d = document.createElement('div'); d.className = 'modal';
   d.innerHTML = `<div class="panel" role="dialog" aria-modal="true" aria-label="${title}"><h2>${title}</h2><p>You were away for ${dur}. Here's what you got done:</p><ul>
@@ -5035,7 +5045,7 @@ document.addEventListener('click', e => {
     case 'setsail': { const d = findA('sailing', S.sea.dest), fs = activeShip(); if (fs && S.sea.dmg[fs]) msg(`Your ${shipName(fs)} is holed. Repair it with ${repairText(fs)} first.`, 'warn'); else if (d) start('sailing', d.id); save(); render(); break; }
     case 'sound': S.opt.sound = S.opt.sound === 0 ? 1 : 0; audioApply(); save(); renderSide(true); break;
     case 'changelog': changelogModal(); break;
-    case 'controls': infoModal('Controls', CONTROLS_HTML); break;
+    case 'controls': infoModal('Controls', CONTROLS_HTML.replace('%KEYS%', `<li>${KEY_ACTS.filter(x => x[0] !== 'rekindle' || rekindleKnown()).map(([id, n]) => `<b>${esc(keyName(keyOf(id)))}</b> ${esc(n)}`).join(', ')} <small class="dim">(change them in Options)</small></li>`)); break;
     case 'credits': infoModal('Credits', CREDITS_HTML); break;
     case 'mutebg': S.opt.muteBg = !S.opt.muteBg; audioApply(); save(); renderSide(true); break;
     case 'dfull': deskFull = DESK.fullscreen(!deskFull); renderSide(true); break;
@@ -5044,6 +5054,10 @@ document.addEventListener('click', e => {
     case 'dbackups': deskBackupModal(); break;
     case 'dquit': deskSave(); DESK.quit(); break;
     case 'guideshow': guideShow(); break;
+    case 'tipshow': tipShow(); break;
+    case 'rebind': rebinding = d.dataset.k; renderSide(true); break;
+    case 'keyreset': S.opt.keys = {}; msg('Keys reset to the defaults.', 'sys'); save(); renderSide(true); break;
+    case 'tipok': tipDone(); break;
     case 'guideskip': S.guide.on = 0; msg('Guide hidden. You can restart it from Options.', 'sys'); save(); render(); break;
     case 'guidere': S.guide = { i: 0, on: 1 }; msg('Guide restarted.', 'sys'); save(); render(); break;
     case 'lootbox': lootBox(); save(); render(); break;
@@ -5347,7 +5361,7 @@ function infoModal(title, html) {
   fx.appendChild(d); d.querySelector('[data-close]').focus();
 }
 const CONTROLS_HTML = `<h3 class="sh">Mouse and touch</h3><p>Tap an action to start it; tap it again to stop. Hover (or long-press) anything for details.</p>
-  <h3 class="sh">Keyboard</h3><ul class="cl"><li><b>S</b> Skills, <b>B</b> Bank, <b>G</b> Gear, <b>O</b> Options</li><li><b>J</b> Journal, <b>M</b> Map, <b>K</b> Market</li><li><b>1–7</b> fire abilities in a fight</li><li><b>Esc</b> closes a window; <b>Backspace</b> goes back</li><li><b>F11</b> or <b>Alt+Enter</b> fullscreen (desktop)</li></ul>
+  <h3 class="sh">Keyboard</h3><ul class="cl">%KEYS%<li><b>1–7</b> fire abilities in a fight</li><li><b>Esc</b> closes a window; <b>Backspace</b> goes back</li><li><b>F11</b> or <b>Alt+Enter</b> fullscreen (desktop)</li></ul>
   <h3 class="sh">Controller and Steam Deck</h3><ul class="cl"><li><b>D-pad</b> or <b>left stick</b> moves between buttons</li><li><b>A</b> presses, <b>B</b> closes or goes back</li><li><b>LB / RB</b> switch the side tabs (Skills, Bank, Gear, Options)</li><li><b>Right stick</b> scrolls</li><li><b>Start</b> opens Options, <b>Back/View</b> opens the Journal</li><li>The touchscreen and trackpads work as a mouse too.</li></ul>`;
 const CREDITS_HTML = `<p><b>Runestone Idle</b> · version ${esc(GAME_VERSION)}</p>
   <p>Game design and direction: <b>OxiiGiin-Dev</b>.<br>Made with the help of Claude by Anthropic.</p>
@@ -5357,11 +5371,26 @@ const CREDITS_HTML = `<p><b>Runestone Idle</b> · version ${esc(GAME_VERSION)}</
   <p class="dim">Full license texts ship with the game in THIRD_PARTY_NOTICES.txt. Runestone Idle is an independent game and is not affiliated with or endorsed by any other game or company.</p>`;
 
 // Keyboard shortcuts (not while typing)
-const KEYS = { s: ['tab', 'skills'], b: ['tab', 'bank'], g: ['tab', 'gear'], o: ['tab', 'options'], j: ['view', 'journal'], m: ['view', 'map'], k: ['view', 'market'] };
+// rebindable in Options › Keyboard keys: [id, label, kind, target, default key]
+const KEY_ACTS = [['skills', 'Skills', 'tab', 'skills', 's'], ['bank', 'Bank', 'tab', 'bank', 'b'], ['gear', 'Gear', 'tab', 'gear', 'g'], ['options', 'Options', 'tab', 'options', 'o'],
+  ['journal', 'Journal', 'view', 'journal', 'j'], ['map', 'Map', 'view', 'map', 'm'], ['market', 'Market', 'view', 'market', 'k'], ['workers', 'Workers', 'view', 'workers', 'w'], ['rekindle', 'Rekindle', 'view', 'prestige', 'r']];
+const keyOf = id => ((S.opt.keys || {})[id] ?? KEY_ACTS.find(k => k[0] === id)[4]);
+const keyName = k => !k ? '—' : k === ' ' ? 'Space' : k.length === 1 ? k.toUpperCase() : k[0].toUpperCase() + k.slice(1);
+let rebinding = null;
+document.addEventListener('keydown', e => {   // capture the next key while rebinding
+  if (!rebinding) return; e.preventDefault(); e.stopImmediatePropagation();
+  const id = rebinding; rebinding = null; const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  if (k === 'Escape') { renderSide(true); return; }
+  if (/^[1-7]$/.test(k) || ['Backspace', 'Tab', 'Enter', 'Shift', 'Control', 'Alt', 'Meta', 'F11'].includes(k)) { msg(`${keyName(k)} is used for something else. Pick another key.`, 'warn'); renderSide(true); return; }
+  const keys = S.opt.keys = S.opt.keys || {}, other = KEY_ACTS.find(x => x[0] !== id && keyOf(x[0]) === k);
+  if (other) keys[other[0]] = keyOf(id);   // swap with whatever had it
+  keys[id] = k; msg(`${KEY_ACTS.find(x => x[0] === id)[1]} is now ${keyName(k)}${other ? `; ${other[1]} moved to ${keyName(keys[other[0]])}` : ''}.`, 'sys'); save(); renderSide(true);
+}, true);
 document.addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey || (e.target.closest && e.target.closest('input,textarea,select'))) return;
   if (e.key === 'Backspace' && !document.querySelector('.modal')) { const b = document.getElementById('navback'); if (b) { e.preventDefault(); b.click(); } return; }
-  const k = KEYS[e.key.toLowerCase()]; if (!k || document.querySelector('.modal')) return;
+  const key = e.key.length === 1 ? e.key.toLowerCase() : e.key, ka = KEY_ACTS.find(x => keyOf(x[0]) === key); if (!ka || document.querySelector('.modal')) return; const k = [ka[2], ka[3]];
+  if (k[0] === 'view' && k[1] === 'prestige' && !rekindleKnown()) return;
   if (k[0] === 'tab') { S.tab = k[1]; renderSide(true); } else { S.tab = 'skills'; S.view = k[1]; shownView = null; stageEl.scrollTop = 0; render(); renderSide(true); }
 });
 
@@ -5398,13 +5427,16 @@ function padBack() {
   const b = document.getElementById('navback'); if (b) b.click();
 }
 function padTab(dir) { const T = ['skills', 'bank', 'gear', 'options']; S.tab = T[(T.indexOf(S.tab) + dir + T.length) % T.length]; renderSide(true); }
+// Steam Deck: open Steam's floating keyboard over a text box chosen with the controller
+function deckKeyboard(el) { if (!DESK || !DESK.keyboard || !DESK.steam) return; const r = el.getBoundingClientRect(), d = devicePixelRatio || 1; try { DESK.keyboard({ x: r.left * d, y: r.top * d, w: r.width * d, h: r.height * d }); } catch (e) {} }
+document.addEventListener('focusin', e => { if (document.body.classList.contains('pad') && e.target.matches && e.target.matches('input[type=text],input[type=search],input:not([type]),textarea')) deckKeyboard(e.target); });
 function padPoll() {
   PAD.raf = 0; const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : []; if (!pads.length) return;
   const g = pads[0], now = performance.now(), ax = g.axes || [], btn = i => !!(g.buttons[i] && g.buttons[i].pressed);
   const press = (k, on, fn, rep) => { if (!on) { PAD.held[k] = 0; return; } if (!PAD.held[k]) { PAD.held[k] = 1; PAD.next[k] = now + 350; fn(); document.body.classList.add('pad'); } else if (rep && now >= PAD.next[k]) { PAD.next[k] = now + 110; fn(); } };
   press('up', btn(12) || ax[1] < -.6, () => padMove(0, -1), 1); press('down', btn(13) || ax[1] > .6, () => padMove(0, 1), 1);
   press('left', btn(14) || ax[0] < -.6, () => padAdjust(-1) || padMove(-1, 0), 1); press('right', btn(15) || ax[0] > .6, () => padAdjust(1) || padMove(1, 0), 1);
-  press('a', btn(0), () => { const el = document.activeElement; if (el && el !== document.body) el.click(); else padMove(0, 1); });
+  press('a', btn(0), () => { const el = document.activeElement; if (el && el.matches && el.matches('input[type=text],input[type=search],input:not([type]),textarea')) { el.focus(); deckKeyboard(el); } else if (el && el !== document.body) el.click(); else padMove(0, 1); });
   press('b', btn(1), padBack); press('lb', btn(4), () => padTab(-1)); press('rb', btn(5), () => padTab(1));
   press('start', btn(9), () => { S.tab = 'options'; renderSide(true); }); press('back', btn(8), () => { S.tab = 'skills'; S.view = 'journal'; shownView = null; render(); renderSide(true); });
   if (Math.abs(ax[3] || 0) > .2) { const sc = window.matchMedia('(min-width:900px)').matches ? stageEl : document.scrollingElement; sc.scrollBy(0, ax[3] * 18); }

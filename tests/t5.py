@@ -33,6 +33,8 @@ with sync_playwright() as p:
     # equip flow via bank menu
     pg=page(ctx,mk(20000,{},'rat',mins=0),errs)
     pg.evaluate("1")
+    pg.wait_for_timeout(300)
+    if pg.query_selector('.modal'): print('MODAL:', pg.inner_text('.modal')[:200].replace(chr(10),' | ')); pg.evaluate("document.querySelectorAll('.modal').forEach(e=>e.remove())")
     pg.click('[data-tab=bank]'); pg.fill('#bq','iron sword'); pg.wait_for_timeout(200); pg.click('[data-bank=iron_sword]'); pg.click('.menu [data-mi="0"]'); pg.wait_for_timeout(200)
     pg.click('[data-tab=gear]'); pg.wait_for_timeout(200); print(pg.inner_text('#pane')[:300].replace('\n',' '))
     pg.set_viewport_size({'width':390,'height':844}); pg.click('[data-sheet=skills]'); pg.click('[data-skill=attack]'); pg.wait_for_timeout(300); pg.screenshot(path='/tmp/c3.png')
