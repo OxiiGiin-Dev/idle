@@ -6,7 +6,7 @@ const fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..', '..'), out = path.join(__dirname, '..', 'game');
 fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out, { recursive: true });
 for (const f of ['index.html', 'art.js', 'content.js', 'engine.js']) fs.copyFileSync(path.join(root, f), path.join(out, f));
-// the text font (Tiny5) and its licence ship in fonts/
+// the text font (Atkinson Hyperlegible) and its licence ship in fonts/
 fs.cpSync(path.join(root, 'fonts'), path.join(out, 'fonts'), { recursive: true });
 console.log('Game files copied to', out);
 

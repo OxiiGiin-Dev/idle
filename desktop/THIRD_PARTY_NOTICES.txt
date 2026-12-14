@@ -5,11 +5,11 @@ Runestone Idle includes the following third-party software and fonts.
 
 Fonts (in game/fonts/)
 ----------------------
-- Tiny5, by Stefan Schmidt and the Tiny5 Project Authors (https://github.com/Gissio/font_tiny5).
+- Atkinson Hyperlegible, Copyright 2020 Braille Institute of America, Inc.
   Subset to the characters the game uses.
 - IM Fell English SC, by Igino Marini.
 Both are licensed under the SIL Open Font License, Version 1.1. The full license
-text for each font is in game/fonts/ (OFL-Tiny5.txt, OFL-IMFellEnglishSC.txt)
+text for each font is in game/fonts/ (OFL-AtkinsonHyperlegible.txt, OFL-IMFellEnglishSC.txt)
 and at https://openfontlicense.org
 
 Software

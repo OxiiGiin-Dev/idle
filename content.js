@@ -2332,8 +2332,13 @@ const GUIDE = [
 ];
 
 /* ======================= VERSION AND CHANGELOG ======================= */
-const GAME_VERSION = '0.30.2-beta';
+const GAME_VERSION = '0.31.0-beta';
 const CHANGELOG = [
+  ['0.31.0-beta', [
+    'New text font: Atkinson Hyperlegible, made by the Braille Institute so every character is easy to tell apart: 5 and S, 8 and B, 0 and O, and 1, l and I. Headings keep the old-book IM Fell English.',
+    'Every card is laid out the same way: time, xp and xp an hour on the first line, then strikes and fail or miss chance on a line of their own. Monster cards show difficulty, level and hp, then max hit and your chance to hit.',
+    'Tidier cards: monster drops use smaller icons so they fit on one row more often, long titles wrap evenly, the perfect-dish line is shorter, and huge stockpiles show as 9B instead of 9,000,000,000.',
+    'XP milestones on the skill list are now a small coloured corner (gold, then blue, then purple at 200M) instead of a label over the skill name. Hover it to see which milestone.']],
   ['0.30.2-beta', [
     'New text font: Tiny5, a pixel font close to the original Pixelify Sans, but with numbers you can tell apart: 5 and S, 8 and B, and 0 and O all have different shapes. It ships with the game, so it works offline too.']],
   ['0.30.1-beta', [
