@@ -61,6 +61,19 @@ body.nohelp .helptip{display:none}
 .clrank{display:grid;gap:4px;margin:0 0 8px}.clrank .bar{height:8px}
 .sk{position:relative}.sk .mile{position:absolute;top:0;right:0;width:0;height:0;border-style:solid;border-width:0 11px 11px 0;border-color:transparent #c9a24a transparent transparent;font-size:0;pointer-events:auto}.sk .mile.m3{border-right-color:#ffd23f}.sk .mile.m4,.sk .mile.m5{border-right-color:#8fc8ff}.sk .mile.m6{border-right-color:#d89bff;filter:drop-shadow(0 0 2px #b070ff)}
 .recs .crew{align-content:start}.xpm{margin-bottom:8px}.xml{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:3px 14px;margin-top:6px}.xmr{display:flex;align-items:center;gap:6px;font-size:14px}.xmr .xmn{flex:1;display:flex;align-items:center;gap:5px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.xmr svg{width:16px;height:16px;flex:none}.xmr .xmp{display:flex;gap:2px;flex:none}.xmr .xmp span{font:700 10px/1 sans-serif;padding:3px 4px;border-radius:3px;background:#221a10;color:#6a5a44;min-width:22px;text-align:center}.xmr .xmp span.on{background:#4a3a10;color:#ffd23f}
+/* skill unlocks */
+.ulp{width:min(860px,100%)!important;max-height:calc((100vh - 32px) / var(--z, 1))!important;display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:8px;overflow:hidden!important;padding:14px!important}
+.ulh{display:grid;grid-template-columns:48px minmax(0,1fr) auto auto;gap:10px;align-items:center}.ulh .pi{width:48px;height:48px;background:#2b241b;border:1px solid #000;border-radius:3px;padding:6px}.ulh .pi svg{width:100%;height:100%}.ulh h2{font-size:26px;color:var(--gold)}.ulh select{max-width:160px}
+.ultabs{flex-wrap:wrap;gap:4px}.ultabs button{padding:4px 10px}.ultabs button small{display:inline!important;color:var(--dim);margin-left:5px;font-size:12px}
+.ullist{overflow-y:auto;display:grid;gap:3px;align-content:start;padding-right:4px}
+.ulr{display:grid;grid-template-columns:44px 34px minmax(0,1fr) 20px;gap:10px;align-items:center;padding:5px 8px;background:#2a231a;border:1px solid #1b1711;border-radius:3px;opacity:.62}
+.ulr.got{opacity:1;background:#33291d}.ulr.go{cursor:pointer}.ulr.go:hover,.ulr.go:focus-visible{border-color:var(--gold)}
+.ullv{font-size:17px;text-align:center;color:var(--dim)}.ulr.got .ullv{color:var(--yel)}
+.ulr .pi.mini{width:34px;height:34px;padding:3px;background:#1e1912;border:1px solid #000;border-radius:3px}.ulr .pi.mini svg{width:100%;height:100%}
+.ult{display:grid;min-width:0}.ult b{font-weight:700;font-size:15px}.ult small{font-size:13px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ulok{color:#9fe39f;font-size:16px;text-align:center}
+.ulnow{position:sticky;top:0;z-index:1;margin:4px 0;padding:6px 10px;background:#4a3a10;border:1px solid #c9a24a;border-radius:3px;color:#ffd23f;font-weight:700;font-size:14px;text-align:center}
+@media (max-width:600px){.ulh{grid-template-columns:40px minmax(0,1fr) auto}.ulh select{grid-column:1/-1;grid-row:2;max-width:none}.ulh .pi{width:40px;height:40px}.ulr{grid-template-columns:34px 30px minmax(0,1fr) 16px;gap:6px}.ulr .pi.mini{width:30px;height:30px}}
 </style>
 </head>
 <body>
@@ -561,8 +574,8 @@ button.gs .q{position:absolute;left:3px;top:1px;font-size:13px;text-shadow:1px 1
 </style>
 <div id="fx"></div>
 
-<script src="art.js?v=2947759f" onload="window.__splashStep&&__splashStep()"></script>
-<script src="content.js?v=2947759f" onload="window.__splashStep&&__splashStep()"></script>
-<script src="engine.js?v=2947759f" onload="window.__splashStep&&__splashStep()"></script>
+<script src="art.js?v=64816a79" onload="window.__splashStep&&__splashStep()"></script>
+<script src="content.js?v=64816a79" onload="window.__splashStep&&__splashStep()"></script>
+<script src="engine.js?v=64816a79" onload="window.__splashStep&&__splashStep()"></script>
 </body>
 </html>

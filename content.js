@@ -2332,8 +2332,11 @@ const GUIDE = [
 ];
 
 /* ======================= VERSION AND CHANGELOG ======================= */
-const GAME_VERSION = '0.31.0-beta';
+const GAME_VERSION = '0.31.1-beta';
 const CHANGELOG = [
+  ['0.31.1-beta', [
+    'Skill unlocks: every skill has an Unlocks button (where Compact used to be; Combat has one next to XP targets). It lists everything the skill unlocks, level by level: actions, tools, gear, spells, prayers, abilities and quests, with tabs by category and a marker at your level. Tap an action to jump straight to it.',
+    'Compact cards is now a switch in Options.']],
   ['0.31.0-beta', [
     'New text font: Atkinson Hyperlegible, made by the Braille Institute so every character is easy to tell apart: 5 and S, 8 and B, 0 and O, and 1, l and I. Headings keep the old-book IM Fell English.',
     'Every card is laid out the same way: time, xp and xp an hour on the first line, then strikes and fail or miss chance on a line of their own. Monster cards show difficulty, level and hp, then max hit and your chance to hit.',

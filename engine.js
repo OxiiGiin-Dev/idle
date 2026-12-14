@@ -3592,7 +3592,7 @@ function renderCombat() {
   }
   const o = offence(), g = gearStats(), names = { melee: 'Melee', ranged: SKILLS.ranged.name, magic: SKILLS.magic.name };
   document.getElementById('skh').innerHTML = `<span class="ico">${svg(SKICON.combat)}</span><div class="txt"><h2>Combat</h2>
-    <div class="lv">Combat level <b>${combatLv()}</b> <button class="btn mini" data-do="tgt" data-k="attack">XP targets</button> ${a ? '<button class="btn mini jump" data-do="jumpmon">Monsters ↓</button>' : ''}</div>
+    <div class="lv">Combat level <b>${combatLv()}</b> <button class="btn mini" data-do="tgt" data-k="attack">XP targets</button> <button class="btn mini" data-do="unlocks" data-k="attack">Unlocks</button> ${a ? '<button class="btn mini jump" data-do="jumpmon">Monsters ↓</button>' : ''}</div>
     <small>${names[o.st]} · ${DMG_NAMES[dmgType(o)]} damage · max hit ${o.max} · armour ${g.def}</small></div>`;
   { const mini = document.getElementById('cbmini'), f = a && a.foes && a.foes[a.tgt] && a.foes[a.tgt].hp > 0 ? a.foes[a.tgt] : a && a.foes ? a.foes.find(x => x.hp > 0) : null, d = f && foeDef(a, f);
     mini.innerHTML = f ? `<span>You <b>${Math.max(0, Math.floor(S.cb.hp))}/${maxHp()}</b></span><span class="bar"><i style="width:${Math.max(0, S.cb.hp) / maxHp() * 100}%"></i></span><span class="bar foe"><i style="width:${f.hp / d.hp * 100}%"></i></span><span><b>${f.hp}/${d.hp}</b> ${esc(d.name)}</span>` : ''; mini.dataset.on = f ? '1' : ''; cbMiniSync(); }
@@ -4147,7 +4147,7 @@ function renderStage() {
   const nx = L < MAXLV ? XP[L + 1] : XP[MAXLV], pv = XP[L], pct = L >= MAXLV ? 100 : (x - pv) / (nx - pv) * 100;
   stageEl.classList.toggle('on', !!(S.act && S.act.s === k));
   if (shownView !== k) {
-    stageEl.innerHTML = `<div class="hero">${heroArt(SCENES[sk.scene]())}<div class="skh" id="skh"></div></div><div id="atools" class="atools"><input id="aq" type="search" placeholder="Search ${esc(sk.name)}" aria-label="Search ${esc(sk.name)}"><button class="btn mini" data-do="compact" aria-pressed="${!!S.opt.compact}">Compact</button><button class="btn mini" data-do="chains"><span class="lg">Production </span>chains</button><button class="btn mini" data-do="help" aria-pressed="${S.opt.help !== false}" title="Show or hide the explanations on every screen">? <span class="lg">Help</span></button></div><div id="acts"></div><p class="note">${k === 'dungeoneering' ? 'You need a lit bonfire (Pyrecraft) to delve. Each run you explore, then fight the boss with your current gear, style and food. Every clear makes that ruin one depth deeper: a stronger boss, but bigger loot and xp. Runs repeat until the bonfire dies or you get knocked out.' : "Tap an action to start; tap it again to stop. Progress continues while you're away (up to 12 hours)."}</p>`;
+    stageEl.innerHTML = `<div class="hero">${heroArt(SCENES[sk.scene]())}<div class="skh" id="skh"></div></div><div id="atools" class="atools"><input id="aq" type="search" placeholder="Search ${esc(sk.name)}" aria-label="Search ${esc(sk.name)}"><button class="btn mini" data-do="unlocks" data-k="${k}" title="Everything ${esc(sk.name)} unlocks, level by level">Unlocks</button><button class="btn mini" data-do="chains"><span class="lg">Production </span>chains</button><button class="btn mini" data-do="help" aria-pressed="${S.opt.help !== false}" title="Show or hide the explanations on every screen">? <span class="lg">Help</span></button></div><div id="acts"></div><p class="note">${k === 'dungeoneering' ? 'You need a lit bonfire (Pyrecraft) to delve. Each run you explore, then fight the boss with your current gear, style and food. Every clear makes that ruin one depth deeper: a stronger boss, but bigger loot and xp. Runs repeat until the bonfire dies or you get knocked out.' : "Tap an action to start; tap it again to stop. Progress continues while you're away (up to 12 hours)."}</p>`;
     shownView = k; uiAQ = '';
   }
   document.getElementById('skh').innerHTML = skillHead(k);
@@ -4305,6 +4305,7 @@ function renderSide(force) {
       <div class="row"><span>Music volume</span><input type="range" min="0" max="100" value="${Math.round((S.opt.music ?? .5) * 100)}" data-vol="music" aria-label="Music volume"></div>
       <div class="row"><span>Effects volume</span><input type="range" min="0" max="100" value="${Math.round((S.opt.sfx ?? .6) * 100)}" data-vol="sfx" aria-label="Effects volume"></div>
       <div class="row"><span>Preview sounds</span><span class="btns" style="margin:0"><select id="sndpick" aria-label="Sound to preview">${[['level', 'Level up'], ['level99', 'Level 99'], ['quest', 'Quest complete'], ['rare', 'Rare drop'], ...Object.keys(SKILL_SND).filter(k => SKILLS[k]).map(k => ['skill:' + k, SKILLS[k].name]), ...Object.keys(CREATURE_SND).map(k => ['voice:' + k, 'Creature: ' + k]), ...Object.keys(ATTACK_SND).map(k => ['atk:' + k, 'Attack: ' + k]), ['strike', 'Smithing strike'], ['eat', 'Eat'], ['drink', 'Drink'], ['equip', 'Equip'], ['coin', 'Coins']].map(([v, n]) => `<option value="${v}">${esc(n)}</option>`).join('')}</select><button class="btn mini" data-do="sndplay">Play</button></span></div>
+      <div class="row"><span>Compact cards <small class="dim">less detail on every action card</small></span><button class="tog" role="switch" data-do="compact" aria-checked="${!!S.opt.compact}" aria-label="Compact cards"></button></div>
       <div class="row"><span>Mute when the game is in the background</span><button class="tog" role="switch" data-do="mutebg" aria-checked="${!!S.opt.muteBg}" aria-label="Mute in background"></button></div>
       ${DESK ? `<div class="ph" style="margin-top:6px"><h3>Desktop</h3></div>
       <div class="row"><span>Fullscreen <small class="dim">F11 or Alt+Enter</small></span><button class="tog" role="switch" data-do="dfull" aria-checked="${deskFull}" aria-label="Fullscreen"></button></div>
@@ -4939,7 +4940,8 @@ document.addEventListener('click', e => {
     case 'heistbail': if (S.act && S.act.s === 'thieving' && S.act.ph && S.act.ph !== 'escape') { S.act.ph = 'escape'; S.act.p = 0; msg('You cut the job short and head for the way out.', 'sys'); } save(); render(); break;
     case 'navback': { const v = navHist.pop(); if (v) { navBack = true; S.view = v; stageEl.scrollTop = 0; save(); render(); renderSide(true); } break; }
     case 'btorg': bankOrganize(); save(); renderSide(true); break;
-    case 'compact': S.opt.compact = !S.opt.compact; d.setAttribute('aria-pressed', !!S.opt.compact); save(); render(); break;
+    case 'compact': S.opt.compact = !S.opt.compact; save(); renderSide(true); shownView = null; render(); break;
+    case 'unlocks': unlocksModal(d.dataset.k || S.view); break;
     case 'chains': { const a = S.act && S.act.s === S.view && findA(S.act.s, S.act.a); chainModal(a ? Object.keys(a.out || {})[0] : null); break; }
     case 'sndplay': { audioInit(); const v = (document.getElementById('sndpick') || {}).value || 'level', [nm, arg] = v.split(':'); for (const k in sndLast) delete sndLast[k];
       if (nm === 'level99') sfx('level', MAXLV); else if (nm === 'voice') sfx('voice', { kind: arg, id: arg, tier: 3 }); else sfx(nm, nm === 'level' ? 2 : arg); break; }
@@ -5129,6 +5131,68 @@ function changelogModal() {
   fx.appendChild(d); d.querySelector('button').focus();
 }
 if (S.opt.seenVer !== GAME_VERSION) { if (!isNew && S.opt.seenVer) setTimeout(changelogModal, 800); S.opt.seenVer = GAME_VERSION; }
+
+/* ======================= SKILL UNLOCKS (a skill guide, like RuneScape 3's) =======================
+   Everything a skill's level unlocks: its own actions, tools, gear you can wear, spells, prayers, abilities and quest steps. */
+let uiUL = { k: '', cat: 'All' };
+function unlocksOf(k) {
+  const rows = [], seen = new Set(), add = r => { const key = r.cat + '|' + r.name + '|' + r.lv; if (!seen.has(key)) { seen.add(key); rows.push(r); } };
+  for (const ac of SKILLS[k].actions || []) {
+    if (/^g_/.test(ac.id)) continue;   // guild copies of the same action
+    const up = ac.group === 'Upgrades' && /^(\S+) .+ \+(\d+)$/.exec(ac.name);   // 330 item upgrades read better as one row per metal and step
+    if (up) { const key = `${up[1]} +${up[2]}`, r = rows.find(x => x.upk === key);
+      if (r) { r.n++; r.lv = Math.min(r.lv, ac.lv || 1); r.note = `${r.n} items`; } else rows.push({ upk: key, n: 1, lv: ac.lv || 1, cat: 'Upgrades', name: `${up[1]} gear to +${up[2]}`, icon: itemSvg(Object.keys(ac.out || {})[0] || ac.icon), note: '1 item', act: ac.id, grp: ac.group });
+      continue; }
+    const ic = [ac.icon, ...Object.keys(ac.out || {})].find(id => id && ITEMS[id]);
+    add({ lv: ac.lv || 1, cat: ac.group || 'Actions', name: ac.name, icon: ic ? itemSvg(ic) : svg(SKICON[k]), note: ac.xp ? `${fmt(ac.xp)} xp` : '', act: ac.id, grp: ac.group || '' });
+  }
+  for (const id in ITEMS) {
+    const it = ITEMS[id];
+    if (it.tool && it.tool.skill === k) add({ lv: it.tool.lv || 1, cat: 'Tools', name: it.name, icon: itemSvg(id), note: (it.ex || '').replace(/ ?Needs [^.]+\./, '').trim() });
+    else if (it.req && it.req[k]) { const also = Object.entries(it.req).filter(([s]) => s !== k && SKILLS[s]).map(([s, l]) => `${SKILLS[s].name} ${l}`);
+      add({ lv: it.req[k], cat: it.slot ? 'Gear' : 'Items', name: it.name, icon: itemSvg(id), note: [it.slot ? 'Wear or wield' : 'Use', also.length ? 'also needs ' + also.join(', ') : ''].filter(Boolean).join(' · ') }); }
+  }
+  if (k === 'magic') for (const sp of SPELLS) add({ lv: sp.lv, cat: 'Combat spells', name: sp.name, icon: itemSvg(ITEMS[(sp.el || 'wind') + '_rune'] ? (sp.el || 'wind') + '_rune' : 'wind_rune'), note: `max hit ${sp.max}${sp.aoe ? ' · hits every enemy' : sp.leech ? ` · heals ${Math.round(sp.leech * 100)}% of the damage` : ''}` });
+  if (k === 'prayer') for (const pr of PRAYERS) add({ lv: pr.lv, cat: 'Prayers', name: pr.name, icon: svg(SKICON.prayer), note: pr.desc || '' });
+  for (const ab of ABILITIES) if (ab.skill === k) add({ lv: ab.lv || 1, cat: 'Abilities', name: ab.name, icon: svg(SKICON[k]), note: ab.desc || '' });
+  for (const q of QUESTS) for (const st of q.steps || []) if (st.t === 'lv' && st.skill === k) add({ lv: st.lv, cat: 'Quests', name: q.name, icon: svg(SHAPE.key('#e0b040')), note: q.chapter ? `Main story, chapter ${q.chapter}` : 'Quest step' });
+  return rows.sort((a, b) => a.lv - b.lv || a.name.localeCompare(b.name));
+}
+function unlocksModal(k) {
+  if (!SKILLS[k]) k = 'attack';
+  if (uiUL.k !== k) uiUL = { k, cat: 'All' };
+  document.querySelector('.modal.ulm')?.remove();
+  const rows = unlocksOf(k), L = lvl(S.skills[k]), cats = ['All', ...new Set(rows.map(r => r.cat))];
+  if (!cats.includes(uiUL.cat)) uiUL.cat = 'All';
+  const list = uiUL.cat === 'All' ? rows : rows.filter(r => r.cat === uiUL.cat), next = rows.find(r => r.lv > L);
+  const got = rows.filter(r => r.lv <= L).length;
+  let html = '', marked = false;
+  for (const r of list) {
+    if (!marked && r.lv > L) { marked = true; html += `<div class="ulnow" id="ulnow">Your level: ${L}${next ? ` · next unlock at level ${next.lv}` : ''}</div>`; }
+    html += `<div class="ulr ${r.lv <= L ? 'got' : ''} ${r.act ? 'go' : ''}" ${r.act ? `data-ulact="${esc(r.act)}" data-ulgrp="${esc(r.grp)}" tabindex="0" role="button"` : ''}><b class="ullv">${r.lv}</b><span class="pi mini">${r.icon}</span><span class="ult"><b>${esc(r.name)}</b><small>${uiUL.cat === 'All' ? `${esc(r.cat)}${r.note ? ' · ' : ''}` : ''}${esc(r.note)}</small></span>${r.lv <= L ? '<span class="ulok" aria-label="Unlocked">✓</span>' : ''}</div>`;
+  }
+  if (!marked) html += `<div class="ulnow" id="ulnow">Your level: ${L}${list.length ? ' · everything here is unlocked' : ''}</div>`;
+  const d = document.createElement('div'); d.className = 'modal ulm';
+  d.innerHTML = `<div class="panel ulp" role="dialog" aria-modal="true" aria-label="${esc(SKILLS[k].name)} unlocks">
+    <div class="ulh"><span class="pi">${svg(SKICON[k])}</span><div><h2>${esc(SKILLS[k].name)} unlocks</h2><small class="dim">Level ${L} · ${got}/${rows.length} unlocked${next ? ` · next: ${esc(next.name)} at ${next.lv}` : ''}</small></div>
+      <select data-ulsk aria-label="Skill">${ORDER.map(s => `<option value="${s}" ${s === k ? 'selected' : ''}>${esc(SKILLS[s].name)}</option>`).join('')}</select><button class="btn mini" data-close>Close</button></div>
+    <div class="styles ultabs" role="tablist">${cats.map(c => `<button role="tab" data-ulcat="${esc(c)}" aria-pressed="${c === uiUL.cat}">${esc(c)} <small>${c === 'All' ? rows.length : rows.filter(r => r.cat === c).length}</small></button>`).join('')}</div>
+    <div class="ullist">${html || '<p class="dim">Nothing here yet.</p>'}</div></div>`;
+  d.onclick = e => {
+    const c = e.target.closest('[data-ulcat]'); if (c) { uiUL.cat = c.dataset.ulcat; unlocksModal(k); return; }
+    const a = e.target.closest('[data-ulact]');
+    if (a) { d.remove(); S.tab = 'skills'; S.view = k; if (a.dataset.ulgrp) uiG[k] = a.dataset.ulgrp; shownView = null; render(); renderSide(true);
+      setTimeout(() => { let el = document.querySelector(`[data-act="${CSS.escape(a.dataset.ulact)}"]`);
+        if (!el && a.dataset.ulgrp) { const g = [...document.querySelectorAll('[data-grp]')].find(b => b.dataset.grp === a.dataset.ulgrp); if (g) { g.click(); el = document.querySelector(`[data-act="${CSS.escape(a.dataset.ulact)}"]`); } }
+        if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.add('hint'); setTimeout(() => el.classList.remove('hint'), 3000); } }, 60); return; }
+    if (e.target === d || e.target.closest('[data-close]')) d.remove();
+  };
+  d.onchange = e => { if (e.target.matches('[data-ulsk]')) { uiUL = { k: e.target.value, cat: 'All' }; unlocksModal(e.target.value); } };
+  d.onkeydown = e => { if (e.key === 'Enter' && e.target.matches('[data-ulact]')) e.target.click(); };
+  fx.appendChild(d);
+  const now = d.querySelector('#ulnow'), box = d.querySelector('.ullist'); if (now && box) box.scrollTop = Math.max(0, now.offsetTop - box.offsetTop - box.clientHeight * .35);
+  d.querySelector('[data-close]').focus({ preventScroll: true });
+}
 
 /* ======================= DESKTOP (STEAM) BUILD ======================= */
 let deskFull = false;
