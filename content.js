@@ -981,7 +981,7 @@ const DEVICES = [
 const DEVICE_CHARGES = 50;
 DEVICES.forEach(([id, n, sk, perk, lv, inp, c, what]) => { const i = TIERS.findIndex(x => x >= lv);
   add(id, n, 'gizmo', c, val(i, .3), `A ${SKILLS[sk].name} device: ${what}. Works while it's in your bank; each one is a single charge, used up per action.`, { stack: true, dev: { skill: sk, perk } });
-  act('invention', { id, group: 'Devices', name: n, lv, ticks: 8, xp: xpOf(i, 8, 1.6), in: inp, out: { [id]: DEVICE_CHARGES }, desc: `${SKILLS[sk].name}: ${what}. Makes ${DEVICE_CHARGES} charges.`, msg: `You assemble a ${low(n)} with ${DEVICE_CHARGES} charges.` }); });
+  act('invention', { id, group: 'Build devices', name: n, lv, ticks: 8, xp: xpOf(i, 8, 1.6), in: inp, out: { [id]: DEVICE_CHARGES }, desc: `${SKILLS[sk].name}: ${what}. Makes ${DEVICE_CHARGES} charges.`, msg: `You assemble a ${low(n)} with ${DEVICE_CHARGES} charges.` }); });
 // auto machines: built once, then set to a gathering action. They need power cells (one per hour) and fill their own hopper.
 add('power_cell', 'Power cell', 'gizmo', '#ffe14a', 30, 'One hour of power for an auto machine (Tinkering).', { stack: true });
 act('invention', { id: 'power_cell', group: 'Machine parts', name: 'Power cells', lv: 25, ticks: 5, xp: xpOf(2, 5, 1.2), in: { coal: 10, arcane_thread: 3 }, out: { power_cell: 4 }, msg: 'You charge four power cells.' });
@@ -1420,8 +1420,32 @@ add('gloom_flux', 'Gloom flux', 'dust', '#4a3a5a', 40, 'Found deep in ruins (Del
 BARS.filter(b => b[3] >= 6).forEach(([k, n, c, i, inp]) => act('smithing', { id: k + '_bar_flux', group: 'Fluxed smelting', name: `${n} bar (gloom flux)`, lv: Math.min(99, TIERS[i] + 2), ticks: 4, xp: xpOf(i, 4, 1.1),
   in: Object.assign(Object.fromEntries(Object.entries(inp).filter(([o]) => o !== 'coal')), { gloom_flux: 1 }), out: { [k + '_bar']: 1 }, icon: k + '_bar', msg: `The flux burns clean: a ${low(n)} bar with no coal.` }));
 add('brine_crystal', 'Brine crystal', 'ugem', '#7ad8e0', 60, 'Salt-grown crystal from the far seas (Seafaring). Gemsight splits a rough gem cleanly with it.', { stack: true });
-[['nails', 2, { nails: 100 }], ['rich_compost', 2, { rich_compost: 2 }], ['bait_worms', 1, { bait_worms: 25 }], ['linen', 1, { linen: 12 }], ['vial', 1, { vial: 25 }], ['coal', 2, { coal: 10 }]].forEach(([id, m, out], j) =>
-  act('agility', { id: 'mx_' + id, group: 'Mark exchange', name: `Trade for ${low(ITEMS[id].name)}`, lv: 10 + 8 * j, ticks: 1, xp: 1, in: { grace_mark: m }, out, icon: id, desc: 'Rooftop runners trade supplies for marks of grace.', msg: 'The runners hand over your supplies.' }));
+/* Athletics shortcuts: built once with marks of grace, each a small permanent boost to another skill. */
+const SHORTCUTS = [
+  ['sc_stones', 'Mill-race stepping stones', 15, { speed: { fishing: .04 } }, '+4% Fishing speed', { grace_mark: 10, plank_1: 10 }],
+  ['sc_log', 'Forest log balance', 22, { speed: { woodcutting: .04 } }, '+4% Woodcutting speed', { grace_mark: 15, plank_2: 10 }],
+  ['sc_ledge', 'Quarry ledge climb', 30, { speed: { mining: .04 } }, '+4% Mining speed', { grace_mark: 20, linen: 20 }],
+  ['sc_vine', 'Vine swing to the warrens', 38, { speed: { hunter: .05 } }, '+5% Trapping speed', { grace_mark: 25, linen: 30 }],
+  ['sc_roofgap', 'Market rooftop gap', 46, { speed: { thieving: .05 } }, '+5% Thievery speed', { grace_mark: 30, plank_4: 10 }],
+  ['sc_wall', 'Garden wall vault', 54, { grow: .05 }, 'crops grow 5% faster', { grace_mark: 35, stone_block: 20 }],
+  ['sc_crawl', 'Barrow crawlway', 62, { speed: { archaeology: .05 } }, '+5% Excavation speed', { grace_mark: 40, plank_6: 10 }],
+  ['sc_bridge', 'Harbour rope bridge', 70, { speed: { sailing: .05 } }, '+5% Seafaring speed', { grace_mark: 50, linen: 60 }],
+  ['sc_rim', 'Crater rim scramble', 78, { speed: { divination: .05 } }, '+5% Starlore speed', { grace_mark: 60, plank_8: 10 }],
+  ['sc_chimney', 'Ruin chimney climb', 86, { xp: { dungeoneering: .05 } }, '+5% Delving xp', { grace_mark: 75, plank_9: 10 }],
+  ['sc_summit', 'Summit traverse', 94, { speedAll: .02 }, '+2% speed in every skill', { grace_mark: 100, plank_10: 10 }]];
+SHORTCUTS.forEach(([id, n, lv, perk, what, inp]) => { const i = TIERS.findIndex(t => t >= lv);
+  act('agility', { id, group: 'Shortcuts', name: n, lv, ticks: 15, xp: xpOf(i, 15, 1.5), in: inp, out: {}, once: true, shortcut: perk, icon: 'grace_mark', desc: `A shortcut you build once: ${what}, for good.`, msg: `You open up the ${low(n)}: ${what}.` }); });
+/* Grace market: marks of grace buy short buffs. The stock changes every half hour; each offer can be bought once per stock. */
+const GRACE_MKT = { slots: 4, every: 30 * 60e3, maxMin: 180,
+  pool: [['second_wind', "Runner's second wind", { speedAll: .05 }, '+5% speed in every skill', 30, 8], ['keen_eye', 'Keen eye', { rare: .1 }, '+10% rare finds', 30, 6],
+    ['scholar', "Scholar's focus", { xpAll: .05 }, '+5% xp in every skill', 30, 10], ['chalk', 'Quarry chalk', { speed: { mining: .1 } }, '+10% Mining speed', 60, 4],
+    ['grip', "Lumberjack's grip", { speed: { woodcutting: .1 } }, '+10% Woodcutting speed', 60, 4], ['patience', "Angler's patience", { extra: { fishing: .08 } }, '8% chance of a second fish', 60, 5],
+    ['soft_step', "Trapper's soft step", { speed: { hunter: .1 } }, '+10% Trapping speed', 60, 5], ['fingers', 'Light fingers', { xp: { thieving: .1 } }, '+10% Thievery xp', 60, 5],
+    ['steady', 'Steady hands', { safe: { cooking: .4 } }, '40% fewer burns', 60, 3], ['rhythm', 'Forge rhythm', { speed: { smithing: .08 } }, '+8% Smithing speed', 60, 5],
+    ['notes', "Herbalist's notes", { save: { herblore: .08 } }, '8% chance to keep ingredients', 60, 5], ['focus', 'Rune focus', { extra: { runecrafting: .06 } }, '6% chance of extra runes', 60, 6],
+    ['thumb', 'Green thumb', { grow: .1 }, 'crops grow 10% faster', 60, 5], ['stargaze', "Stargazer's calm", { speed: { divination: .1 } }, '+10% Starlore speed', 60, 5],
+    ['lamp', "Delver's lamp", { xp: { dungeoneering: .1 } }, '+10% Delving xp', 60, 6], ['sea_legs', 'Sea legs', { speed: { sailing: .1 } }, '+10% Seafaring speed', 60, 5],
+    ['knack', "Crafter's knack", { speed: { crafting: .08, fletching: .08 } }, '+8% Crafting and Fletching speed', 60, 5], ['ember', 'Ember breath', { xp: { firemaking: .1 } }, '+10% Pyrecraft xp', 60, 4]] };
 /* ======================= CROSS-SKILL RECIPES =======================
    Recipes that need products from several skills. Each set has a tier every 9 levels. */
 // Cooking: stews from cooked fish (Fishing) and vegetables (Cultivation). Heal 60% more than the fish alone.
@@ -1599,7 +1623,7 @@ SKILLS.agility.actions.forEach(a => { if (!a.group) a.group = 'Courses'; });
      - Shortcuts: at AGI.shortcuts levels above a course's requirement you learn a shortcut: one obstacle fewer and the lap AGI.cut (10%) quicker (at least 2 obstacles remain). */
 const AGI = { paceStep: .03, paceMax: 1.3, shortcuts: [8, 16], cut: .1 };
 { const POOL = ['balance beam', 'rope swing', 'low wall', 'cargo net', 'monkey bars', 'stepping stones', 'narrow ledge', 'zip line', 'gap jump', 'drainpipe', 'tightrope', 'hurdles', 'tunnel crawl', 'climbing wall', 'swinging logs', 'roof gap', 'water jump'];
-  SKILLS.agility.actions.filter(a => a.group !== 'Mark exchange').forEach((a, i) => { const n = a.group === 'Courses' ? 4 + Math.floor(i / 3) : 5 + Math.floor((i - COURSES.length) / 2);
+  SKILLS.agility.actions.filter(a => a.group !== 'Shortcuts').forEach((a, i) => { const n = a.group === 'Courses' ? 4 + Math.floor(i / 3) : 5 + Math.floor((i - COURSES.length) / 2);
     a.obs = Array.from({ length: n }, (_, k) => POOL[(i * 3 + k * 5) % POOL.length]); a.stam = 1; }); }
 [['hood', 'Graceful hood', 'hood', 'head', 15], ['top', 'Graceful top', 'body', 'body', 25], ['legs', 'Graceful legs', 'chaps', 'legs', 20],
   ['gloves', 'Graceful gloves', 'gloves', 'hands', 12], ['boots', 'Graceful boots', 'boots', 'feet', 12], ['cape', 'Graceful cape', 'cape', 'cape', 18]].forEach(([k, n, shape, slot, marks], j) => {
@@ -1824,6 +1848,10 @@ ach('up_max', 'Upgrades', 'Top of the line', 'Fully upgrade any skill upgrade.',
 ach('quest1', 'Quests', 'Adventurer', 'Complete your first quest.', 2, A => A.quests() >= 1);
 ach('questall', 'Quests', 'Legend of the realm', 'Complete every quest.', 15, A => A.quests() >= QUESTS.length);
 ach('made10k', 'Skills', 'Busy hands', 'Finish 10,000 skilling actions.', 4, A => (A.st.made || 0) >= 10000);
+// secret achievements: shown as "Secret achievement" until unlocked (and hidden on Steam)
+[['sec_burnt', 'Charcoal chef', 'Collect 5,000 burnt food.', 5, A => (A.st.burnt || 0) >= 5000], ['sec_owl', 'Night owl', 'Be busy at 3 in the morning.', 2, A => A.hour() === 3 && A.busy()],
+  ['sec_hoard', "Dragon's hoard", 'Hold 1,000,000 of a single item (gold doesn\'t count).', 5, A => A.bankMax() >= 1e6], ['sec_slip', 'Butterfingers', 'Stumble 1,000 times in Athletics.', 3, A => (A.st.slips || 0) >= 1000]]
+  .forEach(([id, n, d, p, t]) => { ach(id, 'Secrets', n, d, p, t); ACHIEVEMENTS[ACHIEVEMENTS.length - 1].hidden = true; });
 // rewards for achievement points (perk keys work like house perks)
 const ACH_REWARDS = [
   [25, { xpAll: .01 }, '+1% xp in every skill'], [60, { slots: 10 }, '+10 bank slots'], [100, { offline: 1 }, '+1 offline hour'],
@@ -2529,8 +2557,13 @@ const GUIDE = [
 ];
 
 /* ======================= VERSION AND CHANGELOG ======================= */
-const GAME_VERSION = '0.34.0-beta';
+const GAME_VERSION = '0.34.1-beta';
 const CHANGELOG = [
+  ['0.34.1-beta', [
+    'Athletics shortcuts: eleven shortcuts you build once with marks of grace, each a small permanent boost to another skill (Fishing, Woodcutting, Mining, Trapping, Thievery, Cultivation, Excavation, Seafaring, Starlore, Delving, and +2% speed in everything at 94).',
+    'The Mark exchange is now the Grace market (Athletics): four short buffs for marks of grace, from +10% speed in one skill to +5% xp in everything. The stock changes every half hour, and each offer can be bought once per stock.',
+    'Devices tab (Tinkering): see the charges left on each device and switch it on or off.',
+    'A few secret achievements, hidden until you earn them.']],
   ['0.34.0-beta', [
     'Tinkering gives back. Machine parts: cogs, springs, lenses and power cores in Basic, Fine and Arcane grades. Fine and Arcane parts go into the top two tiers of every room furnishing and into the two biggest ships.',
     'Devices: charged gadgets that boost another skill while they sit in your bank, using one charge per action (50 charges a build). Ore scanner, sap tap and fish finder (10% chance of a second haul), snare trigger, heat regulator (30% fewer burns), auto-bellows, crop sprinkler, loom shuttle, alembic coil, rune lathe, star siphon and deep drill.',

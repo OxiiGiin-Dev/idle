@@ -13,7 +13,7 @@ with sync_playwright() as p:
     pg.add_init_script("if(!sessionStorage.x){sessionStorage.x=1;localStorage.setItem('runestone-idle-v1',%s)}"%json.dumps(json.dumps(st)))
     pg.goto(U); pg.wait_for_timeout(500)
     print('hunter extra', pg.evaluate("perk('extra','hunter')"))
-    for s,a,w,ids in [('agility','mx_nails',4000,['grace_mark','nails']),('cooking','honey_glaze',4000,['honeycomb','honey_glaze']),('cooking','scrap_compost',4000,['burnt_fish','compost']),
+    for s,a,w,ids in [('cooking','honey_glaze',4000,['honeycomb','honey_glaze']),('cooking','scrap_compost',4000,['burnt_fish','compost']),
                       ('herblore','tonic_rich',4000,['compost','rich_compost']),('smithing','lunarite_bar_flux',4000,['gloom_flux','lunarite_bar']),('magic','brinesight_starstone',4000,['brine_crystal','starstone']),
                       ('construction','museum',20000,[])]:
         before=pg.evaluate("ids=>ids.map(i=>S.bank[i]||0)",ids)

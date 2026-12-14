@@ -84,6 +84,8 @@ const collDone = c => c.areas.every(id => S.coll[id]);
 let perkCache = {};
 const BANK_PERKS = Object.keys(ITEMS).filter(id => ITEMS[id].bankPerk);
 const DEVICE_IDS = Object.keys(ITEMS).filter(id => ITEMS[id].dev);
+const SHORTCUT_ACTS = SKILLS.agility.actions.filter(a => a.shortcut);
+const GM = Object.fromEntries(GRACE_MKT.pool.map(o => [o[0], o]));
 // a finished action in skill s uses one charge of each of that skill's devices
 function devUse(s) { for (const id of DEVICE_IDS) { if (ITEMS[id].dev.skill !== s || (S.opt.devOff || {})[id] || have(id) <= 0) continue; take(id, 1);
   if (have(id) <= 0) { perkCache = {}; refreshSpeed(); msg(`Your ${ITEMS[id].name.toLowerCase()} runs out of charges.`, 'warn'); } } }
@@ -121,6 +123,8 @@ function perk(key, sk) {
   for (const k in KITS) addP(kitPerk(k));
   for (const id of BANK_PERKS) if (have(id) > 0) addP(ITEMS[id].bankPerk);   // tools that work just by being in your bank
   for (const id of DEVICE_IDS) if (have(id) > 0 && !(S.opt.devOff || {})[id]) addP(ITEMS[id].dev.perk);   // charged Tinkering devices
+  for (const a of SHORTCUT_ACTS) if (S.built[a.id]) addP(a.shortcut);   // Athletics shortcuts
+  { const now = Date.now(); for (const k in S.gm.on) if (S.gm.on[k] > now && GM[k]) addP(GM[k][2]); }   // grace market buffs
   for (const x of CLOG_RANKS.slice(0, clogRank())) addP(x[2]);
   for (const k in S.chal) { const [r, t] = k.split(':'); const T = CHALLENGES[r] && CHALLENGES[r][+t]; if (T) addP(T.reward.perk); }
   return (perkCache[ck] = v);
@@ -154,7 +158,7 @@ const questDone = id => !!(S && S.qdone[id]);
 // a skill can need levels in other skills before it can be trained
 const Rq = k => lvl(S.skills[k]);
 const skillLock = k => { const sk = SKILLS[k]; if (sk.quest && !questDone(sk.quest)) return `complete the quest ${QUEST[sk.quest].name}`; const miss = Object.entries(sk.needs || {}).filter(([s, l]) => Rq(s) < l); return miss.length ? `reach level ${miss.map(([s, l]) => `${l} ${SKILLS[s].name}`).join(', ')}` : ''; };
-const fresh = () => ({ mach: {}, v: 15, ep: SAVE_EPOCH, autoOff: {}, rp: {}, qv: null, mig22: 1, tgt: {}, xk: { th: {}, x: {}, fd: {}, f: {} }, arch: { p: {}, last: [] }, sets: {}, bar: ['cleave', 'heavy_blow', 'brace'], cd: {}, inc: {}, heat: { v: 100, re: 0, at: 35 }, mine: { stam: 41, rest: 0 }, belt: { woodcutting: 'bronze_axe', mining: 'bronze_pick', farming: 'bronze_trowel', fishing: 'pine_rod', hunter: 'pine_trap', divination: 'glass_lens', archaeology: 'bronze_mattock' }, pray: { on: [], bar: [], quick: [], fl: {}, pp: 10, god: null, adm: {}, d: {} }, bonfire: null, coll: {}, att: {}, sea: { crews: [], offers: [], offAt: 0, isl: [], found: [], dest: 'voyage0', auto: 1, order: 'haul', fit: {}, runs: {}, legends: {}, dmg: {}, crumbs: 0 }, kit: 2, built: {}, fams: [], trap: { style: 'cage', bait: 'none', bait2: 'none', t: {} }, buffs: {}, delve: {}, starter: true, bty: null, farm: { p: {}, bin: { n: 0, r: 0, k: 'compost' }, auto: true, useC: true }, cb: { hp: 10, style: 'accurate', spell: 'wind', regen: 0, stun: 0, tb: [] }, kills: {}, skills: Object.fromEntries(ORDER.map(k => [k, startXp(k)])), bankX: 0, comp: {}, slay: { tokens: 0, streak: 0, tasks: 0, perks: {}, blocks: [], drops: {}, prefs: [], mk: {}, hard: 0, auto: 1, sup: 0 }, potcfg: {}, bp: { done: {}, have: [], res: null }, exped: null, wind: { n: 0, laps: 0, t: 0 }, cour: { job: null, rep: 0, done: {} }, regi: { cur: 'speed', laps: { speed: 0, endurance: 0, balance: 0 } }, agm: {}, agElite: {}, race: { day: 0, place: 0, time: 0, medals: [0, 0, 0] }, furn: [], furnAuto: 1, hunt: { trail: 0 }, fence: { day: 0, used: 0 }, bond: {}, mk: { pos: {}, lim: {}, orders: [], watch: [], pl: 0, tax: 0, last: 0 }, star: { loc: '', i: 0, left: 0, until: 0, next: Date.now() + 600000 }, starshop: {}, tackle: { lure: '' }, mounted: {}, trophy: {}, aqua: [null, null, null], kiln: [], kilnAuto: 1, stoke: 0, div: { mode: 'both' }, cons: {}, chart: null, wc: { tech: {}, grove: { id: '', n: 0 }, anc: null, sel: '' }, foodcfg: {}, foodOpt: { at: 0, order: 'big' }, vat: [], vatAuto: 1, dv: { pace: 'steady', deep: {} }, dbox: { items: {}, streak: 0, auto: 'loot' }, guide: { i: 0, on: 1 }, tkit: {}, wk: {}, btabs: [], btab: 0, loc: 'farms', trav: null, seen: { farms: 1 }, chal: {}, prestN: 0, prestBest: 0, renown: 0, renownAll: 0, rshop: {}, streak: 1, up: {}, box: {}, boxSell: {}, pets: {}, clog: {}, ach: {}, st: {}, quests: {}, qdone: {}, queue: [], qHold: 0, hire: [], bank: { coins: 25 }, equip: {}, act: null, view: 'woodcutting', tab: 'skills', opt: { autoBank: false, autoPotC: true, autoPotS: false, autoFam: true, autoInc: true }, t: Date.now() });
+const fresh = () => ({ gm: { per: 0, bought: {}, on: {} }, mach: {}, v: 15, ep: SAVE_EPOCH, autoOff: {}, rp: {}, qv: null, mig22: 1, tgt: {}, xk: { th: {}, x: {}, fd: {}, f: {} }, arch: { p: {}, last: [] }, sets: {}, bar: ['cleave', 'heavy_blow', 'brace'], cd: {}, inc: {}, heat: { v: 100, re: 0, at: 35 }, mine: { stam: 41, rest: 0 }, belt: { woodcutting: 'bronze_axe', mining: 'bronze_pick', farming: 'bronze_trowel', fishing: 'pine_rod', hunter: 'pine_trap', divination: 'glass_lens', archaeology: 'bronze_mattock' }, pray: { on: [], bar: [], quick: [], fl: {}, pp: 10, god: null, adm: {}, d: {} }, bonfire: null, coll: {}, att: {}, sea: { crews: [], offers: [], offAt: 0, isl: [], found: [], dest: 'voyage0', auto: 1, order: 'haul', fit: {}, runs: {}, legends: {}, dmg: {}, crumbs: 0 }, kit: 2, built: {}, fams: [], trap: { style: 'cage', bait: 'none', bait2: 'none', t: {} }, buffs: {}, delve: {}, starter: true, bty: null, farm: { p: {}, bin: { n: 0, r: 0, k: 'compost' }, auto: true, useC: true }, cb: { hp: 10, style: 'accurate', spell: 'wind', regen: 0, stun: 0, tb: [] }, kills: {}, skills: Object.fromEntries(ORDER.map(k => [k, startXp(k)])), bankX: 0, comp: {}, slay: { tokens: 0, streak: 0, tasks: 0, perks: {}, blocks: [], drops: {}, prefs: [], mk: {}, hard: 0, auto: 1, sup: 0 }, potcfg: {}, bp: { done: {}, have: [], res: null }, exped: null, wind: { n: 0, laps: 0, t: 0 }, cour: { job: null, rep: 0, done: {} }, regi: { cur: 'speed', laps: { speed: 0, endurance: 0, balance: 0 } }, agm: {}, agElite: {}, race: { day: 0, place: 0, time: 0, medals: [0, 0, 0] }, furn: [], furnAuto: 1, hunt: { trail: 0 }, fence: { day: 0, used: 0 }, bond: {}, mk: { pos: {}, lim: {}, orders: [], watch: [], pl: 0, tax: 0, last: 0 }, star: { loc: '', i: 0, left: 0, until: 0, next: Date.now() + 600000 }, starshop: {}, tackle: { lure: '' }, mounted: {}, trophy: {}, aqua: [null, null, null], kiln: [], kilnAuto: 1, stoke: 0, div: { mode: 'both' }, cons: {}, chart: null, wc: { tech: {}, grove: { id: '', n: 0 }, anc: null, sel: '' }, foodcfg: {}, foodOpt: { at: 0, order: 'big' }, vat: [], vatAuto: 1, dv: { pace: 'steady', deep: {} }, dbox: { items: {}, streak: 0, auto: 'loot' }, guide: { i: 0, on: 1 }, tkit: {}, wk: {}, btabs: [], btab: 0, loc: 'farms', trav: null, seen: { farms: 1 }, chal: {}, prestN: 0, prestBest: 0, renown: 0, renownAll: 0, rshop: {}, streak: 1, up: {}, box: {}, boxSell: {}, pets: {}, clog: {}, ach: {}, st: {}, quests: {}, qdone: {}, queue: [], qHold: 0, hire: [], bank: { coins: 25 }, equip: {}, act: null, view: 'woodcutting', tab: 'skills', opt: { autoBank: false, autoPotC: true, autoPotS: false, autoFam: true, autoInc: true }, t: Date.now() });
 function merge(o) {
   const s = fresh();
   if (!o || typeof o !== 'object') return s;
@@ -298,6 +302,7 @@ function merge(o) {
   if (Array.isArray(o.vat)) s.vat = o.vat.slice(0, VATS.slots.length).map(v => v && SKILLS.herblore.actions.some(a => a.id === v.a && a.group === 'Potions') && v.n > 0 ? { a: v.a, n: Math.min(VATS.cap, v.n | 0), at: +v.at || Date.now(), r: +v.r || Date.now() } : null);
   s.vatAuto = o.vatAuto === 0 ? 0 : 1;
   { const fam = k => ATTUNE.some(a => a[0] === k), okId = x => typeof x === 'string' && fam(x.split(':')[0]) && +x.split(':')[1] >= 1 && +x.split(':')[1] <= 3;
+    if (o.gm && typeof o.gm === 'object') { s.gm.per = o.gm.per | 0; for (const k in o.gm.bought || {}) if (GM[k]) s.gm.bought[k] = 1; for (const k in o.gm.on || {}) if (GM[k] && +o.gm.on[k] > Date.now()) s.gm.on[k] = +o.gm.on[k]; }
     if (o.mach && typeof o.mach === 'object') for (const [id] of MACHINES) { const m = o.mach[id]; if (!m || typeof m !== 'object') continue; const cl = (v, n) => Math.max(0, Math.min(n, v | 0));
       s.mach[id] = { a: typeof m.a === 'string' ? m.a : null, mk: cl(m.mk, 2), battery: cl(m.battery, 4), hopper: cl(m.hopper, 4), gearing: cl(m.gearing, 4), pow: Math.max(0, +m.pow || 0), t: +m.t || Date.now(), acc: +m.acc || 0,
         store: Object.fromEntries(Object.entries(m.store || {}).filter(([k, q]) => ITEMS[k] && q > 0).map(([k, q]) => [k, Math.floor(q)])) }; }
@@ -772,7 +777,7 @@ function completeInner(ac, s) {
   if (ac.in && !saved && !(failed && ac.failKeep)) for (const [id, q] of Object.entries(ac.in)) take(id, q * PB);
   if (saved) msg('Your house pays off: you keep your materials.', 'rare');
   if (failed) {
-    if (ac.failOut) for (const [id, q] of Object.entries(ac.failOut)) give(id, q);
+    if (ac.failOut) for (const [id, q] of Object.entries(ac.failOut)) { give(id, q); if (/^burnt_/.test(id)) S.st.burnt = (S.st.burnt || 0) + q; }
     if (ac.failMsg) msg(ac.failMsg, 'fail');
     if (ac.stun && S.act) S.act.p = -ac.stun;
     return;
@@ -1059,6 +1064,7 @@ function lightIncense(id, n = 1, auto) {
 }
 function tickBuffs() {
   tickPrayers();
+  { const now = Date.now(); for (const k in S.gm.on) if (S.gm.on[k] <= now) { delete S.gm.on[k]; perkCache = {}; refreshSpeed(); dirty = true; if (GM[k]) msg(`${GM[k][1]} wears off.`, 'sys'); } }
   for (const id in S.inc) if (--S.inc[id] <= 0) { delete S.inc[id]; refreshSpeed(); dirty = true; if (S.opt.autoInc && have(id)) lightIncense(id, 1, true); else msg(`Your ${ITEMS[id].name.toLowerCase()} burns out.`, 'sys'); }
   if (!inFight() && !(S.act && (findA(S.act.s, S.act.a) || {}).stam) && S.mine.stam < maxStam()) { S.mine.stam = Math.min(maxStam(), S.mine.stam + 2); S.mine.rest = 0; }
   if (S.stoke > 0) S.stoke--;
@@ -1134,6 +1140,7 @@ const achHelp = () => ({
   L: k => lvl(S.skills[k]), total: () => total(), kills: () => Object.values(S.kills).reduce((n, x) => n + x, 0), killsOf: id => S.kills[id] || 0,
   depth: i => S.delve[i] || 0, maxDepth: () => Math.max(0, ...Object.values(S.delve)), logged: () => Object.keys(S.clog).filter(id => CLOG_IDS.has(id)).length,
   logTotal: CLOG_IDS.size, pets: () => Object.keys(S.pets).length, gold: () => S.bank.coins || 0, st: S.st,
+  bankMax: () => Math.max(0, ...Object.entries(S.bank).filter(([k]) => k !== 'coins').map(([, q]) => q)), hour: () => new Date().getHours(), busy: () => !!S.act,
   quests: () => Object.keys(S.qdone).length, upgrades: () => Object.values(S.up).filter(t => t > 0).length, maxedUpgrades: () => Object.keys(S.up).filter(id => UPG[id] && S.up[id] >= UPG[id].tiers.length).length });
 /* ---------- quests ---------- */
 const qp = () => Object.keys(S.qdone).reduce((n, id) => n + (QUEST[id].reward.qp || 0), 0);
@@ -2894,9 +2901,9 @@ function timersModal() {
     S.view = x.view; if (x.grp) uiG[x.view] = x.grp; if (x.view === 'market' && x.name.startsWith('Market order')) uiM.tab = 'orders'; shownView = null; stageEl.scrollTop = 0; render(); renderSide(true); save(); if (innerWidth < 900) { document.body.classList.remove('sheet'); mnavSync(); scrollTo({ top: 0 }); } };
   fx.appendChild(d);
 }
-const SPECT = { invention: ['Blueprints', 'Auto machines'], agility: ['Expeditions', 'Errands'], smithing: 'Blast furnace', thieving: 'Fence', firemaking: 'Kiln', archaeology: 'Collectors', divination: 'Constellations' };
+const SPECT = { invention: ['Blueprints', 'Auto machines', 'Devices'], agility: ['Grace market', 'Expeditions', 'Errands'], smithing: 'Blast furnace', thieving: 'Fence', firemaking: 'Kiln', archaeology: 'Collectors', divination: 'Constellations' };
 for (const k in KITS) SPECT[k] = [].concat(SPECT[k] || [], 'Expert kit');
-const SPECH = { 'Expert kit': k => kitHtml(k), Aquarium: () => aquaHtml(), Blueprints: () => bpHtml(), 'Auto machines': () => machHtml(), Expeditions: () => expedHtml(), Errands: () => errandHtml(), Kiln: () => batchHtml(BATCH.kiln), 'Blast furnace': () => batchHtml(BATCH.furnace), Fence: () => fenceHtml(), Collectors: () => collectorsHtml(), Constellations: () => consHtml(), 'Shooting star': () => starHtml() };
+const SPECH = { 'Expert kit': k => kitHtml(k), Aquarium: () => aquaHtml(), Blueprints: () => bpHtml(), 'Auto machines': () => machHtml(), Devices: () => devHtml(), 'Grace market': () => gmHtml(), Expeditions: () => expedHtml(), Errands: () => errandHtml(), Kiln: () => batchHtml(BATCH.kiln), 'Blast furnace': () => batchHtml(BATCH.furnace), Fence: () => fenceHtml(), Collectors: () => collectorsHtml(), Constellations: () => consHtml(), 'Shooting star': () => starHtml() };
 const tile = (attr, icon, name, lines, cls = '', prog = null, off = false) => `<button class="act patch trap ${cls}" ${attr} ${off ? 'disabled' : ''}><span class="pi">${icon}</span><h3 class="sh">${esc(name)}</h3><span class="meta">${lines}</span>${prog != null ? `<span class="prog"><i style="width:${(prog * 100).toFixed(1)}%"></i></span>` : ''}</button>`;
 function expedHtml() {
   const E = S.exped, now = Date.now(), seen = MAP_REGIONS.filter(r => S.seen[r.id]);
@@ -2904,6 +2911,25 @@ function expedHtml() {
     ${E ? `<div class="acts">${tile('', svg(SKICON.agility), `Out to ${MAPR[E.to].name}`, `<span>${ATH.exped.runs[E.k].name}</span><span class="dim">back in ${dur(E.r - now)}</span>`, '', Math.min(1, (now - E.at) / Math.max(1, E.r - E.at)), true)}</div>` :
       `<div class="acts">${seen.map(r => tile(`data-exped="${r.id}"`, svg(SKICON.agility), r.name, `<span class="dim">${r.loot.slice(0, 3).map(x => esc(ITEMS[x[0]].name.toLowerCase())).join(', ')}</span><span>Tap to choose a run</span>`)).join('')}</div>`}`;
 }
+/* ---- Grace market: a rotating stock of short buffs bought with marks of grace ---- */
+function gmStock() { const per = Math.floor(Date.now() / GRACE_MKT.every); if (S.gm.per !== per) { S.gm.per = per; S.gm.bought = {}; }
+  let x = (per * 2654435761) >>> 0; const r = () => ((x = (x * 1103515245 + 12345) >>> 0) / 4294967296);
+  const pool = GRACE_MKT.pool.slice(); for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+  return pool.slice(0, GRACE_MKT.slots); }
+function gmBuy(k) { const o = GM[k]; if (!o || !gmStock().some(x => x[0] === k)) return; if (S.gm.bought[k]) return msg('Sold out until the stock changes.', 'warn');
+  if (have('grace_mark') < o[5]) return msg(`You need ${o[5]} marks of grace.`, 'warn');
+  take('grace_mark', o[5]); S.gm.bought[k] = 1; const now = Date.now(); S.gm.on[k] = Math.min(now + GRACE_MKT.maxMin * 60e3, Math.max(now, S.gm.on[k] || 0) + o[4] * 60e3);
+  perkCache = {}; refreshSpeed(); msg(`${o[1]}: ${o[3]} for ${dur(S.gm.on[k] - now)}.`, 'gain'); }
+function gmHtml() { const st = gmStock(), now = Date.now(), next = (S.gm.per + 1) * GRACE_MKT.every - now, act = Object.entries(S.gm.on).filter(([k, t]) => t > now && GM[k]);
+  return `<p class="info">The rooftop runners trade short buffs for marks of grace. The stock changes every half hour, and each offer can be bought once per stock. Buying a buff you already have adds to its time, up to ${GRACE_MKT.maxMin / 60} hours.</p>
+    <div class="row"><span>Marks of grace: <b>${fmt(have('grace_mark'))}</b> · new stock in <b>${dur(next)}</b></span></div>
+    <div class="acts">${st.map(([k, n, , what, min, cost]) => { const sold = S.gm.bought[k], ok = !sold && have('grace_mark') >= cost;
+      return tile(`data-gm="${k}"`, itemSvg('grace_mark'), n, `<span>${esc(what)} for ${min} minutes</span><span class="${sold ? 'dim' : ok ? 'good' : 'fail'}">${sold ? 'Sold out' : `${cost} marks of grace`}</span>`, '', null, !!sold); }).join('')}</div>
+    ${act.length ? `<h4 class="grp">Active</h4><div class="acts">${act.map(([k, t]) => tile('', itemSvg('grace_mark'), GM[k][1], `<span>${esc(GM[k][3])}</span><span class="good">${dur(t - now)} left</span>`, 'caught', null, true)).join('')}</div>` : ''}`; }
+/* ---- Devices panel (Tinkering): charges left and an on/off switch for each ---- */
+function devHtml() { const off = S.opt.devOff || {}, own = DEVICE_IDS.filter(id => have(id) > 0);
+  return `<p class="info">Devices work while they're in your bank and switched on, using one charge per action in their skill. Switch one off to save its charges. Build more under Build devices.</p>
+    ${own.length ? own.map(id => `<div class="row"><span>${itemSvg(id)} ${esc(ITEMS[id].name)} <small class="dim">${esc(SKILLS[ITEMS[id].dev.skill].name)} · ${fmt(have(id))} charges</small></span><button class="tog" role="switch" data-do="devtog" data-id="${id}" aria-checked="${!off[id]}" aria-label="${esc(ITEMS[id].name)} on"></button></div>`).join('') : '<p class="more">You have no devices yet.</p>'}`; }
 function errandHtml() {
   const J = S.cour.job, now = Date.now(), rank = Math.min(ATH.errand.repMax, Math.floor(S.cour.rep / 100)), list = errands();
   return `<p class="info">Carry parcels between regions you know. A delivery takes real time (quicker with Athletics) while you carry on as usual, and pays on arrival. One at a time; the board changes every 30 minutes. Standing ${rank}/${ATH.errand.repMax}: +${Math.round(rank * ATH.errand.repPay * 100)}% pay (${fmt(S.cour.rep % 100)}/100 to the next).</p>
@@ -3106,7 +3132,7 @@ function agiTick(a) {
   const EL = S.agElite[ac.id] && mastLv(ac.id) >= ATH.mast.at.length ? ATH.mast.elite : null;
   const fc = Math.min(.9, failChance(ac, L) * (1 - Math.min(.9, perk('safe', 'agility'))) * (1 - mastLv(ac.id) * ATH.mast.safe) * (EL ? EL.fail : 1));
   if (Math.random() < 1 - Math.pow(1 - fc, 1 / obs.length)) {
-    msg(`You stumble on the ${obs[a.ob]}.${a.pace > 1 ? ` Your pace drops back from ×${a.pace.toFixed(2)}.` : ''}`, 'fail'); a.pace = 1; a.p = -ac.stun; return;
+    S.st.slips = (S.st.slips || 0) + 1; msg(`You stumble on the ${obs[a.ob]}.${a.pace > 1 ? ` Your pace drops back from ×${a.pace.toFixed(2)}.` : ''}`, 'fail'); a.pace = 1; a.p = -ac.stun; return;
   }
   if (--M.stam <= 0) { M.stam = 0; M.rest = restTicks(); msg('You run out of stamina and stop to catch your breath.', 'sys'); }
   if (++a.ob < obs.length) return;
@@ -3352,7 +3378,7 @@ function loop() {
   const now = Date.now(), n = Math.floor((now - lastTick) / TICK);
   if (n <= 0) return;
   processFarm(now); processSea(now); processVats(now); processKiln(now); processAth(now); processBp(now); processMach(now); processMarket(now); if (n < 100) processStar(now);
-  if ((S.view === 'workers' || S.view === 'market' || S.view === 'farming' || S.view === 'sailing' || S.view === 'dungeoneering' || S.view === 'prayer' || S.view === 'smithing' || S.view === 'thieving' || S.view === 'agility' || S.view === 'invention' || isGather(S.view) || Object.keys(S.inc).length || S.pray.on.length || S.bonfire || S.fams.length || Object.keys(S.buffs).length) && now - lastFarmPaint > 1000) { lastFarmPaint = now; dirty = true; }
+  if ((S.view === 'workers' || S.view === 'market' || S.view === 'farming' || S.view === 'sailing' || S.view === 'dungeoneering' || S.view === 'prayer' || S.view === 'smithing' || S.view === 'thieving' || S.view === 'agility' || S.view === 'invention' || isGather(S.view) || Object.keys(S.inc).length || Object.keys(S.gm.on).length || S.pray.on.length || S.bonfire || S.fams.length || Object.keys(S.buffs).length) && now - lastFarmPaint > 1000) { lastFarmPaint = now; dirty = true; }
   if (n > 100) { const r = catchUp(n * TICK); lastTick = now; if (r) awayModal(r, 'While the tab slept'); }
   else { for (let i = 0; i < n; i++) step(); lastTick += n * TICK; }
   if (dirty) render();
@@ -4180,7 +4206,7 @@ function renderJournal() {
   } else if (uiJ === 'ach') {
     h = `<div class="crew"><b class="cn">Point rewards</b>${ACH_REWARDS.map(([p, , d]) => `<div class="${pts >= p ? 'good' : 'dim'}">${pts >= p ? '✓' : '○'} ${p} points: ${esc(d)}</div>`).join('')}</div>`;
     const groups = [...new Set(ACHIEVEMENTS.map(a => a.group))];
-    h += groups.map(g => { const list = ACHIEVEMENTS.filter(a => a.group === g); return `<h4 class="grp">${g} <small class="dim">${list.filter(a => S.ach[a.id]).length}/${list.length}</small></h4><div class="achs">${list.map(a => `<div class="ach ${S.ach[a.id] ? 'done' : ''}"><b>${esc(a.name)}</b><small>${esc(a.desc)}</small><i>${a.pts} pts</i></div>`).join('')}</div>`; }).join('');
+    h += groups.map(g => { const list = ACHIEVEMENTS.filter(a => a.group === g); return `<h4 class="grp">${g} <small class="dim">${list.filter(a => S.ach[a.id]).length}/${list.length}</small></h4><div class="achs">${list.map(a => a.hidden && !S.ach[a.id] ? `<div class="ach"><b>Secret achievement</b><small>Keep playing to discover it.</small><i>${a.pts} pts</i></div>` : `<div class="ach ${S.ach[a.id] ? 'done' : ''}"><b>${esc(a.name)}</b><small>${esc(a.desc)}</small><i>${a.pts} pts</i></div>`).join('')}</div>`; }).join('');
   } else if (uiJ === 'chal') {
     h = `<p class="info">Each region has Easy, Medium and Hard challenges. Finish every task in a tier to unlock the next; the reward pays out by itself and its perk lasts forever.</p>` + tabbed('journal:chal', MAP_REGIONS.map(r => `<h4 class="grp">${esc(r.name)}<small class="dim">${CHALLENGES[r.id].filter((T, t) => S.chal[r.id + ':' + t]).length}/3 tiers</small></h4>${chalHtml(r.id)}`).join(''), MAPR[S.loc].name);
   } else if (uiJ === 'log') {
@@ -4293,7 +4319,7 @@ function renderHeader() {
   document.getElementById('tot').textContent = `${S.opt.title && clogTitles().includes(S.opt.title) ? S.opt.title[0].toUpperCase() + S.opt.title.slice(1) + ' · ' : ''}Total level ${total()} · Combat ${combatLv()}`;
   { const g = document.getElementById('gold'), n = S.bank.coins || 0; if (g && g.dataset.n !== String(n)) { g.dataset.n = n; g.title = `${fmt(n)} gold`; g.innerHTML = `${itemSvg('coins')}<b>${n >= 1e7 ? shortN(n) : fmt(n)}</b>`; } }
   { const T = timers(), r = T.filter(x => x.ready).length; document.body.classList.toggle('nohelp', S.opt.help === false); var tmrChip = T.length ? `<button class="buff tmr ${r ? 'rdy' : ''}" data-do="timers" title="Everything that runs on a timer">Timers ${r ? `<b>${r} ready</b>` : `<b>${T.length}</b> running`}</button>` : ''; }
-  document.getElementById('buffs').innerHTML = tmrChip + (S.pray.on.length ? `<span class="buff" title="${esc(S.pray.on.map(id => PRAYER[id].name).join(', '))}">${svg(SKICON.prayer)}Prayer <b>${pts1(S.pray.pp)}/${maxPP()}</b> <small>${S.act ? `−${rate1(prayDrain())}/min` : 'paused'}</small></span>` : '') + (S.bonfire ? `<span class="buff" title="Lights delves and fires the smithing forge">${itemSvg(logId(S.bonfire.t))}Bonfire <b>${dur(S.bonfire.left * TICK)}</b></span>` : '') + Object.entries(S.inc).map(([id, t]) => `<span class="buff" title="${esc(ITEMS[id].incense.desc)}">${itemSvg(id)}${esc(ITEMS[id].name)} <b>${dur(t * TICK)}</b></span>`).join('') + S.fams.map(x => `<span class="buff" title="${esc(ITEMS[x.id].fam.desc)}">${itemSvg(x.id)}${esc(ITEMS[x.id].fam.name)} <b>${dur(x.left * TICK)}</b></span>`).join('') + Object.entries(S.buffs).map(([i, t]) => `<span class="buff" title="${esc(ITEMS['potion_' + i].fx.desc)}">${itemSvg('potion_' + i)}${esc(ITEMS['potion_' + i].name)} <b>${dur(t * TICK)}</b></span>`).join('');
+  document.getElementById('buffs').innerHTML = tmrChip + (S.pray.on.length ? `<span class="buff" title="${esc(S.pray.on.map(id => PRAYER[id].name).join(', '))}">${svg(SKICON.prayer)}Prayer <b>${pts1(S.pray.pp)}/${maxPP()}</b> <small>${S.act ? `−${rate1(prayDrain())}/min` : 'paused'}</small></span>` : '') + (S.bonfire ? `<span class="buff" title="Lights delves and fires the smithing forge">${itemSvg(logId(S.bonfire.t))}Bonfire <b>${dur(S.bonfire.left * TICK)}</b></span>` : '') + Object.entries(S.gm.on).filter(([k, t]) => GM[k] && t > Date.now()).map(([k, t]) => `<span class="buff" title="${esc(GM[k][3])}">${itemSvg('grace_mark')}${esc(GM[k][1])} <b>${dur(t - Date.now())}</b></span>`).join('') + Object.entries(S.inc).map(([id, t]) => `<span class="buff" title="${esc(ITEMS[id].incense.desc)}">${itemSvg(id)}${esc(ITEMS[id].name)} <b>${dur(t * TICK)}</b></span>`).join('') + S.fams.map(x => `<span class="buff" title="${esc(ITEMS[x.id].fam.desc)}">${itemSvg(x.id)}${esc(ITEMS[x.id].fam.name)} <b>${dur(x.left * TICK)}</b></span>`).join('') + Object.entries(S.buffs).map(([i, t]) => `<span class="buff" title="${esc(ITEMS['potion_' + i].fx.desc)}">${itemSvg('potion_' + i)}${esc(ITEMS['potion_' + i].name)} <b>${dur(t * TICK)}</b></span>`).join('');
   const a = S.act, ac = a && findA(a.s, a.a);
   document.getElementById('doing').textContent = S.trav ? `Travelling to ${MAPR[S.trav.to].name} (${dur(S.trav.left * TICK)})` : a && a.s === 'combat' ? `Fighting: ${MON[a.a].name}` : a && a.s === 'dungeoneering' && a.ph === 'boss' ? `Boss fight: ${BOSSES[ruinIdx(a.a)].name}` : ac ? `${SKILLS[a.s].verb}: ${ac.name}` : 'Idle';
 }
@@ -4817,6 +4843,7 @@ document.addEventListener('click', e => {
     const opts = bActs(B).filter(ac => bMax(B, ac) > 0).reverse().map(ac => [B.verb, `${bMax(B, ac)} × ${ac.name} (${dur(bMs(B, ac, bMax(B, ac)))})`, () => { bFill(B, i, ac.id); msg(`You load ${B.noun} ${i + 1}.`, 'sys'); save(); render(); }]);
     if (!opts.length) msg(`You have nothing to load. The ${B.noun} takes ${B.takes}.`, 'warn'); else menu(e.clientX, e.clientY, opts);
     return; }
+  const gmb = t.closest('[data-gm]'); if (gmb) { gmBuy(gmb.dataset.gm); save(); render(); return; }
   const mcb = t.closest('[data-mach]'); if (mcb) { processMach(Date.now()); machMenu(mcb.dataset.mach, e.clientX, e.clientY); return; }
   const bpr = t.closest('[data-bpres]'); if (bpr) { bpResearch(bpr.dataset.bpres); save(); render(); return; }
   const rgb = t.closest('[data-regi]'); if (rgb) { if (S.regi.laps[rgb.dataset.regi] != null) S.regi.cur = rgb.dataset.regi; save(); render(); return; }
@@ -5056,6 +5083,7 @@ document.addEventListener('click', e => {
     case 'bpmake': bpAssemble(); save(); render(); break;
     case 'wind': useWind(); save(); render(); break;
     case 'batchauto': { const B = BATCH[d.dataset.b]; if (B) S[B.auto] = S[B.auto] ? 0 : 1; save(); render(); break; }
+    case 'devtog': { const o = S.opt.devOff = S.opt.devOff || {}, id = d.dataset.id; if (o[id]) delete o[id]; else o[id] = 1; perkCache = {}; refreshSpeed(); save(); render(); break; }
     case 'vatauto': S.vatAuto = S.vatAuto ? 0 : 1; save(); render(); break;
     case 'autotele': S.opt.autoTele = !S.opt.autoTele; msg(S.opt.autoTele ? 'Auto-teleport on: you teleport instead of walking whenever you have the runes.' : 'Auto-teleport off.', 'sys'); jver++; save(); render(); break;
     case 'closemodal': d.closest('.modal').remove(); break;
@@ -5392,5 +5420,5 @@ if (DESK) { presence(); setInterval(presence, 10000); }
 addEventListener('focus', () => { if (AC) audioApply(); }); addEventListener('blur', () => { if (AC) audioApply(); });
 document.addEventListener('visibilitychange', () => { if (AC) audioApply(); });
 
-window.RSD = { get S() { return S; }, start, have, processMach, machHtml, gainXp, qp, qStatus, qReqs, prestOk, prestGain, prestige, shardsHeld, keeperRank, rekindleKnown, qStory, clogTitles, bossAt, offence, foeDef, buff, give, stackCap, bankSlots, usedSlots, strikeVal, ITEMS, card };
+window.RSD = { get S() { return S; }, start, have, processMach, machHtml, gmStock, gmBuy, perk, gainXp, qp, qStatus, qReqs, prestOk, prestGain, prestige, shardsHeld, keeperRank, rekindleKnown, qStory, clogTitles, bossAt, offence, foeDef, buff, give, stackCap, bankSlots, usedSlots, strikeVal, ITEMS, card };
 }

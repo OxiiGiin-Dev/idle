@@ -56,7 +56,7 @@ The game also keeps its normal browser save, and loads whichever of the two is n
    - Windows: `WinAppDataRoaming` › `Runestone Idle/saves`, pattern `*.json`
    - macOS: `MacAppSupport` › `Runestone Idle/saves`, pattern `*.json`
    - Linux: `LinuxXdgConfigHome` › `Runestone Idle/saves`, pattern `*.json`
-6. **Achievements.** Under Stats & Achievements, add each row of `steam/achievements.csv`. The API name must match the `api_name` column exactly. Icons are ready in `steam/achievement_icons/`: `<api_name>.png` is the unlocked icon and `<api_name>_locked.png` the locked one (64×64). Publish the changes.
+6. **Achievements.** Under Stats & Achievements, add each row of `steam/achievements.csv`. The API name must match the `api_name` column exactly. Rows with `hidden` set to 1 are secret achievements: tick **Hidden** for them, so Steam shows only "Hidden achievement" until a player unlocks one. Icons are ready in `steam/achievement_icons/`: `<api_name>.png` is the unlocked icon and `<api_name>_locked.png` the locked one (64×64). Publish the changes.
 7. **Rich presence.** Under Community › Rich Presence, upload `steam/rich_presence_english.vdf`. Without it the friends list just shows "Runestone Idle".
 8. **Controller.** Under Application › Steam Input, pick "Gamepad" as the default configuration (the game reads a standard gamepad). On Steam Deck the touchscreen also works as a mouse.
 9. **Beta branch.** Under SteamPipe › Builds, create a branch called `beta`. Give it a password if the beta is closed, or hand out keys (Request Steam Product Keys) to testers.
