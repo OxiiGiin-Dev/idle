@@ -11,7 +11,7 @@ with sync_playwright() as p:
         pg.goto('file:///home/claude/runestone/index.html'); pg.wait_for_timeout(500); return pg
     pg=go({'skills':{k:X for k in sk20[:10]},'view':'prestige','tab':'skills','t':now})   # total ~1000ish
     print('at ~1000:', pg.evaluate("RSD.S && 0"), pg.inner_text('.crew').replace('\n',' | ')[:200]); pg.close()
-    st={'skills':{k:X for k in sk20[:14]},'view':'prestige','tab':'skills','t':now}   # total ~1400+
+    st={'skills':{k:X for k in sk20[:14]},'view':'prestige','tab':'skills','t':now,'qdone':{'story13':1}}   # total ~1400+
     pg=go(st); print(pg.inner_text('.crew').replace('\n',' | ')[:160])
     pg.click('[data-prestige]'); pg.wait_for_timeout(200); pg.click('.menu [data-mi="0"]'); pg.wait_for_timeout(500)
     print('after1', run(pg,"return JSON.stringify([S.prestN,S.prestBest,S.renown])"))

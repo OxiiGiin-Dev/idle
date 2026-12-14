@@ -9,7 +9,7 @@ with sync_playwright() as p:
         pg=ctx.new_page(); pg.on('pageerror',lambda e:errs.append(str(e)))
         pg.add_init_script("if(!sessionStorage.x){sessionStorage.x=1;localStorage.setItem('runestone-idle-v1',%s)}"%json.dumps(json.dumps(s)))
         pg.goto('file:///home/claude/runestone/index.html'); pg.wait_for_timeout(500); pg.evaluate("document.querySelector('.modal')?.remove()"); return pg
-    pg=go({'skills':{'attack':X,'strength':X,'defence':X,'vitality':X,'agility':X},'kills':{'chicken':30,'cow':30,'sheep':24},'view':'journal','tab':'skills','t':now,'cb':{'hp':99}})
+    pg=go({'skills':{'attack':X,'strength':X,'defence':X,'vitality':X,'agility':X},'kills':{'chicken':30,'cow':30,'sheep':24},'view':'journal','tab':'skills','t':now,'cb':{'hp':99},'qdone':{f'story{i}':1 for i in range(1,11)}})
     print('tabs', [x.inner_text() for x in pg.query_selector_all('[data-jtab]')])
     print('quest region tabs', [x.inner_text() for x in pg.query_selector_all('[data-grp]')])
     pg.screenshot(path='/tmp/q1.png')

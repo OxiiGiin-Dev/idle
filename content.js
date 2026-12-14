@@ -1691,15 +1691,12 @@ const QUESTS = [
   { id: 'stars', name: 'Stars Beneath', giver: 'Seer Ilva', story: 'Ilva has seen fallen starlight pooling where it should not. She needs some to read it.',
     steps: [{ t: 'lv', skill: 'divination', lv: 20, text: 'Train Starlore to level 20.' }, { t: 'items', items: { starlight_2: 50 }, text: 'Bring Ilva 50 tier 3 starlight.' }],
     reward: { xp: { divination: 4000 }, gold: 4000, qp: 1, perk: { rare: .02 }, perkText: '+2% rare finds' } },
-  { id: 'cellar', name: 'The Cellar Below', giver: 'Innkeeper Dorn', after: ['goblins'], story: "Something big has been eating Dorn's barrels. It lives in the collapsed cellar.",
-    steps: [{ t: 'delve', i: 0, text: 'Clear the collapsed cellar (Delving).' }],
+  { id: 'cellar', name: 'The Drowned Abbot', giver: 'Innkeeper Dorn', after: ['goblins'], story: "Dorn's brother went to pray at the flooded crypt on the coast and never came back. The monks say the old abbot still holds services down there.",
+    steps: [{ t: 'delve', i: 2, text: 'Clear the flooded crypt (Delving).' }],
     reward: { xp: { dungeoneering: 3000 }, gold: 6000, qp: 2 } },
   { id: 'gambit', name: "The Merchant's Gambit", giver: 'Sela Goldhand', story: 'Sela bets you can\'t turn a profit at the market. Prove her wrong.',
     steps: [{ t: 'stat', key: 'mkTrades', n: 10, text: 'Make 10 trades at the market.' }, { t: 'stat', key: 'mkEarned', n: 50000, text: 'Earn 50,000 gold selling at the market.' }],
-    reward: { gold: 25000, qp: 2, perk: { slots: 20 }, perkText: '+20 bank slots' } },
-  { id: 'hollow_crown', name: 'The Hollow Crown', giver: 'The Hooded Stranger', after: ['stars'], story: 'A stranger in grey says the source of the restless dead is a crown buried in the Hollow Deep.',
-    steps: [{ t: 'lv', skill: 'prayer', lv: 60, text: 'Train Prayer to level 60.' }, { t: 'delve', i: 9, text: 'Clear the molten halls.' }, { t: 'total', n: 1500, text: 'Reach a total level of 1,500.' }],
-    reward: { xp: { prayer: 50000, magic: 25000 }, gold: 250000, qp: 5, perk: { offline: 2, xpAll: .02 }, perkText: '+2 offline hours, +2% xp in every skill' } }];
+    reward: { gold: 25000, qp: 2, perk: { slots: 20 }, perkText: '+20 bank slots' } }];
 const QUEST = Object.fromEntries(QUESTS.map(q => [q.id, q]));
 
 /* ======================= PETS ======================= */
@@ -1808,7 +1805,7 @@ const SLAYER_MASTERS = [
   { id: 'hale', name: 'Captain Hale', where: 'the road barracks', req: { cl: 20, quest: 'goblins' }, size: [15, 40], tokens: 5, pool: ['bandit', 'shambler', 'skeleton', 'boar', 'brute', 'lurker', 'bog_leech', 'gloom_bat', 'cave_crawler', 'banshee'] },
   { id: 'mira', name: 'Sister Mira', where: 'the hill chapel', req: { cl: 40, slayer: 30 }, size: [20, 50], tokens: 8, pool: ['brute', 'lurker', 'ogre', 'grave_knight', 'troll', 'stalker', 'gloom_bat', 'banshee', 'mirror_wraith', 'cockatrice'] },
   { id: 'warden', name: 'The Warden', where: 'the barrow gate', req: { cl: 65, slayer: 55 }, size: [30, 70], tokens: 12, pool: ['troll', 'stalker', 'wraith', 'barrow_lord', 'ember_giant', 'ash_drake', 'mirror_wraith', 'rot_hulk', 'cockatrice', 'gargoyle'] },
-  { id: 'vex', name: 'Grandmaster Vex', where: 'the Hollow Deep', req: { cl: 85, slayer: 80, quest: 'hollow_crown' }, size: [40, 90], tokens: 20, pool: ['shadow_knight', 'rime_colossus', 'elder_wyrm', 'lich', 'ancient_dragon', 'hollow_king', 'rot_hulk', 'void_stalker', 'gargoyle', 'abyssal_horror', 'hollow_tyrant', 'soul_devourer'] }];
+  { id: 'vex', name: 'Grandmaster Vex', where: 'the Hollow Deep', req: { cl: 85, slayer: 80, quest: 'story20' }, size: [40, 90], tokens: 20, pool: ['shadow_knight', 'rime_colossus', 'elder_wyrm', 'lich', 'ancient_dragon', 'hollow_king', 'rot_hulk', 'void_stalker', 'gargoyle', 'abyssal_horror', 'hollow_tyrant', 'soul_devourer'] }];
 const SLAYER_STREAK = { every10: 5, every50: 15 };     // token multipliers on every 10th / 50th task in a row
 // Superiors: a rare, tougher task creature. Mastery: on-task kills of one creature earn ranks. Hard contracts: tougher task
 // creatures for more pay. Preferred creatures are assigned more often. Boss contracts send you after a Delving boss.
@@ -1867,14 +1864,15 @@ for (const k of ['woodcutting', 'mining']) SKILLS[k].actions.forEach(a => { if (
 // Kept through a prestige: renown, the Renown shop, achievements, the collection log, pets and your options.
 // Renown only counts total level past 1000, and grows faster the higher you go. A prestige pays the renown for your
 // total level minus what your best earlier prestige already paid, so each run must beat your best to earn more.
-const PRESTIGE = { total: 1000, renownAt: tl => Math.floor(Math.pow(Math.max(0, tl - 1000) / 15, 1.5)) };
+const PRESTIGE = { total: 1000, perShard: .05, renownAt: tl => Math.floor(Math.pow(Math.max(0, tl - 1000) / 15, 1.5)) };
+const KEEPER_RANKS = ['', 'Initiate', 'Keeper', 'Rune-warden', 'Elder Keeper', 'High Keeper', 'Starkeeper'];   // by number of Rekindlings
 const RENOWN_SHOP = [
-  { id: 'wisdom', name: 'Wisdom of ages', max: 10, base: 4, perk: l => ({ xpAll: .05 * l }), desc: l => `+${5 * l}% xp in every skill` },
+  { id: 'wisdom', name: "Runekeepers' wisdom", max: 10, base: 4, perk: l => ({ xpAll: .05 * l }), desc: l => `+${5 * l}% xp in every skill` },
   { id: 'haste', name: 'Quickened hands', max: 10, base: 4, perk: l => ({ speedAll: .03 * l }), desc: l => `+${3 * l}% speed in every skill` },
   { id: 'thrift', name: 'Thrift', max: 5, base: 6, perk: l => ({ save: .02 * l }), desc: l => `${2 * l}% chance to keep the materials of anything you make` },
   { id: 'bounty', name: 'Bountiful hands', max: 5, base: 6, perk: l => ({ extra: .02 * l }), desc: l => `${2 * l}% chance to make or gather twice` },
-  { id: 'luck', name: 'Lucky star', max: 5, base: 5, perk: l => ({ rare: .1 * l }), desc: l => `+${10 * l}% rare drops, pets and finds` },
-  { id: 'might', name: "Veteran's might", max: 5, base: 6, perk: l => ({ dmg: .03 * l, def: .03 * l }), desc: l => `+${3 * l}% combat damage and defence` },
+  { id: 'luck', name: 'Star-touched', max: 5, base: 5, perk: l => ({ rare: .1 * l }), desc: l => `+${10 * l}% rare drops, pets and finds` },
+  { id: 'might', name: "Keeper's might", max: 5, base: 6, perk: l => ({ dmg: .03 * l, def: .03 * l }), desc: l => `+${3 * l}% combat damage and defence` },
   { id: 'rest', name: 'Long rest', max: 4, base: 5, perk: l => ({ offline: 3 * l }), desc: l => `+${3 * l}h offline progress` },
   { id: 'vault', name: 'Deep vault', max: 5, base: 3, perk: l => ({ slots: 20 * l }), desc: l => `+${20 * l} free bank slots` },
   { id: 'green', name: 'Green thumb', max: 3, base: 5, perk: l => ({ grow: .05 * l }), desc: l => `Crops grow ${5 * l}% faster` },
@@ -1883,9 +1881,9 @@ const RENOWN_SHOP = [
 const RSHOP = Object.fromEntries(RENOWN_SHOP.map(x => [x.id, x]));
 // every rank bought in the shop, of any bonus, makes the next rank cost more
 const renownCost = (x, have, bought) => 5 + bought;   // one price for every bonus, rising by 1 with each rank bought
-ach('prest1', 'Prestige', 'Born again', 'Prestige for the first time.', 5, () => S.prestN >= 1);
-ach('prest5', 'Prestige', 'Old soul', 'Prestige 5 times.', 10, () => S.prestN >= 5);
-ach('prest10', 'Prestige', 'Eternal', 'Prestige 10 times.', 20, () => S.prestN >= 10);
+ach('prest1', 'Rekindling', 'A new age', 'Rekindle the Runestone for the first time.', 5, () => S.prestN >= 1);
+ach('prest5', 'Rekindling', 'Old soul', 'Rekindle the Runestone 5 times.', 10, () => S.prestN >= 5);
+ach('prest10', 'Rekindling', 'Starkeeper', 'Rekindle the Runestone 10 times.', 20, () => S.prestN >= 10);
 
 /* ======================= FARM ANIMALS =======================
    Chickens, cows and sheep are level 1 fights for new players, and their drops feed early recipes. */
@@ -2049,7 +2047,7 @@ const MAP_REGIONS = [
     desc: 'Scorched badlands of fire giants and ash drakes, where wraiths drift over the barrows.', loot: [['ashes', .2, 3], ['azurite_ore', .05, 2], ['rough_amethyst', .012, 1]] },
   { id: 'frostmere', name: 'Frostmere', x: 84, y: 64, tiers: [9, 10], color: '#a0d8f0', quests: [],
     desc: 'Frozen lakes under a pale sky: rime colossi, shadow knights, liches and elder wyrms.', loot: [['lunarite_ore', .04, 2], ['rough_amethyst', .015, 1], ['starlight_9', .05, 5]] },
-  { id: 'starfall', name: 'Starfall Crater', x: 92, y: 14, tiers: [11], color: '#ffd23f', quests: ['hollow_crown'],
+  { id: 'starfall', name: 'Starfall Crater', x: 92, y: 14, tiers: [11], color: '#ffd23f', quests: [],
     desc: 'Where the star came down. Ancient dragons and the Hollow King.', loot: [['celestium_ore', .04, 2], ['rough_starstone', .01, 1], ['star_shard_10', .004, 1]] },
 ];
 const MAPR = Object.fromEntries(MAP_REGIONS.map(r => [r.id, r]));
@@ -2157,72 +2155,187 @@ const NEW_QUESTS = [
     steps: [qLV('slayer', 80), qK('elder_wyrm', 25)],
     reward: { xp: { slayer: 80000 }, gold: 150000, qp: 3 } },
   // Starfall Crater
-  { id: 'star_vault', region: 'starfall', name: 'The Starfall Vault', giver: 'Seer Ilva', after: ['crystal_song'], story: 'At the heart of the crater lies a vault built around the star itself.',
-    steps: [{ t: 'total', n: 2000, text: 'Reach a total level of 2,000.' }, qDV(10)],
-    reward: { xp: { divination: 100000 }, items: { star_shard_10: 3 }, qp: 4 } },
   { id: 'dragonfall', region: 'starfall', name: 'Dragonfall', giver: 'Slayer master Mira', after: ['wyrmbane'], story: 'The ancient dragons of the crater are waking.',
     steps: [qK('ancient_dragon', 25)],
-    reward: { xp: { attack: 100000, strength: 100000, defence: 100000 }, gold: 300000, qp: 4 } },
-  { id: 'last_light', region: 'starfall', name: 'The Last Light', giver: 'The Hooded Stranger', after: ['hollow_crown', 'star_vault', 'dragonfall'], story: 'The Hollow King is the star\'s last guardian. End it, and the world wakes.',
-    steps: [{ t: 'total', n: 2500, text: 'Reach a total level of 2,500.' }, qK('hollow_king', 10), qDV(11)],
-    reward: { xp: { prayer: 300000, magic: 100000 }, gold: 1000000, qp: 6, perk: { xpAll: .03, offline: 2 }, perkText: '+3% xp in every skill, +2 offline hours' } },
-];
+    reward: { xp: { attack: 100000, strength: 100000, defence: 100000 }, gold: 300000, qp: 4 } }];
 /* ---------- MAIN STORY: The Shattered Runestone (24 chapters, start to end game) ----------
    One long questline, from your first copper ore to the Hollow King. Each chapter follows the one before it and asks for a
    higher total level, so it paces itself against the rest of the game. `chapter` is its number (the Journal lists
    them first, in order). Side quests below teach the newer systems. */
 const qTOT = n => ({ t: 'total', n, text: `Reach a total level of ${fmt0(n)}.` });
 const qST = (key, n, text) => ({ t: 'stat', key, n, text });
+// A talk step: go to someone and speak with them (the Journal shows their line; Talk finishes the step).
+const qTK = (who, r, text, say) => ({ t: 'talk', who, r, text: text || `Talk to ${who}.`, say });
+const sayAt = (st, who, say) => Object.assign(st, { who, say });
+// Each chapter: region, title, giver, story, requirements { sk: skill levels, qp, cb (recommended combat level, advice only) },
+// steps, reward (shard: the shard recovered; rekindle: teaches the Rite of Rekindling), and echo (what the giver says after a Rekindling).
 const STORY = [
-  ['farms', 'A Stone That Hums', 'Elder Maren', 'A cracked grey stone in the village square has begun to hum. Elder Maren wants to know why, and starts with what it is made of.',
-    [qLV('mining', 5), qIT({ copper_ore: 15, tin_ore: 15 }, 'Bring Maren 15 copper ore and 15 tin ore to compare with the stone.')], { xp: { mining: 600, smithing: 400 }, gold: 1000, qp: 1 }],
-  ['farms', 'Smoke on the Hill', 'Elder Maren', 'A shard has broken off the stone and rolled into the hills, and something has been chewing at it.',
-    [qLV('woodcutting', 10), qK('rat', 15), qIT({ pine_logs: 25 }, 'Bring 25 pine logs for a signal fire on the hill.')], { xp: { woodcutting: 900, firemaking: 600 }, gold: 1500, qp: 1 }],
-  ['greywood', 'Into Greywood', 'Ranger Holt', 'Goblins carried the shard into Greywood. Ranger Holt will take you in, if you can hold your own.',
-    [qVIS('greywood'), qK('goblin', 15), qDV(0)], { xp: { attack: 1500, strength: 1500, defence: 1500 }, gold: 2500, items: { rations: 10 }, qp: 2 }],
-  ['greywood', 'The Hound Pack', 'Ranger Holt', "The goblins' hounds guard the warrens. Holt needs a hunter's eye and a full belly before the push.",
-    [qTOT(100), qK('hound', 20), qLV('cooking', 15), qIT({ raw_silverfry: 30 }, 'Bring 30 raw silverfry for the camp.')], { xp: { hunter: 2000, cooking: 1500 }, gold: 4000, qp: 2 }],
-  ['saltmarsh', 'Salt and Shadow', 'Captain Ysolde', 'The shard is gone again: sold to smugglers on the Saltmarsh coast. Captain Ysolde knows who buys stolen stones.',
-    [qVIS('saltmarsh'), qK('bandit', 20), qLV('fishing', 20)], { xp: { fishing: 3000, thieving: 2000 }, gold: 6000, qp: 2 }],
-  ['saltmarsh', "The Smugglers' Tunnel", 'Captain Ysolde', 'The smugglers keep their best goods underground. Ysolde wants the shard back and their ledger burned.',
-    [qDV(1), qK('shambler', 25), qIT({ flame_rune: 100 }, 'Bring 100 flame runes to burn the ledger.')], { xp: { magic: 4000, runecrafting: 3000 }, gold: 8000, qp: 2 }],
-  ['ironpeak', 'Ironpeak Ascent', 'Forgemaster Dunn', 'The shard is not grey stone at all, says Forgemaster Dunn: it is runestone, and only an Ironpeak forge can read it.',
-    [qTOT(300), qK('skeleton', 25), qLV('smithing', 30), qIT({ iron_bar: 30 }, 'Bring Dunn 30 iron bars to stoke the old forge.')], { xp: { smithing: 8000, mining: 5000 }, gold: 12000, qp: 2 }],
-  ['ironpeak', 'Under the Mountain', 'Forgemaster Dunn', 'The forge shows a map: more shards lie deep in the old dwarf mine, under ground that has to be dug carefully.',
-    [qDV(3), qLV('archaeology', 25), qST('digs', 1, 'Complete an excavation (fill a hotspot’s bar in Excavation).')], { xp: { archaeology: 10000, dungeoneering: 6000 }, gold: 15000, qp: 3, perk: { offline: 1 }, perkText: '+1 offline hour' }],
-  ['ironpeak', "The Brute's Toll", 'Forgemaster Dunn', 'Brutes and lurkers have moved into the upper tunnels. Clear them and arm yourself properly.',
-    [qK('brute', 20), qK('lurker', 20), qLV('fletching', 35), qIT({ steel_arrow: 300 }, 'Fletch and hand over 300 steel arrows.')], { xp: { ranged: 12000, fletching: 8000 }, gold: 20000, qp: 2 }],
-  ['trollmarch', 'Bridges Burned', 'Warden Rook', 'Trolls have burned the bridges into the hills. Warden Rook needs them rebuilt before anyone can follow the shard trail.',
-    [qTOT(600), qK('ogre', 30), qLV('construction', 40), qIT({ plank_3: 60, nails: 100 }, 'Bring 60 elm planks and 100 nails for the bridge.')], { xp: { construction: 16000, woodcutting: 10000 }, gold: 30000, qp: 3 }],
-  ["trollmarch", "The Grave Knight's Oath", 'Warden Rook', 'A knight sworn to guard the shard still walks the barrows, long after he died. Lay him to rest.',
-    [qK('grave_knight', 30), qDV(5), qLV('prayer', 40)], { xp: { prayer: 18000, defence: 12000 }, gold: 36000, qp: 3 }],
-  ['trollmarch', 'Troll Country', 'Warden Rook', 'The trolls have the next shard, and they will not trade. Feed the march, then take it.',
-    [qK('troll', 30), qK('stalker', 20), qLV('farming', 45), qIT({ bluefin: 60 }, 'Bring 60 cooked bluefin for the march.')], { xp: { farming: 22000, cooking: 15000 }, gold: 45000, qp: 3 }],
-  ['ashen', 'Ash on the Wind', 'The Hooded Stranger', 'A stranger in grey has been following you. He says the shards are calling to something in the Ashen Wastes.',
-    [qTOT(900), qVIS('ashen'), qK('wraith', 30), qLV('divination', 50)], { xp: { divination: 30000, magic: 20000 }, gold: 60000, qp: 3 }],
-  ['ashen', 'The Barrow Lords', 'The Hooded Stranger', 'The barrow lords serve whatever is calling. Break their hold and read the shard they keep.',
-    [qK('barrow_lord', 30), qDV(6), qLV('magic', 60), qLV('runecrafting', 50)], { xp: { magic: 40000, runecrafting: 30000 }, gold: 80000, qp: 3 }],
-  ['ashen', 'Ember and Drake', 'The Hooded Stranger', 'The fire giants have the shard set in a forge-crown. You will need gear worthy of the heat.',
-    [qK('ember_giant', 30), qK('ash_drake', 30), qLV('crafting', 60), qIT({ embersteel_bar: 40 }, 'Bring 40 embersteel bars to break the forge-crown.')], { xp: { crafting: 50000, smithing: 40000 }, gold: 100000, qp: 3, perk: { xpAll: .01 }, perkText: '+1% xp in every skill' }],
-  ['frostmere', 'Into the Cold', 'Seer Ilwen', 'The shards have shown you north. Seer Ilwen of Frostmere has been expecting you, and so have the shadow knights.',
-    [qTOT(1300), qVIS('frostmere'), qK('shadow_knight', 30), qLV('herblore', 60)], { xp: { herblore: 60000, attack: 40000 }, gold: 130000, qp: 3 }],
-  ['frostmere', 'The Rime Colossus', 'Seer Ilwen', 'A colossus of ice guards the crystal grotto. Ilwen says the shard inside sings.',
-    [qK('rime_colossus', 30), qDV(8), qLV('runecrafting', 70)], { xp: { runecrafting: 80000, strength: 50000 }, gold: 160000, qp: 3 }],
-  ['frostmere', "The Lich's Ledger", 'Seer Ilwen', 'The lich of Frostmere has kept a ledger of every shard since the stone broke. Take it.',
-    [qK('lich', 30), qLV('summoning', 70), qIT({ potion_9: 20 }, 'Bring 20 strong potions for the siege.')], { xp: { summoning: 90000, herblore: 60000 }, gold: 200000, qp: 4 }],
-  ['frostmere', 'Wyrm Song', 'Seer Ilwen', 'The ledger names the elder wyrms as the last keepers before the crater. Earn their shard.',
-    [qK('elder_wyrm', 30), qDV(9), qLV('slayer', 75)], { xp: { slayer: 120000, defence: 80000 }, gold: 250000, qp: 4 }],
-  ['starfall', "The Crater's Edge", 'The Hooded Stranger', 'Every shard points to Starfall Crater, where the runestone first fell. The stranger will meet you there.',
-    [qTOT(1800), qVIS('starfall'), qK('ancient_dragon', 20), qLV('agility', 75)], { xp: { agility: 150000, ranged: 100000 }, gold: 300000, qp: 4 }],
-  ['starfall', 'The Vault of Stars', 'The Hooded Stranger', 'The crater’s vault answers to starlight. Gather what the sky drops and open it.',
-    [qDV(10), qST('stars', 3, 'Mine 3 fallen stars to the end (Mining).'), qLV('divination', 85)], { xp: { divination: 200000, mining: 150000 }, gold: 400000, qp: 4 }],
-  ['starfall', 'Every Shard', 'Elder Maren', 'Maren has walked all the way from Millbrook to see the stone made whole. Prove you can carry it.',
-    [qTOT(2200), qLV('invention', 85), qLV('sailing', 80), qIT({ celestium_bar: 25, starstone: 10 }, 'Bring 25 celestium bars and 10 starstones to bind the shards.')], { xp: { invention: 250000, sailing: 200000 }, gold: 500000, qp: 5 }],
-  ['starfall', 'The Hollow Deep', 'The Hooded Stranger', 'The last shard is in the Hollow Deep, held by the thing that broke the stone. The stranger finally tells you his name.',
-    [qDV(11), qK('hollow_king', 5), qLV('prayer', 90)], { xp: { prayer: 300000, magic: 200000 }, gold: 750000, qp: 5 }],
-  ['starfall', 'The Runestone Whole', 'Elder Maren', 'With every shard home, the runestone can be made whole again. It will need everything you have learned.',
-    [qTOT(2600), qK('hollow_king', 20), qIT({ starfin: 100, celestium_bar: 50, star_rune: 1000 }, 'Bring 100 cooked starfin, 50 celestium bars and 1,000 star runes for the binding.')], { xp: { attack: 400000, strength: 400000, defence: 400000, magic: 400000, ranged: 400000 }, gold: 2000000, qp: 8, perk: { xpAll: .03, offline: 2, rare: .03 }, perkText: '+3% xp in every skill, +3% rare finds, +2 offline hours' }]];
-STORY.forEach(([region, name, giver, text, steps, reward], i) => NEW_QUESTS.push({ id: 'story' + (i + 1), chapter: i + 1, region, name: `${i + 1}. ${name}`, giver, after: i ? ['story' + i] : [], story: text, steps, reward }));
+  // ---------- Act I: The Humming Stone ----------
+  ['farms', 'A Stone That Hums', 'Elder Maren', 'The grey stone in the village square has begun to hum at night. Elder Maren wants to know what it is made of, and why it has woken.',
+    {}, [
+      sayAt(qIT({ copper_ore: 5, tin_ore: 5 }, 'Bring Maren 5 copper ore and 5 tin ore to test against the stone.'), 'Elder Maren', 'My grandmother told me never to move that stone. She never told me it would sing.'),
+      qTK('Elder Maren', 'farms', 'Watch Maren strike the ore against the stone.', 'Neither copper nor tin. It is older than any ore in the Vale. The old word for it is runestone.')],
+    { xp: { mining: 300, smithing: 200 }, gold: 500, qp: 1 }, 'The stone hums louder when you pass. Maren looks at you strangely: "It knows your hand. How can it know your hand?"'],
+  ['farms', 'Smoke on the Hill', 'Elder Maren', 'A shard has worked loose from the stone and been dragged into the collapsed cellar on the hill. Something big has been gnawing at it.',
+    { sk: { woodcutting: 5, firemaking: 5 } }, [
+      sayAt(qIT({ pine_logs: 20 }, 'Bring 20 pine logs to smoke out the cellar.'), 'Elder Maren', 'Whatever is down there, it will not like smoke. Nothing that lives in a cellar does.'),
+      sayAt(qDV(0), 'Elder Maren', 'The Cellar Mother. Rats the size of dogs, and she is bigger. Bring the shard back.'),
+      qTK('Elder Maren', 'farms', 'Bring the shard back to Maren.', 'Warm. It is warm, like bread from the oven. This is the Shard of Life. There will be others.')],
+    { xp: { woodcutting: 900, firemaking: 700, dungeoneering: 500 }, gold: 1500, qp: 1, shard: 'Life' }],
+  ['greywood', 'Into Greywood', 'Ranger Holt', 'The stone hums toward the east. Goblins from Greywood were seen near Millbrook the night the shard woke, and Ranger Holt wants to know what they took.',
+    { sk: { hunter: 8, attack: 10 }, cb: 15 }, [
+      qVIS('greywood'),
+      qTK('Ranger Holt', 'greywood', 'Report to Ranger Holt at the forest edge.', 'Goblins don\'t steal stones. Somebody paid them to. Show me you can hold a blade and I\'ll take you in.'),
+      sayAt(qK('goblin', 15), 'Ranger Holt', 'Their camp is past the bog. Clear it and look for anything that hums.'),
+      qTK('Ranger Holt', 'greywood', 'Tell Holt what you found in the camp.', 'No shard, but tracks. Hounds. They took it to the warrens, and the hounds guard the way.')],
+    { xp: { hunter: 1500, attack: 1500, strength: 1000 }, gold: 2500, items: { rations: 10 }, qp: 2 }],
+  ['greywood', 'The Hound Pack', 'Ranger Holt', 'The goblins\' hound pack guards the warrens where the shard was taken. Holt needs bait, a hunter\'s eye and a steady bow.',
+    { sk: { hunter: 14, cooking: 10, ranged: 12 }, cb: 20 }, [
+      sayAt(qIT({ reedperch: 20 }, 'Cook 20 reedperch to bait the hounds away from the warrens.'), 'Ranger Holt', 'Hounds think with their stomachs. Cook something that smells good and they\'ll follow it anywhere.'),
+      sayAt(qK('hound', 20), 'Ranger Holt', 'Now. While they\'re eating. Shoot the pack leaders first.'),
+      qTK('Ranger Holt', 'greywood', 'Bring Holt the shard the pack leader was wearing.', 'Tied to its collar like a bell. The Shard of Wind. Somebody wanted it hidden where only hounds could find it.')],
+    { xp: { hunter: 2500, cooking: 1500, ranged: 2000 }, gold: 4000, qp: 2, shard: 'Wind' }],
+  // ---------- Act II: Salt and Iron ----------
+  ['saltmarsh', 'Salt and Shadow', 'Captain Ysolde', 'The goblins were paid in Saltmarsh silver. Captain Ysolde of the coast guard knows the smugglers who buy stolen stones, because she used to be one.',
+    { sk: { thieving: 18, fishing: 16 }, cb: 25 }, [
+      qVIS('saltmarsh'),
+      qTK('Captain Ysolde', 'saltmarsh', 'Find Captain Ysolde on the docks.', 'Stones that hum? Vey\'s crew. They work out of a tunnel under the old customs house. First, make the brigands on the coast road talk.'),
+      sayAt(qK('bandit', 20), 'Captain Ysolde', 'Brigands sell to Vey. Rough them up and one of them will tell you where the tunnel opens.'),
+      qTK('Sela Goldhand', 'saltmarsh', 'Ask Sela Goldhand of the Rogues\' Den where the tunnel opens.', 'Vey owes me money, so I\'ll sell him to you for nothing. The tunnel opens under the fish market. Bring fire: he keeps his ledger in a locked chest.')],
+    { xp: { thieving: 3000, fishing: 2500 }, gold: 6000, qp: 2 }],
+  ['saltmarsh', 'The Smugglers\' Tunnel', 'Captain Ysolde', 'Captain Vey keeps his best goods underground, and a ledger of every buyer. Ysolde wants the shard back and the ledger burned before anyone else reads it.',
+    { sk: { thieving: 22, dungeoneering: 9 }, cb: 28 }, [
+      sayAt(qIT({ flame_rune: 100 }, 'Bring 100 flame runes to burn the ledger.'), 'Captain Ysolde', 'Paper burns slow when it\'s wet. Runes don\'t care.'),
+      sayAt(qDV(1), 'Captain Ysolde', 'Vey will be at the bottom with his crew. He fights dirty. So do I.'),
+      qTK('Captain Ysolde', 'saltmarsh', 'Report to Ysolde.', 'The Shard of Tide. And the ledger names the buyer before Vey: "a man in grey". Take the shard to Ironpeak. Forgemaster Dunn can read stone.')],
+    { xp: { magic: 3000, thieving: 4000, dungeoneering: 3000 }, gold: 8000, qp: 2, shard: 'Tide' }],
+  ['ironpeak', 'Ironpeak Ascent', 'Forgemaster Dunn', 'The pass to Ironpeak is held by bone sentries that should have stayed in their graves. At the top, Forgemaster Dunn keeps the only forge hot enough to read runestone.',
+    { sk: { agility: 25, mining: 25 }, cb: 32 }, [
+      qVIS('ironpeak'),
+      sayAt(qK('skeleton', 20), 'Warden Sigrun', 'The dead walk the pass at night now. They started when your stone woke. Clear the way.'),
+      sayAt(qIT({ iron_bar: 30 }, 'Bring Dunn 30 iron bars to stoke the old forge.'), 'Forgemaster Dunn', 'Runestone? Hah. Everyone says that. Feed my forge and we\'ll see.'),
+      qTK('Forgemaster Dunn', 'ironpeak', 'Watch Dunn heat the shards.', 'Twelve colours in the flame. I\'ve read about this and never believed it. Three shards. There are nine more, and one of them is under this mountain.')],
+    { xp: { smithing: 6000, mining: 5000, agility: 4000 }, gold: 12000, qp: 2 }],
+  ['ironpeak', 'Under the Mountain', 'Forgemaster Dunn', 'The forge-light showed a shard deep in the old dwarf mine, where Forgemaw nests in the slag. The way down has to be dug, carefully.',
+    { sk: { mining: 30, archaeology: 28, dungeoneering: 27 }, cb: 38 }, [
+      sayAt(qST('digs', 1, 'Complete an excavation to find the dwarves\' old way down (Excavation).'), 'Forgemaster Dunn', 'The dwarves sealed that mine for a reason. Their old stair is buried somewhere under the dig sites.'),
+      sayAt(qDV(3), 'Forgemaster Dunn', 'Forgemaw eats ore and anything else. If it swallowed the shard, you\'ll have to get it back out.'),
+      qTK('Forgemaster Dunn', 'ironpeak', 'Bring the shard to Dunn.', 'The Shard of Stone. Heavy as the mountain. The diggers found carvings on the way down: a city on the edge of a crater, and a king with a crown of twelve stones.')],
+    { xp: { archaeology: 9000, dungeoneering: 7000, mining: 6000 }, gold: 15000, qp: 3, shard: 'Stone', perk: { offline: 1 }, perkText: '+1 offline hour' }],
+  ['ironpeak', 'The Brute\'s Toll', 'Forgemaster Dunn', 'With the mine open, warband brutes and marsh lurkers have moved into the upper tunnels. The pass wardens need armour before they can hold them.',
+    { sk: { smithing: 35, defence: 32 }, cb: 42 }, [
+      sayAt(qIT({ steel_bar: 50 }, 'Bring 50 steel bars for the wardens\' armour.'), 'Warden Sigrun', 'My people are fighting in leather. Give them steel and they\'ll give you the pass.'),
+      qK('brute', 20), qK('lurker', 15),
+      qTK('Warden Sigrun', 'ironpeak', 'Tell Sigrun the tunnels are clear.', 'The road to Trollmarch is open. The trolls burned the bridges a month ago. Warden Rook will be glad of you.')],
+    { xp: { smithing: 10000, defence: 10000 }, gold: 20000, qp: 2 }],
+  // ---------- Act III: The March of Barrows ----------
+  ['trollmarch', 'Bridges Burned', 'Warden Rook', 'The trolls burned every bridge into the hills. Warden Rook needs them rebuilt before anyone can follow the shard trail into the barrows.',
+    { sk: { construction: 42, woodcutting: 45 }, cb: 48 }, [
+      qVIS('trollmarch'),
+      qTK('Warden Rook', 'trollmarch', 'Find Warden Rook at the river.', 'Three bridges in a month. The hill brutes guard the crossings while the trolls burn them. I need wood, nails and someone who can swing a hammer and a sword.'),
+      qIT({ plank_3: 60, nails: 100 }, 'Bring 60 elm planks and 100 nails for the bridge.'),
+      sayAt(qK('ogre', 20), 'Ferryman Bodo', 'The brutes come at dusk. Hold them off while the bridge goes up.'),
+      qTK('Warden Rook', 'trollmarch', 'Walk the new bridge with Rook.', 'Good work. The barrows are across the river. One of them has a knight in it who never left his post.')],
+    { xp: { construction: 16000, woodcutting: 12000 }, gold: 30000, qp: 3 }],
+  ['trollmarch', 'The Grave Knight\'s Oath', 'Warden Rook', 'A knight sworn to guard the next shard still walks the barrows three hundred years after he died. He will not rest until his oath is kept or ended.',
+    { sk: { prayer: 43, dungeoneering: 36, slayer: 35 }, cb: 52 }, [
+      sayAt(qIT({ bones: 50 }, 'Bring 50 bones for the burial rites.'), 'Brother Aldo', 'Solenne does not like the dead to wander. We will give him the rites he never had.'),
+      sayAt(qDV(4), 'Brother Aldo', 'His order kept a chapel by the river. It flooded. Sister Brine keeps it now, and she is not a sister of anything good.'),
+      sayAt(qK('grave_knight', 10), 'Warden Rook', 'His oath-brothers still march with him. Lay them down first.'),
+      qTK('Warden Rook', 'trollmarch', 'Speak with the Grave Knight\'s spirit.', 'I swore to keep the light shard from the Hollow King. The trolls took it from my grave. Take it back, and I can sleep.')],
+    { xp: { prayer: 18000, slayer: 10000, dungeoneering: 8000 }, gold: 36000, qp: 3 }],
+  ['trollmarch', 'Troll Country', 'Warden Rook', 'The stonehides have the Shard of Light buried under their hall, out of the sun they hate. They will not trade it, and the march is hungry.',
+    { sk: { cooking: 50, agility: 48, strength: 50 }, cb: 58 }, [
+      sayAt(qIT({ bluefin: 60 }, 'Bring 60 cooked bluefin to feed the march.'), 'Grub the ogre', 'Grub cooks for wardens now. Wardens eat lots. Bring fish, Grub makes them strong.'),
+      sayAt(qK('troll', 25), 'Warden Rook', 'Up the hill at dawn. Stonehides are slow in the light.'),
+      qTK('Warden Rook', 'trollmarch', 'Bring the shard back across the bridge.', 'The Shard of Light. The knight can rest now. And there\'s a man in grey on the east road asking for you by name.')],
+    { xp: { cooking: 22000, strength: 20000, agility: 15000 }, gold: 45000, qp: 3, shard: 'Light' }],
+  // ---------- Act IV: The Burning Waste ----------
+  ['ashen', 'Ash on the Wind', 'The Hooded Stranger', 'A stranger in grey has followed the shard trail since Saltmarsh. In the Ashen Wastes, where the First City\'s fire came down, he finally speaks to you.',
+    { sk: { firemaking: 60, divination: 55 }, cb: 62 }, [
+      qVIS('ashen'),
+      qTK('The Hooded Stranger', 'ashen', 'Meet the stranger at the edge of the ash.', 'I bought the shard from Vey\'s crew to keep it from worse buyers. I could not hold it long. The shards do not like me. You have six. That is more than anyone in three hundred years.'),
+      sayAt(qK('wraith', 25), 'The Hooded Stranger', 'The shades here are what is left of the First City. They are drawn to the shards. Lay them down.'),
+      qTK('The Hooded Stranger', 'ashen', 'Hear what the stranger has to teach.', 'There is a rite the Runekeepers kept. When the Hollow pushes through, a keeper pours everything they know into the stone and lets it flare. It drives the Hollow back for an age, and the world begins again. It costs the keeper everything. I will teach it to you, in case it comes to that.')],
+    { xp: { firemaking: 30000, divination: 30000 }, gold: 60000, qp: 3, rekindle: 1, perkText: 'You can now rekindle the stone (the Rekindling)' },
+    'The stranger looks at you for a long time. "You have done this before. I can see it in the way the ash moves around you. Welcome back, keeper."'],
+  ['ashen', 'The Barrow Lords', 'The Hooded Stranger', 'The barrow lords were King Oren\'s generals. They still serve him, and they keep the Shard of Shadow in the catacombs under the waste, warded by the Ash Warden.',
+    { sk: { prayer: 62, magic: 60, dungeoneering: 54 }, cb: 68 }, [
+      sayAt(qK('barrow_lord', 20), 'The Hooded Stranger', 'They swore to Oren before he was hollow. Mordaine has been waiting a long time for them.'),
+      sayAt(qDV(6), 'The Hooded Stranger', 'The Ash Warden was a Runekeeper once. I knew him. Do not listen to anything he says.'),
+      qTK('The Hooded Stranger', 'ashen', 'Bring the shard out of the catacombs.', 'The Shard of Shadow. Cold, even here. The cinder giants have the next one. They set it in a crown.')],
+    { xp: { prayer: 40000, magic: 40000, dungeoneering: 20000 }, gold: 80000, qp: 3, shard: 'Shadow' }],
+  ['ashen', 'Ember and Drake', 'The Hooded Stranger', 'The cinder giants have set the Shard of Flame in a forge-crown, and the ash drakes nest around their forge. Pyromancer Vell says the crown can be broken with the right metal.',
+    { sk: { smithing: 68, crafting: 65, ranged: 65 }, cb: 72 }, [
+      sayAt(qIT({ duskiron_bar: 40 }, 'Bring 40 duskiron bars to forge a crown-breaker.'), 'Pyromancer Vell', 'Duskiron does not melt in giant-fire. Hit the crown with it and the shard will fall out.'),
+      sayAt(qK('ash_drake', 15), 'Tanner Mott', 'Drakes first. Shoot them out of the sky before they can dive.'),
+      qK('ember_giant', 20),
+      qTK('The Hooded Stranger', 'ashen', 'Meet the stranger outside the giants\' forge.', 'The Shard of Flame. Eight. The rest are in the north, where my sister lives. Take a ship from Saltmarsh. Do not take the coast road.')],
+    { xp: { smithing: 50000, crafting: 45000, ranged: 40000 }, gold: 100000, qp: 3, shard: 'Flame', perk: { xpAll: .01 }, perkText: '+1% xp in every skill' }],
+  // ---------- Act V: The Frozen Ledger ----------
+  ['frostmere', 'Into the Cold', 'Seer Ilwen', 'The only safe way to Frostmere is by sea, past the drowned keep where the Lady of the Tide pulls ships under. Seer Ilwen is waiting on the other side.',
+    { sk: { sailing: 70, fishing: 70, dungeoneering: 63 }, cb: 78 }, [
+      sayAt(qIT({ rations: 30 }, 'Pack 30 rations for the crossing.'), 'Harbourmaster Quill', 'North? Nobody sails north. Fine. You\'ll need food for a week and a crew that doesn\'t ask questions.'),
+      sayAt(qDV(7), 'Harbourmaster Quill', 'The Lady of the Tide sits in the drowned keep halfway across. Go in and stop her or you\'ll never reach the ice.'),
+      qVIS('frostmere'),
+      qTK('Jarl Eirik', 'frostmere', 'Present yourself to Jarl Eirik.', 'A southerner who beat the Lady. Ilwen said you would come. She says a lot of things.'),
+      qTK('Seer Ilwen', 'frostmere', 'Find Seer Ilwen at the frozen lake.', 'My brother sent you. Cael. He will not have told you his name. The ice shows me three shards: one in the grotto, one in a lich\'s keeping, and one in a wyrm\'s song.')],
+    { xp: { sailing: 60000, fishing: 60000, dungeoneering: 30000 }, gold: 130000, qp: 3 }],
+  ['frostmere', 'The Rime Colossus', 'Seer Ilwen', 'A colossus of ice guards the crystal grotto, and the Prism Golem inside has grown into the Shard of Frost. Ilwen says the shard sings.',
+    { sk: { runecrafting: 75, magic: 75, dungeoneering: 72 }, cb: 82 }, [
+      sayAt(qIT({ frost_rune: 500, flame_rune: 500 }, 'Bring 500 frost and 500 flame runes to unbind the grotto\'s ward.'), 'Seer Ilwen', 'The grotto is warded with frost. Fight it with frost and fire together, the way the Runekeepers did.'),
+      qK('rime_colossus', 15),
+      sayAt(qDV(8), 'Seer Ilwen', 'The Golem is made of the shard\'s light. Break it and the shard is what is left.'),
+      qTK('Seer Ilwen', 'frostmere', 'Bring the shard to Ilwen.', 'The Shard of Frost. Listen to it. Nine voices now. The lich has been listening too.')],
+    { xp: { runecrafting: 80000, magic: 60000 }, gold: 160000, qp: 3, shard: 'Frost' }],
+  ['frostmere', 'The Lich\'s Ledger', 'Seer Ilwen', 'The pale lich of Frostmere has kept a ledger of every shard since the Sundering, and holds the Shard of Void to write it with. Dusk knights guard his keep.',
+    { sk: { thieving: 78, herblore: 76 }, cb: 85 }, [
+      sayAt(qIT({ potion_8: 20 }, 'Brew 20 strong potions for the siege.'), 'Brother Aldo', 'The lich\'s cold gets into the blood. Drink one of these every hour.'),
+      qK('shadow_knight', 20),
+      sayAt(qK('lich', 10), 'Seer Ilwen', 'He will rise again if his ledger stays whole. Steal it while he is down.'),
+      qTK('Seer Ilwen', 'frostmere', 'Bring Ilwen the ledger.', 'The Shard of Void, and the ledger. Every shard, every keeper, every age. And at the end, in fresh ink: your name.')],
+    { xp: { thieving: 90000, herblore: 70000 }, gold: 200000, qp: 4, shard: 'Void' }],
+  ['frostmere', 'Wyrm Song', 'Seer Ilwen', 'The thunder wyrms keep the Shard of Storm in their song. They do not give it to anyone who has not earned their trust, and they do not trust anything that walks.',
+    { sk: { summoning: 80, hunter: 80, defence: 80 }, cb: 88 }, [
+      sayAt(qST('slayTasks', 1, 'Finish a Slayer task to prove you hunt the Hollow\'s spawn.'), 'Slayer Master Mira', 'The wyrms hate the void stalkers more than they hate you. Kill what crawls out of the north and they will hear about it.'),
+      sayAt(qK('elder_wyrm', 20), 'Seer Ilwen', 'The young wyrms will test you. Beat them without breaking.'),
+      qTK('Seer Ilwen', 'frostmere', 'Sing with the eldest wyrm.', 'It gave you the Shard of Storm. Eleven. The last two are in the crater. Cael is waiting there.')],
+    { xp: { summoning: 100000, hunter: 90000, defence: 80000 }, gold: 250000, qp: 4, shard: 'Storm' }],
+  // ---------- Act VI: Starfall ----------
+  ['starfall', 'The Crater\'s Edge', 'The Hooded Stranger', 'Every shard now points to Starfall Crater, where the star first fell and the First City fell after it. The crater wall is a hard climb, and primeval drakes hunt its ledges.',
+    { sk: { agility: 85, divination: 85 }, cb: 92 }, [
+      qVIS('starfall'),
+      sayAt(qK('ancient_dragon', 15), 'The Hooded Stranger', 'The drakes were here before the star. They do not care about shards. They care about you being on their wall.'),
+      qTK('The Hooded Stranger', 'starfall', 'Meet the stranger on the crater rim.', 'The Hall of Stars. My order\'s home. The vault below it answers to starlight, and the star itself still guards it.')],
+    { xp: { agility: 150000, divination: 120000 }, gold: 300000, qp: 4 }],
+  ['starfall', 'The Vault of Stars', 'The Hooded Stranger', 'The Starfall Vault opens only to starlight. Its keeper is the Fallen Star: the star\'s own spirit, gone mad guarding the Shard of Star for a thousand years.',
+    { sk: { divination: 90, invention: 85, dungeoneering: 90 }, cb: 94 }, [
+      sayAt(qST('stars', 3, 'Mine 3 fallen stars to the end to gather their light (Mining).'), 'The Hooded Stranger', 'The vault lock is a Runekeeper device. It needs starlight, and someone who understands machines.'),
+      sayAt(qDV(10), 'The Hooded Stranger', 'Do not hate it. It has been alone longer than anything.'),
+      qTK('The Hooded Stranger', 'starfall', 'Bring the shard out of the vault.', 'The Shard of Star. Only one left: the Primal, the heart of the heart. The Hollow Below has it. Before we go down there, there is something you should see.')],
+    { xp: { divination: 200000, invention: 150000, dungeoneering: 100000 }, gold: 400000, qp: 4, shard: 'Star' }],
+  ['starfall', 'Every Shard', 'Elder Maren', 'Under Starfall Basin lie the ruins of the First City. Elder Maren has walked all the way from Millbrook to see what her family hid, and to learn the truth about King Oren.',
+    { sk: { archaeology: 90, crafting: 88, smithing: 88 }, cb: 94 }, [
+      sayAt(qST('donated', 5, 'Give 5 restored artefacts to the collectors (Excavation).'), 'Elder Maren', 'The diggers say there are libraries down there. My grandmother\'s grandmother wrote in them.'),
+      sayAt(qIT({ embersteel_bar: 25, starstone: 10 }, 'Bring 25 embersteel bars and 10 starstones to forge a frame for the shards.'), 'Forgemaster Dunn', 'I walked up from Ironpeak for this. Twelve shards need a frame that won\'t melt. Bring me the metal.'),
+      qTK('Elder Maren', 'starfall', 'Read the last page of the Runekeepers\' library with Maren.', 'King Oren tried to hold the stone alone. It broke because nobody can. The keeper who hid it in Millbrook wrote one line at the end: "Whoever comes for it, let them carry it together."')],
+    { xp: { archaeology: 250000, crafting: 200000, smithing: 150000 }, gold: 500000, qp: 5 }],
+  ['starfall', 'The Hollow Deep', 'The Hooded Stranger', 'The last shard lies in the Hollow Deep, held by the hunger the star fell out of. The stranger is going with you, and he finally tells you his name.',
+    { sk: { dungeoneering: 99, slayer: 92, prayer: 90 }, qp: 100, cb: 96 }, [
+      qTK('The Hooded Stranger', 'starfall', 'Talk to the stranger before you go down.', 'My name is Cael. I was a Runekeeper when Oren broke the stone. The Hollow touched me then, and it has kept me alive ever since. When the stone is whole, it will let me go. I would like that.'),
+      sayAt(qDV(11), 'Cael', 'It will show you what you want most. Do not take it.'),
+      qTK('Cael', 'starfall', 'Climb out of the Deep with Cael.', 'The Shard of Primal. All twelve. Take them home. The Hollow King will follow the light. Let him.')],
+    { xp: { dungeoneering: 300000, slayer: 250000, prayer: 200000 }, gold: 750000, qp: 5, shard: 'Primal', perk: { xpAll: .02, offline: 2 }, perkText: '+2% xp in every skill, +2 offline hours' }],
+  ['farms', 'The Runestone Whole', 'Elder Maren', 'With every shard home, the Runestone can be made whole again in Millbrook\'s square. The Hollow King has followed the light all the way from the crater.',
+    { sk: { runecrafting: 95, smithing: 95, construction: 95 }, cb: 98 }, [
+      qVIS('farms'),
+      sayAt(qIT({ lunarite_bar: 50, star_rune: 500, primal_rune: 100 }, 'Bring 50 lunarite bars, 500 star runes and 100 primal runes to bind the shards.'), 'Elder Maren', 'Set them in Dunn\'s frame, one rune at a time. Wind, Tide, Stone, Flame. All twelve.'),
+      sayAt(qK('hollow_king', 1), 'Cael', 'He is at the crater rim, coming this way. Meet him there, keeper. End it.'),
+      qTK('Elder Maren', 'farms', 'Stand with Maren as the stone wakes.', 'Listen. It is not humming any more. It is singing. Cael? He is gone. He was smiling.')],
+    { xp: { runecrafting: 400000, smithing: 400000, construction: 400000, attack: 200000, strength: 200000, defence: 200000 }, gold: 2000000, qp: 8, perk: { xpAll: .06, rare: .03, offline: 4 }, perkText: '+6% xp in every skill, +3% rare finds, +4 offline hours' },
+    'Maren smiles. "Again, keeper? The stone will be glad of you. It always is."'],
+];
+STORY.forEach(([region, name, giver, text, req, steps, reward, echo], i) => NEW_QUESTS.push({ id: 'story' + (i + 1), chapter: i + 1, region, name: `${i + 1}. ${name}`, giver, after: i ? ['story' + i] : [], req: { sk: req.sk || {}, qp: req.qp || 0, cb: req.cb || 0 }, story: text, echo, steps, reward }));
 // side quests that show the newer systems
 NEW_QUESTS.push(
   { id: 'side_star', region: 'ironpeak', name: 'Chasing Stars', giver: 'Forgemaster Dunn', after: ['story7'], story: 'A star has come down somewhere. Dunn wants stardust for his anvil.', steps: [qLV('mining', 30), qST('stars', 1, 'Mine a fallen star to the end (watch for it in Mining or on the Timers list).')], reward: { xp: { mining: 8000 }, items: { stardust: 200 }, qp: 1 } },
@@ -2242,7 +2355,25 @@ NEW_QUESTS.push(
   { id: 'side_market', region: 'farms', name: 'Buy Low', giver: 'Elder Maren', after: ['story3'], story: 'Maren wants to see if you can make the market work for you.', steps: [qST('mkTrades', 10, 'Make 10 trades on the Market.')], reward: { gold: 15000, qp: 1 } },
   { id: 'side_tele', region: 'frostmere', name: 'Shortcuts', giver: 'Seer Ilwen', after: ['story16'], story: 'Ilwen walks nowhere. She can teach you the same.', steps: [qLV('magic', 60), qST('teles', 5, 'Teleport 5 times.')], reward: { xp: { magic: 60000 }, gold: 60000, qp: 1 } });
 for (const q of NEW_QUESTS) { if (!q.reward.perkText && q.reward.perk) delete q.reward.perk; QUESTS.push(q); QUEST[q.id] = q; QUEST_REGION[q.id] = q.region; const R = MAPR[q.region]; if (!R.quests.includes(q.id)) R.quests.push(q.id); }
-for (const q of NEW_QUESTS) for (const s of q.steps) { if (s.t === 'kill' && !MONSTERS.some(m => m.id === s.mon)) throw new Error('quest monster ' + s.mon); if (s.t === 'items') for (const i in s.items) if (!ITEMS[i]) throw new Error('quest item ' + i); }
+// RuneScape-style rules for every side quest: 'train to level X' steps become requirements to start, a ruin clear needs its
+// Delving level, each region's quests need the main-story chapter that opens the region, and every quest ends by reporting back.
+const REGION_GATE = { greywood: 'story3', saltmarsh: 'story5', ironpeak: 'story7', trollmarch: 'story10', ashen: 'story13', frostmere: 'story16', starfall: 'story20' };
+for (const q of QUESTS) {
+  if (q.chapter) continue;
+  const R = q.req || (q.req = {}); R.sk = R.sk || {};
+  for (const st of q.steps) {
+    if (st.t === 'lv') R.sk[st.skill] = Math.max(R.sk[st.skill] || 0, st.lv);
+    if (st.t === 'total') R.total = Math.max(R.total || 0, st.n);
+    if (st.t === 'delve') R.sk.dungeoneering = Math.max(R.sk.dungeoneering || 0, SKILLS.dungeoneering.actions[st.i].lv);
+  }
+  q.steps = q.steps.filter(st => st.t !== 'lv' && st.t !== 'total');
+  const where = QUEST_REGION[q.id] || q.region;
+  q.steps.push(qTK(q.giver, where, q.steps.length ? `Report back to ${q.giver}.` : `Talk to ${q.giver}.`));
+  const gate = REGION_GATE[where], later = (q.after || []).some(id => /^story\d+$/.test(id) && +id.slice(5) >= +(gate || 'story0').slice(5));
+  if (gate && !later) q.after = [...new Set([...(q.after || []), gate])];
+  const foes = q.steps.filter(st => st.t === 'kill').map(st => (MONSTERS.find(m => m.id === st.mon) || {}).lv || 0); if (foes.length) R.cb = Math.min(99, Math.max(...foes) + 4);
+}
+for (const q of QUESTS) for (const s of q.steps) { if (s.t === 'kill' && !MONSTERS.some(m => m.id === s.mon)) throw new Error('quest monster ' + s.mon); if (s.t === 'items') for (const i in s.items) if (!ITEMS[i]) throw new Error('quest item ' + i); }
 
 /* ======================= REGIONAL CHALLENGES =======================
    Each region has Easy, Medium and Hard challenge tiers, each a checklist of tasks. Finish every task in a tier
@@ -2285,8 +2416,8 @@ const CHALLENGES = {
     { tasks: [cQ('crystal_song'), cQ('lich_bargain'), cD(8, 10), cL('divination', 90)], reward: { gold: 500000, perk: { rare: .02, offline: 1 }, text: '+2% rare finds, +1 offline hour' } }],
   starfall: [
     { tasks: [cV('starfall'), cK('ancient_dragon', 10), cT(1500), cL('dungeoneering', 80)], reward: { gold: 50000, perk: { xp: { dungeoneering: .03 } }, text: '+3% Delving xp' } },
-    { tasks: [cQ('hollow_crown'), cQ('star_vault'), cK('hollow_king', 10), cD(10)], reward: { gold: 250000, items: { star_shard_10: 5 }, perk: { xpAll: .02 }, text: '+2% xp in every skill' } },
-    { tasks: [cQ('dragonfall'), cQ('last_light'), cD(11, 10), cT(2500)], reward: { gold: 1000000, perk: { xpAll: .03, speedAll: .03 }, text: '+3% xp and speed in every skill' } }],
+    { tasks: [cQ('story21'), cQ('story23'), cK('hollow_king', 10), cD(10)], reward: { gold: 250000, items: { star_shard_10: 5 }, perk: { xpAll: .02 }, text: '+2% xp in every skill' } },
+    { tasks: [cQ('dragonfall'), cQ('story24'), cD(11, 10), cT(2500)], reward: { gold: 1000000, perk: { xpAll: .03, speedAll: .03 }, text: '+3% xp and speed in every skill' } }],
 };
 const CHAL_TIERS = ['Easy', 'Medium', 'Hard'];
 ach('chal_easy', 'Exploration', 'Pathfinder', 'Finish every Easy regional challenge.', 10, () => MAP_REGIONS.every(r => S.chal && S.chal[r.id + ':0']));
@@ -2332,8 +2463,14 @@ const GUIDE = [
 ];
 
 /* ======================= VERSION AND CHANGELOG ======================= */
-const GAME_VERSION = '0.31.2-beta';
+const GAME_VERSION = '0.32.0-beta';
 const CHANGELOG = [
+  ['0.32.0-beta', [
+    'The story of the Vale: a star fell, its heart became the Runestone, and King Oren broke it into twelve shards trying to hold it alone. The main story, The Shattered Runestone, is rewritten around recovering those shards: 24 chapters across six acts, from the humming stone in Millbrook to the Hollow King.',
+    'Quests work like RuneScape now. Each one has requirements to start (skill levels, earlier quests, sometimes quest points), shown in green or red on its card, plus a recommended combat level. Steps are story, not training: talk to people, travel, fight named monsters, clear ruins and hand in what they need.',
+    'Characters speak: each step can carry a line of dialogue, shown on the quest card and in the chat log. Tap Talk to speak to someone; if they are in another region, you set off to find them.',
+    'Every side quest follows the same rules: its old "train to level X" steps are now requirements, quests in each region open with the main-story chapter that reaches it, and every quest ends by reporting back. The Hollow Crown, The Starfall Vault and The Last Light are now part of the main story; The Cellar Below is now The Drowned Abbot.',
+    'Prestige is now the Rekindling. The Hooded Stranger teaches the rite in chapter 13; after that you can pour everything into the stone, drive the Hollow back for an age and begin again. Renown is now Runemarks, the Renown shop is the Keepers\' Vault, each shard recovered this age adds 5% more Runemarks, and every Rekindling raises your keeper rank (Initiate, Keeper, Rune-warden...), which you can show as a title.']],
   ['0.31.2-beta', [
     'Every skill page uses the same buttons: Set a target and Unlocks sit together under the xp bar on every skill (Prayer, Slayer, Cultivation and Seafaring included).',
     'Tabs follow one rule everywhere: action tabs first, then the guild, then feature tabs (Fence, Kiln, Collectors and so on), with Expert kit and Worker last. Feature tabs, Expert kit and Worker always have the blue dashed outline, on every page.',

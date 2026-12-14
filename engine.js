@@ -1127,11 +1127,21 @@ const achHelp = () => ({
   quests: () => Object.keys(S.qdone).length, upgrades: () => Object.values(S.up).filter(t => t > 0).length, maxedUpgrades: () => Object.keys(S.up).filter(id => UPG[id] && S.up[id] >= UPG[id].tiers.length).length });
 /* ---------- quests ---------- */
 const qp = () => Object.keys(S.qdone).reduce((n, id) => n + (QUEST[id].reward.qp || 0), 0);
+// What a quest needs before it can start: earlier quests, skill levels, quest points, total level (RuneScape style).
+function qReqs(q) {
+  const R = q.req || {}, out = [];
+  for (const id of q.after || []) if (QUEST[id]) out.push({ ok: !!S.qdone[id], text: QUEST[id].name, kind: 'quest' });
+  for (const [k, lv] of Object.entries(R.sk || {})) if (SKILLS[k]) out.push({ ok: lvl(S.skills[k]) >= lv, text: `${SKILLS[k].name} ${lv}`, kind: 'skill', have: lvl(S.skills[k]) });
+  if (R.qp) out.push({ ok: qp() >= R.qp, text: `${R.qp} quest points`, kind: 'qp', have: qp() });
+  if (R.total) out.push({ ok: total() >= R.total, text: `Total level ${fmt(R.total)}`, kind: 'total', have: total() });
+  return out;
+}
 function qStatus(q) {
   if (S.qdone[q.id]) return 'done';
   if (S.quests[q.id]) return 'active';
-  return (q.after || []).every(id => S.qdone[id]) ? 'ready' : 'locked';
+  return qReqs(q).every(r => r.ok) ? 'ready' : 'locked';
 }
+const qStory = q => (S.prestN > 0 && q.echo) || q.story;   // after a Rekindling, some characters remember you
 // baseline for a step when it begins (kills so far, ruin depth)
 const stepBase = st => st.t === 'kill' ? S.kills[st.mon] || 0 : st.t === 'delve' ? S.delve[st.i] || 0 : 0;
 function stepProg(st, b) {
@@ -1141,32 +1151,37 @@ function stepProg(st, b) {
   if (st.t === 'delve') return [(S.delve[st.i] || 0) > b ? 1 : 0, 1];
   if (st.t === 'stat') return [Math.min(st.n, S.st[st.key] || 0), st.n];
   if (st.t === 'visit') return [S.loc === st.r && !S.trav ? 1 : 0, 1];
+  if (st.t === 'talk') return [!st.r || (S.loc === st.r && !S.trav) ? 1 : 0, 1];
   const ks = Object.keys(st.items); return [ks.filter(id => have(id) >= st.items[id]).length, ks.length];
 }
 function questStart(id) {
   const q = QUEST[id]; if (qStatus(q) !== 'ready') return;
   if (QUEST_REGION[id] && S.loc !== QUEST_REGION[id]) return travel(QUEST_REGION[id], { quest: id });
   S.quests[id] = { s: 0, b: stepBase(q.steps[0]) }; jver++;
-  msg(`Quest started: ${q.name}. ${q.story}`, 'lvl');
+  msg(`Quest started: ${q.name}. ${qStory(q)}`, 'lvl'); questSay(q, q.steps[0]);
 }
+// a step can carry a line of dialogue, shown when the step begins and on the quest card
+function questSay(q, st) { if (st && st.say) msg(`${st.who || q.giver}: “${st.say}”`, 'say'); }
 function questAdvance(id, auto) {
   const q = QUEST[id], Q = S.quests[id]; if (!Q) return;
   const st = q.steps[Q.s], [c, n] = stepProg(st, Q.b);
-  if (c < n) { if (!auto) msg(`Not yet: ${st.text}`, 'warn'); return; }
+  if (st.t === 'talk' && auto) return;   // talking is always the player's choice
+  if (c < n) { if (!auto) { if (st.t === 'talk' && st.r && MAPR[st.r]) { msg(`${st.who || q.giver} is in ${MAPR[st.r].name}. You set off.`, 'sys'); travel(st.r); return; } msg(`Not yet: ${st.text}`, 'warn'); } return; }
   if (st.t === 'items') for (const [i, k] of Object.entries(st.items)) take(i, k);
   jver++; dirty = true;
-  if (Q.s + 1 < q.steps.length) { Q.s++; Q.b = stepBase(q.steps[Q.s]); msg(`${q.name}: ${q.steps[Q.s].text}`, 'sys'); return; }
+  if (Q.s + 1 < q.steps.length) { Q.s++; Q.b = stepBase(q.steps[Q.s]); msg(`${q.name}: ${q.steps[Q.s].text}`, 'sys'); questSay(q, q.steps[Q.s]); return; }
   delete S.quests[id]; S.qdone[id] = 1;
   const r = q.reward;
   for (const [k, x] of Object.entries(r.xp || {})) gainXp(k, x);
   if (r.gold) giveRaw('coins', r.gold);
   for (const [i, k] of Object.entries(r.items || {})) bankAdd(i, k);
-  sfx('quest'); msg(`Quest complete: ${q.name}! ${r.unlock ? `You can now train ${SKILLS[r.unlock].name}! ` : ''}${r.perkText ? `Permanent reward: ${r.perkText}. ` : ''}(+${r.qp} quest point${r.qp > 1 ? 's' : ''})`, 'lvl');
+  sfx('quest'); msg(`Quest complete: ${q.name}! ${r.shard ? `You recover the Shard of ${r.shard} (${shardsHeld()}/12). ` : ''}${r.unlock ? `You can now train ${SKILLS[r.unlock].name}! ` : ''}${r.rekindle && !S.prestN ? 'You have learned the Rite of Rekindling. ' : ''}${r.perkText ? `Permanent reward: ${r.perkText}. ` : ''}(+${r.qp} quest point${r.qp > 1 ? 's' : ''})`, 'lvl');
   levelBanner(r.unlock || Object.keys(r.xp || { prayer: 0 })[0] || 'prayer', lvl(S.skills[r.unlock || Object.keys(r.xp || { prayer: 0 })[0] || 'prayer']));
   refreshSpeed();
 }
 // steps that don't hand in items finish by themselves
-function questTick() { for (const id in S.quests) { const st = QUEST[id].steps[S.quests[id].s]; if (st.t !== 'items') questAdvance(id, true); } }
+function questTick() { for (const id in S.quests) { const st = QUEST[id].steps[S.quests[id].s]; if (st.t !== 'items' && st.t !== 'talk') questAdvance(id, true); } }
+const shardsHeld = () => QUESTS.filter(q => q.reward.shard && S.qdone[q.id]).length;
 /* ---------- workers: one per skill, hired and upgraded on that skill's Worker tab ---------- */
 // Each worker has a set of jobs switched on (w.en). They take turns: one job per cycle, skipping any they can't do right now.
 // The Cultivation worker is different: it tends your plots (plants the crops you've switched on, harvests the moment they're grown,
@@ -1367,25 +1382,29 @@ function checkAch() {
 }
 /* ---------- prestige ---------- */
 const prestBase = () => Math.max(PRESTIGE.total, S.prestBest || 0);   // total level your earlier prestiges already paid for
-const prestGain = (tl = total()) => Math.max(0, PRESTIGE.renownAt(tl) - PRESTIGE.renownAt(prestBase()));
-const prestOk = () => total() > prestBase() && prestGain() > 0;
+const prestGain = (tl = total()) => Math.floor(Math.max(0, PRESTIGE.renownAt(tl) - PRESTIGE.renownAt(prestBase())) * (1 + PRESTIGE.perShard * shardsHeld()));
+const keeperRank = (n = S.prestN) => !n ? '' : KEEPER_RANKS[Math.min(n, KEEPER_RANKS.length - 1)] + (n >= KEEPER_RANKS.length ? ' ' + romanN(n - KEEPER_RANKS.length + 2) : '');
+const romanN = n => [['M',1000],['CM',900],['D',500],['CD',400],['C',100],['XC',90],['L',50],['XL',40],['X',10],['IX',9],['V',5],['IV',4],['I',1]].reduce((s, [r, v]) => { while (n >= v) { s += r; n -= v; } return s; }, '');
+const prestOk = () => rekindleKnown() && total() > prestBase() && prestGain() > 0;
+const rekindleKnown = () => S.prestN > 0 || QUESTS.some(q => q.reward.rekindle && S.qdone[q.id]);   // Cael teaches the rite in the story; a keeper remembers it after that
 const shopBought = () => Object.values(S.rshop).reduce((a, b) => a + b, 0);
 const PRESTIGE_THREADS = .25;   // share of the threads in your thread pouch that survive a prestige (they count as found)
 function prestige() {
-  if (!prestOk()) return msg(S.prestBest ? `Beat your best prestige total of ${fmt(prestBase())} to earn more renown.` : `You need a total level above ${PRESTIGE.total} to prestige.`, 'warn');
+  if (!rekindleKnown()) return msg('You do not know the Rite of Rekindling yet. The Hooded Stranger teaches it in chapter 13 of the main story.', 'warn');
+  if (!prestOk()) return msg(S.prestBest ? `Beat your best Rekindling total of ${fmt(prestBase())} to earn more Runemarks.` : `You need a total level above ${PRESTIGE.total} to rekindle the stone.`, 'warn');
   backup(true);
   const kept = Object.fromEntries(Object.entries(S.xk.th).map(([k, n]) => [k, Math.floor(n * PRESTIGE_THREADS)]).filter(([, n]) => n > 0));
   const gain = prestGain(), keep = { xk: { th: { ...kept }, fd: { ...kept }, x: {}, f: {} }, renown: S.renown + gain, renownAll: S.renownAll + gain, prestN: S.prestN + 1, prestBest: Math.max(S.prestBest || 0, total()), rshop: S.rshop, ach: S.ach, clog: S.clog, pets: S.pets, opt: S.opt };
   S = Object.assign(fresh(), keep);
   for (const id in S.rshop) if (RSHOP[id] && RSHOP[id].start) for (const [i, q] of Object.entries(RSHOP[id].start(S.rshop[id]))) S.bank[i] = (S.bank[i] || 0) + q;
   S.view = 'prestige';
-  reboot(`You prestige for the ${ordinal(S.prestN)} time and gain ${gain} renown. Everything starts again, but your renown bonuses carry on${Object.keys(kept).length ? `, and a quarter of the threads in your thread pouch (${fmt(Object.values(kept).reduce((n, v) => n + v, 0))}) stay with you` : ''}.`);
+  reboot(`You rekindle the Runestone for the ${ordinal(S.prestN)} time and gain ${gain} Runemarks. The stone flares, the Hollow falls back, and the shards scatter again. A new age begins: you are now ${keeperRank()}. Your Keepers' Vault bonuses carry on${Object.keys(kept).length ? `, and a quarter of the threads in your thread pouch (${fmt(Object.values(kept).reduce((n, v) => n + v, 0))}) stay with you` : ''}.`);
   checkAch();
 }
 const ordinal = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
 function buyRenown(id) {
   const x = RSHOP[id], have = S.rshop[id] || 0; if (!x || have >= x.max) return;
-  const cost = renownCost(x, have, shopBought()); if (S.renown < cost) return msg(`You need ${cost} renown for that.`, 'warn');
+  const cost = renownCost(x, have, shopBought()); if (S.renown < cost) return msg(`You need ${cost} Runemarks for that.`, 'warn');
   S.renown -= cost; S.rshop[id] = have + 1; refreshSpeed(); jver++;
   msg(`${x.name} is now rank ${have + 1}: ${x.desc(have + 1)}.`, 'lvl');
 }
@@ -3996,21 +4015,22 @@ function renderMap() {
 
 let shownP = '';
 function renderPrestige() {
-  const fresh = viewShell('prestige', 'Prestige', '', '<svg viewBox="0 0 32 32"><path d="M16 3l3.7 8.4 9.1.9-6.9 6.1 2 9-7.9-4.7-7.9 4.7 2-9-6.9-6.1 9.1-.9z" fill="#ffd23f" stroke="#000" stroke-width="1.5"/></svg>');
-  const tl = total(), ok = prestOk(), gain = prestGain(tl), base = prestBase();
+  const fresh = viewShell('prestige', 'The Rekindling', '', '<svg viewBox="0 0 32 32"><path d="M16 2c3 5 9 8 9 15a9 9 0 0 1-18 0c0-4 2-6 4-8 0 3 1 5 3 6-1-5 0-9 2-13z" fill="#ffb84a" stroke="#000" stroke-width="1.5"/><path d="M16 14c2 3 4 4 4 7a4 4 0 0 1-8 0c0-2 2-4 4-7z" fill="#fff1b0"/></svg>');
+  const tl = total(), ok = prestOk(), gain = prestGain(tl), base = prestBase(), sh = shardsHeld(), known = rekindleKnown();
   const ex = [1250, 1500, 2000, 2500, 2970].map(t => `${fmt(t)}: ${PRESTIGE.renownAt(t)}`).join(' · ');
-  document.getElementById('vsub').textContent = `${fmt(S.renown)} renown · prestiged ${S.prestN} time${S.prestN === 1 ? '' : 's'}${S.prestBest ? ` · best total ${fmt(S.prestBest)}` : ''}`;
-  const key = [jver, S.renown, tl].join('|'); if (!fresh && key === shownP) return; shownP = key;
-  const status = ok ? `Prestige now for <b class="good">${fmt(gain)} renown</b>.`
-    : tl <= base ? (S.prestBest ? `Your best prestige was at total level ${fmt(base)}. Get past it to earn more renown (${fmt(base - tl + 1)} levels to go).` : `Prestige unlocks past total level ${fmt(PRESTIGE.total)} (${fmt(base - tl + 1)} levels to go).`)
-    : `A few more levels: the next renown comes at a slightly higher total.`;
-  document.getElementById('vtop').innerHTML = `<p class="info">Prestige starts the whole game again: skills, bank, gear, quests, house, workers and everything else go back to the start. You keep your renown, your Renown shop bonuses, achievements, collection log, pets and options, plus a quarter of the threads in your thread pouch (expert kits themselves are lost). A backup is saved first.</p>
-    <p class="info">Renown counts only total level past ${fmt(PRESTIGE.total)}, and grows faster the higher you go. Lifetime renown by total level: ${ex}. Each prestige pays what your total is worth minus what your best earlier prestige already paid, so a run has to beat your best total to earn more.</p>
+  document.getElementById('vsub').textContent = `${fmt(S.renown)} Runemarks · ${S.prestN ? `${keeperRank()} · rekindled ${S.prestN} time${S.prestN === 1 ? '' : 's'}` : 'not yet rekindled'}${S.prestBest ? ` · best total ${fmt(S.prestBest)}` : ''}`;
+  const key = [jver, S.renown, tl, sh, known].join('|'); if (!fresh && key === shownP) return; shownP = key;
+  const status = !known ? 'You have not learned the Rite of Rekindling. The Hooded Stranger teaches it in chapter 13 of the main story, Ash on the Wind.'
+    : ok ? `Rekindle now for <b class="good">${fmt(gain)} Runemarks</b>${sh ? ` (including +${Math.round(PRESTIGE.perShard * sh * 100)}% for ${sh} shard${sh === 1 ? '' : 's'} recovered)` : ''}.`
+    : tl <= base ? (S.prestBest ? `Your best Rekindling was at total level ${fmt(base)}. Get past it to earn more Runemarks (${fmt(base - tl + 1)} levels to go).` : `The rite needs a total level above ${fmt(PRESTIGE.total)} (${fmt(base - tl + 1)} to go).`)
+    : 'A few more levels: the next Runemark comes at a slightly higher total.';
+  document.getElementById('vtop').innerHTML = `<p class="info">Every age, the Hollow pushes through and a Runekeeper must rekindle the stone: pour everything they have learned into the shards, let it flare, and let the shards scatter again. It drives the Hollow back for another age, and the world starts over: skills, bank, gear, quests, house, workers and the rest. You keep your Runemarks, your Keepers' Vault bonuses, achievements, collection log, pets and options, plus a quarter of the threads in your thread pouch. A backup is saved first.</p>
+    <p class="info">Runemarks come from total level past ${fmt(PRESTIGE.total)} and grow faster the higher you go (lifetime marks by total level: ${ex}). Each Rekindling pays what your total is worth minus what your best one already paid, and every shard recovered this age adds ${Math.round(PRESTIGE.perShard * 100)}% (shards now: ${sh}/12). Each Rekindling also raises your keeper rank, which you can show as a title.</p>
     <div class="crew"><b class="cn">Total level ${fmt(tl)}</b> <span class="dim">${status}</span>
-    <div class="btns"><button class="btn" data-prestige="1" ${ok ? '' : 'aria-disabled="true"'}>Prestige</button></div></div>`;
+    <div class="btns"><button class="btn" data-prestige="1" ${ok ? '' : 'aria-disabled="true"'}>Rekindle the stone</button></div></div>`;
   const nb = shopBought(), shop = RENOWN_SHOP.map(x => { const h = S.rshop[x.id] || 0, maxed = h >= x.max, cost = renownCost(x, h, nb);
-    return `<button class="pr ${h ? 'on' : ''}" data-rbuy="${x.id}" ${maxed || S.renown < cost ? 'aria-disabled="true"' : ''}><b>${esc(x.name)} ${h}/${x.max}</b><small>${h ? `Now: ${esc(x.desc(h))}. ` : ''}${maxed ? 'Maxed' : `Next: ${esc(x.desc(h + 1))} · ${cost} renown`}</small></button>`; }).join('');
-  document.getElementById('vbody').innerHTML = `<h4 class="grp" style="margin:4px 0 0">Renown shop <small class="dim">bonuses that last through every prestige · every rank you buy makes the next one cost 1 more</small></h4><div class="prayers">${shop}</div>`;
+    return `<button class="pr ${h ? 'on' : ''}" data-rbuy="${x.id}" ${maxed || S.renown < cost ? 'aria-disabled="true"' : ''}><b>${esc(x.name)} ${h}/${x.max}</b><small>${h ? `Now: ${esc(x.desc(h))}. ` : ''}${maxed ? 'Maxed' : `Next: ${esc(x.desc(h + 1))} · ${cost} Runemarks`}</small></button>`; }).join('');
+  document.getElementById('vbody').innerHTML = `<h4 class="grp" style="margin:4px 0 0">The Keepers' Vault <small class="dim">bonuses that last through every Rekindling · every rank you buy makes the next one cost 1 more</small></h4><div class="prayers">${shop}</div>`;
 }
 
 let shownW = '';
@@ -4033,7 +4053,7 @@ function renderWorkers() {
 const clogGot = p => p.items.filter(([id]) => S.clog[id]).length;
 const clogAll = () => { let g = 0, n = 0; for (const t of CLOG_TABS) for (const p of t.pages) { g += clogGot(p); n += p.items.length; } return [g, n]; };
 const clogRank = () => { const [g, n] = clogAll(); let r = 0; CLOG_RANKS.forEach((x, i) => { if (g >= Math.ceil(x[0] * n)) r = i + 1; }); return r; };
-const clogTitles = () => [...CLOG_RANKS.slice(0, clogRank()).map(x => 'the ' + x[1]), ...CLOG_TABS.filter(t => t.pages.every(p => clogGot(p) === p.items.length)).map(t => CLOG_TITLE[t.id] || 'the ' + t.name)];
+const clogTitles = () => [...KEEPER_RANKS.slice(1, Math.min(S.prestN, KEEPER_RANKS.length - 1) + 1).map(r => 'the ' + r), ...CLOG_RANKS.slice(0, clogRank()).map(x => 'the ' + x[1]), ...CLOG_TABS.filter(t => t.pages.every(p => clogGot(p) === p.items.length)).map(t => CLOG_TITLE[t.id] || 'the ' + t.name)];
 const xpMile = k => XP_MILES.filter(([m]) => S.skills[k] >= m).length;
 let lastClogRank = -1;
 function clogSrc(p) {      // what you have done toward this page: kills, clears, catches...
@@ -4064,7 +4084,7 @@ function clogHtml() {
 // Records: lifetime numbers from S.st and elsewhere
 function recordsHtml() {
   const st = S.st, sum = o => Object.values(o || {}).reduce((n, v) => n + (+v || 0), 0), totXp = sum(S.skills);
-  const rows = [['General', [['Total level', total()], ['Total xp', fmt(Math.floor(totXp))], ['Combat level', combatLv()], ['Quest points', qp()], ['Achievement points', achPts()], ['Prestige', S.prestN || 0], ['Gold in the bank', fmt(S.bank.coins || 0)], ['Actions finished', fmt(st.made || 0)], ['Tasks queued', fmt(st.queued || 0)]]],
+  const rows = [['General', [['Total level', total()], ['Total xp', fmt(Math.floor(totXp))], ['Combat level', combatLv()], ['Quest points', qp()], ['Achievement points', achPts()], ['Rekindlings', S.prestN || 0], ['Keeper rank', keeperRank() || 'none'], ['Gold in the bank', fmt(S.bank.coins || 0)], ['Actions finished', fmt(st.made || 0)], ['Tasks queued', fmt(st.queued || 0)]]],
     ['Combat', [['Monsters killed', fmt(sum(S.kills))], ['Ruins cleared', fmt(sum(S.delve))], ['Slayer tasks', fmt(st.slayTasks || 0)], ['Superior creatures', fmt((S.slay || {}).sup || 0)], ['Full finishers', fmt(st.fullfin || 0)], ['Sea legends beaten', Object.keys(S.sea.legends || {}).length]]],
     ['Skilling', [['Threads found', fmt(sum((S.xk || {}).fd))], ['Excavations completed', fmt(st.digs || 0)], ['Artefacts given away', fmt(st.donated || 0)], ['Trophy fish', fmt(sum(S.trophy))], ['Trails run down', fmt(st.trails || 0)], ['Perfect dishes', fmt(st.perfect || 0)], ['Flawless gems', fmt(st.flawless || 0)], ['Masterwork strikes', fmt(st.master || 0)], ['Prize harvests', fmt(st.prize || 0)], ['Vats finished', fmt(st.vats || 0)], ['Fallen stars mined', fmt(st.stars || 0)], ['Laps run', fmt(st.laps || 0)], ['Heists', fmt(st.heists || 0)]]],
     ['Travel and trade', [['Expeditions', fmt(st.expeds || 0)], ['Errands', fmt(st.errands || 0)], ['Teleports', fmt(st.teles || 0)], ['Voyages', fmt(st.voyages || 0)], ['Market trades', fmt(st.mkTrades || 0)], ['Market profit', fmt(Math.round(st.mkEarned || 0))]]],
@@ -4085,15 +4105,17 @@ function renderJournal() {
       const s = qStatus(q), Q = S.quests[q.id];
       let body = '';
       if (s === 'active') { const st = q.steps[Q.s], [c, n] = stepProg(st, Q.b);
-        body = `<p class="dim">${esc(q.story)}</p><p>Step ${Q.s + 1}/${q.steps.length}: ${esc(st.text)} <span class="${c >= n ? 'good' : 'dim'}">(${st.t === 'items' ? Object.entries(st.items).map(([i, k]) => `${fmt(Math.min(have(i), k))}/${fmt(k)} ${esc(ITEMS[i].name.toLowerCase())}`).join(', ') : `${fmt(c)}/${fmt(n)}`})</span></p>${st.t === 'items' ? `<button class="btn" data-qgo="${q.id}" ${c >= n ? '' : 'aria-disabled="true"'}>Hand in</button>` : ''}`; }
-      else if (s === 'ready') body = `<p class="dim">${esc(q.story)}</p><button class="btn" data-qstart="${q.id}">Start quest</button>`;
-      else if (s === 'locked') body = `<p class="dim">Complete first: ${(q.after || []).map(id => esc(QUEST[id].name)).join(', ')}</p>`;
+        body = `<p class="dim">${esc(qStory(q))}</p>${st.say ? `<p class="qsay">${esc(st.who || q.giver)}: “${esc(st.say)}”</p>` : ''}<p>Step ${Q.s + 1}/${q.steps.length}: ${esc(st.text)}${st.t === 'talk' ? '' : ` <span class="${c >= n ? 'good' : 'dim'}">(${st.t === 'items' ? Object.entries(st.items).map(([i, k]) => `${fmt(Math.min(have(i), k))}/${fmt(k)} ${esc(ITEMS[i].name.toLowerCase())}`).join(', ') : `${fmt(c)}/${fmt(n)}`})</span>`}</p>${st.t === 'items' ? `<button class="btn" data-qgo="${q.id}" ${c >= n ? '' : 'aria-disabled="true"'}>Hand in</button>` : st.t === 'talk' ? `<button class="btn" data-qgo="${q.id}">${c >= n ? `Talk to ${esc(st.who || q.giver)}` : `Travel to ${esc(MAPR[st.r].name)}`}</button>` : ''}`; }
+      else if (s === 'ready') body = `<p class="dim">${esc(qStory(q))}</p>${reqHtml(q)}<button class="btn" data-qstart="${q.id}">Start quest</button>`;
+      else if (s === 'locked') body = `<p class="dim">${esc(qStory(q))}</p>${reqHtml(q)}`;
       const r = q.reward, rw = [...Object.entries(r.xp || {}).map(([k, x]) => `${fmt(x)} ${SKILLS[k].name} xp`), r.gold ? `${fmt(r.gold)} gold` : '', ...Object.entries(r.items || {}).map(([i, k]) => `${k > 1 ? fmt(k) + ' × ' : ''}${ITEMS[i].name}`), r.perkText || '', r.unlock ? `Unlocks ${SKILLS[r.unlock].name}` : ''].filter(Boolean).join(' · ');
-      return `<div class="crew quest ${s}"><b class="cn">${esc(q.name)}</b> <span class="dim">${esc(q.giver)} · ${r.qp} QP · ${s === 'done' ? '<span class="good">Complete</span>' : s === 'active' ? 'In progress' : s === 'ready' ? 'Available' : 'Locked'}</span>${body}<p class="dim" style="margin:2px 0 0">Reward: ${esc(rw)}</p></div>`;
+      return `<div class="crew quest ${s}"><b class="cn">${esc(q.name)}</b> <span class="dim">${esc(q.giver)}${QUEST_REGION[q.id] ? ` · ${esc(MAPR[QUEST_REGION[q.id]].name)}` : ''} · ${r.qp} QP${r.shard ? ` · Shard of ${esc(r.shard)}` : ''} · ${s === 'done' ? '<span class="good">Complete</span>' : s === 'active' ? 'In progress' : s === 'ready' ? 'Available' : 'Locked'}</span>${body}<p class="dim" style="margin:2px 0 0">Reward: ${esc(rw)}</p></div>`;
     };
+    const reqHtml = q => { const L = qReqs(q), R = q.req || {}; if (!L.length && !R.cb) return '';
+      return `<div class="qreq"><span class="dim">Requirements:</span>${L.length ? L.map(x => `<span class="${x.ok ? 'good' : 'fail'}">${x.ok ? '✓' : '✗'} ${esc(x.text)}${!x.ok && x.have != null ? ` <small>(you have ${fmt(x.have)})</small>` : ''}</span>`).join('') : '<span class="good">✓ None</span>'}${R.cb ? `<span class="dim">Recommended: combat level ${R.cb}${combatLv() >= R.cb ? '' : ` (yours: ${combatLv()})`}</span>` : ''}</div>`; };
     const ch = QUESTS.filter(q => q.chapter).sort((x, y) => x.chapter - y.chapter), chDone = ch.filter(q => S.qdone[q.id]).length, cur = ch.find(q => !S.qdone[q.id]);
-    h = `<p class="info">Quest points: <b>${qp()}</b>. Steps that don't need items finish by themselves; tap Hand in when you have what's needed. Quests start in a region of the map: starting one elsewhere takes you there.</p>` + tabbed('journal:q',
-      `<h4 class="grp">Main story<small class="dim">${chDone}/${ch.length} chapters${cur ? ` · next: ${esc(cur.name)}` : ' · complete'}</small></h4><p class="dim" style="grid-column:1/-1;margin:0">The Shattered Runestone: from your first ore to the Hollow King. Each chapter opens when you finish the one before it.</p><div class="crews">${ch.map(qcard).join('')}</div>` +
+    h = `<p class="info">Quest points: <b>${qp()}</b> · Shards recovered: <b>${shardsHeld()}/12</b>. A quest can start once you meet its requirements (shown in green or red). Fights, clears and trips finish by themselves; tap Talk or Hand in for the rest.</p>` + tabbed('journal:q',
+      `<h4 class="grp">Main story<small class="dim">${chDone}/${ch.length} chapters${cur ? ` · next: ${esc(cur.name)}` : ' · complete'}</small></h4><p class="dim" style="grid-column:1/-1;margin:0">The Shattered Runestone: twelve shards of a fallen star, from Millbrook's humming stone to the Hollow King. Each chapter needs the one before it and the skills its region is known for.</p><div class="crews">${ch.map(qcard).join('')}</div>` +
       MAP_REGIONS.map(R => { const list = QUESTS.filter(q => QUEST_REGION[q.id] === R.id && !q.chapter); return list.length ? `<h4 class="grp">${esc(R.name)}<small class="dim">${list.filter(q => S.qdone[q.id]).length}/${list.length}</small></h4><div class="crews">${list.map(qcard).join('')}</div>` : ''; }).join(''), 'Main story');
   } else if (uiJ === 'ach') {
     h = `<div class="crew"><b class="cn">Point rewards</b>${ACH_REWARDS.map(([p, , d]) => `<div class="${pts >= p ? 'good' : 'dim'}">${pts >= p ? '✓' : '○'} ${p} points: ${esc(d)}</div>`).join('')}</div>`;
@@ -4277,7 +4299,7 @@ function renderSide(force) {
   if (t === 'skills') {
     h = `<div class="skg">${ORDER.map(k => `<button class="sk ${k === S.view || (S.view === 'combat' && SKILLS[k].combat) ? 'sel' : ''} ${S.act && (S.act.s === k || (S.act.s === 'combat' && SKILLS[k].combat)) ? 'act-now' : ''}" data-skill="${k}" aria-label="${SKILLS[k].name} level ${lvl(S.skills[k])}${S.tgt[k] ? `, target ${tgtName(k)}` : ''}">${svg(SKICON[k])}<span>${lvl(S.skills[k])}<small>${SKILLS[k].name}</small></span>${xpMile(k) ? `<b class="mile m${xpMile(k)}" title="${XP_MILES[xpMile(k) - 1][1]} xp milestone">${XP_MILES[xpMile(k) - 1][1]}</b>` : ''}${S.tgt[k] ? `<i class="tgtmini" style="width:${Math.min(100, (S.skills[k] - (S.tgt[k].from || 0)) / Math.max(1, tgtXp(k) - (S.tgt[k].from || 0)) * 100).toFixed(1)}%"></i>` : ''}</button>`).join('')}
       <div class="sk total"><span>Total level: ${total()}</span></div></div>
-      <div class="btns navb"><button class="btn" data-view="journal" aria-pressed="${S.view === 'journal'}">Journal <small>${achPts()} pts</small></button><button class="btn" data-view="workers" aria-pressed="${S.view === 'workers'}">Workers <small>${wOn()}/${wCap()}</small></button><button class="btn" data-view="map" aria-pressed="${S.view === 'map'}">Map</button><button class="btn" data-view="prestige" aria-pressed="${S.view === 'prestige'}">Prestige <small>${S.prestN ? '★' + S.prestN : fmt(S.renown)}</small></button></div>
+      <div class="btns navb"><button class="btn" data-view="journal" aria-pressed="${S.view === 'journal'}">Journal <small>${achPts()} pts</small></button><button class="btn" data-view="workers" aria-pressed="${S.view === 'workers'}">Workers <small>${wOn()}/${wCap()}</small></button><button class="btn" data-view="map" aria-pressed="${S.view === 'map'}">Map</button><button class="btn" data-view="prestige" aria-pressed="${S.view === 'prestige'}">Rekindle <small>${S.prestN ? '✦' + S.prestN : fmt(S.renown)}</small></button></div>
       <div class="qbox"><div class="ph"><h3>Queue <small class="dim">${S.queue.length}/${QMAX}</small></h3><button class="btn mini" data-do="qmode" aria-pressed="${uiQ}">${uiQ ? 'Done adding' : 'Add tasks'}</button></div>
       ${uiQ ? '<p class="dim">Tap any action to queue it.</p>' : ''}
       ${S.act && S.act.qn ? `<p class="info">Now: ${esc((findA(S.act.s, S.act.a) || {}).name || '')} · ${fmt(S.act.qn)} left</p>` : ''}
@@ -4363,7 +4385,7 @@ function navTrack() {
   const prev = navHist[navHist.length - 1], show = !!prev && (SUBPAGES.has(S.view) || SUBPAGES.has(prev)), host = stageEl.firstElementChild;
   let b = document.getElementById('navback');
   if (!show || !host) { if (b) b.remove(); return; }
-  const label = `← ${SKILLS[prev] ? SKILLS[prev].name : prev[0].toUpperCase() + prev.slice(1)}`;
+  const label = `← ${SKILLS[prev] ? SKILLS[prev].name : prev === 'prestige' ? 'Rekindling' : prev[0].toUpperCase() + prev.slice(1)}`;
   if (!b || b.parentElement !== host) { if (b) b.remove(); b = document.createElement('button'); b.id = 'navback'; b.className = 'btn mini navback'; b.dataset.do = 'navback'; host.style.position = 'relative'; host.appendChild(b); }
   if (b.textContent !== label) { b.textContent = label; b.setAttribute('aria-label', `Back to ${label.slice(2)}`); }
 }
@@ -4808,7 +4830,7 @@ document.addEventListener('click', e => {
   const wgb = t.closest('[data-wg]'); if (wgb) { uiWG[wgb.dataset.ws] = uiWG[wgb.dataset.ws] === wgb.dataset.wg ? null : wgb.dataset.wg; render(); return; }
   const chb = t.closest('[data-chain]'); if (chb) { chainModal(chb.dataset.chain); return; }
   const wkb = t.closest('[data-wk]'); if (wkb) { if (wkb.getAttribute('aria-disabled') === 'true' && wkb.dataset.wk !== 'a') return; wkDo(wkb.dataset.ws, wkb.dataset.wk, wkb.dataset.wa); save(); render(); if (/^open/.test(wkb.dataset.wk)) renderSide(true); return; }
-  const pb = t.closest('[data-prestige]'); if (pb) { if (!prestOk()) { prestige(); render(); return; } const r = pb.getBoundingClientRect(); menu(r.left + r.width / 2, r.top, [[`Reset everything for ${prestGain()} renown`, '', () => prestige()]]); return; }
+  const pb = t.closest('[data-prestige]'); if (pb) { if (!prestOk()) { prestige(); render(); return; } const r = pb.getBoundingClientRect(); menu(r.left + r.width / 2, r.top, [[`Rekindle: reset everything for ${prestGain()} Runemarks`, '', () => prestige()]]); return; }
   const rb = t.closest('[data-rbuy]'); if (rb) { buyRenown(rb.dataset.rbuy); save(); render(); renderSide(true); return; }
   const sdv = t.closest('[data-sdelve]'); if (sdv) { const ac = SKILLS.dungeoneering.actions[+sdv.dataset.sdelve]; if (ac) { start('dungeoneering', ac.id); if ((S.act && S.act.s === 'dungeoneering') || S.trav) S.view = 'dungeoneering'; } save(); render(); renderSide(true); return; }
   const unp = t.closest('[data-unprefer]'); if (unp) { S.slay.prefs = S.slay.prefs.filter(x => x !== unp.dataset.unprefer); jver++; save(); render(); return; }
@@ -5309,5 +5331,5 @@ if (DESK) { presence(); setInterval(presence, 10000); }
 addEventListener('focus', () => { if (AC) audioApply(); }); addEventListener('blur', () => { if (AC) audioApply(); });
 document.addEventListener('visibilitychange', () => { if (AC) audioApply(); });
 
-window.RSD = { get S() { return S; }, start, gainXp, bossAt, offence, foeDef, buff, give, stackCap, bankSlots, usedSlots, strikeVal, ITEMS, card };
+window.RSD = { get S() { return S; }, start, gainXp, qp, qStatus, qReqs, prestOk, prestGain, prestige, shardsHeld, keeperRank, rekindleKnown, qStory, clogTitles, bossAt, offence, foeDef, buff, give, stackCap, bankSlots, usedSlots, strikeVal, ITEMS, card };
 }
