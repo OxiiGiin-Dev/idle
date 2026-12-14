@@ -2332,8 +2332,13 @@ const GUIDE = [
 ];
 
 /* ======================= VERSION AND CHANGELOG ======================= */
-const GAME_VERSION = '0.31.1-beta';
+const GAME_VERSION = '0.31.2-beta';
 const CHANGELOG = [
+  ['0.31.2-beta', [
+    'Every skill page uses the same buttons: Set a target and Unlocks sit together under the xp bar on every skill (Prayer, Slayer, Cultivation and Seafaring included).',
+    'Tabs follow one rule everywhere: action tabs first, then the guild, then feature tabs (Fence, Kiln, Collectors and so on), with Expert kit and Worker last. Feature tabs, Expert kit and Worker always have the blue dashed outline, on every page.',
+    'Cultivation now has an Expert kit tab like every other skill (it used to sit under every tab).',
+    'Every tab is the same height (counts sit beside the name), and the upgrade buttons all read "Upgrades" or "Upgrades and storage".']],
   ['0.31.1-beta', [
     'Skill unlocks: every skill has an Unlocks button (where Compact used to be; Combat has one next to XP targets). It lists everything the skill unlocks, level by level: actions, tools, gear, spells, prayers, abilities and quests, with tabs by category and a marker at your level. Tap an action to jump straight to it.',
     'Compact cards is now a switch in Options.']],

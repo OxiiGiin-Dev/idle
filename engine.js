@@ -3366,10 +3366,12 @@ function tabbed(key, html, pref) {
   const titles = parts.map(name);
   if (!titles.includes(uiG[key])) uiG[key] = titles.includes(pref) ? pref : titles[0];
   const i = titles.indexOf(uiG[key]);
-  return head + `<div class="styles gtabs" role="tablist" style="grid-column:1/-1">${titles.map(t => `<button role="tab" data-gk="${key}" data-grp="${esc(t)}" aria-pressed="${t === uiG[key]}">${esc(t)}</button>`).join('')}</div>` + parts[i].replace(/^<h4([^>]*)>([\s\S]*?)<\/h4>/, (m, a, inner) => /<small/.test(inner) ? `<h4${a}>${inner.replace(/^[\s\S]*?(?=<small)/, '')}</h4>` : '');
+  return head + `<div class="styles gtabs" role="tablist" style="grid-column:1/-1">${titles.map(t => `<button role="tab" data-gk="${key}" data-grp="${esc(t)}" aria-pressed="${t === uiG[key]}" class="${specTab(t) ? 'spec' : ''}">${esc(t)}</button>`).join('')}</div>` + parts[i].replace(/^<h4([^>]*)>([\s\S]*?)<\/h4>/, (m, a, inner) => /<small/.test(inner) ? `<h4${a}>${inner.replace(/^[\s\S]*?(?=<small)/, '')}</h4>` : '');
 }
 // Skills with several groups of actions show one group at a time, picked from a row of tabs, so the screen fits without scrolling.
 const uiG = {};
+const SPEC_TABS = new Set(['Worker', 'Trap line', 'Vats']);   // plus every SPECH panel (Expert kit, Fence, Kiln...)
+const specTab = g => SPEC_TABS.has(g) || !!SPECH[g];
 let uiAQ = '';
 const uiWG = {};
 function actionsHtml(k) {
@@ -3377,17 +3379,19 @@ function actionsHtml(k) {
     const hits = SKILLS[k].actions.filter(a => a.name.toLowerCase().includes(uiAQ) || Object.keys(a.out || {}).some(id => ITEMS[id].name.toLowerCase().includes(uiAQ)));
     return `<p class="more">${hits.length} match${hits.length === 1 ? '' : 'es'} for “${esc(uiAQ)}”${hits.length > 60 ? ' (showing the first 60)' : ''}.</p><div class="acts">${hits.slice(0, 60).map(a => card(k, a)).join('')}</div>`;
   }
-  const sk = SKILLS[k], L = lvl(S.skills[k]), all = [...new Set(sk.actions.map(a => a.group || ''))];
+  const sk = SKILLS[k], L = lvl(S.skills[k]), grs = [...new Set(sk.actions.map(a => a.group || ''))], isGuild = g => sk.actions.some(a => (a.group || '') === g && a.guild), kitG = grs.filter(g => g === 'Expert kit');
+  const all = [...grs.filter(g => !isGuild(g) && !kitG.includes(g)), ...grs.filter(isGuild)];
   if (k === 'fishing' && S.built.aquarium) all.push('Aquarium');
   if (k === 'herblore') all.push('Vats');
   for (const g of [].concat(SPECT[k] || [])) all.push(g);
+  all.push(...kitG);
   if (wSkill(k)) all.push('Worker');
   let groups = all, tabs = '';
   if (all.length > 1) {
     const cur = S.act && S.act.s === k && findA(k, S.act.a);
     if (!all.includes(uiG[k])) uiG[k] = cur ? (cur.group || '') : all[0];
     const open = g => sk.actions.some(a => (a.group || '') === g && L >= a.lv && !(a.guild && L < GUILD.lv));
-    const spec = g => g === 'Worker' || g === 'Trap line' || g === 'Vats' || !!SPECH[g], rdy = new Set(timers().filter(x => x.ready && x.view === k).map(x => x.grp));
+    const spec = specTab, rdy = new Set(timers().filter(x => x.ready && x.view === k).map(x => x.grp));
     const dot = g => (cur && (cur.group || '') === g) || (g === 'Worker' && S.wk[k] && S.wk[k].on) || rdy.has(g);
     const btn = g => `<button role="tab" data-gk="${k}" data-grp="${esc(g)}" aria-pressed="${uiG[k] === g}" class="${spec(g) ? 'spec' : open(g) ? '' : 'shut'}">${esc(g || 'Actions')}${dot(g) ? ` <i class="${rdy.has(g) ? 'rdy' : 'good'}">●</i>` : ''}</button>`;
     const C = TABCAT[k];
@@ -3632,7 +3636,7 @@ function renderCombat() {
 function renderFarm() {
   const L = lvl(S.skills.farming), now = Date.now();
   if (shownView !== 'farming') {
-    stageEl.innerHTML = `<div class="hero">${heroArt(SCENES.farm())}<div class="skh" id="skh"></div></div><div id="fctl" class="fight"></div><div id="acts"></div><div id="fkit"></div><p class="note">Crops grow in real time while you train other skills, even offline. You need a trowel to plant; better trowels raise the harvest. Grown crops wait 2 to 12 hours (four times their growing time; longer with better compost) for you to pick them, then rot. Rotten and diseased crops have to be cleared, into the compost bin. Hire the Cultivation worker (Worker tab) to plant and harvest for you. Compost raises the harvest and cuts disease; rich compost and starloam do more (hover a bucket to see).</p>`;
+    stageEl.innerHTML = `<div class="hero">${heroArt(SCENES.farm())}<div class="skh" id="skh"></div></div><div id="fctl" class="fight"></div><div id="acts"></div><p class="note">Crops grow in real time while you train other skills, even offline. You need a trowel to plant; better trowels raise the harvest. Grown crops wait 2 to 12 hours (four times their growing time; longer with better compost) for you to pick them, then rot. Rotten and diseased crops have to be cleared, into the compost bin. Hire the Cultivation worker (Worker tab) to plant and harvest for you. Compost raises the harvest and cuts disease; rich compost and starloam do more (hover a bucket to see).</p>`;
     shownView = 'farming';
   }
   stageEl.classList.toggle('on', Object.values(S.farm.p).some(s => s.st === 'grow') || !!(S.act && S.act.s === 'farming'));
@@ -3647,7 +3651,6 @@ function renderFarm() {
       <span class="bar"><i style="width:${ready ? 100 : b.r ? 100 - Math.max(0, b.r - now) / (FARM.binRot * 600) : b.n / FARM.binCap * 100}%"></i></span>
       <small class="dim">${K.name}: +${Math.round((K.yield - 1) * 100)}% harvest · ${Math.round((1 - K.disease) * 100)}% less disease${K.grow ? ` · grows ${Math.round(K.grow * 100)}% faster` : ''}${K.keep > 1 ? ` · crops keep ${K.keep}× as long` : ''}</small></div>
       <span class="btns" style="margin:0">${ready ? `<button class="btn" data-do="binempty">Empty into buckets</button>` : b.r ? '' : `<button class="btn mini" data-do="binweeds">Add weeds <small>${fmt(have('weeds'))}</small></button>${have('leaves') ? `<button class="btn mini" data-do="binleaves">Add leaves <small>${fmt(have('leaves'))}</small></button>` : ''}<button class="btn mini" data-do="binveg">Add vegetables</button>${add ? `<button class="btn mini" data-do="binrich" title="Makes ${esc(COMPOST[nx].name.toLowerCase())}">+ ${add[1]} ${add[0] === 'starlight' ? 'starlight' : esc(ITEMS[add[0]].name.toLowerCase())} → ${esc(COMPOST[nx].name.toLowerCase())}</button>` : ''}`}</span></div>`; })()}`;
-  { const fk = document.getElementById('fkit'); if (fk) fk.innerHTML = `<h4 class="grp">Expert kit</h4>` + kitHtml('farming'); }
   document.getElementById('acts').innerHTML = tabbed('farming:sec', `<h4 class="grp">Weeding <small class="dim">Pull weeds for a little xp. It uses stamina; the weeds make compost.</small></h4><div class="acts">${SKILLS.farming.actions.filter(ac => !ac.forage).map(ac => card('farming', ac)).join('')}</div>` + `<h4 class="grp">Foraging <small class="dim">Search the wilds for produce, seeds and flowers. Higher Cultivation finds better things. You may have to fight: bring food and a weapon.</small></h4><div class="acts">${SKILLS.farming.actions.filter(ac => ac.forage).map(ac => card('farming', ac)).join('')}</div>` + Object.keys(PATCH_TYPES).map(type => {
     const list = PATCHES.filter(P => P.type === type);
     const fx = flowerFx();
@@ -3665,7 +3668,7 @@ function renderFarm() {
       const f = s && s.st === 'grow' ? Math.min(1, (now - s.t) / (s.r - s.t)) : 0;
       return `<button class="act patch" data-patch="${P.id}" ${locked ? 'disabled' : ''}><span class="pi pa">${svg(art, '0 0 64 40')}</span><h3 class="sh">${title}</h3><span class="meta">${line}</span>${s && s.st === 'grow' ? `<span class="prog"><i style="width:${(f * 100).toFixed(1)}%"></i></span>` : ''}</button>`;
     }).join('')}</div>`;
-  }).join('') + `<h4 class="grp">Worker</h4>${workerHtml('farming')}`);
+  }).join('') + `<h4 class="grp">Expert kit</h4>${kitHtml('farming').replace(/<h4 class="grp"/g, '<h4 class="grp kitgrp"')}` + `<h4 class="grp">Worker</h4>${workerHtml('farming')}`);
 }
 function crewCard(c, hireIdx, crewIdx) {
   const bar = (n, v) => `<span class="hp"><span>${n}</span><span class="bar"><i style="width:${v / 25 * 100}%"></i></span><b>${v}</b></span>`;
@@ -3801,7 +3804,7 @@ function skillHead(k) {
   return `<span class="ico">${svg(SKICON[k])}</span><div class="txt"><h2>${sk.name}</h2>
     <div class="lv">Level <b>${L}</b><span>${fmt(Math.floor(x))} xp</span></div>
     <div class="xpbar"><i style="width:${pct.toFixed(2)}%"></i></div>
-    <small>${L >= MAXLV ? 'Maximum level reached' : fmt(Math.ceil(nx - x)) + ' xp to level ' + (L + 1)} · ${fmt(Math.floor(x))} total xp${perk ? `<span class="perk">${esc(perk)}</span>` : ''}</small>${tgtLine(k)}</div>`;
+    <small>${L >= MAXLV ? 'Maximum level reached' : fmt(Math.ceil(nx - x)) + ' xp to level ' + (L + 1)} · ${fmt(Math.floor(x))} total xp${perk ? `<span class="perk">${esc(perk)}</span>` : ''}</small><div class="skbtns">${tgtLine(k)}<button class="btn mini ulb" data-do="unlocks" data-k="${k}" title="Everything ${esc(SKILLS[k].name)} unlocks, level by level">Unlocks</button></div></div>`;
 }
 const uiM = { cat: 'ores', q: '', tab: 'ex', n: 20 }; let uiJ = 'quests', shownM = '', shownJ = '';
 const uiCL = { tab: '', page: '' };
@@ -4130,7 +4133,7 @@ function upgradesHtml(k) {
     return h + '</div>';
   }).join('');
   const sum = list.map(u => upCur(u.id) ? upCur(u.id).name : (u.base || 'no ' + u.name.toLowerCase())).join(', ');
-  return `<div class="fight upg ${uiUp ? '' : 'shut'}"><button class="btn" data-do="upgui" aria-expanded="${uiUp}">${list.some(u => u.kind === 'box') ? (uiUp ? 'Close storage' : 'Open storage') : list.some(u => u.kind === 'furnace') ? (uiUp ? 'Close forge upgrades' : 'Forge upgrades and bar store') : (uiUp ? 'Hide upgrades' : 'Show upgrades')} <small class="dim">(${esc(sum)}${(list.some(u => u.kind === 'box') && boxCap(k) || k === 'smithing') ? ` · ${fmt(boxUsed(k))}/${fmt(boxCap(k))} stored` : ''})</small></button>${uiUp ? `<div class="crews">${body}</div>` : ''}</div>`;
+  return `<div class="fight upg ${uiUp ? '' : 'shut'}"><button class="btn" data-do="upgui" aria-expanded="${uiUp}">${list.some(u => u.kind === 'box' || u.kind === 'furnace') ? (uiUp ? 'Close upgrades and storage' : 'Upgrades and storage') : (uiUp ? 'Close upgrades' : 'Upgrades')} <small class="dim">(${esc(sum)}${(list.some(u => u.kind === 'box') && boxCap(k) || k === 'smithing') ? ` · ${fmt(boxUsed(k))}/${fmt(boxCap(k))} stored` : ''})</small></button>${uiUp ? `<div class="crews">${body}</div>` : ''}</div>`;
 }
 function renderStage() {
   if (S.view === 'combat') return renderCombat();
@@ -4147,7 +4150,7 @@ function renderStage() {
   const nx = L < MAXLV ? XP[L + 1] : XP[MAXLV], pv = XP[L], pct = L >= MAXLV ? 100 : (x - pv) / (nx - pv) * 100;
   stageEl.classList.toggle('on', !!(S.act && S.act.s === k));
   if (shownView !== k) {
-    stageEl.innerHTML = `<div class="hero">${heroArt(SCENES[sk.scene]())}<div class="skh" id="skh"></div></div><div id="atools" class="atools"><input id="aq" type="search" placeholder="Search ${esc(sk.name)}" aria-label="Search ${esc(sk.name)}"><button class="btn mini" data-do="unlocks" data-k="${k}" title="Everything ${esc(sk.name)} unlocks, level by level">Unlocks</button><button class="btn mini" data-do="chains"><span class="lg">Production </span>chains</button><button class="btn mini" data-do="help" aria-pressed="${S.opt.help !== false}" title="Show or hide the explanations on every screen">? <span class="lg">Help</span></button></div><div id="acts"></div><p class="note">${k === 'dungeoneering' ? 'You need a lit bonfire (Pyrecraft) to delve. Each run you explore, then fight the boss with your current gear, style and food. Every clear makes that ruin one depth deeper: a stronger boss, but bigger loot and xp. Runs repeat until the bonfire dies or you get knocked out.' : "Tap an action to start; tap it again to stop. Progress continues while you're away (up to 12 hours)."}</p>`;
+    stageEl.innerHTML = `<div class="hero">${heroArt(SCENES[sk.scene]())}<div class="skh" id="skh"></div></div><div id="atools" class="atools"><input id="aq" type="search" placeholder="Search ${esc(sk.name)}" aria-label="Search ${esc(sk.name)}"><button class="btn mini" data-do="chains"><span class="lg">Production </span>chains</button><button class="btn mini" data-do="help" aria-pressed="${S.opt.help !== false}" title="Show or hide the explanations on every screen">? <span class="lg">Help</span></button></div><div id="acts"></div><p class="note">${k === 'dungeoneering' ? 'You need a lit bonfire (Pyrecraft) to delve. Each run you explore, then fight the boss with your current gear, style and food. Every clear makes that ruin one depth deeper: a stronger boss, but bigger loot and xp. Runs repeat until the bonfire dies or you get knocked out.' : "Tap an action to start; tap it again to stop. Progress continues while you're away (up to 12 hours)."}</p>`;
     shownView = k; uiAQ = '';
   }
   document.getElementById('skh').innerHTML = skillHead(k);
