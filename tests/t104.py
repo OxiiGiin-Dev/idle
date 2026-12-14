@@ -57,7 +57,7 @@ with sync_playwright() as p:
     pg=page(seed(view='magic')); print('spells', pg.evaluate("JSON.stringify(SPELLS.filter(s=>s.lv<=60).map(s=>s.name+' '+s.lv+' max'+s.max))")); pg.close()
     # --- excavation
     pg=page(seed(hours=6,view='archaeology',act={'s':'archaeology','a':'dig_0_0','p':0})); print('dig 6h [dmg,shards]', q(pg,['dmg_dig_0_0','relic_shard'],",S.coll")); 
-    pg.evaluate("RSD.give('dmg_dig_0_0',3);RSD.give('relic_shard',100);RSD.give('bronze_bar',5)"); pg.evaluate("document.querySelector('.modal')?.remove()"); pg.reload(); pg.wait_for_timeout(600); pg.evaluate("document.querySelector('.modal')?.remove()")
+    pg.evaluate("RSD.give('dmg_dig_0_0',3);RSD.give('relic_shard',100);RSD.give('bronze_bar',5)"); pg.wait_for_timeout(11000); pg.evaluate("document.querySelector('.modal')?.remove()"); pg.reload(); pg.wait_for_timeout(600); pg.evaluate("document.querySelector('.modal')?.remove()")
     pg.click('[data-act=restore_dig_0_0]'); pg.wait_for_timeout(16000); print('restored', q(pg,['art_dig_0_0','dmg_dig_0_0','bronze_bar']), pg.inner_text('[data-act=restore_dig_0_0]').replace('\n',' | ')[:120])
     tab(pg,'Collectors'); pg.screenshot(path='/tmp/dv/coll.png'); pg.click('[data-donate=dig_0_0]'); pg.wait_for_timeout(150); print('donated', pg.evaluate("JSON.stringify([RSD.S.coll,RSD.S.bank.art_dig_0_0,RSD.S.st.donated])"), log(pg,1))
     if pg.query_selector('[data-artsell=dig_0_0]'): pg.click('[data-artsell=dig_0_0]'); pg.wait_for_timeout(100); print('sold', pg.evaluate("JSON.stringify([RSD.S.bank.art_dig_0_0||0,RSD.S.bank.coins])"))

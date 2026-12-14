@@ -1232,13 +1232,16 @@ const ABILITY_BAR = 7;
    melee  Fury (0-100): +6 for each hit you land, +4 each time you are hit; +1% melee damage per 10 Fury. Decimate spends it.
    ranged Marks (0-5, on each enemy): shots have a chance to Mark; each Mark is +3% ranged damage on that enemy. Deadshot spends them.
    magic  Charge (0-5): +1 for each spell that lands; +2% magic damage per Charge. Unleash spends it. Abilities marked elem take on
-          the element of the spell you are casting (ELEM_FX).
+          the element of the spell you are casting (ELEM_FX); a burst spell (two elements) carries both effects.
    Auto-fire (AUTO_AB): abilities on the bar take turns firing themselves, one every `gap` ticks (heals, guards and finishers jump the queue). Tapping has no gap.
    Measured Dec 2026: auto-fire adds roughly 30-70% kills an hour; firing everything on cooldown by hand adds 100-180%. */
 const STYLE_RES = { melee: { name: 'Fury', max: 100, hit: 6, hurt: 4, dmg: .001, color: '#e0562a' }, ranged: { name: 'Marks', max: 5, ch: .25, dmg: .03, color: '#7ad06a' }, magic: { name: 'Charge', max: 5, hit: 1, dmg: .02, color: '#b47cff' } };
 const ELEM_FX = { flame: { dot: 'burn', t: 'sets the target burning' }, frost: { dot: 'frostbite', t: 'frostbites the target' }, void: { dot: 'decay', t: 'makes the target decay' }, storm: { stun: 2, t: 'stuns for 1.2s' },
-  stone: { sunder: .15, t: 'cracks armour (15% less armour)' }, tide: { lifesteal: .25, t: 'heals you for 25% of the damage' }, wind: { acc: .5, t: 'has +50% accuracy' } };
+  stone: { sunder: .15, t: 'cracks armour (15% less armour)' }, tide: { lifesteal: .25, t: 'heals you for 25% of the damage' }, wind: { acc: .5, t: 'has +50% accuracy' },
+  life: { heal: .06, t: 'heals you for 6% of your health' }, shadow: { weaken: 10, t: 'weakens the target (it hits 20% softer for 6s)' }, light: { expose: 10, t: 'exposes the target (it takes 10% more damage for 6s)' },
+  star: { charge: 1, t: 'gives back 1 Charge' }, primal: { bonus: .3, t: 'deals 30% more damage' } };
 const ELEM_OTHER = { bonus: .15, t: 'deals 15% more damage' };
+const ELEM_NUM = { weaken: .2, expose: .1 };   // how much a weakened enemy's hits lose, and how much more an exposed one takes
 const AUTO_AB = { gap: 12, heal: .55, guard: .6, aoeMin: 2 };
 const ABILITIES = [
   { id: 'cleave', name: 'Cleave', skill: 'attack', lv: 1, type: 'active', style: 'melee', cd: 10, stam: 4, fx: { mult: .7, aoe: true, gain: 10 }, desc: 'Hit every enemy for 70% damage. Builds 10 Fury.' },
@@ -2276,8 +2279,14 @@ const GUIDE = [
 ];
 
 /* ======================= VERSION AND CHANGELOG ======================= */
-const GAME_VERSION = '0.25.3-beta';
+const GAME_VERSION = '0.26.0-beta';
 const CHANGELOG = [
+  ['0.26.0-beta', [
+    'Excavation reworked. Every dig fills the hotspot\'s excavation bar; when it is full you unearth a damaged artefact, guaranteed. No more luck-of-the-draw digging. Each hotspot keeps its own progress.',
+    'Each hotspot now holds two kinds of artefact: its own and its neighbour\'s. A kind you found recently is half as likely to come up again, so you see the one you are missing sooner.',
+    'Digging also turns up each region\'s own material (pottery sherds, barrow bronze, crystal splinters and so on). Restoring an artefact now needs that material as well as relic shards.',
+    'Threads for expert kits now have bad-luck protection: you roll for one every few minutes of training, and every miss raises the chance of the next. The average is still about 2 an hour, but a long dry streak cannot happen. The thread pouch shows your current chance.',
+    'Magic elements: all twelve elements now give Surge, Spellstorm and Unleash their own effect. Life heals, shadow weakens the enemy\'s hits, light makes it take more damage, star gives back a Charge and primal hits harder. Burst spells carry both of their elements\' effects. Each spell shows its effect in the spell list.']],
   ['0.25.3-beta', [
     'Fixed: in a brand-new game, expert-kit thread tracking threw an error on every xp gain and the Gear tab would not open. Saves from before 0.23 were not affected.',
     'Fixed: saves made in 0.23 to 0.25.2 could be handed the second starter kit again on each load.']],
@@ -2619,15 +2628,22 @@ MOULD.tiers.forEach(([id, n, lv, inp, c], j) => { add(id, n, 'chest', c, 60 * (j
 const POUCH = { tiers: [['rune_pouch_1', 'Small rune pouch', 15, { linen: 6 }, '#b8a080', 3, 1000, .1], ['rune_pouch_2', 'Rune pouch', 45, { rune_pouch_1: 1, linen: 12, wolf_pelt: 1 }, '#8a6a9a', 5, 5000, .2], ['rune_pouch_3', 'Giant rune pouch', 75, { rune_pouch_2: 1, linen: 20, basilisk_scale: 1 }, '#5a8a6a', 8, 25000, .3]] };
 POUCH.tiers.forEach(([id, n, lv, inp, c, kinds, cap, sv], j) => { add(id, n, 'chest', c, 60 * (j + 1) ** 2, `Worn in the ammo slot. Holds ${kinds} kinds of rune, ${cap.toLocaleString('en-US')} of each, outside your bank. Your spells draw from it first and ${Math.round(sv * 100)}% of the runes they use are saved.${j ? ' Made from the pouch before it; what is inside stays inside.' : ''}`, { pouch: j, slot: 'ammo', stats: {}, req: { magic: lv > 15 ? lv - 5 : 1 } });
   act('crafting', { id, group: 'Cloth', name: j ? `${n} (upgrade)` : n, lv, ticks: 6, xp: xpOf(TIERS.findIndex(t => t >= lv), 6, 1.3), in: inp, out: { [id]: 1 }, msg: `You stitch a ${low(n)}.` }); });
-/* EXCAVATION  Artefacts are dug up damaged, any number of times. Restore one with relic shards and materials from other skills,
-               then give the first of each to the collectors (a full region still gives its permanent bonus). Extras can be
-               sold or destroyed for Tinkering components. */
+/* EXCAVATION  Each dig area is a hotspot. Every dig can turn up that region's material, and fills the hotspot's excavation
+               bar: when it is full you unearth a damaged artefact, guaranteed (ARCH.digs digs). A hotspot holds two kinds: its own
+               and its neighbour's. A kind you found recently is half as likely for each time it is among your last five finds.
+               Restore one with relic shards, the region's material and a part from another skill, then give the first of each
+               to the collectors (a full region still gives its permanent bonus). Extras can be sold or destroyed for components. */
+const ARCH = { digs: r => Math.round(260 * (1 + .3 * r)),   // the same average as the old 1-in-400 chance, but certain
+   matCh: .35, matNeed: r => 5 + r, recent: 5,
+  mats: ['Hearth pottery sherds', 'Old road flint', 'Barrow bronze', 'Bazaar glass beads', 'Dwarven steel scraps', 'Thornwild amber', 'Temple marble chips', 'Coast coral stone', 'Crystal splinters', 'Ember slag glass', 'Starfall iron', 'First City gilding'] };
+ARCH.mats.forEach((n, r) => add('arch_mat_' + r, n, 'ugem', '#b0a090', val(r, .8), `Dug up in ${REGIONS[r][0]}. Used to restore that region's artefacts.`, { stack: true }));
 const RESTORE = { find: 1.5, shards: r => 8 + 4 * r, mat: r => r % 2 ? { ['plank_' + r]: 2 } : { [TOOLMETALS[Math.min(TOOLMETALS.length - 1, r)][0] + '_bar']: 1 } };
-AREAS.forEach(ar => { const r = ar.region, a0 = SKILLS.archaeology.actions.find(x => x.id === ar.id);
+AREAS.forEach(ar => { const r = ar.region, a0 = SKILLS.archaeology.actions.find(x => x.id === ar.id), sib = AREAS.filter(x => x.region === r);
+  ar.finds = [ar.id, sib[(sib.indexOf(ar) + 1) % sib.length].id];
   add('dmg_' + ar.id, 'Damaged ' + low(ar.art), 'relic', '#8a7a68', val(r, 1.5), 'Dug up in pieces. Restore it in Excavation.', { stack: true });
   add('art_' + ar.id, ar.art, 'relic', '#e0c070', val(r, 12), 'A restored artefact. Give the first to the collectors; sell or destroy extras.');
   ITEMS['art_' + ar.id].salv = COMPONENTS[r % COMPONENTS.length][0];
-  act('archaeology', { id: 'restore_' + ar.id, group: REGIONS[r][0], name: 'Restore ' + low(ar.art), lv: a0.lv, ticks: 8, xp: xpOf(r, 8, 4), in: Object.assign({ ['dmg_' + ar.id]: 1, relic_shard: RESTORE.shards(r) }, RESTORE.mat(r)), out: { ['art_' + ar.id]: 1 }, icon: 'art_' + ar.id, restore: ar.id, msg: `You restore the ${low(ar.art)}.` }); });
+  act('archaeology', { id: 'restore_' + ar.id, group: REGIONS[r][0], name: 'Restore ' + low(ar.art), lv: a0.lv, ticks: 8, xp: xpOf(r, 8, 4), in: Object.assign({ ['dmg_' + ar.id]: 1, relic_shard: RESTORE.shards(r), ['arch_mat_' + r]: ARCH.matNeed(r) }, RESTORE.mat(r)), out: { ['art_' + ar.id]: 1 }, icon: 'art_' + ar.id, restore: ar.id, msg: `You restore the ${low(ar.art)}.` }); });
 /* STARLORE  Choose how you siphon motes: balanced, for memories (more xp, less starlight) or for light (more starlight, less xp).
              Chart constellations over real time for small permanent bonuses, one at a time. */
 const DIVMODE = { both: { name: 'Balanced', small: 'the usual', speed: 1, xp: 1, light: 1 }, memory: { name: 'Memories', small: '+30% xp, half light', speed: 1, xp: 1.3, light: .5 }, light: { name: 'Light', small: '+50% light, less xp', speed: 1, xp: .7, light: 1.5 } };
@@ -2774,7 +2790,8 @@ ITEMS.feather.value = 1;   // pheasants give six at a time
     if (!changed) break; } }
 
 /* ======================= EXPERT KITS =======================
-   Very late-game goals for every non-combat skill. Training a skill slowly finds that skill's own thread (XKIT.perHour an hour),
+   Very late-game goals for every non-combat skill. Training a skill slowly finds that skill's own thread (about XKIT.perHour an hour:
+   a roll every few minutes whose chance rises with every miss, so a dry streak cannot last),
    and only that skill's: Cooking finds chef's thread and nothing else. Each skill has a fixed number to find (what its kit needs
    in total); after that no more turn up. Threads are kept in the thread pouch on the Gear tab, not in the bank.
    Threads, gold and fitting materials make real items that live in your bank:
@@ -2783,7 +2800,8 @@ ITEMS.feather.value = 1;   // pheasants give six at a time
      for some skills an off-hand, which adds a set effect when you own both.
    A piece only works while worn (outfit) or held (tool in the weapon slot, off-hand in the shield slot). Bonuses use the normal perk keys (speed, xp, extra = chance of double output,
    save = chance to keep materials, safe = fewer failures, grow). */
-const XKIT = { perHour: 2,
+const XKIT = { perHour: 2, rolls: 20, base: .05, step: .01,   // a roll every 1/20 of an hour's xp; chance = base + step for every miss since your last thread
+ 
   pieces: [['head', 'hat', 'hood', 70, 40, 100000, 60], ['hands', 'gloves', 'gloves', 75, 40, 100000, 60], ['feet', 'boots', 'boots', 80, 40, 100000, 60], ['legs', 'trousers', 'chaps', 85, 80, 200000, 120], ['body', 'jacket', 'body', 90, 100, 300000, 160]],   // slot, noun, shape, level, threads, gold, linen
   pieceXp: .01, set3: { speed: .03 }, set5: { xp: .05 },
   set4: { gather: { extra: .05 }, make: { save: .05 }, thieving: { safe: .05 }, farming: { grow: .05 }, other: { xp: .03 } },
@@ -2822,7 +2840,7 @@ const TAG_FIX = [
   [/^trophy_/, 'Creature drops', 'zz-trophy'], [/^(geode|large_geode|starlit_geode)$/, 'Gems', 'geode'],
   [/^(nails|varnish|upholstery|marble|gold_leaf|star_inlay|brick|stone_block)$/, 'Materials', 'building'],
   [/^(unfired_pot|glazed_pot|stone_bowl|grindstone|garden_wall|clay_bowl|pie_dish|clay_urn|glazed_vase)$|^stonework_/, 'Materials', 'pottery and stone'],
-  [/^dmg_/, 'Materials', 'artefact-damaged'], [/^art_/, 'Materials', 'artefact-restored'], [/^blueprint_piece$/, 'Materials', 'blueprint'],
+  [/^arch_mat_/, 'Materials', 'artefact-material'], [/^dmg_/, 'Materials', 'artefact-damaged'], [/^art_/, 'Materials', 'artefact-restored'], [/^blueprint_piece$/, 'Materials', 'blueprint'],
   [/^scroll_/, 'Magic', 'zz-scroll'], [/_roe$/, 'Food', 'zz-roe'], [/^(mushroom|berries|truffle)$/, 'Food', 'veg'], [/_salve$/, 'Potions', 'salve'],
   [/^pet_/, 'Creature drops', 'zz-pet'], [/^(shadow_relic|spirit_dust)$/, 'Creature drops', 'remains'], [/_spirit$/, 'Ores & bars', 'zz-spirit'], [/_plasm$/, 'Magic', 'plasm'],
   [/^(star_shard_|starlight_|wisp_)/, 'Magic', 'starlore'], [/^stardust$/, 'Magic', 'starlore'], [/^(linen|ball_of_wool)$/, 'Materials', 'cloth'], [/^sand$/, 'Ores & bars', 'glass'], [/^seaweed$/, 'Ores & bars', 'glass'], [/^(kindling|sticks)$/, 'Wood', 'kindling'], [/^(resin|spices)$/, 'Materials', 'supplies'], [/^burnt_fish$/, 'Materials', 'burnt']];
@@ -2881,6 +2899,7 @@ for (const id in ITEMS) {
     sinker: c => X.hook(c) + `<path d="M22 9l5 9c0 4-10 4-10 0z" fill="${c}" ${K}/>`,
     chunk: c => `<path d="M5 12l9-5 12 3 2 9-8 7-12-3z" fill="${c}" ${K}/><path d="M9 13l5 9M15 11l5 10" stroke="#fff0e0" stroke-width="1.3"/><path d="M5 12l9 2 12-4" fill="none" stroke="${shade(c, -.3)}"/>`,
     pouchbag: c => `<path d="M9 11c-5 4-6 11-3 15 3 3 17 3 20 0 3-4 2-11-3-15z" fill="${c}" ${K}/><path d="M9 11c2-3 12-3 14 0" fill="none" stroke="#000" stroke-width="3.5"/><path d="M9 11c2-3 12-3 14 0" fill="none" stroke="#e8c050" stroke-width="1.6"/><path d="M12 5l4 5 4-5z" fill="${shade(c, -.2)}" ${K}/><path d="M16 15v8M12.5 18l3.5 3 3.5-3" fill="none" stroke="#b47cff" stroke-width="1.8"/>`,
+    sherd: c => `<path d="M4 22l5-9 6 3-2 9zM14 12l7-6 6 7-6 5zM15 20l7 0 4 6-9 2z" fill="${c}" ${K}/><path d="M7 20l4-4M18 11l4 3M18 23l5 1" stroke="${shade(c, .4)}" stroke-width="1.2"/><path d="M3 28h26" stroke="#6b5a45" stroke-width="2" stroke-linecap="round"/>`,
     mould: c => `<path d="M3 10h26l-3 16H6z" fill="${c}" ${K}/><path d="M3 10h26" stroke="#000" stroke-width="3" stroke-linecap="round"/><circle cx="11" cy="18" r="3.4" fill="${shade(c, -.4)}" ${K}/><circle cx="21" cy="18" r="3.4" fill="${shade(c, -.4)}" ${K}/><path d="M11 16v4M9.5 18h3M21 16v4M19.5 18h3" stroke="#b47cff" stroke-width="1.2"/>`,
     blueprint: c => `<path d="M5 5h18l4 4v18H5z" fill="#2f5f9a" ${K}/><path d="M23 5v4h4" fill="#7ab0e0" ${K}/><path d="M9 12h10M9 17h14M9 22h8M19 20l4 4" stroke="#cfe3ff" stroke-width="1.3"/><path d="M5 20l5 2-2 5H5z" fill="#1a150f"/>`,
     scroll: c => `<path d="M8 6h16v20H8z" fill="#efe2bd" ${K}/><path d="M6 6h20M6 26h20" stroke="#000" stroke-width="4.5" stroke-linecap="round"/><path d="M6 6h20M6 26h20" stroke="#b9803a" stroke-width="2.6" stroke-linecap="round"/><circle cx="16" cy="16" r="4.5" fill="${c}" ${K}/>`,
@@ -2956,6 +2975,7 @@ for (const id in ITEMS) {
     else if (/^sealed_.*_arrow$/.test(id)) set(id, base(id) + X.resinband);
     else if (id === 'wolf_cloak') set(id, X.cloak(it.color));
     else if ((m = /^(dmg|art)_dig_(\d+)_(\d+)$/.exec(id))) { const r = +m[2], kind = ARTEFACT_NAMES[(r * 4 + +m[3]) % ARTEFACT_NAMES.length]; set(id, m[1] === 'art' ? AK[kind](REG_COL[r]) : AK[kind](shade('#8a8378', (r - 6) * .03)) + crack); }
+    else if ((m = /^arch_mat_(\d+)$/.exec(id))) set(id, X.sherd(REG_COL[+m[1]]));
     else if ((m = /^att_([a-z]+)_\d+$/.exec(id)) && GLY[m[1]]) set(id, base(id) + GLY[m[1]]);
     else if (/^flawed_/.test(id)) set(id, base(id) + crack); }
   // marks that sit on top of whatever the item already shows

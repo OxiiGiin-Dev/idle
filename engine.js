@@ -146,7 +146,7 @@ const questDone = id => !!(S && S.qdone[id]);
 // a skill can need levels in other skills before it can be trained
 const Rq = k => lvl(S.skills[k]);
 const skillLock = k => { const sk = SKILLS[k]; if (sk.quest && !questDone(sk.quest)) return `complete the quest ${QUEST[sk.quest].name}`; const miss = Object.entries(sk.needs || {}).filter(([s, l]) => Rq(s) < l); return miss.length ? `reach level ${miss.map(([s, l]) => `${l} ${SKILLS[s].name}`).join(', ')}` : ''; };
-const fresh = () => ({ v: 15, autoOff: {}, rp: {}, qv: null, mig22: 1, xk: { th: {}, x: {}, fd: {} }, sets: {}, bar: ['cleave', 'heavy_blow', 'brace'], cd: {}, inc: {}, heat: { v: 100, re: 0, at: 35 }, mine: { stam: 41, rest: 0 }, belt: { woodcutting: 'bronze_axe', mining: 'bronze_pick', farming: 'bronze_trowel', fishing: 'pine_rod', hunter: 'pine_trap', divination: 'glass_lens', archaeology: 'bronze_mattock' }, pray: { on: [], bar: [], quick: [], fl: {}, pp: 10, god: null, adm: {}, d: {} }, bonfire: null, coll: {}, att: {}, sea: { crews: [], offers: [], offAt: 0, isl: [], found: [], dest: 'voyage0', auto: 1, order: 'haul', fit: {}, runs: {}, legends: {}, dmg: {}, crumbs: 0 }, kit: 2, built: {}, fams: [], trap: { style: 'cage', bait: 'none', bait2: 'none', t: {} }, buffs: {}, delve: {}, starter: true, bty: null, farm: { p: {}, bin: { n: 0, r: 0, k: 'compost' }, auto: true, useC: true }, cb: { hp: 10, style: 'accurate', spell: 'wind', regen: 0, stun: 0, tb: [] }, kills: {}, skills: Object.fromEntries(ORDER.map(k => [k, startXp(k)])), bankX: 0, comp: {}, slay: { tokens: 0, streak: 0, tasks: 0, perks: {}, blocks: [], drops: {}, prefs: [], mk: {}, hard: 0, auto: 1, sup: 0 }, potcfg: {}, bp: { done: {}, have: [], res: null }, exped: null, wind: { n: 0, laps: 0, t: 0 }, cour: { job: null, rep: 0, done: {} }, regi: { cur: 'speed', laps: { speed: 0, endurance: 0, balance: 0 } }, agm: {}, agElite: {}, race: { day: 0, place: 0, time: 0, medals: [0, 0, 0] }, furn: [], furnAuto: 1, hunt: { trail: 0 }, wanted: {}, fence: { day: 0, used: 0 }, bond: {}, mk: { pos: {}, lim: {}, orders: [], watch: [], pl: 0, tax: 0, last: 0 }, star: { loc: '', i: 0, left: 0, until: 0, next: Date.now() + 600000 }, starshop: {}, tackle: { lure: '' }, mounted: {}, trophy: {}, aqua: [null, null, null], kiln: [], kilnAuto: 1, stoke: 0, div: { mode: 'both' }, cons: {}, chart: null, wc: { tech: {}, grove: { id: '', n: 0 }, anc: null, sel: '' }, foodcfg: {}, foodOpt: { at: 0, order: 'big' }, vat: [], vatAuto: 1, dv: { pace: 'steady', deep: {} }, dbox: { items: {}, streak: 0, auto: 'loot' }, guide: { i: 0, on: 1 }, tkit: {}, wk: {}, btabs: [], btab: 0, loc: 'farms', trav: null, seen: { farms: 1 }, chal: {}, prestN: 0, prestBest: 0, renown: 0, renownAll: 0, rshop: {}, streak: 1, up: {}, box: {}, boxSell: {}, pets: {}, clog: {}, ach: {}, st: {}, quests: {}, qdone: {}, queue: [], qHold: 0, hire: [], bank: { coins: 25 }, equip: {}, act: null, view: 'woodcutting', tab: 'skills', opt: { autoBank: false, autoPotC: true, autoPotS: false, autoFam: true, autoInc: true }, t: Date.now() });
+const fresh = () => ({ v: 15, autoOff: {}, rp: {}, qv: null, mig22: 1, xk: { th: {}, x: {}, fd: {}, f: {} }, arch: { p: {}, last: [] }, sets: {}, bar: ['cleave', 'heavy_blow', 'brace'], cd: {}, inc: {}, heat: { v: 100, re: 0, at: 35 }, mine: { stam: 41, rest: 0 }, belt: { woodcutting: 'bronze_axe', mining: 'bronze_pick', farming: 'bronze_trowel', fishing: 'pine_rod', hunter: 'pine_trap', divination: 'glass_lens', archaeology: 'bronze_mattock' }, pray: { on: [], bar: [], quick: [], fl: {}, pp: 10, god: null, adm: {}, d: {} }, bonfire: null, coll: {}, att: {}, sea: { crews: [], offers: [], offAt: 0, isl: [], found: [], dest: 'voyage0', auto: 1, order: 'haul', fit: {}, runs: {}, legends: {}, dmg: {}, crumbs: 0 }, kit: 2, built: {}, fams: [], trap: { style: 'cage', bait: 'none', bait2: 'none', t: {} }, buffs: {}, delve: {}, starter: true, bty: null, farm: { p: {}, bin: { n: 0, r: 0, k: 'compost' }, auto: true, useC: true }, cb: { hp: 10, style: 'accurate', spell: 'wind', regen: 0, stun: 0, tb: [] }, kills: {}, skills: Object.fromEntries(ORDER.map(k => [k, startXp(k)])), bankX: 0, comp: {}, slay: { tokens: 0, streak: 0, tasks: 0, perks: {}, blocks: [], drops: {}, prefs: [], mk: {}, hard: 0, auto: 1, sup: 0 }, potcfg: {}, bp: { done: {}, have: [], res: null }, exped: null, wind: { n: 0, laps: 0, t: 0 }, cour: { job: null, rep: 0, done: {} }, regi: { cur: 'speed', laps: { speed: 0, endurance: 0, balance: 0 } }, agm: {}, agElite: {}, race: { day: 0, place: 0, time: 0, medals: [0, 0, 0] }, furn: [], furnAuto: 1, hunt: { trail: 0 }, wanted: {}, fence: { day: 0, used: 0 }, bond: {}, mk: { pos: {}, lim: {}, orders: [], watch: [], pl: 0, tax: 0, last: 0 }, star: { loc: '', i: 0, left: 0, until: 0, next: Date.now() + 600000 }, starshop: {}, tackle: { lure: '' }, mounted: {}, trophy: {}, aqua: [null, null, null], kiln: [], kilnAuto: 1, stoke: 0, div: { mode: 'both' }, cons: {}, chart: null, wc: { tech: {}, grove: { id: '', n: 0 }, anc: null, sel: '' }, foodcfg: {}, foodOpt: { at: 0, order: 'big' }, vat: [], vatAuto: 1, dv: { pace: 'steady', deep: {} }, dbox: { items: {}, streak: 0, auto: 'loot' }, guide: { i: 0, on: 1 }, tkit: {}, wk: {}, btabs: [], btab: 0, loc: 'farms', trav: null, seen: { farms: 1 }, chal: {}, prestN: 0, prestBest: 0, renown: 0, renownAll: 0, rshop: {}, streak: 1, up: {}, box: {}, boxSell: {}, pets: {}, clog: {}, ach: {}, st: {}, quests: {}, qdone: {}, queue: [], qHold: 0, hire: [], bank: { coins: 25 }, equip: {}, act: null, view: 'woodcutting', tab: 'skills', opt: { autoBank: false, autoPotC: true, autoPotS: false, autoFam: true, autoInc: true }, t: Date.now() });
 function merge(o) {
   const s = fresh();
   if (!o || typeof o !== 'object') return s;
@@ -200,13 +200,14 @@ function merge(o) {
     const eq = {}; for (const sl in T.eq) if (GEAR.includes(sl) && sl && ITEMS[T.eq[sl]] && ITEMS[T.eq[sl]].slot) eq[sl] = T.eq[sl];
     s.sets[k] = { eq, qv: ITEMS[T.qv] ? T.qv : null, spell: typeof T.spell === 'string' ? T.spell : null, bar: Array.isArray(T.bar) ? T.bar.filter(id => ABILITIES.some(x => x.id === id)).slice(0, ABILITY_BAR) : null }; }
   // expert-kit threads live in s.xk (0.23 to 0.25.2 kept them in o.kit, which is the starter-kit version number: see above)
-  s.xk = { th: {}, x: {}, fd: {} }; s.kit = 2;
+  s.xk = { th: {}, x: {}, fd: {}, f: {} }; s.kit = 2;
+  s.arch = { p: {}, last: [] }; if (o.arch && typeof o.arch === 'object') { for (const k in o.arch.p || {}) if (AREAS.some(a => a.id === k) && o.arch.p[k] > 0) s.arch.p[k] = +o.arch.p[k]; if (Array.isArray(o.arch.last)) s.arch.last = o.arch.last.filter(k => AREAS.some(a => a.id === k)).slice(-ARCH.recent); }
   const ok = o.xk && typeof o.xk === 'object' ? o.xk : o.kit && typeof o.kit === 'object' && 'th' in o.kit ? o.kit : null;
   if (ok) for (const k in KITS) { const cap = kitCap(k); let spent = 0;
     if (ok.own && ok.own[k]) for (const p in ok.own[k]) { const id = kitId(k, p); if (ITEMS[id] && !s.bank[id]) { s.bank[id] = 1; spent += XKIT[p] ? XKIT[p].th : XKIT.pieces.find(q => q[0] === p)[4]; } }   // 0.23 kits were flags: make them items
     const th = Math.floor(Math.max(0, +((ok.th || {})[k]) || 0)), fd = ok.fd ? Math.floor(+ok.fd[k] || 0) : th + spent;
     s.xk.fd[k] = Math.max(0, Math.min(cap, Math.max(fd, spent))); s.xk.th[k] = Math.max(0, Math.min(th, cap - spent, s.xk.fd[k]));
-    if (ok.x && ok.x[k] > 0) s.xk.x[k] = +ok.x[k]; }
+    if (ok.x && ok.x[k] > 0) s.xk.x[k] = +ok.x[k]; if (ok.f && ok.f[k] > 0) s.xk.f[k] = Math.floor(ok.f[k]); }
   s.autoOff = {}; if (o.autoOff && typeof o.autoOff === 'object') for (const k in o.autoOff) if (o.autoOff[k] && ABILITIES.some(x => x.id === k)) s.autoOff[k] = 1;
   if (o.inc && typeof o.inc === 'object') for (const k in o.inc) if (ITEMS[k] && ITEMS[k].incense && o.inc[k] > 0) s.inc[k] = o.inc[k] | 0;
   if (o.heat && typeof o.heat === 'object') s.heat = { v: Math.max(0, Math.min(100, +o.heat.v || 0)), re: Math.max(0, o.heat.re | 0), at: SMITH.reheatAt.includes(+o.heat.at) ? +o.heat.at : 35 };
@@ -463,6 +464,7 @@ function furnaceDeposit() {
 }
 /* ---------- expert kits ---------- */
 const spoolSvg = c => `<path d="M9 5h14v4H9zM9 23h14v4H9z" fill="#b9803a" ${K}/><path d="M11 9h10v14H11z" fill="${c}" ${K}/><path d="M11 12l10 2M11 15l10 2M11 18l10 2" stroke="${shade(c, -.3)}" stroke-width="1.2"/><path d="M21 20c5 1 6 4 3 7" fill="none" stroke="${c}" stroke-width="1.6" stroke-linecap="round"/>`;
+const threadChance = k => Math.min(1, XKIT.base + XKIT.step * (S.xk.f[k] || 0));
 const kitThread = k => `${KITS[k].who}'s thread`;
 const PERKW = { speed: 'faster', xp: 'xp', extra: 'chance of double output', save: 'chance to keep materials', safe: 'fewer failures', grow: 'faster growing' };
 const kitFx = b => Object.entries(b).map(([key, v]) => `+${Math.round(v * 100)}% ${PERKW[key]}`).join(', ');
@@ -499,7 +501,7 @@ function kitWear(k) {
 function threadInfo(k) {
   const cap = kitCap(k), fd = S.xk.fd[k] || 0, th = S.xk.th[k] || 0, need = kitLeft(k);
   return `<div><b>${esc(kitThread(k))}</b><span class="dim">${esc(SKILLS[k].name)}</span></div><div>Found ${fmt(fd)} of ${fmt(cap)}. ${fd >= cap ? 'You have found them all.' : `${fmt(cap - fd)} left to find.`}</div>
-    <div>${fmt(th)} in the pouch. ${need ? `The rest of the kit needs ${fmt(need)}.` : 'The kit is complete.'}</div><div class="dim">Only found while training ${esc(SKILLS[k].name)}, about ${XKIT.perHour} an hour.</div>`;
+    <div>${fmt(th)} in the pouch. ${need ? `The rest of the kit needs ${fmt(need)}.` : 'The kit is complete.'}</div><div class="dim">Only found while training ${esc(SKILLS[k].name)}, about ${XKIT.perHour} an hour.${fd < cap ? ` Next roll: ${Math.round(threadChance(k) * 100)}% (${S.xk.f[k] || 0} misses in a row; each miss adds ${Math.round(XKIT.step * 100)}%).` : ''}</div>`;
 }
 const threadPouchHtml = () => `<div class="ph" style="margin-top:10px"><h3>Thread pouch</h3></div>
   <div class="grid comp thr">${Object.keys(KITS).map(k => `<span class="slot ${S.xk.fd[k] ? '' : 'missing'} ${(S.xk.fd[k] || 0) >= kitCap(k) ? 'full' : ''}" data-thr="${k}" tabindex="0" aria-label="${esc(kitThread(k))}: ${fmt(S.xk.th[k] || 0)} held, found ${fmt(S.xk.fd[k] || 0)} of ${fmt(kitCap(k))}">${svg(spoolSvg(KITS[k].c))}<span class="q">${shortN(S.xk.th[k] || 0)}</span></span>`).join('')}</div>
@@ -511,7 +513,7 @@ function kitHtml(k) {
     return `<div class="kitc ${on ? 'own' : own ? 'bnk' : ''}"><span class="pi" data-item="${id}">${itemSvg(id)}</span><div class="kt"><b>${esc(ITEMS[id].name)}</b><small class="good">${esc(fx)}</small>${own ? `<small class="${on ? 'dim' : 'lock'}">${on ? (p === 'tool' || p === 'off' ? 'Held. Working.' : 'Worn. Working.') : (p === 'tool' ? 'In your bank. Hold it to use it.' : p === 'off' ? 'In your bank. Hold it in your off-hand to use it.' : 'In your bank. Wear it to use it.')}</small>` : `${note ? `<small class="dim">${esc(note)}</small>` : ''}<small class="kcost">${costLine(c)}</small><small class="${why ? 'lock' : 'good'}">${why ? esc(why) : 'Ready to make.'}</small>`}</div>${own ? `<span class="tag ${on ? 'weak' : 'resist'}">${on ? (p === 'tool' || p === 'off' ? 'Held' : 'Worn') : 'In bank'}</span>` : `<button class="btn" data-do="kitmake" data-k="${k}" data-p="${p}" ${why ? 'aria-disabled="true"' : ''}>Make</button>`}</div>`; };
   const total = {}; for (const [, b] of kitParts(k)) for (const key in b) total[key] = (total[key] || 0) + b[key];
   let h = `<div class="fight kit"><div class="ph"><h3>${esc(K2.who)}'s kit</h3><span class="dim">${fmt(th)} ${esc(kitThread(k))}s · ${itemSvg('coins')} ${fmt(have('coins'))} gold</span></div>
-    <p class="info">Threads found: <b>${fmt(fd)} / ${fmt(cap)}</b> <span class="bar kbar"><i style="width:${fd / cap * 100}%"></i></span> ${fd >= cap ? 'You have found every one.' : `Training ${esc(SKILLS[k].name)} finds one about every ${Math.round(60 / XKIT.perHour)} minutes, online or offline. Only ${esc(SKILLS[k].name)} finds them, and they stop once you have all ${fmt(cap)}.`}</p>
+    <p class="info">Threads found: <b>${fmt(fd)} / ${fmt(cap)}</b> <span class="bar kbar"><i style="width:${fd / cap * 100}%"></i></span> ${fd >= cap ? 'You have found every one.' : `Training ${esc(SKILLS[k].name)} rolls for one every ${Math.round(60 / XKIT.rolls)} minutes or so, online or offline: about ${XKIT.perHour} an hour. Every miss raises the next chance (now ${Math.round(threadChance(k) * 100)}%). Only ${esc(SKILLS[k].name)} finds them, and they stop once you have all ${fmt(cap)}.`}</p>
     <p class="info">${Object.keys(total).length ? `<b>Worn and held right now:</b> ${kitFx(total)}` : Object.keys(made).length ? 'Nothing from this kit is worn or held, so it is giving no bonus.' : 'You have not made anything yet. Kit items only work while worn or held.'}${Object.keys(made).length ? ` <button class="btn mini" data-do="kitwear" data-k="${k}" ${idle ? '' : 'aria-disabled="true"'}>${idle ? `Wear kit (${idle} in bank)` : 'All worn'}</button>` : ''}</p>`;
   if (K2.tool) { h += `<h4 class="grp">Expert tool${K2.off ? ' and off-hand' : ''}</h4><div class="kitg">${card('tool', kitFx(K2.tool[2]) + '. Works with the tool on your belt.', K2.tool[4])}${K2.off ? card('off', kitFx(K2.off[2]), K2.off[4]) : ''}</div>`;
     if (K2.pair) h += `<p class="info ${o.tool && o.off ? 'good' : 'dim'}">${o.tool && o.off ? '✔' : '○'} Hold both: <b>${esc(K2.pair[0])}</b> · ${kitFx(K2.pair[1])}</p>`; }
@@ -674,8 +676,10 @@ function gainXp(sk, amt) {
   amt *= 1 + buff('xp') + perk('xp', sk) + perk('xpAll') + gearStats().xpb / 100 + (S.equip.cape && ITEMS[S.equip.cape.id].capeSkill === sk ? SKILLCAPE.xp : 0) + famXp(sk) + regionBonus(sk);
   if (S.act && S.act.s === sk && GATHER[sk]) amt *= starNow();
   S.skills[sk] = Math.min(XPCAP, S.skills[sk] + amt);
-  if (KITS[sk] && (S.xk.fd[sk] || 0) < kitCap(sk)) { const cap = kitCap(sk), need = XPH(TIERS.reduce((n, t, i) => b >= t ? i : n, 0)) / XKIT.perHour; let x = (S.xk.x[sk] || 0) + amt;
-    while (x >= need && (S.xk.fd[sk] || 0) < cap) { x -= need; S.xk.fd[sk] = (S.xk.fd[sk] || 0) + 1; S.xk.th[sk] = (S.xk.th[sk] || 0) + 1;
+  if (KITS[sk] && (S.xk.fd[sk] || 0) < kitCap(sk)) { const cap = kitCap(sk), need = XPH(TIERS.reduce((n, t, i) => b >= t ? i : n, 0)) / XKIT.rolls; let x = (S.xk.x[sk] || 0) + amt;
+    while (x >= need && (S.xk.fd[sk] || 0) < cap) { x -= need;      // a roll: every miss makes the next one likelier
+      if (Math.random() >= threadChance(sk)) { S.xk.f[sk] = (S.xk.f[sk] || 0) + 1; continue; }
+      S.xk.f[sk] = 0; S.xk.fd[sk] = (S.xk.fd[sk] || 0) + 1; S.xk.th[sk] = (S.xk.th[sk] || 0) + 1;
       msg(S.xk.fd[sk] >= cap ? `You find a ${kitThread(sk).toLowerCase()} (${fmt(cap)}/${fmt(cap)}). That is every one there is to find.` : `You find a ${kitThread(sk).toLowerCase()} (${fmt(S.xk.fd[sk])}/${fmt(cap)}).`, 'gain'); }
     S.xk.x[sk] = S.xk.fd[sk] >= cap ? 0 : x; }
   const a = lvl(S.skills[sk]);
@@ -798,13 +802,21 @@ function completeInner(ac, s) {
   }
   rollArtefact(ac);
 }
-function rollArtefact(ac) {   // artefacts come up damaged, any number of times: restore them, then give the first to the collectors
+// Excavating a hotspot: each dig may turn up the region's material and fills the excavation bar; a full bar is a damaged artefact.
+const archNeed = ar => ARCH.digs(ar.region);
+const archPct = ar => Math.min(1, (S.arch.p[ar.id] || 0) / archNeed(ar));
+const archWeights = ar => ar.finds.map(id => [id, .5 ** S.arch.last.filter(x => x === id).length]);   // found lately: half as likely each time
+function rollArtefact(ac) {
   if (!ac.artefact) return;
-  const ar = AREAS.find(x => x.id === ac.artefact), notes = have('survey_notes') ? 2 : 1;
+  const ar = AREAS.find(x => x.id === ac.artefact), r = ar.region, notes = have('survey_notes') ? 2 : 1;
   if (notes > 1) take('survey_notes', 1);
-  if (Math.random() < ar.chance * RESTORE.find * notes * (ac.guild ? GUILD.artefact : 1) * (1 + buff('rare') + perk('rare'))) {
-    give('dmg_' + ar.id, 1); msg(`You unearth a damaged ${ar.art.toLowerCase()}! Restore it${S.coll[ar.id] ? '' : ', then give it to the collectors'}.`, 'rare'); jver++;
-  }
+  if (Math.random() < ARCH.matCh) give('arch_mat_' + r, 1);
+  S.arch.p[ar.id] = (S.arch.p[ar.id] || 0) + notes * (ac.guild ? GUILD.artefact : 1) * (1 + buff('rare') + perk('rare'));
+  const need = archNeed(ar);
+  while (S.arch.p[ar.id] >= need) { S.arch.p[ar.id] -= need;
+    const w = archWeights(ar), tot = w.reduce((n, x) => n + x[1], 0); let roll = Math.random() * tot, id = w[0][0]; for (const [k, v] of w) { if (roll < v) { id = k; break; } roll -= v; }
+    const got = AREAS.find(x => x.id === id); S.arch.last.push(id); if (S.arch.last.length > ARCH.recent) S.arch.last.shift();
+    give('dmg_' + id, 1); msg(`The excavation is complete: you unearth a damaged ${got.art.toLowerCase()}! Restore it${S.coll[id] ? '' : ', then give it to the collectors'}.`, 'rare'); jver++; }
 }
 function donate(id) {
   const ar = AREAS.find(x => x.id === id); if (!ar || S.coll[id] || have('art_' + id) < 1) return;
@@ -2407,7 +2419,7 @@ function hitFoe(a, f, def, o, opts = {}) {
   const tr = def.trait || null, tAcc = tr && ((tr.k === 'evasive' && ((weapon() && weapon().speed) || 4) >= tr.speed) || (tr.k === 'aloft' && o.st === 'melee' && !wc.reach)) ? tr.acc : 1;
   const t = dmgType(o, def), mu = matchup(def, t), favored = GOD[S.pray.god] && def.faction === GOD[S.pray.god].enemy ? buff('favored') : 0;
   let dmg = Math.random() < hitChance(o.A * (1 + devBonus()) * (1 + buff('acc') + buff({ melee: 'melAcc', ranged: 'rngAcc', magic: 'magAcc', necro: 'necAcc' }[o.st]) + taskBonus(def) + (opts.acc || 0)) * (mu === 'weak' ? 1.15 : 1) * tAcc, monDef(def) * armour) ? 1 + Math.floor(Math.random() * Math.max(1, o.max)) : 0;
-  if (dmg) dmg = Math.max(1, Math.round(dmg * (opts.mult || 1) * (1 + (wc.dmg || 0)) * (mu === 'weak' ? 1.35 : mu === 'resist' ? .6 : 1) * (1 + buff({ melee: 'mel', ranged: 'rng', magic: 'mag', necro: 'nec' }[o.st]) + perk('dmg') + buff('dmg') + favored + taskBonus(def) + resBonus(o, f)) * (Math.random() < buff('double') ? 2 : 1) * (crit = Math.random() < (gearStats().crit + (wc.crit || 0)) / 100, crit ? CRIT.mult : 1)));
+  if (dmg) dmg = Math.max(1, Math.round(dmg * (opts.mult || 1) * (1 + (wc.dmg || 0)) * (mu === 'weak' ? 1.35 : mu === 'resist' ? .6 : 1) * (1 + buff({ melee: 'mel', ranged: 'rng', magic: 'mag', necro: 'nec' }[o.st]) + perk('dmg') + buff('dmg') + favored + taskBonus(def) + resBonus(o, f) + (f.expo > 0 ? ELEM_NUM.expose : 0)) * (Math.random() < buff('double') ? 2 : 1) * (crit = Math.random() < (gearStats().crit + (wc.crit || 0)) / 100, crit ? CRIT.mult : 1)));
   if (dmg && tr && tr.k === 'plated') dmg = Math.max(1, dmg - platedFlat(def));
   const pd = opts.dot ? [opts.dot, 1] : wc.bleed && t === 'slash' ? ['bleed', wc.bleed] : PLAYER_DOTS[t];
   if (dmg && pd && !def.immune.includes(pd[0]) && Math.random() < pd[1]) applyDot(f, pd[0], Math.round(o.max * .15));
@@ -2450,7 +2462,13 @@ function resGain(st, n, f) {
   const R = STYLE_RES[st]; if (!R || !n) return;
   if (st === 'melee') S.cb.fury = Math.min(R.max, (S.cb.fury || 0) + n); else if (st === 'magic') S.cb.charge = Math.min(R.max, (S.cb.charge || 0) + n); else if (f) f.mk = Math.min(R.max, (f.mk || 0) + n);
 }
-const elemOf = (o, def) => { const t = dmgType(o, def); return ELEM_FX[t] || ELEM_OTHER; };
+const elemOne = e => ELEM_FX[e] || ELEM_OTHER;
+const spellEls = sp => sp ? (sp.els || [sp.el || sp.id]) : [];
+function elemOf(o) {       // the effect an elemental ability carries: one element, or both of a burst spell's
+  const out = {}; for (const e of spellEls(o.sp)) { const x = elemOne(e); for (const k in x) if (k !== 't') out[k] = k === 'dot' ? (out.dot || x.dot) : Math.max(out[k] || 0, x[k]); if (x.dot && out.dot !== x.dot) out.dot2 = x.dot; }
+  return out;
+}
+const elemText = sp => [...new Set(spellEls(sp).map(e => elemOne(e).t))].join(' and ');
 function useAbility(id, auto) {
   const x = ABIL[id], a = S.act, say = (t) => auto ? 0 : msg(t, 'warn');
   if (!x || x.type !== 'active') return 0;
@@ -2468,13 +2486,14 @@ function useAbility(id, auto) {
   if (fx.tb) S.cb.tb.push({ id, b: fx.tb, left: fx.dur });
   if (fx.markOnly) resGain('ranged', fx.markOnly, tg);
   if (fx.mult != null) {
-    const list = fx.aoe ? liveFoes(a) : [tg], spent = fx.spend ? resNow(st, tg) : 0;
+    const list = fx.aoe ? liveFoes(a) : [tg], spent = fx.spend ? resNow(st, tg) : 0; let healed = 0, refund = 0;
     for (const f of list) for (let h = 0; h < (fx.hits || 1); h++) { if (f.hp <= 0) break;
-      const def = foeDef(a, f), el = fx.elem ? elemOf(o, def) : null, per = fx.spend ? (st === 'ranged' ? resNow(st, f) : spent) : 0;
+      const def = foeDef(a, f), el = fx.elem ? elemOf(o) : null, per = fx.spend ? (st === 'ranged' ? resNow(st, f) : spent) : 0;
       const opts = { mult: (fx.mult + (fx.per || 0) * per) * (el && el.bonus ? 1 + el.bonus : 1), acc: (fx.acc || 0) + ((el && el.acc) || 0), dot: fx.dot || (el && el.dot), stun: fx.stun || (el && el.stun), lifesteal: fx.lifesteal || (el && el.lifesteal) };
       if (fx.spend && st === 'ranged') f.mk = 0;
       const dealt = hitFoe(a, f, def, o, opts);
-      if (dealt && el && el.sunder) f.sund = Math.max(f.sund || 0, el.sunder);
+      if (dealt && el) { if (el.sunder) f.sund = Math.max(f.sund || 0, el.sunder); if (el.weaken) f.weak = Math.max(f.weak || 0, el.weaken); if (el.expose) f.expo = Math.max(f.expo || 0, el.expose);
+        if (el.dot2 && !def.immune.includes(el.dot2) && f.hp > 0) applyDot(f, el.dot2, Math.round(o.max * .15)); if (el.heal && !healed) { healed = 1; S.cb.hp = Math.min(maxHp(), S.cb.hp + Math.round(maxHp() * el.heal)); } if (el.charge && !fx.spend && !refund) { refund = 1; resGain('magic', el.charge); } }
       if (dealt && fx.mark) resGain('ranged', fx.mark, f); }
     if (fx.spend && st === 'melee') S.cb.fury = 0; if (fx.spend && st === 'magic') S.cb.charge = 0;
     if (fx.gain) resGain(st, fx.gain);
@@ -2526,7 +2545,7 @@ function enemyHit(a, f, def, mult = 1) {
   if (Math.random() < .35) sfx('voice', def);
   let dmg = Math.random() < hitChance(monAcc(def), defRoll(def.atk)) ? 1 + Math.floor(Math.random() * def.max) : 0;
   const tr = (!f.minion && def.trait) || null;
-  if (dmg) dmg = Math.max(1, Math.round(dmg * mult * (f.enr ? 1 + ENEMY_ABIL.enrage : 1) * (tr && tr.k === 'frenzy' ? frenzyMult(f, tr) : 1) * (1 - Math.min(.9, buff('dr') + gearStats().dr / 100 + famFx('dr')))));
+  if (dmg) dmg = Math.max(1, Math.round(dmg * mult * (f.weak > 0 ? 1 - ELEM_NUM.weaken : 1) * (f.enr ? 1 + ENEMY_ABIL.enrage : 1) * (tr && tr.k === 'frenzy' ? frenzyMult(f, tr) : 1) * (1 - Math.min(.9, buff('dr') + gearStats().dr / 100 + famFx('dr')))));
   S.cb.hp -= dmg; splat(dmg, 'you'); dirty = true; if (dmg && styleOf() === 'melee') resGain('melee', STYLE_RES.melee.hurt);
   { const rf = buff('reflect') + famFx('reflect'); if (dmg && rf) { const r = Math.max(1, Math.round(dmg * rf)); f.hp -= r; if (famFx('reflect')) splat(r, 'mon', 'fam'); } }
   const dt = def.dots.length && def.dots[Math.floor(Math.random() * def.dots.length)];
@@ -2588,7 +2607,7 @@ function fightTick(a, onDie) {
   for (const f of liveFoes(a)) {
     const def = foeDef(a, f);
     for (const k in f.cd) f.cd[k]--;
-    if (f.shield > 0) f.shield--;
+    if (f.shield > 0) f.shield--; if (f.weak > 0) f.weak--; if (f.expo > 0) f.expo--;
     f.age = (f.age || 0) + 1;
     const tr = (!f.minion && def.trait) || null;
     if (tr && tr.k === 'mend' && f.age % tr.every === 0 && f.hp > 0 && f.hp < def.hp && !(f.dots && Object.keys(f.dots).length)) { f.mnd = (f.mnd || 0) + def.hp * tr.heal; const up = Math.floor(f.mnd); if (up > 0) { f.mnd -= up; f.hp = Math.min(def.hp, f.hp + up); dirty = true; } }
@@ -3371,7 +3390,8 @@ function card(s, ac) {
   if (gatherAct(s, ac)) { const weak = !locked && toolTooWeak(s, ac); extra += `<span class="wk" style="color:${weak ? '#ff9a7a' : 'var(--ink)'}">${GATHER[s].node} durability ${rockDur(ac)}${on && S.act.hp != null ? ` · ${Math.ceil(S.act.hp)} left` : ''} · ${weak ? `needs ${esc((TOOLS.filter(id => ITEMS[id].tool.skill === s && toolTier(id) >= needTier(ac)).sort((a, b) => ITEMS[a].tool.lv - ITEMS[b].tool.lv).map(id => ITEMS[id].name.toLowerCase())[0] || 'a better tool'))}+` : `your hits ~${Math.round(toolPower(s) * SP)}`}</span>`; }
   if (s === 'archaeology' && ac.artefact) {
     const ar = AREAS.find(x => x.id === ac.artefact), got = S.coll[ar.id];
-    extra += `<span class="wk" style="color:${got ? '#9fe39f' : 'var(--ink)'}">${got ? 'Found: ' : 'Artefact: '}${esc(ar.art)}${got ? '' : ` · about 1 in ${fmt(Math.round(1 / ar.chance))} digs`}</span>`;
+    const w = archWeights(ar), tot = w.reduce((n, x) => n + x[1], 0);
+    extra += `<span class="wk">Excavation ${Math.floor(archPct(ar) * 100)}% <span class="bar kbar"><i style="width:${archPct(ar) * 100}%"></i></span> · ${fmt(archNeed(ar))} digs for an artefact</span><span class="wk">${w.map(([id, v]) => { const x = AREAS.find(q => q.id === id); return `<span style="color:${S.coll[id] ? '#9fe39f' : 'var(--ink)'}">${esc(x.art)} ${Math.round(v / tot * 100)}%${S.coll[id] ? ' ✔' : ''}</span>`; }).join(' · ')}</span><span class="wk dim">Also finds ${esc(ITEMS['arch_mat_' + ar.region].name.toLowerCase())}</span>`;
   }
   if (s === 'dungeoneering') extra += bonfireLit() ? '<span class="wk good">Bonfire lit</span>' : '<span class="wk rs">Needs a lit bonfire</span>';
   if (s === 'dungeoneering') {
@@ -3543,7 +3563,7 @@ const secs = t => (t * TICK / 1000).toFixed(1) + 's';
 const clock = t => { const s = Math.floor(t * TICK / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 function abilInfo(id) {
   const x = ABIL[id];
-  return `<div><b>${esc(x.name)}</b><span class="dim">${x.type === 'passive' ? 'Passive' : `Active · ${x.stam} stamina · ${secs(x.cd)} cooldown`} · ${SKILLS[x.skill].name} ${x.lv}${x.style ? ` · needs a ${x.style} weapon` : ''}</span></div><div>${esc(x.desc)}</div>${x.fx && x.fx.elem && styleOf() === 'magic' && SPELL[S.cb.spell] ? `<div class="rs">With ${esc(SPELL[S.cb.spell].name)}: ${(ELEM_FX[SPELL[S.cb.spell].el || SPELL[S.cb.spell].id] || ELEM_OTHER).t}.</div>` : ''}${x.type === 'passive' ? '<div class="dim">Works automatically while it is on your action bar.</div>' : `<div class="dim">${S.opt.autoAb !== false && !S.autoOff[id] ? 'Auto-fire uses it for you. You can still tap it yourself.' : 'Tap it during a fight to use it.'}</div>`}`;
+  return `<div><b>${esc(x.name)}</b><span class="dim">${x.type === 'passive' ? 'Passive' : `Active · ${x.stam} stamina · ${secs(x.cd)} cooldown`} · ${SKILLS[x.skill].name} ${x.lv}${x.style ? ` · needs a ${x.style} weapon` : ''}</span></div><div>${esc(x.desc)}</div>${x.fx && x.fx.elem && styleOf() === 'magic' && SPELL[S.cb.spell] ? `<div class="rs">With ${esc(SPELL[S.cb.spell].name)}: ${elemText(SPELL[S.cb.spell])}.</div>` : ''}${x.type === 'passive' ? '<div class="dim">Works automatically while it is on your action bar.</div>' : `<div class="dim">${S.opt.autoAb !== false && !S.autoOff[id] ? 'Auto-fire uses it for you. You can still tap it yourself.' : 'Tap it during a fight to use it.'}</div>`}`;
 }
 // the shared fight panel: you, your enemies, and your action bar
 const uiCb = { pray: false, style: false };
@@ -3561,6 +3581,7 @@ function fightPanel(a, extra = '') {
     const live = a.foes.map((f, i) => [f, i]).filter(([f]) => f.hp > 0);
     h += `<div class="foes">${live.map(([f, i]) => { const d = foeDef(a, f), st = [];
       if (f.dots) { const dc = dotChips(f.dots); if (dc) st.push(dc); }
+      if (f.weak > 0) st.push(`<span class="tag weak">Weakened ${secs(f.weak)}</span>`); if (f.expo > 0) st.push(`<span class="tag weak">Exposed ${secs(f.expo)}</span>`);
       if (f.stun > 0) st.push(`<span class="tag weak">Stunned ${secs(f.stun)}</span>`); if (f.shield > 0) st.push(`<span class="tag resist">Shielded ${secs(f.shield)}</span>`); if (f.enr) st.push(`<span class="tag resist">Enraged: hits ${Math.round(ENEMY_ABIL.enrage * 100)}% harder</span>`);
       if (f.ward > 0) st.push(`<span class="tag resist">Crystal shell ${fmt(f.ward)}</span>`);
       if (f.sup) st.push('<span class="tag resist">Superior</span>'); if (f.hd) st.push('<span class="tag resist">Hard contract</span>');
@@ -3631,7 +3652,7 @@ function renderCombat() {
       <p class="info">${am ? `${itemSvg(am.id)} ${esc(ITEMS[am.id].name)} ×${fmt(am.q)}` : (qv ? 'Your quiver is empty. Equip arrows from your bank to load it.' : 'No arrows equipped. Fletch some, then wear them from your bank.')}${qv && am ? ` in your quiver (holds ${fmt(ITEMS[qv[0]].cap)})` : ''} · ${Math.round(ammoSave() * 100)}% of arrows saved${qv ? ` (${esc(ITEMS[qv[0]].name.toLowerCase())})` : qOwn ? ' (wear your quiver to save more)' : ` (a quiver from ${SKILLS.fletching.name} saves more)`}</p>
       <div class="styles" role="group" aria-label="Arrow coating"><button data-coat="" aria-pressed="${!S.cb.coat}">No coating<small>plain arrows</small></button>${coats.map(id => `<button data-coat="${id}" aria-pressed="${S.cb.coat === id}" title="${esc(COATS[id].desc)}">${esc(ITEMS[id].name)}<small>×${fmt(have(id))} · ${esc(COATS[id].desc.replace(/ a hit .*$/, ''))} ${COATS[id].dot ? DOTS[COATS[id].dot].name.toLowerCase() : 'stagger'}</small></button>`).join('')}${coats.length ? '' : `<span class="dim" style="align-self:center">Coatings (fire pitch, barbed tips and more) are made in ${SKILLS.fletching.name}.</span>`}</div>`; }
   else if (o.st === 'necro') ctl = `<p class="info">Fighting with ${SKILLS.necromancy.name}: shadow damage, ${SKILLS.necromancy.name} xp. Use its abilities from your action bar.</p>`;
-  else ctl = `<div class="styles" role="group" aria-label="Spell">${SPELLS.filter(sp => sp.lv <= Lv('magic')).map(sp => `<button data-spell="${sp.id}" aria-pressed="${S.cb.spell === sp.id}">${esc(sp.name)}<small>max ${Math.floor(sp.max * (1 + g.mdmg / 100))} · ${Object.entries(sp.runes).map(([r, q]) => runeFree(r) ? `<span class="good">${ITEMS[r].name.split(' ')[0].toLowerCase()} free</span>` : q + ' ' + ITEMS[r].name.split(' ')[0].toLowerCase()).join(' + ')}</small></button>`).join('')}</div>${pouchBest() ? `<p class="info">${rpLine()}${pouchWorn() ? ` · saves ${Math.round(pouchWorn()[7] * 100)}% of runes` : ' · wear it to cast from it'}</p>` : ''}`;
+  else ctl = `<div class="styles" role="group" aria-label="Spell">${SPELLS.filter(sp => sp.lv <= Lv('magic')).map(sp => `<button data-spell="${sp.id}" aria-pressed="${S.cb.spell === sp.id}">${esc(sp.name)}<small>max ${Math.floor(sp.max * (1 + g.mdmg / 100))} · ${Object.entries(sp.runes).map(([r, q]) => runeFree(r) ? `<span class="good">${ITEMS[r].name.split(' ')[0].toLowerCase()} free</span>` : q + ' ' + ITEMS[r].name.split(' ')[0].toLowerCase()).join(' + ')}</small><small class="elx">abilities: ${esc(elemText(sp))}</small></button>`).join('')}</div>${pouchBest() ? `<p class="info">${rpLine()}${pouchWorn() ? ` · saves ${Math.round(pouchWorn()[7] * 100)}% of runes` : ' · wear it to cast from it'}</p>` : ''}`;
   const f = bestFood(), bt = S.bty && (tkBoss(S.bty) || MON[S.bty.m]);
   const bounty = `<div class="bin"><span class="pi">${svg(SKICON.slayer)}</span><div><b>Slayer task</b> <span class="dim">${bt ? `${esc(bt.name)}: ${S.bty.left} of ${S.bty.n} left · ${esc(MASTER[S.bty.master].name)}` : 'No task. Visit a slayer master for one.'} · ${fmt(S.slay.tokens)} tokens</span>${bt ? `<span class="bar"><i style="width:${(1 - S.bty.left / S.bty.n) * 100}%"></i></span>` : ''}</div><button class="btn" data-view="slayer">Slayer masters</button></div>`;
   const potLine = potBagHtml() + foodBagHtml();
@@ -4381,7 +4402,7 @@ function actInfo(s, ac) {
   const outs = Object.entries(ac.out || {}); if (outs.length) rows.push(`<span class="tl">Makes</span>${outs.map(([id, q]) => `<span class="ti">${iq(id, q)}</span>${itemEffects(id).map(x => `<span class="ieff">${x}</span>`).join('')}${ITEMS[id].slot && !itemEffects(id).length ? `<span class="ieff dim">${esc(statText(ITEMS[id].stats)) || 'No combat stats'}${Object.keys(ITEMS[id].req || {}).length ? ` · needs ${Object.entries(ITEMS[id].req).map(([k, v]) => `${SKILLS[k].name} ${v}`).join(', ')}` : ''}</span>` : ''}`).join('')}${ac.scale ? `<span class="dim">More per stone every ${ac.scale} levels</span>` : ''}`);
   if (ac.loot) { const tot = ac.loot.reduce((n, x) => n + x[1], 0); rows.push(`<span class="tl">Gives one of</span>${ac.loot.map(([id, w]) => `<span class="ti">${iq(id, 1)} <i>${Math.round(w / tot * 100)}%</i></span>`).join('')}`); }
   if (ac.rare && ac.rare.length) rows.push(`<span class="tl">Chance of</span>${ac.rare.map(([id, ch, q = 1]) => `<span class="ti">${iq(id, q)} <i>${pct(ch)}</i></span>`).join('')}`);
-  if (ac.artefact) { const ar = AREAS.find(x => x.id === ac.artefact); rows.push(`Artefact: ${esc(ar.art)} (${pct(ar.chance)} per break)${S.coll[ar.id] ? ' · found' : ''}`); }
+  if (ac.artefact) { const ar = AREAS.find(x => x.id === ac.artefact); rows.push(`Excavation ${Math.floor(archPct(ar) * 100)}%: a damaged artefact every ${fmt(archNeed(ar))} digs (${ar.finds.map(id => esc(AREAS.find(q => q.id === id).art)).join(' or ')}). A kind you found lately is half as likely.`); }
   if (fc > 0) rows.push(`<span class="fail">${Math.round(fc * 100)}% ${gatherAct(s, ac) ? 'chance to miss a swing' : 'chance to fail'}${ac.failOut ? ` (makes ${esc(ITEMS[Object.keys(ac.failOut)[0]].name.toLowerCase())})` : ''}${ac.stun ? `, then a ${(ac.stun * .6).toFixed(0)}s pause` : ''}${ac.failKeep ? '; nothing is used up' : ''}</span>`);
   if (ac.boost) rows.push(`<span class="good">Bonus: ${iq(ac.boost, 1)} ${ac.boostXp ? 'doubles the xp' : 'gives one extra'} (${fmt(have(ac.boost))} owned)</span>`);
   if (ac.once) rows.push(S.built[ac.id] ? '<span class="good">Built</span>' : 'One-time build.');
