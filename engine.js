@@ -146,7 +146,7 @@ const questDone = id => !!(S && S.qdone[id]);
 // a skill can need levels in other skills before it can be trained
 const Rq = k => lvl(S.skills[k]);
 const skillLock = k => { const sk = SKILLS[k]; if (sk.quest && !questDone(sk.quest)) return `complete the quest ${QUEST[sk.quest].name}`; const miss = Object.entries(sk.needs || {}).filter(([s, l]) => Rq(s) < l); return miss.length ? `reach level ${miss.map(([s, l]) => `${l} ${SKILLS[s].name}`).join(', ')}` : ''; };
-const fresh = () => ({ v: 15, autoOff: {}, rp: {}, qv: null, mig22: 1, xk: { th: {}, x: {}, fd: {}, f: {} }, arch: { p: {}, last: [] }, sets: {}, bar: ['cleave', 'heavy_blow', 'brace'], cd: {}, inc: {}, heat: { v: 100, re: 0, at: 35 }, mine: { stam: 41, rest: 0 }, belt: { woodcutting: 'bronze_axe', mining: 'bronze_pick', farming: 'bronze_trowel', fishing: 'pine_rod', hunter: 'pine_trap', divination: 'glass_lens', archaeology: 'bronze_mattock' }, pray: { on: [], bar: [], quick: [], fl: {}, pp: 10, god: null, adm: {}, d: {} }, bonfire: null, coll: {}, att: {}, sea: { crews: [], offers: [], offAt: 0, isl: [], found: [], dest: 'voyage0', auto: 1, order: 'haul', fit: {}, runs: {}, legends: {}, dmg: {}, crumbs: 0 }, kit: 2, built: {}, fams: [], trap: { style: 'cage', bait: 'none', bait2: 'none', t: {} }, buffs: {}, delve: {}, starter: true, bty: null, farm: { p: {}, bin: { n: 0, r: 0, k: 'compost' }, auto: true, useC: true }, cb: { hp: 10, style: 'accurate', spell: 'wind', regen: 0, stun: 0, tb: [] }, kills: {}, skills: Object.fromEntries(ORDER.map(k => [k, startXp(k)])), bankX: 0, comp: {}, slay: { tokens: 0, streak: 0, tasks: 0, perks: {}, blocks: [], drops: {}, prefs: [], mk: {}, hard: 0, auto: 1, sup: 0 }, potcfg: {}, bp: { done: {}, have: [], res: null }, exped: null, wind: { n: 0, laps: 0, t: 0 }, cour: { job: null, rep: 0, done: {} }, regi: { cur: 'speed', laps: { speed: 0, endurance: 0, balance: 0 } }, agm: {}, agElite: {}, race: { day: 0, place: 0, time: 0, medals: [0, 0, 0] }, furn: [], furnAuto: 1, hunt: { trail: 0 }, wanted: {}, fence: { day: 0, used: 0 }, bond: {}, mk: { pos: {}, lim: {}, orders: [], watch: [], pl: 0, tax: 0, last: 0 }, star: { loc: '', i: 0, left: 0, until: 0, next: Date.now() + 600000 }, starshop: {}, tackle: { lure: '' }, mounted: {}, trophy: {}, aqua: [null, null, null], kiln: [], kilnAuto: 1, stoke: 0, div: { mode: 'both' }, cons: {}, chart: null, wc: { tech: {}, grove: { id: '', n: 0 }, anc: null, sel: '' }, foodcfg: {}, foodOpt: { at: 0, order: 'big' }, vat: [], vatAuto: 1, dv: { pace: 'steady', deep: {} }, dbox: { items: {}, streak: 0, auto: 'loot' }, guide: { i: 0, on: 1 }, tkit: {}, wk: {}, btabs: [], btab: 0, loc: 'farms', trav: null, seen: { farms: 1 }, chal: {}, prestN: 0, prestBest: 0, renown: 0, renownAll: 0, rshop: {}, streak: 1, up: {}, box: {}, boxSell: {}, pets: {}, clog: {}, ach: {}, st: {}, quests: {}, qdone: {}, queue: [], qHold: 0, hire: [], bank: { coins: 25 }, equip: {}, act: null, view: 'woodcutting', tab: 'skills', opt: { autoBank: false, autoPotC: true, autoPotS: false, autoFam: true, autoInc: true }, t: Date.now() });
+const fresh = () => ({ v: 15, autoOff: {}, rp: {}, qv: null, mig22: 1, tgt: {}, xk: { th: {}, x: {}, fd: {}, f: {} }, arch: { p: {}, last: [] }, sets: {}, bar: ['cleave', 'heavy_blow', 'brace'], cd: {}, inc: {}, heat: { v: 100, re: 0, at: 35 }, mine: { stam: 41, rest: 0 }, belt: { woodcutting: 'bronze_axe', mining: 'bronze_pick', farming: 'bronze_trowel', fishing: 'pine_rod', hunter: 'pine_trap', divination: 'glass_lens', archaeology: 'bronze_mattock' }, pray: { on: [], bar: [], quick: [], fl: {}, pp: 10, god: null, adm: {}, d: {} }, bonfire: null, coll: {}, att: {}, sea: { crews: [], offers: [], offAt: 0, isl: [], found: [], dest: 'voyage0', auto: 1, order: 'haul', fit: {}, runs: {}, legends: {}, dmg: {}, crumbs: 0 }, kit: 2, built: {}, fams: [], trap: { style: 'cage', bait: 'none', bait2: 'none', t: {} }, buffs: {}, delve: {}, starter: true, bty: null, farm: { p: {}, bin: { n: 0, r: 0, k: 'compost' }, auto: true, useC: true }, cb: { hp: 10, style: 'accurate', spell: 'wind', regen: 0, stun: 0, tb: [] }, kills: {}, skills: Object.fromEntries(ORDER.map(k => [k, startXp(k)])), bankX: 0, comp: {}, slay: { tokens: 0, streak: 0, tasks: 0, perks: {}, blocks: [], drops: {}, prefs: [], mk: {}, hard: 0, auto: 1, sup: 0 }, potcfg: {}, bp: { done: {}, have: [], res: null }, exped: null, wind: { n: 0, laps: 0, t: 0 }, cour: { job: null, rep: 0, done: {} }, regi: { cur: 'speed', laps: { speed: 0, endurance: 0, balance: 0 } }, agm: {}, agElite: {}, race: { day: 0, place: 0, time: 0, medals: [0, 0, 0] }, furn: [], furnAuto: 1, hunt: { trail: 0 }, wanted: {}, fence: { day: 0, used: 0 }, bond: {}, mk: { pos: {}, lim: {}, orders: [], watch: [], pl: 0, tax: 0, last: 0 }, star: { loc: '', i: 0, left: 0, until: 0, next: Date.now() + 600000 }, starshop: {}, tackle: { lure: '' }, mounted: {}, trophy: {}, aqua: [null, null, null], kiln: [], kilnAuto: 1, stoke: 0, div: { mode: 'both' }, cons: {}, chart: null, wc: { tech: {}, grove: { id: '', n: 0 }, anc: null, sel: '' }, foodcfg: {}, foodOpt: { at: 0, order: 'big' }, vat: [], vatAuto: 1, dv: { pace: 'steady', deep: {} }, dbox: { items: {}, streak: 0, auto: 'loot' }, guide: { i: 0, on: 1 }, tkit: {}, wk: {}, btabs: [], btab: 0, loc: 'farms', trav: null, seen: { farms: 1 }, chal: {}, prestN: 0, prestBest: 0, renown: 0, renownAll: 0, rshop: {}, streak: 1, up: {}, box: {}, boxSell: {}, pets: {}, clog: {}, ach: {}, st: {}, quests: {}, qdone: {}, queue: [], qHold: 0, hire: [], bank: { coins: 25 }, equip: {}, act: null, view: 'woodcutting', tab: 'skills', opt: { autoBank: false, autoPotC: true, autoPotS: false, autoFam: true, autoInc: true }, t: Date.now() });
 function merge(o) {
   const s = fresh();
   if (!o || typeof o !== 'object') return s;
@@ -196,6 +196,7 @@ function merge(o) {
   s.rp = {}; if (o.rp && typeof o.rp === 'object') for (const k in o.rp) if (ITEMS[k] && ITEMS[k].shape === 'rune' && o.rp[k] > 0) s.rp[k] = Math.floor(o.rp[k]);
   s.qv = o.qv && ITEMS[o.qv.id] && ITEMS[o.qv.id].slot === 'ammo' && ITEMS[o.qv.id].stats.rstr != null && o.qv.q > 0 ? { id: o.qv.id, q: Math.floor(o.qv.q) } : null;
   s.mig22 = o.mig22 ? 1 : 0;
+  s.tgt = {}; if (o.tgt && typeof o.tgt === 'object') for (const k in o.tgt) { const T = o.tgt[k]; if (SKILLS[k] && T && (T.t === 'lv' || T.t === 'xp') && +T.v > 0) s.tgt[k] = { t: T.t, v: T.t === 'lv' ? Math.min(MAXLV, Math.floor(T.v)) : Math.min(XPCAP, Math.floor(T.v)) }; }
   s.sets = {}; if (o.sets && typeof o.sets === 'object') for (const k of ['melee', 'ranged', 'magic', 'skilling']) { const T = o.sets[k]; if (!T || typeof T.eq !== 'object') continue;
     const eq = {}; for (const sl in T.eq) if (GEAR.includes(sl) && sl && ITEMS[T.eq[sl]] && ITEMS[T.eq[sl]].slot) eq[sl] = T.eq[sl];
     s.sets[k] = { eq, qv: ITEMS[T.qv] ? T.qv : null, spell: typeof T.spell === 'string' ? T.spell : null, bar: Array.isArray(T.bar) ? T.bar.filter(id => ABILITIES.some(x => x.id === id)).slice(0, ABILITY_BAR) : null }; }
@@ -684,6 +685,7 @@ function gainXp(sk, amt) {
   amt *= 1 + buff('xp') + perk('xp', sk) + perk('xpAll') + gearStats().xpb / 100 + (S.equip.cape && ITEMS[S.equip.cape.id].capeSkill === sk ? SKILLCAPE.xp : 0) + famXp(sk) + regionBonus(sk);
   if (S.act && S.act.s === sk && GATHER[sk]) amt *= starNow();
   S.skills[sk] = Math.min(XPCAP, S.skills[sk] + amt);
+  if (S.tgt[sk] && S.skills[sk] >= tgtXp(sk)) { msg(`Target reached: ${SKILLS[sk].name} ${tgtName(sk)}!`, 'lvl'); delete S.tgt[sk]; sfx('level'); }
   if (KITS[sk] && (S.xk.fd[sk] || 0) < kitCap(sk)) { const cap = kitCap(sk), need = XPH(TIERS.reduce((n, t, i) => b >= t ? i : n, 0)) / XKIT.rolls; let x = (S.xk.x[sk] || 0) + amt;
     while (x >= need && (S.xk.fd[sk] || 0) < cap) { x -= need;      // a roll: every miss makes the next one likelier
       if (Math.random() >= threadChance(sk)) { S.xk.f[sk] = (S.xk.f[sk] || 0) + 1; continue; }
@@ -3601,7 +3603,7 @@ function renderCombat() {
   }
   const o = offence(), g = gearStats(), names = { melee: 'Melee', ranged: SKILLS.ranged.name, magic: SKILLS.magic.name, necro: SKILLS.necromancy.name };
   document.getElementById('skh').innerHTML = `<span class="ico">${svg(SKICON.combat)}</span><div class="txt"><h2>Combat</h2>
-    <div class="lv">Combat level <b>${combatLv()}</b> ${a ? '<button class="btn mini jump" data-do="jumpmon">Monsters ↓</button>' : ''}</div>
+    <div class="lv">Combat level <b>${combatLv()}</b> <button class="btn mini" data-do="tgt" data-k="attack">XP targets</button> ${a ? '<button class="btn mini jump" data-do="jumpmon">Monsters ↓</button>' : ''}</div>
     <small>${names[o.st]} · ${DMG_NAMES[dmgType(o)]} damage · max hit ${o.max} · armour ${g.def}</small></div>`;
   { const mini = document.getElementById('cbmini'), f = a && a.foes && a.foes[a.tgt] && a.foes[a.tgt].hp > 0 ? a.foes[a.tgt] : a && a.foes ? a.foes.find(x => x.hp > 0) : null, d = f && foeDef(a, f);
     mini.innerHTML = f ? `<span>You <b>${Math.max(0, Math.floor(S.cb.hp))}/${maxHp()}</b></span><span class="bar"><i style="width:${Math.max(0, S.cb.hp) / maxHp() * 100}%"></i></span><span class="bar foe"><i style="width:${f.hp / d.hp * 100}%"></i></span><span><b>${f.hp}/${d.hp}</b> ${esc(d.name)}</span>` : ''; mini.dataset.on = f ? '1' : ''; cbMiniSync(); }
@@ -3772,13 +3774,48 @@ function renderSail() {
         ${why ? `<span class="dim" style="color:#ff9a7a">${esc(why)}</span>` : r.on ? '<span class="dim">Recalling abandons the trip under way.</span>' : ''}</div>`; }).join('') : `<p class="dim">${ownedShipsAll().length ? 'You have one ship, and you sail it yourself. Build another in the shipyard to send it out from here.' : 'Build a ship in the shipyard first.'}</p>`}`);
   document.getElementById('acts').innerHTML = actionsHtml('sailing');
 }
+/* ---------- xp targets (RS3 style): a target level or xp amount per skill, with a bar and time to go ---------- */
+const tgtXp = k => { const T = S.tgt[k]; return !T ? 0 : T.t === 'lv' ? XP[T.v] : T.v; };
+const tgtName = k => { const T = S.tgt[k]; return !T ? '' : T.t === 'lv' ? `level ${T.v}` : `${fmt(T.v)} xp`; };
+const xpRec = {};      // recent xp per skill (not saved): [[time, xp], ...] over the last 15 minutes, for "time to go"
+function xpSample() { const now = Date.now(); for (const k in S.skills) { const L = xpRec[k] || (xpRec[k] = []), x = S.skills[k]; if (!L.length || L[L.length - 1][1] !== x || now - L[L.length - 1][0] > 60000) L.push([now, x]); while (L.length > 2 && now - L[1][0] > 900000) L.shift(); } }
+const xpRate = k => { const L = xpRec[k]; if (!L || L.length < 2) return 0; const a = L[0], b = [Date.now(), S.skills[k]], dt = (b[0] - a[0]) / 3600e3; return dt > 1 / 60 && b[1] > a[1] ? (b[1] - a[1]) / dt : 0; };
+function tgtLine(k) {      // the target bar under a skill's level, or a button to set one
+  const T = S.tgt[k], x = S.skills[k];
+  if (!T) return `<button class="btn mini tgtb" data-do="tgt" data-k="${k}">Set a target</button>`;
+  const goal = tgtXp(k), left = Math.max(0, goal - x), r = xpRate(k), start = T.from != null && T.from < goal ? T.from : 0, pct = Math.min(100, (x - start) / Math.max(1, goal - start) * 100);
+  return `<div class="tgtl"><span>Target ${tgtName(k)}: <b>${fmt(Math.ceil(left))}</b> xp to go${r ? ` · about ${dur(left / r * 3600e3)} at your recent rate` : ''}</span><span class="bar tgtbar"><i style="width:${pct.toFixed(1)}%"></i></span><button class="btn mini" data-do="tgt" data-k="${k}">Change</button></div>`;
+}
+function setTarget(k, t, v) {
+  if (!t) { delete S.tgt[k]; return msg(`${SKILLS[k].name} target cleared.`, 'sys'); }
+  const goal = t === 'lv' ? XP[Math.min(MAXLV, v)] : Math.min(XPCAP, v);
+  if (!(goal > S.skills[k])) return msg(`Pick a target above what you already have in ${SKILLS[k].name}.`, 'warn');
+  S.tgt[k] = { t, v: t === 'lv' ? Math.min(MAXLV, v) : Math.min(XPCAP, Math.floor(v)), from: Math.floor(S.skills[k]) };
+  msg(`${SKILLS[k].name} target set: ${tgtName(k)} (${fmt(Math.ceil(goal - S.skills[k]))} xp to go).`, 'sys');
+}
+function targetModal(k0) {
+  const d = document.createElement('div'); d.className = 'modal';
+  const draw = () => { d.innerHTML = `<div class="panel tkt tgtm" role="dialog" aria-modal="true" aria-label="XP targets"><h2>XP targets</h2><p class="dim" style="margin:0">Set a level or an xp amount for any skill. Its bar fills as you go and you get a message when you reach it.</p>
+    <div class="tgtlist">${ORDER.map(k => { const x = S.skills[k], L = lvl(x), T = S.tgt[k];
+      return `<div class="tgtrow ${k === k0 ? 'sel' : ''}" id="tr_${k}"><span class="tn">${svg(SKICON[k])}<b>${SKILLS[k].name}</b><small>Level ${L} · ${fmt(Math.floor(x))} xp${L < MAXLV ? ` · ${fmt(Math.ceil(XP[L + 1] - x))} to ${L + 1}` : ''}</small></span>
+        <select data-tsel="${k}" aria-label="${SKILLS[k].name} target"><option value="">No target</option>${Array.from({ length: MAXLV - L }, (_, i) => L + 1 + i).map(n => `<option value="lv:${n}" ${T && T.t === 'lv' && T.v === n ? 'selected' : ''}>Level ${n}</option>`).join('')}${[1e6, 5e6, 13034431, 50e6, 100e6, 200e6].filter(v => v > x).map(v => `<option value="xp:${v}" ${T && T.t === 'xp' && T.v === v ? 'selected' : ''}>${fmt(v)} xp${v === 13034431 ? ' (level 99)' : ''}</option>`).join('')}${T && T.t === 'xp' && ![1e6, 5e6, 13034431, 50e6, 100e6, 200e6].includes(T.v) ? `<option value="xp:${T.v}" selected>${fmt(T.v)} xp</option>` : ''}</select>
+        <input type="number" inputmode="numeric" min="1" placeholder="or xp" data-txp="${k}" aria-label="${SKILLS[k].name} target in xp"></div>`; }).join('')}</div>
+    <div class="btns"><button class="btn" data-tx="1">Done</button></div></div>`; };
+  draw(); fx.appendChild(d);
+  const row = d.querySelector('#tr_' + k0), L0 = d.querySelector('.tgtlist'); if (row && L0) L0.scrollTop = row.offsetTop - L0.offsetTop - 60;
+  d.onclick = e => { e.stopPropagation(); if (e.target === d || e.target.closest('[data-tx]')) { d.remove(); render(); renderSide(true); } };
+  d.onchange = e => { const sel = e.target.closest('[data-tsel]'), inp = e.target.closest('[data-txp]');
+    if (sel) { const [t, v] = sel.value.split(':'); setTarget(sel.dataset.tsel, t || null, +v); }
+    if (inp && +inp.value > 0) setTarget(inp.dataset.txp, 'xp', +inp.value);
+    save(); setTimeout(() => { if (!d.isConnected) return; const L0 = d.querySelector('.tgtlist'), sc = L0 ? L0.scrollTop : 0; draw(); const L1 = d.querySelector('.tgtlist'); if (L1) L1.scrollTop = sc; }, 0); };   // redraw after the change (and its blur) is done
+}
 function skillHead(k) {
   const sk = SKILLS[k], x = S.skills[k], L = lvl(x);
   const nx = L < MAXLV ? XP[L + 1] : XP[MAXLV], pv = XP[L], pct = L >= MAXLV ? 100 : (x - pv) / (nx - pv) * 100, perk = perkText(k);
   return `<span class="ico">${svg(SKICON[k])}</span><div class="txt"><h2>${sk.name}</h2>
     <div class="lv">Level <b>${L}</b><span>${fmt(Math.floor(x))} xp</span></div>
     <div class="xpbar"><i style="width:${pct.toFixed(2)}%"></i></div>
-    <small>${L >= MAXLV ? 'Maximum level reached' : fmt(Math.ceil(nx - x)) + ' xp to level ' + (L + 1)}${perk ? `<span class="perk">${esc(perk)}</span>` : ''}</small></div>`;
+    <small>${L >= MAXLV ? 'Maximum level reached' : fmt(Math.ceil(nx - x)) + ' xp to level ' + (L + 1)} · ${fmt(Math.floor(x))} total xp${perk ? `<span class="perk">${esc(perk)}</span>` : ''}</small>${tgtLine(k)}</div>`;
 }
 const uiM = { cat: 'ores', q: '', tab: 'ex', n: 20 }; let uiJ = 'quests', shownM = '', shownJ = '';
 const uiCL = { tab: '', page: '' };
@@ -4290,7 +4327,7 @@ function renderSide(force) {
   shownTab = t;
   let h = '';
   if (t === 'skills') {
-    h = `<div class="skg">${ORDER.map(k => `<button class="sk ${k === S.view || (S.view === 'combat' && SKILLS[k].combat) ? 'sel' : ''} ${S.act && (S.act.s === k || (S.act.s === 'combat' && SKILLS[k].combat)) ? 'act-now' : ''}" data-skill="${k}" aria-label="${SKILLS[k].name} level ${lvl(S.skills[k])}">${svg(SKICON[k])}<span>${lvl(S.skills[k])}<small>${SKILLS[k].name}</small></span></button>`).join('')}
+    h = `<div class="skg">${ORDER.map(k => `<button class="sk ${k === S.view || (S.view === 'combat' && SKILLS[k].combat) ? 'sel' : ''} ${S.act && (S.act.s === k || (S.act.s === 'combat' && SKILLS[k].combat)) ? 'act-now' : ''}" data-skill="${k}" aria-label="${SKILLS[k].name} level ${lvl(S.skills[k])}${S.tgt[k] ? `, target ${tgtName(k)}` : ''}">${svg(SKICON[k])}<span>${lvl(S.skills[k])}<small>${SKILLS[k].name}</small></span>${S.tgt[k] ? `<i class="tgtmini" style="width:${Math.min(100, (S.skills[k] - (S.tgt[k].from || 0)) / Math.max(1, tgtXp(k) - (S.tgt[k].from || 0)) * 100).toFixed(1)}%"></i>` : ''}</button>`).join('')}
       <div class="sk total"><span>Total level: ${total()}</span></div></div>
       <div class="btns navb"><button class="btn" data-view="journal" aria-pressed="${S.view === 'journal'}">Journal <small>${achPts()} pts</small></button><button class="btn" data-view="workers" aria-pressed="${S.view === 'workers'}">Workers <small>${wOn()}/${wCap()}</small></button><button class="btn" data-view="map" aria-pressed="${S.view === 'map'}">Map</button><button class="btn" data-view="scores" aria-pressed="${S.view === 'scores'}">Scores <small>#${hsRank('total')}</small></button><button class="btn" data-view="prestige" aria-pressed="${S.view === 'prestige'}">Prestige <small>${S.prestN ? '★' + S.prestN : fmt(S.renown)}</small></button></div>
       <div class="qbox"><div class="ph"><h3>Queue <small class="dim">${S.queue.length}/${QMAX}</small></h3><button class="btn mini" data-do="qmode" aria-pressed="${uiQ}">${uiQ ? 'Done adding' : 'Add tasks'}</button></div>
@@ -4503,7 +4540,8 @@ function monInfo(m) {
 }
 function skillInfo(k) {
   const sk = SKILLS[k], x = S.skills[k], L = lvl(x), acts = sk.actions, open = acts.filter(a => a.lv <= L).length, next = acts.filter(a => a.lv > L).map(a => a.lv).sort((a, b) => a - b)[0];
-  const rows = [`<b>${sk.name}</b><span class="dim">Level ${L} · ${fmt(Math.floor(x))} xp${L < MAXLV ? ` · ${fmt(Math.ceil(XP[L + 1] - x))} to level ${L + 1}` : ''}</span>`];
+  const rows = [`<b>${sk.name}</b><span class="dim">Level ${L} · ${fmt(Math.floor(x))} total xp${L < MAXLV ? ` · ${fmt(Math.ceil(XP[L + 1] - x))} to level ${L + 1}` : ''}</span>`];
+  if (S.tgt[k]) rows.push(`<span class="good">Target ${tgtName(k)}: ${fmt(Math.ceil(Math.max(0, tgtXp(k) - x)))} xp to go${xpRate(k) ? ` (about ${dur(Math.max(0, tgtXp(k) - x) / xpRate(k) * 3600e3)})` : ''}</span>`);
   if (SKILL_DESC[k]) rows.push(esc(SKILL_DESC[k]));
   if (acts.length) rows.push(`<span class="dim">${open} of ${acts.length} training methods unlocked${next ? ` · next at level ${next}${(() => { const n = acts.find(a => a.lv === next); return n ? ` (${esc(n.name)})` : ''; })()}` : ''}</span>`);
   else if (sk.combat) rows.push('<span class="dim">Trained by fighting on the Combat screen.</span>');
@@ -4959,6 +4997,7 @@ document.addEventListener('click', e => {
     case 'setsave': setSave(d.dataset.k); save(); renderSide(true); render(); break;
     case 'setwear': setEquip(d.dataset.k); save(); renderSide(true); render(); break;
     case 'clfav': S.opt.clogFav = S.opt.clogFav === d.dataset.id ? '' : d.dataset.id; save(); render(); break;
+    case 'tgt': targetModal(d.dataset.k); break;
     case 'kitwear': kitWear(d.dataset.k); save(); render(); renderSide(true); break;
     case 'kitmake': kitMake(d.dataset.k, d.dataset.p); save(); render(); renderSide(true); break;
     case 'cbtab': uiCb.tab = d.dataset.k; render(); break;
@@ -4994,6 +5033,7 @@ else {
   if (r) { render(); awayModal(r); }
 }
 setInterval(loop, 100);
+xpSample(); setInterval(xpSample, 15000);
 setInterval(save, 10000);
 setInterval(backup, 600000);
 requestAnimationFrame(frame);

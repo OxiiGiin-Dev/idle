@@ -2283,8 +2283,11 @@ const GUIDE = [
 ];
 
 /* ======================= VERSION AND CHANGELOG ======================= */
-const GAME_VERSION = '0.28.0-beta';
+const GAME_VERSION = '0.28.1-beta';
 const CHANGELOG = [
+  ['0.28.1-beta', [
+    'XP targets, as in RuneScape 3: set a target level or xp amount for any skill (Set a target under the skill\'s level bar, or XP targets on the Combat screen). A gold bar shows your progress, on the skill screen and in the skill list, with the xp still to go and roughly how long it will take at your recent rate. You get a message when you reach it.',
+    'Skill screens and skill tooltips now show your total xp next to the xp still needed for the next level.']],
   ['0.28.0-beta', [
     'Collection log rebuilt along RuneScape 3 lines: six categories (Bosses, Slayer, Monsters, Skilling, Artefacts, Pets) with a page for every source. Each page shows what you have found, how many, the drop rate, and your kill count or clears. Star a page to open it first.',
     'Restored artefacts are now logged (one page per excavation region). Anything you have already restored or given to the collectors counts.',
