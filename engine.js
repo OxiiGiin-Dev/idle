@@ -82,6 +82,7 @@ function removeRoom(id) {
 }
 const collDone = c => c.areas.every(id => S.coll[id]);
 let perkCache = {};
+const BANK_PERKS = Object.keys(ITEMS).filter(id => ITEMS[id].bankPerk);
 const ACH = Object.fromEntries(ACHIEVEMENTS.map(a => [a.id, a]));
 const achPts = () => Object.keys(S.ach).reduce((n, id) => n + (ACH[id] ? ACH[id].pts : 0), 0);
 // Expert kits: what you own for a skill, as one perk object (see KIT / KITS in content.js)
@@ -114,6 +115,7 @@ function perk(key, sk) {
   if (S.built.aquarium) for (const k of S.aqua) { const i = FISH.findIndex(f => f[0] === k); if (i >= 0) addP(AQUA.fx(i)[0]); }
   for (const k in S.cons) if (CONS[k]) addP(CONS[k][1]);
   for (const k in KITS) addP(kitPerk(k));
+  for (const id of BANK_PERKS) if (S.bank[id] > 0) addP(ITEMS[id].bankPerk);   // tools that work just by being in your bank
   for (const x of CLOG_RANKS.slice(0, clogRank())) addP(x[2]);
   for (const k in S.chal) { const [r, t] = k.split(':'); const T = CHALLENGES[r] && CHALLENGES[r][+t]; if (T) addP(T.reward.perk); }
   return (perkCache[ck] = v);
@@ -1618,7 +1620,7 @@ function binFillWeeds(id = 'weeds') {
 function harvest(pid, wk = null) {
   const s = S.farm.p[pid], cr = CROP[s.c];
   const tw = wk ? wk.tool : bestTool('farming');
-  let q = rollQ(cr.yield) * (s.cp ? cpOf(s.cp).yield : 1) * (1 + (tw ? ITEMS[tw].tool.bonus : 0)) * (cr.type === 'flower' ? 1 : 1 + flowerFx().boost); q = Math.max(1, Math.round(q));
+  let q = rollQ(cr.yield) * (s.cp ? cpOf(s.cp).yield : 1) * (1 + (tw ? ITEMS[tw].tool.bonus : 0)) * (cr.type === 'flower' ? 1 : 1 + flowerFx().boost) * (1 + perk('yield', 'farming')); q = Math.max(1, Math.round(q));
   if (wk) { if (Math.random() < WORKER.haulStep * wk.ha) q *= 2; give(cr.prod, q); delete S.farm.p[pid]; wk.made += q; dirty = true; return s.c; }
   const prize = (cr.type === 'allotment' || cr.type === 'herb') && Math.random() < PRIZE.ch; if (prize) { q *= PRIZE.mult; S.st.prize = (S.st.prize || 0) + 1; }
   give(cr.prod, q); delete S.farm.p[pid]; sfx('skill', 'farming');

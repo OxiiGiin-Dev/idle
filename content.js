@@ -826,7 +826,7 @@ const FAMILIARS = [
 FAMILIARS.forEach(([n, c, fx, sec, desc], i) => {
   add('pouch_' + i, `${n} pouch`, 'pouch', c, val(i, 3), `Summon a ${low(n)} for 30 minutes: ${desc}. Needs Invocation ${TIERS[i]}.`,
     { stack: true, fam: Object.assign({ name: n, lv: TIERS[i], desc, sxp: xpOf(i, 2, .6) }, fx) });
-  act('summoning', { id: 'pouch_' + i, group: 'Pouches', name: `${n} pouch`, lv: TIERS[i], ticks: 4, xp: xpOf(i, 4, 2.2), in: { [charmOf(i)]: 1, ['starlight_' + i]: 5 + i, [sec]: 1 }, out: { ['pouch_' + i]: 1 }, msg: `You bind a ${low(n)} pouch.` });
+  act('summoning', { id: 'pouch_' + i, group: 'Pouches', name: `${n} pouch`, lv: TIERS[i], ticks: 4, xp: xpOf(i, 4, 2.2), in: { [charmOf(i)]: 1, ['starlight_' + i]: 5 + i, [sec]: 1, linen: 1 }, out: { ['pouch_' + i]: 1 }, msg: `You bind a ${low(n)} pouch.` });
 });
 
 /* ---------- HOMESTEAD (construction): planks, furniture, and rooms with permanent perks ---------- */
@@ -1368,8 +1368,8 @@ SKILLS.fishing.actions.forEach(a => { const f = FISH.find(r => r[0] === a.id); i
 // Cooking: stews from cooked fish (Fishing) and vegetables (Cultivation). Heal 60% more than the fish alone.
 FISH.forEach(([k, n], i) => {
   const id = k + '_stew', v = VEG[i];
-  add(id, `${n} & ${low(v[1])} stew`, 'cooked', v[2], val(i, 3.2), `A thick stew. Heals ${Math.round(HEALS[i] * 1.6)}.`, { heal: Math.round(HEALS[i] * 1.6) });
-  act('cooking', { id, group: 'Stews', name: `${n} & ${low(v[1])} stew`, lv: Math.min(99, TIERS[i] + 4), ticks: 5, xp: xpOf(i, 5, 1.6), in: { [k]: 1, [v[0]]: 2 }, out: { [id]: 1 },
+  add(id, `${n} & ${low(v[1])} stew`, 'cooked', v[2], val(i, 3.2) + 12, `A thick stew in a clay bowl. Heals ${Math.round(HEALS[i] * 1.6)}.`, { heal: Math.round(HEALS[i] * 1.6) });
+  act('cooking', { id, group: 'Stews', name: `${n} & ${low(v[1])} stew`, lv: Math.min(99, TIERS[i] + 4), ticks: 5, xp: xpOf(i, 5, 1.6), in: { [k]: 1, [v[0]]: 2, clay_bowl: 1 }, out: { [id]: 1 },
     fail: .2, failDrop: .02, failOut: { burnt_fish: 1 }, failMsg: 'The stew catches and burns.', msg: `You simmer a ${low(n)} stew.` });
 });
 // Fletching: composite bows from logs (Woodcutting), hides and feathers (Trapping), linen (Crafting) and a metal grip (Smithing).
@@ -1407,7 +1407,9 @@ WOODS.forEach(([k, n], i) => {
     const id = 'holy_symbol_' + j, i = Math.max(0, TIERS.findIndex(t => t >= lv)), p = lv / 99;
     add(id, `${n} holy symbol`, 'amulet', ['#a07040', '#b8823d', '#e4ecf0', '#e8b923', '#ffe08a', '#fff8d0'][j], val(i, 5), `Prayer points drain ${5 * (j + 1)}% slower while worn.`, { jewel: true });
     wear(id, 'neck', { def: r(2 + 8 * p), acc: r(1 + 6 * p), racc: r(1 + 6 * p), macc: r(1 + 6 * p), pdr: 5 * (j + 1) }, { prayer: lv });
-    act('crafting', { id, group: 'Holy symbols', name: `${n} holy symbol`, lv, ticks: 5, xp: xpOf(i, 5, 1.3), in: inp, out: { [id]: 1 }, msg: `You carve a ${low(n)} holy symbol.` });
+    add(id + '_u', `Unblessed ${low(n)} symbol`, 'amulet', shade(['#a07040', '#b8823d', '#e4ecf0', '#e8b923', '#ffe08a', '#fff8d0'][j], -.35), val(i, 4), 'Carved but not yet blessed. Bless it at the altar (Prayer) to wear it.');
+    act('crafting', { id: id + '_u', group: 'Holy symbols', name: `Unblessed ${low(n)} symbol`, lv, ticks: 5, xp: xpOf(i, 5, 1.3), in: inp, out: { [id + '_u']: 1 }, msg: `You carve a ${low(n)} holy symbol. It needs blessing at the altar.` });
+    act('prayer', { id: 'bless_' + j, group: 'Blessing', name: `Bless a ${low(n)} symbol`, lv, ticks: 6, xp: xpOf(i, 6, 1.6), in: { [id + '_u']: 1 }, out: { [id]: 1 }, icon: id, msg: `You bless the ${low(n)} symbol. It glows faintly.` });
   });
 }
 // Gloves for every style
@@ -1603,7 +1605,7 @@ act('firemaking', { id: 'seaweed_glass', group: 'Glass', name: 'Seaweed glass', 
   ['Rune wisp', '#9a7ae0', { skill: 'runecrafting', speed: .16 }, '+16% Runebinding speed'], ['Timber golem', '#a07040', { skill: 'construction', speed: .16 }, '+16% Building speed']].forEach(([n, c, fx, desc], j) => {
   const i = j * 2 + 1, id = 'pouch_' + (12 + j);
   add(id, `${n} pouch`, 'pouch', c, val(i, 3.5), `Summon a ${low(n)} for 30 minutes: ${desc}. Needs Invocation ${Math.min(99, TIERS[i] + 2)}.`, { stack: true, fam: Object.assign({ name: n, lv: Math.min(99, TIERS[i] + 2), desc, sxp: xpOf(i, 2, .6) }, fx) });
-  act('summoning', { id, group: 'Crafting pouches', name: `${n} pouch`, lv: Math.min(99, TIERS[i] + 2), ticks: 4, xp: xpOf(i, 4, 2.3), in: { [charmOf(i)]: 1, ['wisp_' + j]: 1, ['talisman_' + j]: 1 }, out: { [id]: 1 }, msg: `You bind a ${low(n)} pouch.` });
+  act('summoning', { id, group: 'Crafting pouches', name: `${n} pouch`, lv: Math.min(99, TIERS[i] + 2), ticks: 4, xp: xpOf(i, 4, 2.3), in: { [charmOf(i)]: 1, ['wisp_' + j]: 1, ['talisman_' + j]: 1, linen: 1 }, out: { [id]: 1 }, msg: `You bind a ${low(n)} pouch.` });
 });
 // Excavation: restore antiques from relic shards and materials from other skills
 [['Restored chalice', 10, { relic_shard: 30, bronze_bar: 2 }], ['Restored tapestry', 25, { relic_shard: 60, linen: 15 }], ['Restored reliquary', 40, { relic_shard: 100, plank_4: 4, silver_bar: 2 }],
@@ -1988,7 +1990,7 @@ NEW_FAMILIARS.forEach(([k, n, col, lv, charm, sec, fx]) => {
   const i = TIERS.findIndex(t => t >= lv), id = 'fam_' + k, f = Object.assign({ name: n, lv, sxp: xpOf(i, 2, .6) }, fx);
   f.desc = FAM_FX_TEXT(f);
   add(id, `${n} pouch`, 'pouch', col, val(i, 3.5), `Summon a ${low(n)} for 30 minutes: ${f.desc}. Needs Invocation ${lv}.`, { stack: true, fam: f });
-  act('summoning', { id, name: `${n} pouch`, lv, ticks: 4, xp: xpOf(i, 4, 2.3), in: Object.assign({ [charm]: 1, ['starlight_' + i]: 5 + i }, sec), out: { [id]: 1 }, msg: `You bind a ${low(n)} pouch.` });
+  act('summoning', { id, name: `${n} pouch`, lv, ticks: 4, xp: xpOf(i, 4, 2.3), in: Object.assign({ [charm]: 1, ['starlight_' + i]: 5 + i, linen: 1 }, sec), out: { [id]: 1 }, msg: `You bind a ${low(n)} pouch.` });
 });
 // Group every pouch recipe by the charm that binds it, and show what each familiar does on its card.
 for (const a of SKILLS.summoning.actions) {
@@ -2467,8 +2469,13 @@ const GUIDE = [
 ];
 
 /* ======================= VERSION AND CHANGELOG ======================= */
-const GAME_VERSION = '0.33.0-beta';
+const GAME_VERSION = '0.33.1-beta';
 const CHANGELOG = [
+  ['0.33.1-beta', [
+    'Holy symbols work like RuneScape: Crafting carves an unblessed symbol, and you bless it at the altar for Prayer xp. Only blessed symbols can be worn.',
+    'New Crafting tools that work just by sitting in your bank: a Harvest sack (linen and hare pelts) makes every Cultivation harvest 5% bigger, and a Pestle and mortar (two stone bowls) gives a 5% chance to keep your Apothecary ingredients.',
+    'Stews are served in a clay bowl (Crafting pottery), and are worth a little more to match.',
+    'Every Invocation pouch is stitched from one linen.']],
   ['0.33.0-beta', [
     'Skill balance pass for 1.0. Every non-combat skill was measured for content, xp per hour, gold per hour and how its products feed other skills.',
     'Gathering: every node now takes at least three swings, so a top tool can no longer strip pine, copper or hares faster than your best node pays. High-level nodes are now the best xp from level 70 up.',
@@ -2840,6 +2847,10 @@ TRINKETS.forEach(([id, n, shape, c, i, inp, slot, stats, req]) => { const gem = 
   ITEMS[fid].salv = 'gem_dust';
   act('crafting', { id: fid, group: 'Gems & trinkets', name: 'Flawless ' + low(n), lv: Math.min(99, TIERS[i] + 3), ticks: 5, xp: xpOf(i, 5, 2), in: fin, out: { [fid]: 1 }, msg: `You craft a flawless ${low(n)}.` }); });
 act('crafting', { id: 'unfired_pot', group: 'Pottery & stone', name: 'Shape a pot', lv: 20, ticks: 4, xp: xpOf(2, 4, 1), in: { clay: 3 }, out: { unfired_pot: 1 }, msg: 'You shape a pot from clay.' });
+add('mortar_pestle', 'Pestle and mortar', 'vial', '#8a857c', 40, 'Kept in your bank: 5% chance to keep your Apothecary ingredients.', { bankPerk: { save: { herblore: .05 } } });
+act('crafting', { id: 'mortar_pestle', group: 'Pottery & stone', name: 'Pestle and mortar', lv: 16, ticks: 6, xp: xpOf(1, 6, 1.2), in: { stone_bowl: 2 }, out: { mortar_pestle: 1 }, msg: 'You grind a pestle to fit the bowl.' });
+add('harvest_sack', 'Harvest sack', 'pouch', '#c8b080', 60, 'Kept in your bank: every harvest yields 5% more.', { bankPerk: { yield: { farming: .05 } } });
+act('crafting', { id: 'harvest_sack', group: 'Cloth', name: 'Harvest sack', lv: 22, ticks: 6, xp: xpOf(2, 6, 1.2), in: { linen: 20, rabbit_fur: 2 }, out: { harvest_sack: 1 }, msg: 'You stitch a sturdy harvest sack.' });
 act('crafting', { id: 'stone_bowl', group: 'Pottery & stone', name: 'Stone bowl', lv: 14, ticks: 4, xp: xpOf(1, 4, 1), in: { stone_block: 3 }, out: { stone_bowl: 1 }, msg: 'You grind out a stone bowl.' });
 act('crafting', { id: 'grindstone', group: 'Pottery & stone', name: 'Grindstone', lv: 40, ticks: 6, xp: xpOf(4, 6, 1.2), in: { stone_block: 8, iron_bar: 1 }, out: { grindstone: 1 }, msg: 'You true up a grindstone.' });
 act('construction', { id: 'garden_wall', group: 'Stonework', name: 'Garden wall', lv: 20, ticks: 8, xp: xpOf(2, 8, 1), in: { brick: 12, stone_block: 4 }, out: { garden_wall: 1 }, msg: 'You lay a garden wall.' });
