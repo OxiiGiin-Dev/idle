@@ -75,6 +75,8 @@ function look(a){
   if(id==='ancient1') return [itemSvg('elm_heartwood')||itemSvg('logs'), 2, ''];
   if(id==='colony') return [itemSvg('pearl'), 2, ''];
   if(id==='fittedout') return [itemSvg('ship_kit_3'), 2, 'MAX'];
+  if(id==='story12') return [svg(SHAPE.key('#c0c8d8')), 2, '12'];
+  if(id==='story24') return [itemSvg('runestone')||svg(SHAPE.crown('#ffd23f')), 3, 'END'];
   if(m=id.match(/^prest(\\d+)$/)) return [STARSVG, +m[1]>=10?3:+m[1]>=5?2:1, m[1]];
   throw new Error('no icon for '+id);
 }

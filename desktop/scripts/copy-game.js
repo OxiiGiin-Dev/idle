@@ -8,9 +8,11 @@ fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out, { recursive:
 for (const f of ['index.html', 'art.js', 'content.js', 'engine.js']) fs.copyFileSync(path.join(root, f), path.join(out, f));
 console.log('Game files copied to', out);
 
-const FONT_CSS = 'https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=Pixelify+Sans:wght@400;600&display=swap';
+// the stylesheet link is read from index.html, so a font change in the game is picked up here too
+const FONT_CSS = ((fs.readFileSync(path.join(root, 'index.html'), 'utf8').match(/<link href="(https:\/\/fonts\.googleapis\.com\/css2[^"]+)"/) || [])[1] || '').replace(/&amp;/g, '&');
 (async () => {
   try {
+    if (!FONT_CSS) throw new Error('no Google Fonts link in index.html');
     const css = await (await fetch(FONT_CSS, { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36' } })).text();
     const urls = [...new Set([...css.matchAll(/url\((https:[^)]+)\)/g)].map(m => m[1]))];
     if (!urls.length) throw new Error('no font files in the stylesheet');

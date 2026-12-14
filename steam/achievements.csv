@@ -158,6 +158,8 @@ api_name,display_name,description,group,points
 "arch10","Dig deep","Complete 10 excavations.","Skills","3"
 "finisher","All in","Use a finisher with full Fury, five Marks or five Charge.","Combat","3"
 "sets3","Quick change","Save a melee, a ranged and a magic gear set.","Combat","2"
+"story12","Halfway home","Finish chapter 12 of the main story.","Quests","5"
+"story24","The Runestone whole","Finish the main story.","Quests","15"
 "bossuniq1","One of a kind","Find a boss unique in Delving.","Delving","4"
 "bossuniqall","The full hoard","Find all twelve boss uniques.","Delving","15"
 "legend1","Here be monsters","Beat a legend of the sea.","Exploration","5"
