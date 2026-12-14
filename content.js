@@ -961,7 +961,7 @@ const PARTS = [['cog', 'cogs', 'parts', ['#9aa0a8', '#5a7ad0', '#e0663a'], t => 
   ['core', 'power cores', 'gizmo', ['#d0e870', '#70e8c0', '#ff9ae0'], t => ({ rare_essence: 3 + 3 * t, arcane_thread: 10 + 10 * t })]];
 PARTS.forEach(([k, nm, shape, cols, inp]) => PART_TIERS.forEach(([tn, lv], t) => {
   const id = `mp_${k}_${t}`, i = TIERS.findIndex(x => x >= lv);
-  add(id, `${tn} ${nm}`, shape, cols[t], val(i, 2), `Machine parts (Tinkering). Used for devices, auto machines${t ? ', top room furnishings and big ships' : ''}.`, { stack: true });
+  add(id, `${tn} ${nm}`, shape, cols[t], val(i, .6), `Machine parts (Tinkering). Used for devices, auto machines${t ? ', top room furnishings and big ships' : ''}.`, { stack: true });
   act('invention', { id, group: 'Machine parts', name: `${tn} ${nm}`, lv, ticks: 5, xp: xpOf(i, 5, 1.4), in: inp(t), out: { [id]: 2 }, msg: `You machine a pair of ${low(tn)} ${nm}.` });
 }));
 // devices: [id, name, skill, perk while charged, Tinkering level, parts per batch, colour, what it does]
@@ -980,7 +980,7 @@ const DEVICES = [
   ['dev_deep_drill', 'Deep drill', 'mining', { speed: { mining: .1 } }, 86, { mp_cog_2: 1, mp_core_2: 1 }, '#e0663a', '10% faster Mining']];
 const DEVICE_CHARGES = 50;
 DEVICES.forEach(([id, n, sk, perk, lv, inp, c, what]) => { const i = TIERS.findIndex(x => x >= lv);
-  add(id, n, 'gizmo', c, val(i, .3), `A ${SKILLS[sk].name} device: ${what}. Works while it's in your bank; each one is a single charge, used up per action.`, { stack: true, dev: { skill: sk, perk } });
+  add(id, n, 'gizmo', c, val(i, .025), `A ${SKILLS[sk].name} device: ${what}. Works while it's in your bank; each one is a single charge, used up per action.`, { stack: true, dev: { skill: sk, perk } });
   act('invention', { id, group: 'Build devices', name: n, lv, ticks: 8, xp: xpOf(i, 8, 1.6), in: inp, out: { [id]: DEVICE_CHARGES }, desc: `${SKILLS[sk].name}: ${what}. Makes ${DEVICE_CHARGES} charges.`, msg: `You assemble a ${low(n)} with ${DEVICE_CHARGES} charges.` }); });
 // auto machines: built once, then set to a gathering action. They need power cells (one per hour) and fill their own hopper.
 add('power_cell', 'Power cell', 'gizmo', '#ffe14a', 30, 'One hour of power for an auto machine (Tinkering).', { stack: true });
@@ -1414,7 +1414,7 @@ act('cooking', { id: 'honey_glaze', group: 'Kitchen basics', name: 'Honey glaze'
 act('cooking', { id: 'scrap_compost', group: 'Kitchen basics', name: 'Scraps into compost', lv: 1, ticks: 3, xp: xpOf(0, 3, .5), in: { burnt_fish: 3, bucket: 1 }, out: { compost: 1 }, desc: 'Burnt food is still good for the garden (Cultivation).', msg: 'You scrape the burnt scraps into a bucket of compost.' });
 add('barbed_spear', 'Barbed hunting spear', 'arrow', '#8a6a4a', 90, 'Kept in your bank: 5% chance of a second catch when Trapping.', { bankPerk: { extra: { hunter: .05 } } });
 act('fletching', { id: 'barbed_spear', group: 'Hunting gear', name: 'Barbed hunting spear', lv: 30, ticks: 8, xp: xpOf(3, 8, 1.2), in: { [logId(3)]: 2, steel_bar: 1, feather: 10 }, out: { barbed_spear: 1 }, msg: 'You fit a barbed head to the spear.' });
-act('herblore', { id: 'tonic_rich', group: 'Growth tonics', name: 'Growth tonic (rich compost)', lv: 20, ticks: 3, xp: xpOf(2, 3, 1.1), in: { compost: 1, infusion_2: 1 }, out: { rich_compost: 1 }, desc: 'Steeps a bucket of compost into rich compost for Cultivation.', msg: 'The compost darkens as the tonic soaks in.' });
+act('herblore', { id: 'tonic_rich', group: 'Growth tonics', name: 'Growth tonic (rich compost)', lv: 20, ticks: 5, xp: xpOf(2, 5, 1.1), in: { compost: 1, infusion_2: 1, ashes: 10 }, out: { rich_compost: 1 }, desc: 'Steeps a bucket of compost into rich compost for Cultivation.', msg: 'The compost darkens as the tonic soaks in.' });
 act('herblore', { id: 'tonic_star', group: 'Growth tonics', name: 'Growth tonic (starloam)', lv: 56, ticks: 3, xp: xpOf(6, 3, 1.1), in: { rich_compost: 1, infusion_6: 1, starlight_6: 5 }, out: { star_compost: 1 }, desc: 'Steeps rich compost into starloam for Cultivation.', msg: 'The compost glitters faintly.' });
 add('gloom_flux', 'Gloom flux', 'dust', '#4a3a5a', 40, 'Found deep in ruins (Delving). Smelt a high bar with it instead of coal.', { stack: true });
 BARS.filter(b => b[3] >= 6).forEach(([k, n, c, i, inp]) => act('smithing', { id: k + '_bar_flux', group: 'Fluxed smelting', name: `${n} bar (gloom flux)`, lv: Math.min(99, TIERS[i] + 2), ticks: 4, xp: xpOf(i, 4, 1.1),
@@ -1443,7 +1443,7 @@ const GRACE_MKT = { slots: 4, every: 30 * 60e3, maxMin: 180,
     ['soft_step', "Trapper's soft step", { speed: { hunter: .1 } }, '+10% Trapping speed', 60, 5], ['fingers', 'Light fingers', { xp: { thieving: .1 } }, '+10% Thievery xp', 60, 5],
     ['steady', 'Steady hands', { safe: { cooking: .4 } }, '40% fewer burns', 60, 3], ['rhythm', 'Forge rhythm', { speed: { smithing: .08 } }, '+8% Smithing speed', 60, 5],
     ['notes', "Herbalist's notes", { save: { herblore: .08 } }, '8% chance to keep ingredients', 60, 5], ['focus', 'Rune focus', { extra: { runecrafting: .06 } }, '6% chance of extra runes', 60, 6],
-    ['thumb', 'Green thumb', { grow: .1 }, 'crops grow 10% faster', 60, 5], ['stargaze', "Stargazer's calm", { speed: { divination: .1 } }, '+10% Starlore speed', 60, 5],
+    ['thumb', "Gardener's whistle", { grow: .1 }, 'crops grow 10% faster', 60, 5], ['stargaze', "Stargazer's calm", { speed: { divination: .1 } }, '+10% Starlore speed', 60, 5],
     ['lamp', "Delver's lamp", { xp: { dungeoneering: .1 } }, '+10% Delving xp', 60, 6], ['sea_legs', 'Sea legs', { speed: { sailing: .1 } }, '+10% Seafaring speed', 60, 5],
     ['knack', "Crafter's knack", { speed: { crafting: .08, fletching: .08 } }, '+8% Crafting and Fletching speed', 60, 5], ['ember', 'Ember breath', { xp: { firemaking: .1 } }, '+10% Pyrecraft xp', 60, 4]] };
 /* ======================= CROSS-SKILL RECIPES =======================
@@ -1490,7 +1490,7 @@ WOODS.forEach(([k, n], i) => {
     const id = 'holy_symbol_' + j, i = Math.max(0, TIERS.findIndex(t => t >= lv)), p = lv / 99;
     add(id, `${n} holy symbol`, 'amulet', ['#a07040', '#b8823d', '#e4ecf0', '#e8b923', '#ffe08a', '#fff8d0'][j], val(i, 5), `Prayer points drain ${5 * (j + 1)}% slower while worn.`, { jewel: true });
     wear(id, 'neck', { def: r(2 + 8 * p), acc: r(1 + 6 * p), racc: r(1 + 6 * p), macc: r(1 + 6 * p), pdr: 5 * (j + 1) }, { prayer: lv });
-    add(id + '_u', `Unblessed ${low(n)} symbol`, 'amulet', shade(['#a07040', '#b8823d', '#e4ecf0', '#e8b923', '#ffe08a', '#fff8d0'][j], -.35), val(i, 4), 'Carved but not yet blessed. Bless it at the altar (Prayer) to wear it.');
+    add(id + '_u', `Unblessed ${low(n)} symbol`, 'amulet', shade(['#a07040', '#b8823d', '#e4ecf0', '#e8b923', '#ffe08a', '#fff8d0'][j], -.35), val(i, 4.8), 'Carved but not yet blessed. Bless it at the altar (Prayer) to wear it.');
     act('crafting', { id: id + '_u', group: 'Holy symbols', name: `Unblessed ${low(n)} symbol`, lv, ticks: 5, xp: xpOf(i, 5, 1.3), in: inp, out: { [id + '_u']: 1 }, msg: `You carve a ${low(n)} holy symbol. It needs blessing at the altar.` });
     act('prayer', { id: 'bless_' + j, group: 'Blessing', name: `Bless a ${low(n)} symbol`, lv, ticks: 6, xp: xpOf(i, 6, 1.6), in: { [id + '_u']: 1 }, out: { [id]: 1 }, icon: id, msg: `You bless the ${low(n)} symbol. It glows faintly.` });
   });
@@ -2557,8 +2557,13 @@ const GUIDE = [
 ];
 
 /* ======================= VERSION AND CHANGELOG ======================= */
-const GAME_VERSION = '0.34.1-beta';
+const GAME_VERSION = '0.34.2-beta';
 const CHANGELOG = [
+  ['0.34.2-beta', [
+    'Fixed the skill progress bar: it no longer sits full for a moment before each action lands, and gathering bars glide between swings instead of jumping. Runebinding with a rune pouch no longer fills the bar early.',
+    'A new device or bank tool (harvest sack, pestle and mortar, barbed spear) starts working the moment you make it.',
+    'Balance: the rich compost growth tonic also needs 10 ashes (like the compost bin) and takes a little longer; machine parts and device charges are worth less when sold; blessing a holy symbol adds less to its value.',
+    'The Grace market buff Green thumb is now Gardener\'s whistle, so it no longer shares a name with the Keepers\' Vault perk.']],
   ['0.34.1-beta', [
     'Athletics shortcuts: eleven shortcuts you build once with marks of grace, each a small permanent boost to another skill (Fishing, Woodcutting, Mining, Trapping, Thievery, Cultivation, Excavation, Seafaring, Starlore, Delving, and +2% speed in everything at 94).',
     'The Mark exchange is now the Grace market (Athletics): four short buffs for marks of grace, from +10% speed in one skill to +5% xp in everything. The stock changes every half hour, and each offer can be bought once per stock.',

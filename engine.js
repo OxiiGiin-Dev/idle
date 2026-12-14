@@ -411,6 +411,7 @@ let lostLog = {}; const lostAt = {};
 let routeBox = null; // set while a gathering skill hands out its items
 function giveRaw(id, q) {
   if (!(q > 0)) return 0;
+  if (ITEMS[id] && (ITEMS[id].dev || ITEMS[id].bankPerk) && S && !have(id)) { perkCache = {}; if (S.act) refreshSpeed(); }   // a new device or bank tool starts working at once
   if (COMP_SET.has(id)) { S.comp[id] = (S.comp[id] || 0) + q; return q; }
   if (routeBox && id !== 'coins' && boxAllows(routeBox, id)) { const f = boxFree(routeBox), n = Math.min(q, f); if (n > 0) { const b = S.box[routeBox] || (S.box[routeBox] = {}); b[id] = (b[id] || 0) + n; q -= n; if (!q) return n; }
     if (boxCap(routeBox) && S.boxSell[routeBox] && ITEMS[id].value) { S.bank.coins = (S.bank.coins || 0) + ITEMS[id].value * q; return n + q; } }
@@ -1131,7 +1132,7 @@ function step() {
   }
   const need = ac.pouch ? ac.ticks * (1 + MOULD.time * (pouchN() - 1)) : ac.ticks;
   if (a.p >= need) {
-    a.p -= need; complete(ac, a.s);
+    a.p -= need; a.p0 = a.p; complete(ac, a.s);
     if (ac.stam && (S.mine.stam -= ac.stam) <= 0) { S.mine.stam = 0; S.mine.rest = restTicks(); msg('You run out of stamina and stop to catch your breath.', 'sys'); }
     if (S.act === a && ac.in && Object.entries(ac.in).some(([id, q]) => have(id) < q)) { a.p = 0; stop(`You've run out of ${Object.entries(ac.in).filter(([id, q]) => have(id) < q).map(([id]) => ITEMS[id].name.toLowerCase()).join(' and ')}.`); }
   }
@@ -1769,7 +1770,7 @@ function gatherSwing(a, ac, mult) {
   let dmg = toolPower(s) * SP * (.6 + Math.random() * .8) * (1 + (L - ac.lv) * .005) * mult * (TX ? TX.speed : 1);
   if (s === 'fishing' && !quiet && ac.spot === hotSpot()) dmg *= 1 + HOT.bonus;
   dmg = Math.min(dmg, a.hp + dur * 2, dur / GATHER_TOOL.minTicks * (TX && TX.speed ? TX.speed : 1) * (mult > 1 ? mult : 1));   // at least minTicks swings a node (lucky strikes still cut it short)
-  a.hp -= dmg; if (dmg && GATHER_TOOL.xpPerSwing) gainXp(s, ac.xp * dmg / dur * (TX ? TX.xp : 1));
+  a.hp -= dmg; a.ld = dmg; if (dmg && GATHER_TOOL.xpPerSwing) gainXp(s, ac.xp * dmg / dur * (TX ? TX.xp : 1));
   while (a.hp <= 0) {
     a.hp += dur;
     const OUT = dOut(s, ac), NC = (TX && TX.n) || 1;   // catches this round: one for each trap (Trapping), otherwise 1
@@ -4480,8 +4481,15 @@ function render() { dirty = false; renderHeader(); renderStage(); navTrack(); re
 // smooth action progress between ticks
 function frame() {
   const b = document.getElementById('pbar');
-  if (b && S.act && gatherAct(S.act.s, findA(S.act.s, S.act.a))) { const ac = findA(S.act.s, S.act.a); b.style.width = (ac && S.act.hp != null ? (1 - S.act.hp / rockDur(ac)) * 100 : 0).toFixed(1) + '%'; }
-  else if (b && S.act) { const ac = findA(S.act.s, S.act.a); const f = Math.max(0, Math.min(1, (S.act.p + Math.min(1, (Date.now() - lastTick) / TICK) * SP * (S.act.s === 'smithing' ? strikeVal() : 1)) / ac.ticks)); b.style.width = (f * 100).toFixed(1) + '%'; }
+  const fr = Math.min(1, Math.max(0, (Date.now() - lastTick) / TICK)), a = S.act, ac = b && a && findA(a.s, a.a);
+  let f = null;
+  if (ac && gatherAct(a.s, ac)) { const dur = rockDur(ac); if (a.hp != null) f = (dur - a.hp + fr * Math.min(a.hp, a.ld || 0)) / dur; else f = 0; }   // glide toward the next swing
+  else if (ac && ac.ticks && !(a.p < 0)) {   // tick-based: count whole ticks in this cycle, so the bar fills exactly as the action lands
+    const inc = Math.max(1e-6, SP * (a.s === 'smithing' ? strikeVal() : 1)), need = ac.pouch ? ac.ticks * (1 + MOULD.time * (pouchN() - 1)) : ac.ticks;
+    const p0 = Math.min(a.p0 || 0, a.p), total = Math.max(1, Math.ceil((need - p0) / inc - 1e-9)), el = Math.round((a.p - p0) / inc);
+    f = (el + fr) / total; }
+  else if (ac) f = 0;
+  if (f != null) { const w = (Math.max(0, Math.min(1, f)) * 100).toFixed(1) + '%'; if (b.style.width !== w) b.style.width = w; }
   requestAnimationFrame(frame);
 }
 
@@ -5420,5 +5428,5 @@ if (DESK) { presence(); setInterval(presence, 10000); }
 addEventListener('focus', () => { if (AC) audioApply(); }); addEventListener('blur', () => { if (AC) audioApply(); });
 document.addEventListener('visibilitychange', () => { if (AC) audioApply(); });
 
-window.RSD = { get S() { return S; }, start, have, processMach, machHtml, gmStock, gmBuy, perk, gainXp, qp, qStatus, qReqs, prestOk, prestGain, prestige, shardsHeld, keeperRank, rekindleKnown, qStory, clogTitles, bossAt, offence, foeDef, buff, give, stackCap, bankSlots, usedSlots, strikeVal, ITEMS, card };
+window.RSD = { get S() { return S; }, start, have, processMach, machHtml, gmStock, gmBuy, perk, render, step, save, speedOf, buff, drink, lightIncense, summon, fight: startFight, bumpVer: () => { jver++; mver++; }, gainXp, qp, qStatus, qReqs, prestOk, prestGain, prestige, shardsHeld, keeperRank, rekindleKnown, qStory, clogTitles, bossAt, offence, foeDef, buff, give, stackCap, bankSlots, usedSlots, strikeVal, ITEMS, card };
 }
