@@ -2276,8 +2276,11 @@ const GUIDE = [
 ];
 
 /* ======================= VERSION AND CHANGELOG ======================= */
-const GAME_VERSION = '0.25.2-beta';
+const GAME_VERSION = '0.25.3-beta';
 const CHANGELOG = [
+  ['0.25.3-beta', [
+    'Fixed: in a brand-new game, expert-kit thread tracking threw an error on every xp gain and the Gear tab would not open. Saves from before 0.23 were not affected.',
+    'Fixed: saves made in 0.23 to 0.25.2 could be handed the second starter kit again on each load.']],
   ['0.25.2-beta', [
     'Bank sorting tidy-up: fish roe and foraged food now sort with Food, salves with Potions, pets and remains with Creature drops, smelting spirits and glass-making sand with Ores and bars, and starlight, wisps, star shards and stardust with Magic. Tap Auto-organize in the bank to re-sort.']],
   ['0.25.1-beta', [

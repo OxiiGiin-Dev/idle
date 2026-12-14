@@ -1,7 +1,7 @@
 {
   "name": "runestone-idle",
   "productName": "Runestone Idle",
-  "version": "0.25.2-beta",
+  "version": "0.25.3-beta",
   "description": "A RuneScape-inspired idle skilling game",
   "main": "main.js",
   "private": true,
