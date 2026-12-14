@@ -597,6 +597,7 @@ RUINS.forEach((n, i) => {
   act('dungeoneering', { id: 'delve' + i, name: n, lv: TIERS[i], ticks: 30, xp: xpOf(i, 30, 1.3), icon: logId(i), needFire: true,
     out: { coins: [4 * (i + 1) ** 2, 10 * (i + 1) ** 2] },
     rare: [[oreId(ore[0]), .6, 2 + i], [RUNES[i][0] + '_rune', .5, 5 + 3 * i], [BONES[i][0], .5, 2], ['rough_' + GEMS[Math.min(3, Math.floor(i / 3))][0], .12, 1],
+      ...(i >= 5 ? [['gloom_flux', .35, [1, 1 + Math.floor(i / 3)]]] : []),
       ...DELVE_UNIQUES.filter(u => u[4] <= i).map(u => [u[0], .004, 1, `Something glints in the dark: a ${low(ITEMS[u[0]].name)}!`])],
     fail: .25, failDrop: .01, failMin: .05, stun: 10, failMsg: 'You get lost in the dark and have to retreat.', msg: `You return from the ${low(n)} with your haul.` });
 });
@@ -826,7 +827,7 @@ const FAMILIARS = [
 FAMILIARS.forEach(([n, c, fx, sec, desc], i) => {
   add('pouch_' + i, `${n} pouch`, 'pouch', c, val(i, 3), `Summon a ${low(n)} for 30 minutes: ${desc}. Needs Invocation ${TIERS[i]}.`,
     { stack: true, fam: Object.assign({ name: n, lv: TIERS[i], desc, sxp: xpOf(i, 2, .6) }, fx) });
-  act('summoning', { id: 'pouch_' + i, group: 'Pouches', name: `${n} pouch`, lv: TIERS[i], ticks: 4, xp: xpOf(i, 4, 2.2), in: { [charmOf(i)]: 1, ['starlight_' + i]: 5 + i, [sec]: 1, linen: 1 }, out: { ['pouch_' + i]: 1 }, msg: `You bind a ${low(n)} pouch.` });
+  act('summoning', { id: 'pouch_' + i, group: 'Pouches', name: `${n} pouch`, lv: TIERS[i], ticks: 4, xp: xpOf(i, 4, 2.2), in: { [charmOf(i)]: 1, ['starlight_' + i]: 5 + i, [sec]: 1, linen: 1, [FISH[i][0]]: 1 }, out: { ['pouch_' + i]: 1 }, msg: `You bind a ${low(n)} pouch.` });
 });
 
 /* ---------- HOMESTEAD (construction): planks, furniture, and rooms with permanent perks ---------- */
@@ -853,15 +854,15 @@ const ROOMS = [
   ['hearth', 'Kitchen', ['Stove', 'Larder', 'Sink', 'Spice rack'], { speed: { cooking: .08 }, safe: { cooking: .25 } }, 'Cooking speed, a quarter fewer burns', { bronze_bar: 5, clay_bowl: 9, glazed_pot: 6 }],
   ['workshop', 'Workshop', ['Workbench', 'Tool rack', 'Lathe', 'Vice'], { speed: { fletching: .07, crafting: .07 }, extra: { fletching: .06, crafting: .06 } }, 'Fletching and Crafting speed, chance of a second product', { iron_bar: 8 }],
   ['smithy', 'Smithy', ['Anvil', 'Bellows', 'Quench tub', 'Tool chest'], { speed: { smithing: .08 }, save: { smithing: .06 } }, 'Smithing speed, chance to save your bars', { steel_bar: 10 }],
-  ['chapel', 'Chapel', ['Altar', 'Pews', 'Stained window', 'Font'], { xp: { prayer: .12 } }, 'Prayer xp', { silver_bar: 10, garnet: 1, glazed_vase: 3 }],
+  ['chapel', 'Chapel', ['Altar', 'Pews', 'Stained window', 'Font'], { xp: { prayer: .12 } }, 'Prayer xp', { silver_bar: 10, garnet: 1, glazed_vase: 3, antique_2: 3 }],
   ['study', 'Study', ['Desk', 'Bookcase', 'Rune lectern', 'Globe'], { speed: { runecrafting: .07, herblore: .07 }, extra: { runecrafting: .08 }, save: { herblore: .08 } }, 'Runebinding and Apothecary speed, extra runes, chance to save ingredients', { linen: 30 }],
   ['greenhouse', 'Greenhouse', ['Planters', 'Glass roof', 'Water barrel', 'Potting bench'], { grow: .12 }, 'faster crop growth', { glass: 40, clay_urn: 6 }],
-  ['trophy_hall', 'Trophy hall', ['Mounted head', 'Weapon rack', 'Banner', 'Display case'], { dmg: .04 }, 'damage in all combat', { verdite_bar: 12 }],
-  ['armoury', 'Armoury', ['Armour stand', 'Shield wall', 'Whetstone', 'Training dummy'], { def: .04 }, 'defence', { duskiron_bar: 12 }],
+  ['trophy_hall', 'Trophy hall', ['Mounted head', 'Weapon rack', 'Banner', 'Display case'], { dmg: .04 }, 'damage in all combat', { verdite_bar: 12, bow_6: 3 }],
+  ['armoury', 'Armoury', ['Armour stand', 'Shield wall', 'Whetstone', 'Training dummy'], { def: .04 }, 'defence', { duskiron_bar: 12, cbow_7: 3 }],
   ['menagerie', 'Menagerie', ['Pet bed', 'Feeding trough', 'Spirit perch', 'Aviary'], { fam: .25 }, 'familiar duration', { azurite_bar: 12, starlight_8: 50 }],
-  ['observatory', 'Observatory', ['Telescope', 'Star chart', 'Orrery', 'Sextant'], { speed: { divination: .12 }, save: { invention: .1 } }, 'Starlore speed, chance to save Tinkering materials', { glass: 60, amethyst: 1 }],
+  ['observatory', 'Observatory', ['Telescope', 'Star chart', 'Orrery', 'Sextant'], { speed: { divination: .12 }, save: { invention: .1 } }, 'Starlore speed, chance to save Tinkering materials', { glass: 60, amethyst: 1, antique_5: 3 }],
   ['vault_room', 'Strongroom', ['Vault door', 'Coffers', 'Lock wheel', 'Ledger'], { offline: 4 }, 'extra offline hours', { lunarite_bar: 15, pearl: 6 }],
-  ['throne_room', 'Throne room', ['Throne', 'Carpet', 'Chandelier', 'Dais'], { xpAll: .03 }, 'xp in every skill', { celestium_bar: 15, starstone: 1, pearl: 12 }],
+  ['throne_room', 'Throne room', ['Throne', 'Carpet', 'Chandelier', 'Dais'], { xpAll: .03 }, 'xp in every skill', { celestium_bar: 15, starstone: 1, pearl: 12, antique_4: 3 }],
   ['lumber_yard', 'Lumber yard', ['Saw pit', 'Log rack', 'Drying shed', 'Chopping block'], { speed: { woodcutting: .06, construction: .06 } }, 'Woodcutting and Building speed', { bronze_bar: 6 }, { i: 0, lv: 5 }],
   ['masons_yard', "Mason's yard", ['Stone saw', 'Block hoist', 'Chisel bench', 'Rubble cart'], { speed: { mining: .06 }, xp: { mining: .04 } }, 'Mining speed and xp', { stone_block: 30 }, { i: 1, lv: 14 }],
   ['boathouse', 'Boathouse', ['Net loft', 'Slipway', 'Bait cellar', 'Rope walk'], { speed: { fishing: .06, sailing: .06 } }, 'Fishing and Seafaring speed', { linen: 30, coral: 30 }, { i: 2, lv: 23 }],
@@ -869,7 +870,8 @@ const ROOMS = [
   ['stable', 'Stable', ['Stalls', 'Tack wall', 'Hay loft', 'Farrier’s corner'], { speed: { agility: .08, hunter: .06 } }, 'Athletics and Trapping speed', { steel_bar: 10 }, { i: 4, lv: 41 }],
   ['counting_house', 'Counting house', ['Ledger desk', 'Coin scales', 'Strongbox', 'Abacus'], { speed: { thieving: .06 }, xp: { thieving: .05 } }, 'Thievery speed and xp', { gold_bar: 8 }, { i: 5, lv: 50 }],
   ['war_room', 'War room', ['Map table', 'Bounty board', 'Trophy case', 'Drill yard'], { xp: { slayer: .08, dungeoneering: .06 } }, 'Slayer and Delving xp', { verdite_bar: 10 }, { i: 6, lv: 59 }],
-  ['rune_gallery', 'Rune gallery', ['Rune racks', 'Focus stone', 'Scribe’s desk', 'Warding circle'], { xp: { magic: .06, summoning: .06 } }, 'Magic and Invocation xp', { amethyst: 2 }, { i: 7, lv: 68 }]];
+  ['rune_gallery', 'Rune gallery', ['Rune racks', 'Focus stone', 'Scribe’s desk', 'Warding circle'], { xp: { magic: .06, summoning: .06 } }, 'Magic and Invocation xp', { amethyst: 2 }, { i: 7, lv: 68 }],
+  ['museum', 'Museum', ['Display cases', 'Plinths', 'Tapestry wall', 'Curator’s desk'], { xp: { archaeology: .08 }, speed: { archaeology: .05 } }, 'Excavation xp and speed', { antique_0: 6, antique_1: 6 }, { i: 4, lv: 38 }]];
 const ROOM_TIERS = ['Basic', 'Fine', 'Grand', 'Royal', 'Mythic'];
 // Furnishing materials made by other skills: nails and gold leaf (Smithing), varnish (Apothecary), upholstery and star inlay (Crafting), marble (Mining).
 add('nails', 'Nails', 'arrow', '#9097a0', 1, 'A handful of nails. Every furnishing needs them.', { stack: true });
@@ -1009,7 +1011,7 @@ ISLANDS.forEach((n, i) => {
   act('sailing', { id: 'voyage' + i, group: 'Voyages', name: `Voyage: ${n}`, lv: TIERS[i], ticks: 60, xp: xpOf(i, 60, 1.3), needBuilt: ship, icon: 'rations', place: n,
     desc: `Rations per haul: ${1 + Math.floor(i / 3)}. Tap to choose, then Set sail.`,
     rat: 1 + Math.floor(i / 3), out: { coins: [20 * (i + 1) ** 2, 45 * (i + 1) ** 2] },
-    rare: [['coral', .5, 2 + i], ['pearl', .08 + .02 * i, 1], ['sea_chest', .05 + .01 * i, 1, 'You haul a sea chest aboard!'], [VEG[i][0] + '_seed', .3, 4], [HERBS[i][0] + '_seed', .2, 2]],
+    rare: [['coral', .5, 2 + i], ['pearl', .08 + .02 * i, 1], ...(i >= 5 ? [['brine_crystal', .1 + .02 * i, [1, 2]]] : []), ['sea_chest', .05 + .01 * i, 1, 'You haul a sea chest aboard!'], [VEG[i][0] + '_seed', .3, 4], [HERBS[i][0] + '_seed', .2, 2]],
     msg: `You return from ${n}.`, tier: i });
 });
 
@@ -1363,6 +1365,20 @@ SKILLS.fishing.actions.forEach(a => { const f = FISH.find(r => r[0] === a.id); i
   a.group = `${spot} (${f[2].toLowerCase()})`; a.spot = spot; if (gear) a.needItem = gear; });
 { const SO = Object.values(SPOTS).map(([s]) => s); SKILLS.fishing.actions.sort((x, y) => SO.indexOf(x.spot) - SO.indexOf(y.spot) || x.lv - y.lv); }
 
+/* 0.33.2 cross-skill links: Cooking, Fletching, Apothecary, Delving, Seafaring and Athletics now feed other skills. */
+add('honey_glaze', 'Honey glaze', 'vial', '#e8a020', 12, 'Honey boiled down to a glaze (Cooking). Apothecary binds salves with it.', { stack: true });
+act('cooking', { id: 'honey_glaze', group: 'Kitchen basics', name: 'Honey glaze', lv: 12, ticks: 3, xp: xpOf(1, 3, .9), in: { honeycomb: 2 }, out: { honey_glaze: 2 }, msg: 'You boil the honey down to a glaze.' });
+act('cooking', { id: 'scrap_compost', group: 'Kitchen basics', name: 'Scraps into compost', lv: 1, ticks: 3, xp: xpOf(0, 3, .5), in: { burnt_fish: 3, bucket: 1 }, out: { compost: 1 }, desc: 'Burnt food is still good for the garden (Cultivation).', msg: 'You scrape the burnt scraps into a bucket of compost.' });
+add('barbed_spear', 'Barbed hunting spear', 'arrow', '#8a6a4a', 90, 'Kept in your bank: 5% chance of a second catch when Trapping.', { bankPerk: { extra: { hunter: .05 } } });
+act('fletching', { id: 'barbed_spear', group: 'Hunting gear', name: 'Barbed hunting spear', lv: 30, ticks: 8, xp: xpOf(3, 8, 1.2), in: { [logId(3)]: 2, steel_bar: 1, feather: 10 }, out: { barbed_spear: 1 }, msg: 'You fit a barbed head to the spear.' });
+act('herblore', { id: 'tonic_rich', group: 'Growth tonics', name: 'Growth tonic (rich compost)', lv: 20, ticks: 3, xp: xpOf(2, 3, 1.1), in: { compost: 1, infusion_2: 1 }, out: { rich_compost: 1 }, desc: 'Steeps a bucket of compost into rich compost for Cultivation.', msg: 'The compost darkens as the tonic soaks in.' });
+act('herblore', { id: 'tonic_star', group: 'Growth tonics', name: 'Growth tonic (starloam)', lv: 56, ticks: 3, xp: xpOf(6, 3, 1.1), in: { rich_compost: 1, infusion_6: 1, starlight_6: 5 }, out: { star_compost: 1 }, desc: 'Steeps rich compost into starloam for Cultivation.', msg: 'The compost glitters faintly.' });
+add('gloom_flux', 'Gloom flux', 'dust', '#4a3a5a', 40, 'Found deep in ruins (Delving). Smelt a high bar with it instead of coal.', { stack: true });
+BARS.filter(b => b[3] >= 6).forEach(([k, n, c, i, inp]) => act('smithing', { id: k + '_bar_flux', group: 'Fluxed smelting', name: `${n} bar (gloom flux)`, lv: Math.min(99, TIERS[i] + 2), ticks: 4, xp: xpOf(i, 4, 1.1),
+  in: Object.assign(Object.fromEntries(Object.entries(inp).filter(([o]) => o !== 'coal')), { gloom_flux: 1 }), out: { [k + '_bar']: 1 }, icon: k + '_bar', msg: `The flux burns clean: a ${low(n)} bar with no coal.` }));
+add('brine_crystal', 'Brine crystal', 'ugem', '#7ad8e0', 60, 'Salt-grown crystal from the far seas (Seafaring). Gemsight splits a rough gem cleanly with it.', { stack: true });
+[['nails', 2, { nails: 100 }], ['rich_compost', 2, { rich_compost: 2 }], ['bait_worms', 1, { bait_worms: 25 }], ['linen', 1, { linen: 12 }], ['vial', 1, { vial: 25 }], ['coal', 2, { coal: 10 }]].forEach(([id, m, out], j) =>
+  act('agility', { id: 'mx_' + id, group: 'Mark exchange', name: `Trade for ${low(ITEMS[id].name)}`, lv: 10 + 8 * j, ticks: 1, xp: 1, in: { grace_mark: m }, out, icon: id, desc: 'Rooftop runners trade supplies for marks of grace.', msg: 'The runners hand over your supplies.' }));
 /* ======================= CROSS-SKILL RECIPES =======================
    Recipes that need products from several skills. Each set has a tier every 9 levels. */
 // Cooking: stews from cooked fish (Fishing) and vegetables (Cultivation). Heal 60% more than the fish alone.
@@ -1540,7 +1556,7 @@ SKILLS.agility.actions.forEach(a => { if (!a.group) a.group = 'Courses'; });
      - Shortcuts: at AGI.shortcuts levels above a course's requirement you learn a shortcut: one obstacle fewer and the lap AGI.cut (10%) quicker (at least 2 obstacles remain). */
 const AGI = { paceStep: .03, paceMax: 1.3, shortcuts: [8, 16], cut: .1 };
 { const POOL = ['balance beam', 'rope swing', 'low wall', 'cargo net', 'monkey bars', 'stepping stones', 'narrow ledge', 'zip line', 'gap jump', 'drainpipe', 'tightrope', 'hurdles', 'tunnel crawl', 'climbing wall', 'swinging logs', 'roof gap', 'water jump'];
-  SKILLS.agility.actions.forEach((a, i) => { const n = a.group === 'Courses' ? 4 + Math.floor(i / 3) : 5 + Math.floor((i - COURSES.length) / 2);
+  SKILLS.agility.actions.filter(a => a.group !== 'Mark exchange').forEach((a, i) => { const n = a.group === 'Courses' ? 4 + Math.floor(i / 3) : 5 + Math.floor((i - COURSES.length) / 2);
     a.obs = Array.from({ length: n }, (_, k) => POOL[(i * 3 + k * 5) % POOL.length]); a.stam = 1; }); }
 [['hood', 'Graceful hood', 'hood', 'head', 15], ['top', 'Graceful top', 'body', 'body', 25], ['legs', 'Graceful legs', 'chaps', 'legs', 20],
   ['gloves', 'Graceful gloves', 'gloves', 'hands', 12], ['boots', 'Graceful boots', 'boots', 'feet', 12], ['cape', 'Graceful cape', 'cape', 'cape', 18]].forEach(([k, n, shape, slot, marks], j) => {
@@ -1572,7 +1588,7 @@ act('cooking', { id: 'honey_cake', group: 'Pies & cakes', name: 'Honey cake', lv
 HERBS.filter((h, i) => i % 2 === 0).forEach(([k, n], j) => {
   const i = j * 2, id = k + '_salve', heal = 8 + 5 * i;
   add(id, `${n} salve`, 'potion', ITEMS[k].color, val(i, 3), `A soothing salve. Heals ${heal}.`, { heal });
-  act('herblore', { id, group: 'Salves', name: `${n} salve`, lv: Math.min(99, TIERS[i] + 3), ticks: 4, xp: xpOf(i, 4, 1.3), in: { [k]: 1, honeycomb: 1 }, out: { [id]: 1 }, msg: `You mix a ${low(n)} salve.` });
+  act('herblore', { id, group: 'Salves', name: `${n} salve`, lv: Math.min(99, TIERS[i] + 3), ticks: 4, xp: xpOf(i, 4, 1.3), in: { [k]: 1, honey_glaze: 1 }, out: { [id]: 1 }, msg: `You mix a ${low(n)} salve.` });
 });
 // Fletching: resin-sealed arrows hit harder (Woodcutting resin)
 Object.keys(ITEMS).filter(id => /_arrow$/.test(id) && ITEMS[id].slot === 'ammo').forEach((a, i) => {
@@ -1645,6 +1661,7 @@ act('magic', { id: 'quicken_soil', group: 'Elemental craft', name: 'Quicken Soil
 act('magic', { id: 'glassfire', group: 'Elemental craft', name: 'Glassfire', lv: 38, ticks: 3, xp: mxp(38, 3), in: { sand: 3, [R_('flame')]: 3, [R_('wind')]: 1 }, out: { glass: 3 }, xpAlso: { crafting: 30 }, desc: 'Melts sand into glass, no ashes needed.', msg: 'The sand runs and sets into glass.' });
 act('magic', { id: 'tideturn', group: 'Elemental craft', name: 'Tideturn Bait', lv: 48, ticks: 3, xp: mxp(48, 3), in: { raw_silverfry: 2, [R_('tide')]: 2 }, out: { cut_bait: 8 }, xpAlso: { fishing: 40 }, desc: 'Stretches two small fish into a lot of bait.', msg: 'The fish come apart into bait.' });
 GEMS.forEach(([k, n], g) => act('magic', { id: 'gemsight_' + k, group: 'Gemsight', name: `Gemsight: ${low(n)}`, lv: [58, 66, 74, 86][g], ticks: 3, xp: mxp([58, 66, 74, 86][g], 3), in: { ['rough_' + k]: 1, [R_('light')]: 2, [R_('stone')]: 2 }, out: { [k]: 1 }, xpAlso: { crafting: Math.round(xpOf(g * 3, 3, .5)) }, desc: 'Cuts a gem by sight alone. Never slips, never flawless.', msg: 'The stone falls away from the gem.' }));
+GEMS.slice(2).forEach(([k, n], g) => act('magic', { id: 'brinesight_' + k, group: 'Gemsight', name: `Brinesight: ${low(n)}`, lv: [78, 90][g], ticks: 4, xp: Math.round(mxp([78, 90][g], 4) * 1.3), in: { ['rough_' + k]: 1, brine_crystal: 1, [R_('light')]: 3, [R_('tide')]: 3 }, out: { [k]: 2 }, xpAlso: { crafting: Math.round(xpOf((g + 2) * 3, 3, .5)) }, desc: 'The brine splits the rough gem into two cut gems.', msg: `The brine crystal splits the ${low(n)} cleanly in two.` }));
 act('magic', { id: 'ward_weave', group: 'Elemental craft', name: 'Ward Weave', lv: 80, ticks: 3, xp: mxp(80, 3), in: { linen: 5, [R_('shadow')]: 2, [R_('light')]: 2 }, out: { upholstery: 1 }, xpAlso: { construction: 120 }, desc: 'Weaves linen into upholstery.', msg: 'The linen folds itself into padding.' });
 act('magic', { id: 'starloam', group: 'Elemental craft', name: 'Starloam Blessing', lv: 88, ticks: 4, xp: mxp(88, 4), in: { compost: 5, stardust: 5, [R_('star')]: 2 }, out: { star_compost: 1 }, xpAlso: { farming: 200 }, desc: 'Turns compost into starloam.', msg: 'Starlight sinks into the soil.' });
 act('magic', { id: 'gilding', group: 'Elemental craft', name: 'Gilding', lv: 95, ticks: 3, xp: mxp(95, 3), in: { gold_bar: 1, [R_('light')]: 4, [R_('primal')]: 1 }, out: { gold_leaf: 4 }, xpAlso: { crafting: 200 }, desc: 'Beats a gold bar into twice the gold leaf an anvil gets.', msg: 'The bar thins into shining leaf.' });
@@ -2469,8 +2486,15 @@ const GUIDE = [
 ];
 
 /* ======================= VERSION AND CHANGELOG ======================= */
-const GAME_VERSION = '0.33.1-beta';
+const GAME_VERSION = '0.33.2-beta';
 const CHANGELOG = [
+  ['0.33.2-beta', [
+    'Excavation: a new Museum room (Building 38) for Excavation xp and speed, furnished with restored antiques. Antiques also go into Chapel, Observatory and Throne room furnishings.',
+    'Cooking feeds other skills: honey glaze (Apothecary salves now use it), burnt food scraped into compost (Cultivation), and every Invocation familiar pouch takes a cooked fish as familiar food.',
+    'Fletching: a Barbed hunting spear that gives a 5% chance of a second catch when Trapping, just by being in your bank. Bows and crossbows hang on the Trophy hall and Armoury weapon racks.',
+    'Apothecary: growth tonics turn compost into rich compost, and rich compost into starloam, for Cultivation.',
+    'Delving drops gloom flux in the deeper ruins: smelt verdite and higher bars with it instead of coal. Seafaring brings back brine crystals from the far seas: Brinesight splits a rough amethyst or starstone into two cut gems.',
+    'Athletics: the Mark exchange trades marks of grace for nails, rich compost, bait, linen, vials and coal.']],
   ['0.33.1-beta', [
     'Holy symbols work like RuneScape: Crafting carves an unblessed symbol, and you bless it at the altar for Prayer xp. Only blessed symbols can be worn.',
     'New Crafting tools that work just by sitting in your bank: a Harvest sack (linen and hare pelts) makes every Cultivation harvest 5% bigger, and a Pestle and mortar (two stone bowls) gives a 5% chance to keep your Apothecary ingredients.',
