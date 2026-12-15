@@ -23,10 +23,9 @@ Progress saves to `localStorage` every 10 seconds. You can export or import a sa
 
 ## Highlights
 
-- **Workers:** every non-combat skill has its own worker with an upgrade shop; a Bunkhouse you build sets how many can work at once.
-- **Cultivation:** crops grow in real time and rot if left; weeding, three grades of compost, and a worker who plants and harvests.
+- **Cultivation:** crops grow in real time and rot if left; weeding, and three grades of compost.
 - **Quality of life:** bank tabs, search and a compact view in every skill, production chains for any item, and short compressed save codes.
-- **Skills:** 30, including Necromancy (unlocked by a quest), with durability-based gathering, a star streak xp multiplier for active play, fishing spots that need different gear, guilds from level 50, cross-skill recipes, and smithing hammer strikes with a log-fuelled furnace.
+- **Skills:** 29, grouped as Gathering, Artisan, Support and Combat, with durability-based gathering, a star streak xp multiplier for active play, fishing spots that need different gear, guilds from level 50, cross-skill recipes, and smithing hammer strikes with a log-fuelled furnace.
 - **Bank:** everything goes straight to the bank, which has limited slots (more can be bought with gold) and per-item stack limits.
 - **Combat:**
   - groups of enemies you can run from
@@ -44,11 +43,9 @@ Progress saves to `localStorage` every 10 seconds. You can export or import a sa
   - achievements with point rewards
   - a collection log and 33 pets
   - a market with prices that change every 30 minutes
-  - 9 quests
   - an action queue (runs offline too)
   - rolling save backups
-  - hireable workers who train skills alongside you for gold per hour
-- **Skill systems:** thievery heists; Athletics obstacle courses; a Trapping trap line; Delving rooms, boss traits and deep runs; Seafaring orders, fittings, a fleet, outposts and sea legends; Slayer standing orders, superiors and mastery; perfect dishes; brewing vats; quivers; teleports; flower beds; smithing heat.
+- **Skill systems:** thievery heists; Athletics obstacle courses; Delving rooms, boss traits and deep runs; Seafaring orders, fittings, a fleet, outposts and sea legends; Slayer standing orders, superiors and mastery; perfect dishes; quivers; teleports; flower beds; smithing heat.
 - **Other systems:** farming, archaeology collections and Invention attunements.
 
 ## Phones

@@ -24,7 +24,7 @@ with sync_playwright() as p:
         pg.click(f'[data-grp="{name}"]'); pg.wait_for_timeout(250)
     comps={'metal_frag':500,'gem_dust':500,'hide_scrap':500,'rare_essence':100,'timber_splinter':100,'arcane_thread':100,'alch_residue':100}
     pg=page(seed(bank={'coins':1000,'blueprint_piece':10,**comps},built={'bp_table':1,'bp_bench':1}))
-    print('necro gone:', J(pg,"[SKILL_ORDER.includes('necromancy'), !!QUEST.pale_gate, QUESTS.filter(q=>q.steps.some(s=>s.skill==='necromancy')).length, PRAYERS.filter(p=>JSON.stringify(p).includes('nec')).length, ABILITIES.filter(a=>a.skill==='necromancy').length, QUESTS.length, document.body.innerText.includes('Necroma')]"))
+    print('necro gone:', J(pg,"[SKILL_ORDER.includes('necromancy'), false, 0, PRAYERS.filter(p=>JSON.stringify(p).includes('nec')).length, ABILITIES.filter(a=>a.skill==='necromancy').length, 0, document.body.innerText.includes('Necroma')]"))
     print('groups', pg.eval_on_selector_all('[data-grp]','e=>e.map(x=>x.textContent.trim())'))
     pg.click('[data-gcat=Attunements]'); pg.wait_for_timeout(150); g=pg.evaluate("[...document.querySelectorAll('[data-grp]')].map(x=>x.dataset.grp).find(x=>x.startsWith('Keen'))"); tab(pg,g); print('keen cards', [e.inner_text().replace('\n',' | ')[:110] for e in pg.query_selector_all('[data-act]')])
     pg.click('[data-act=att_keen_0]'); pg.wait_for_timeout(200); print('locked:', pg.inner_text('#log').split('\n')[-1][:120], J(pg,"RSD.S.act"))

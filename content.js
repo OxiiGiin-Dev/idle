@@ -93,7 +93,7 @@ const SKILL_DESC = {
   crafting: 'Make jewellery, leather armour, glass and gear from raw materials.',
   herblore: 'Brew potions from herbs.',
   runecrafting: 'Bind runestones into runes, and make staffs, wands, orbs and robes.',
-  construction: 'Build rooms and furniture in your house for permanent bonuses, including the Bunkhouse for your workers.',
+  construction: 'Build rooms and furniture in your house for permanent bonuses.',
   summoning: 'Make pouches from charms and summon familiars that fight or skill with you.',
   invention: 'Salvage items into components, then build attunements for your gear, machine parts, charged devices that boost other skills, and auto machines that gather while you\'re away.',
 };
@@ -254,7 +254,7 @@ BEASTS.forEach(([k, n, m, id], i) => act('hunter', { id: k, name: `${m} ${low(n)
      haul    animals' worth of loot per minute of waiting (so a longer trap holds more), times the style's and bait's `haul`
      xpShare the share of the tier's normal xp rate one trap earns while it's set (6 traps checked promptly = 72% of an active hour)
    You need a trap kit on your toolbelt good enough for the animal (same rule as tracking it). Checking a trap resets it.
-   Styles trade speed for haul; bait is used up one per set. Your Trapping worker, while working, checks and resets traps (no xp). */
+   Styles trade speed for haul; bait is used up one per set. */
 const TRAPS = { slots: [1, 20, 40, 60, 80, 95], wait: tier => 3 + tier, keep: 120, chance: { base: .65, perLv: .01, max: .92 }, haul: 1.5, xpShare: .12,
   styles: { snare: { name: 'Snare', wait: .7, haul: .8, desc: 'Quick: best if you check often' }, cage: { name: 'Cage trap', wait: 1, haul: 1, desc: 'The standard' }, deadfall: { name: 'Deadfall', wait: 1.5, haul: 1.5, desc: 'Slow: holds more, fewer visits' } },
   baits: { none: { name: 'No bait' }, worms: { name: 'Worms', item: 'bait_worms', chance: .15, desc: '+15% chance of a catch' }, veg: { name: 'Vegetables', veg: true, haul: 1.5, desc: '+50% catch size (uses your cheapest vegetable)' },
@@ -907,17 +907,7 @@ ROOMS.forEach(([id, n, spots, perk, what, extra, own], idx) => {
   }));
 });
 
-// Bunkhouse: houses your workers. Built: +1 worker at a time; each furnishing (3 spots x Basic/Fine/Grand) adds +1 more (see WORKER.capBase).
 act('construction', { id: 'bucket', group: 'Sawing', name: 'Wooden buckets', lv: 1, ticks: 3, xp: xpOf(0, 3, .8), in: { plank_0: 1 }, out: { bucket: 2 }, msg: 'You cooper two wooden buckets.' });
-act('construction', { id: 'bunkhouse', group: 'Bunkhouse', name: 'Build the bunkhouse', lv: 1, ticks: 30, xp: xpOf(0, 30, 1.3), in: { plank_0: 12 }, out: {}, once: true, bunk: true, icon: 'plank_0',
-  desc: 'Workers need somewhere to live: building it lets 1 worker work at a time, and each furnishing adds 1 more.', msg: 'The bunkhouse is built! Your workers have somewhere to sleep.' });
-['Bunk beds', 'Lockers', 'Mess table'].forEach((sp, j) => ROOM_TIERS.slice(0, 3).forEach((tn, t) => {
-  const w = Math.min(11, 3 * t + j + 1), inp = { ['plank_' + w]: 8 + 4 * t + 2 * j };
-  if (t === 1) inp.linen = 8 + 2 * j;
-  if (t === 2) inp.steel_bar = 4 + 2 * j;
-  act('construction', { id: `bunkhouse_${j}_${t}`, group: 'Bunkhouse', name: `${tn} ${low(sp)}`, lv: Math.min(99, 8 + 6 * j + 30 * t), ticks: 20, xp: xpOf(Math.min(11, w), 20, 1.4), in: inp, out: {}, once: true, bunk: true,
-    needBuilt: t ? `bunkhouse_${j}_${t - 1}` : 'bunkhouse', icon: 'plank_' + w, desc: `${tn} furnishing for the bunkhouse: +1 worker at a time.`, msg: `You install ${low(tn)} ${low(sp)} in the bunkhouse. One more worker can work at a time.` });
-}));
 
 /* ---------- TINKERING (invention) ----------
    Only trained by destroying items (Salvage) and building attunements. Destroyed items give components that match
@@ -1383,9 +1373,13 @@ ITEM_MIGRATE.parts = 'metal_frag';
 const CROP_MIGRATE = { potato: 'turnip', onion: 'leek', cabbage: 'kale', tomato: 'beetroot', sweetcorn: 'squash', strawberry: 'sunberry', watermelon: 'honeymelon', pumpkin: 'gourd' };
 
 // Display order in the skills panel
-const SKILL_ORDER = ['attack', 'strength', 'defence', 'vitality', 'ranged', 'magic', 'prayer', 'slayer', 'summoning',
-  'woodcutting', 'mining', 'fishing', 'hunter', 'farming', 'thieving', 'agility', 'dungeoneering', 'divination', 'archaeology', 'sailing',
-  'firemaking', 'cooking', 'smithing', 'fletching', 'crafting', 'herblore', 'runecrafting', 'construction', 'invention'];
+// Skill types, as RuneScape 3 groups them (Seafaring and Tinkering sit under Support here). The skills list is shown in this order.
+const SKILL_TYPES = [
+  ['Gathering', ['woodcutting', 'mining', 'fishing', 'hunter', 'farming', 'divination', 'archaeology']],
+  ['Artisan', ['firemaking', 'cooking', 'smithing', 'fletching', 'crafting', 'herblore', 'runecrafting', 'construction']],
+  ['Support', ['agility', 'thieving', 'dungeoneering', 'slayer', 'sailing', 'invention']],
+  ['Combat', ['attack', 'strength', 'defence', 'vitality', 'ranged', 'magic', 'prayer', 'summoning']]];
+const SKILL_ORDER = SKILL_TYPES.flatMap(t => t[1]);
 const GEAR = ['', 'head', '', 'cape', 'neck', 'ammo', 'weapon', 'body', 'shield', '', 'legs', '', 'hands', 'feet', 'ring'];
 
 /* ======================= FISHING SPOTS ======================= */
@@ -1435,17 +1429,6 @@ const SHORTCUTS = [
   ['sc_summit', 'Summit traverse', 94, { speedAll: .02 }, '+2% speed in every skill', { grace_mark: 100, plank_10: 10 }]];
 SHORTCUTS.forEach(([id, n, lv, perk, what, inp]) => { const i = TIERS.findIndex(t => t >= lv);
   act('agility', { id, group: 'Shortcuts', name: n, lv, ticks: 15, xp: xpOf(i, 15, 1.5), in: inp, out: {}, once: true, shortcut: perk, icon: 'grace_mark', desc: `A shortcut you build once: ${what}, for good.`, msg: `You open up the ${low(n)}: ${what}.` }); });
-/* Grace market: marks of grace buy short buffs. The stock changes every half hour; each offer can be bought once per stock. */
-const GRACE_MKT = { slots: 4, every: 30 * 60e3, maxMin: 180,
-  pool: [['second_wind', "Runner's second wind", { speedAll: .05 }, '+5% speed in every skill', 30, 8], ['keen_eye', 'Keen eye', { rare: .1 }, '+10% rare finds', 30, 6],
-    ['scholar', "Scholar's focus", { xpAll: .05 }, '+5% xp in every skill', 30, 10], ['chalk', 'Quarry chalk', { speed: { mining: .1 } }, '+10% Mining speed', 60, 4],
-    ['grip', "Lumberjack's grip", { speed: { woodcutting: .1 } }, '+10% Woodcutting speed', 60, 4], ['patience', "Angler's patience", { extra: { fishing: .08 } }, '8% chance of a second fish', 60, 5],
-    ['soft_step', "Trapper's soft step", { speed: { hunter: .1 } }, '+10% Trapping speed', 60, 5], ['fingers', 'Light fingers', { xp: { thieving: .1 } }, '+10% Thievery xp', 60, 5],
-    ['steady', 'Steady hands', { safe: { cooking: .4 } }, '40% fewer burns', 60, 3], ['rhythm', 'Forge rhythm', { speed: { smithing: .08 } }, '+8% Smithing speed', 60, 5],
-    ['notes', "Herbalist's notes", { save: { herblore: .08 } }, '8% chance to keep ingredients', 60, 5], ['focus', 'Rune focus', { extra: { runecrafting: .06 } }, '6% chance of extra runes', 60, 6],
-    ['thumb', "Gardener's whistle", { grow: .1 }, 'crops grow 10% faster', 60, 5], ['stargaze', "Stargazer's calm", { speed: { divination: .1 } }, '+10% Starlore speed', 60, 5],
-    ['lamp', "Delver's lamp", { xp: { dungeoneering: .1 } }, '+10% Delving xp', 60, 6], ['sea_legs', 'Sea legs', { speed: { sailing: .1 } }, '+10% Seafaring speed', 60, 5],
-    ['knack', "Crafter's knack", { speed: { crafting: .08, fletching: .08 } }, '+8% Crafting and Fletching speed', 60, 5], ['ember', 'Ember breath', { xp: { firemaking: .1 } }, '+10% Pyrecraft xp', 60, 4]] };
 /* ======================= CROSS-SKILL RECIPES =======================
    Recipes that need products from several skills. Each set has a tier every 9 levels. */
 // Cooking: stews from cooked fish (Fishing) and vegetables (Cultivation). Heal 60% more than the fish alone.
@@ -1759,35 +1742,6 @@ for (const k in GUILDS) {
 }
 
 
-/* ======================= QUESTS ======================= */
-// Steps: lv {skill, lv} · items {items: {id: n}} handed in · kill {mon, n} after starting the step · delve {i} clear a ruin
-// after starting the step · total {n} total level · stat {key, n}. Rewards: xp, gold, items, qp, perk (permanent), unlock (a skill).
-const QUESTS = [
-  { id: 'spark', name: 'A Spark in the Dark', giver: 'Old Tamsin, the smith', story: 'The village forge has gone cold. Tamsin needs ore, then bars, to get it roaring again.',
-    steps: [{ t: 'lv', skill: 'mining', lv: 5, text: 'Train Mining to level 5.' }, { t: 'items', items: { copper_ore: 10, tin_ore: 10 }, text: 'Bring Tamsin 10 copper ore and 10 tin ore.' },
-      { t: 'items', items: { bronze_bar: 5 }, text: 'Smelt and hand over 5 bronze bars.' }],
-    reward: { xp: { mining: 600, smithing: 600 }, gold: 1500, qp: 1 } },
-  { id: 'woodsman', name: "The Woodsman's Debt", giver: 'Bram the woodsman', story: "Bram owes the sawmill a cartload of timber and his back has given out.",
-    steps: [{ t: 'lv', skill: 'woodcutting', lv: 10, text: 'Train Woodcutting to level 10.' }, { t: 'items', items: { [logId(0)]: 30 }, text: `Bring 30 ${low(logName(0))}.` },
-      { t: 'items', items: { plank_0: 10 }, text: 'Saw and hand over 10 pine planks.' }],
-    reward: { xp: { woodcutting: 1500, construction: 1000 }, gold: 2000, qp: 1 } },
-  { id: 'goblins', name: 'Goblin Trouble', giver: 'Captain Hale', after: ['spark'], story: 'Bog goblins raid the road, and bandits pick off whoever they miss.',
-    steps: [{ t: 'kill', mon: 'goblin', n: 20, text: 'Defeat 20 bog goblins.' }, { t: 'kill', mon: 'bandit', n: 10, text: 'Defeat 10 highway brigands.' }],
-    reward: { xp: { attack: 2500, strength: 2500, defence: 2500 }, gold: 5000, qp: 2 } },
-  { id: 'folly', name: "Fisher's Folly", giver: 'Nell of the docks', after: ['woodsman'], story: "Nell promised a feast to the harbour guild and her nets came up empty.",
-    steps: [{ t: 'lv', skill: 'fishing', lv: 20, text: 'Train Fishing to level 20.' }, { t: 'lv', skill: 'cooking', lv: 15, text: 'Train Cooking to level 15.' },
-      { t: 'items', items: { [FISH[1][0]]: 25 }, text: `Cook and hand over 25 ${low(ITEMS[FISH[1][0]].name)}.` }],
-    reward: { xp: { fishing: 3000, cooking: 3000 }, items: { lifeward: 1 }, qp: 1 } },
-  { id: 'stars', name: 'Stars Beneath', giver: 'Seer Ilva', story: 'Ilva has seen fallen starlight pooling where it should not. She needs some to read it.',
-    steps: [{ t: 'lv', skill: 'divination', lv: 20, text: 'Train Starlore to level 20.' }, { t: 'items', items: { starlight_2: 50 }, text: 'Bring Ilva 50 tier 3 starlight.' }],
-    reward: { xp: { divination: 4000 }, gold: 4000, qp: 1, perk: { rare: .02 }, perkText: '+2% rare finds' } },
-  { id: 'cellar', name: 'The Drowned Abbot', giver: 'Innkeeper Dorn', after: ['goblins'], story: "Dorn's brother went to pray at the flooded crypt on the coast and never came back. The monks say the old abbot still holds services down there.",
-    steps: [{ t: 'delve', i: 2, text: 'Clear the flooded crypt (Delving).' }],
-    reward: { xp: { dungeoneering: 3000 }, gold: 6000, qp: 2 } },
-  { id: 'gambit', name: "The Merchant's Gambit", giver: 'Sela Goldhand', story: 'Sela bets you can\'t turn a profit at the market. Prove her wrong.',
-    steps: [{ t: 'stat', key: 'mkTrades', n: 10, text: 'Make 10 trades at the market.' }, { t: 'stat', key: 'mkEarned', n: 50000, text: 'Earn 50,000 gold selling at the market.' }],
-    reward: { gold: 25000, qp: 2, perk: { slots: 20 }, perkText: '+20 bank slots' } }];
-const QUEST = Object.fromEntries(QUESTS.map(q => [q.id, q]));
 
 /* ======================= PETS ======================= */
 // One pet per non-combat skill (a rare roll whenever you finish an action, more likely on slower actions)
@@ -1809,27 +1763,6 @@ PETS.forEach(p => add(p.id, p.name, 'charm', p.color, 0, `A pet. ${p.desc}.`, { 
 
 /* ======================= COLLECTION LOG ======================= */
 // Rare and unique finds, grouped. Anything with a 1-in-20 or rarer chance counts.
-/* ======================= TREASURE TRAILS =======================
-   Clue scrolls turn up while skilling and fighting. Each one starts a trail of steps (gather or make something,
-   defeat a monster, travel somewhere, dig at a spot, or bring an item); the last step gives a reward casket.
-   One trail of each tier at a time. */
-const CLUE = { tiers: ['Easy', 'Medium', 'Hard', 'Elite', 'Master'], cols: ['#7ac83a', '#5a9ad8', '#b05ad0', '#e0b030', '#e0402a'],
-  steps: [[2, 3], [3, 4], [4, 5], [5, 6], [6, 8]], skillCh: 1 / 1500, killCh: 1 / 150, masterFromElite: .05,
-  tierOf: i => i < 3 ? 0 : i < 6 ? 1 : i < 9 ? 2 : i < 11 ? 3 : 4,
-  actN: t => [15, 25, 40, 60, 90][t], killN: t => [5, 8, 12, 18, 25][t],
-  rolls: [2, 3, 4, 5, 6], coins: t => [[100, 600], [500, 2500], [2500, 9000], [9000, 30000], [25000, 90000]][t], uniq: [1 / 30, 1 / 40, 1 / 55, 1 / 70, 1 / 90] };
-CLUE.tiers.forEach((n, t) => {
-  add('clue_' + t, `Clue scroll (${n.toLowerCase()})`, 'sign', CLUE.cols[t], 0, 'A riddle on old paper. Its trail is in Journal › Treasure trails.');
-  add('casket_' + t, `Reward casket (${n.toLowerCase()})`, 'chest', shade(CLUE.cols[t], -.2), 0, 'The end of a treasure trail. Open it from your bank.', { casket: t });
-});
-// trail-only rewards: [id, name, shape, slot, stats, tier]
-const TRAIL_UNIQ = [
-  ['tt_boots_0', "Wayfarer's boots", 'boots', 'feet', { def: 2, spd: 1 }, 0], ['tt_hat_0', "Pilgrim's hat", 'hood', 'head', { def: 2, xpb: 1 }, 0], ['tt_cape_0', "Wanderer's cape", 'cape', 'cape', { def: 2, spd: 1 }, 0],
-  ['tt_boots_1', 'Pathfinder boots', 'boots', 'feet', { def: 4, racc: 5 }, 1], ['tt_mono_1', "Cartographer's monocle", 'crown', 'head', { acc: 4, racc: 4, macc: 4 }, 1], ['tt_sash_1', "Treasure hunter's sash", 'cape', 'cape', { def: 3, spd: 2 }, 1],
-  ['tt_gloves_2', "Seeker's gloves", 'gloves', 'hands', { acc: 6, def: 5 }, 2], ['tt_hat_2', 'Feathered tricorn', 'hood', 'head', { racc: 8, rstr: 3, def: 4 }, 2], ['tt_amulet_2', 'Compass amulet', 'amulet', 'neck', { acc: 5, def: 4, spd: 2 }, 2],
-  ['tt_crown_3', "Explorer's circlet", 'crown', 'head', { def: 8, acc: 6, macc: 8 }, 3], ['tt_ring_3', 'Ring of the long road', 'ring', 'ring', { acc: 6, str: 4, spd: 2 }, 3], ['tt_cape_3', 'Gilded mantle', 'cape', 'cape', { def: 8, str: 3, xpb: 1 }, 3],
-  ['tt_boots_4', 'Starlit treads', 'boots', 'feet', { def: 10, spd: 3 }, 4], ['tt_cape_4', "Runefinder's cape", 'cape', 'cape', { def: 12, str: 6, xpb: 2 }, 4], ['tt_amulet_4', "Master's sextant", 'amulet', 'neck', { acc: 10, def: 8, spd: 3, xpb: 1 }, 4]];
-TRAIL_UNIQ.forEach(([id, n, shape, slot, stats, t], j) => { add(id, n, shape, shade(CLUE.cols[t], .15 * (j % 3)), [400, 1500, 5000, 15000, 40000][t], `A treasure trail reward (${CLUE.tiers[t].toLowerCase()}).`, { trail: t }); wear(id, slot, stats, {}); });
 const CLOG = [];
 {
   const rareOf = list => (list || []).filter(r => r[1] <= .05 && r[0] !== 'coins').map(r => r[0]);
@@ -1841,7 +1774,6 @@ const CLOG = [];
   CLOG.push({ id: 'gathering', name: 'Gathering finds', items: uniq(Object.keys(GATHER).flatMap(k => SKILLS[k].actions.flatMap(a => rareOf(a.rare).concat(a.loot ? a.loot.map(l => l[0]) : [])))) });
   CLOG.push({ id: 'skilling', name: 'Other skilling finds', items: uniq(SKILL_ORDER.filter(k => !GATHER[k] && k !== 'dungeoneering').flatMap(k => SKILLS[k].actions.flatMap(a => rareOf(a.rare)))) });
   CLOG.push({ id: 'pets', name: 'Pets', items: PETS.map(p => p.id) });
-  CLOG.push({ id: 'trails', name: 'Treasure trails', items: TRAIL_UNIQ.map(u => u[0]) });
 }
 const CLOG_IDS = new Set(CLOG.flatMap(c => c.items));
 
@@ -1867,14 +1799,7 @@ ach('trade1', 'Wealth', 'Open for business', 'Make your first trade at the marke
 [[100000, 3], [1000000, 6]].forEach(([n, p]) => ach('mk' + n, 'Wealth', `Merchant ${n >= 1e6 ? '1M' : '100K'}`, `Earn ${n.toLocaleString('en-US')} gold selling at the market.`, p, A => (A.st.mkEarned || 0) >= n));
 ach('up_first', 'Upgrades', 'Home improvement', 'Build your first skill upgrade.', 2, A => A.upgrades() > 0);
 ach('up_max', 'Upgrades', 'Top of the line', 'Fully upgrade any skill upgrade.', 6, A => A.maxedUpgrades() > 0);
-ach('quest1', 'Quests', 'Adventurer', 'Complete your first quest.', 2, A => A.quests() >= 1);
-ach('questall', 'Quests', 'Legend of the realm', 'Complete every quest.', 15, A => A.quests() >= QUESTS.length);
 ach('made10k', 'Skills', 'Busy hands', 'Finish 10,000 skilling actions.', 4, A => (A.st.made || 0) >= 10000);
-[[1, 'tt1', 'Treasure hunter', 'Finish a treasure trail.', 2], [25, 'tt25', 'Trail regular', 'Finish 25 treasure trails.', 5], [100, 'tt100', 'X marks the spot', 'Finish 100 treasure trails.', 10]]
-  .forEach(([n, id, nm, d, p]) => ach(id, 'Treasure trails', nm, d, p, A => Object.values(A.st.clues || {}).reduce((a, b) => a + b, 0) >= n));
-ach('tt_master', 'Treasure trails', 'Master of riddles', 'Finish a master treasure trail.', 8, A => ((A.st.clues || {})[4] || 0) >= 1);
-ach('lone_1000', 'Game modes', 'Self-made', 'Reach total level 1,000 as a Lone Keeper (or Last Ember).', 6, A => !!A.mode() && A.total() >= 1000);
-ach('ember_1500', 'Game modes', 'The ember still burns', 'Reach total level 1,500 in Last Ember mode without ever being knocked out.', 12, A => A.mode() === 'ember' && A.total() >= 1500);
 // secret achievements: shown as "Secret achievement" until unlocked (and hidden on Steam)
 [['sec_burnt', 'Charcoal chef', 'Collect 5,000 burnt food.', 5, A => (A.st.burnt || 0) >= 5000], ['sec_owl', 'Night owl', 'Be busy at 3 in the morning.', 2, A => A.hour() === 3 && A.busy()],
   ['sec_hoard', "Dragon's hoard", 'Hold 1,000,000 of a single item (gold doesn\'t count).', 5, A => A.bankMax() >= 1e6], ['sec_slip', 'Butterfingers', 'Stumble 1,000 times in Athletics.', 3, A => (A.st.slips || 0) >= 1000]]
@@ -1901,32 +1826,15 @@ const MARKET_CATS = [
   ['other', 'Other', () => true]];
 const MARKET_IDS = Object.keys(ITEMS).filter(id => { const it = ITEMS[id]; return it.value > 0 && !it.slot && !it.tool && !it.pet && !it.loot && !MARKET.uniq.has(id) && id !== 'coins' && !it.attune; });
 
-/* ======================= WORKERS ======================= */
-// Every non-combat skill has its own worker, hired from that skill's Worker tab. They work slower than you, earn no xp, never find rare drops and take no wages.
-// Gathering workers need their own tool (and their own fishing gear for spots that need it), given from your bank; the tool sets their power and which
-// nodes they can work, same rule as yours. Crafting workers use materials from your bank.
-// Upgrade shop: Speed (faster), Haul (gathering: chance of a double) or Thrift (crafting: chance to keep the materials), and Reach (the next tier of work:
-// they start on the first tier only, e.g. pine). How many work at once is set by the Bunkhouse (Building): capBase, +1 once built, +1 per furnishing.
-const WORKER = {
-  names: { woodcutting: 'Bram', mining: 'Dunstan', fishing: 'Lark', hunter: 'Rook', divination: 'Ilse', archaeology: 'Pell' },
-  hire: 150,                                   // gold to hire
-  skip: new Set(['attack', 'strength', 'defence', 'vitality', 'ranged', 'magic', 'prayer', 'slayer', 'dungeoneering', 'sailing', 'agility']),
-  capBase: 0, thriftStep: .06,
-  base: .35, speedStep: .05, speedMax: 10,      // speed: share of a player's swing (same tool), +5% each upgrade, up to 85%
-  speedCost: n => 250 * 2 ** n,
-  haulStep: .08, haulMax: 5, haulCost: n => 1500 * 3 ** n,   // chance of a double
-  reachCost: lv => { const i = Math.max(0, TIERS.filter(t => t <= lv).length - 1), g = 600 * val(i); const m = 10 ** Math.floor(Math.log10(g)) / 2; return Math.round(g / m) * m; } };
-const HIRE_NAMES = ['Ada', 'Bram', 'Cora', 'Dunstan', 'Edda', 'Fenn', 'Gwyn', 'Hob', 'Ilse', 'Jory', 'Kesh', 'Lark', 'Mabel', 'Nod', 'Orrin', 'Pell', 'Quill', 'Rook', 'Sabe', 'Tam'];
-
 /* ======================= SLAYER ======================= */
 // Masters hand out tasks from their pool. Completing a task pays slayer tokens (more on every 10th and 50th task in a row).
 // Slayer creatures (the ones with a Slayer level) can only be fought while you're assigned them.
 const SLAYER_MASTERS = [
   { id: 'wren', name: 'Old Wren', where: 'the village green', req: {}, size: [10, 25], tokens: 2, pool: ['rat', 'beetle', 'goblin', 'hound', 'bandit', 'shambler', 'bog_leech', 'cave_crawler'] },
-  { id: 'hale', name: 'Captain Hale', where: 'the road barracks', req: { cl: 20, quest: 'goblins' }, size: [15, 40], tokens: 5, pool: ['bandit', 'shambler', 'skeleton', 'boar', 'brute', 'lurker', 'bog_leech', 'gloom_bat', 'cave_crawler', 'banshee'] },
+  { id: 'hale', name: 'Captain Hale', where: 'the road barracks', req: { cl: 20 }, size: [15, 40], tokens: 5, pool: ['bandit', 'shambler', 'skeleton', 'boar', 'brute', 'lurker', 'bog_leech', 'gloom_bat', 'cave_crawler', 'banshee'] },
   { id: 'mira', name: 'Sister Mira', where: 'the hill chapel', req: { cl: 40, slayer: 30 }, size: [20, 50], tokens: 8, pool: ['brute', 'lurker', 'ogre', 'grave_knight', 'troll', 'stalker', 'gloom_bat', 'banshee', 'mirror_wraith', 'cockatrice'] },
   { id: 'warden', name: 'The Warden', where: 'the barrow gate', req: { cl: 65, slayer: 55 }, size: [30, 70], tokens: 12, pool: ['troll', 'stalker', 'wraith', 'barrow_lord', 'ember_giant', 'ash_drake', 'mirror_wraith', 'rot_hulk', 'cockatrice', 'gargoyle'] },
-  { id: 'vex', name: 'Grandmaster Vex', where: 'the Hollow Deep', req: { cl: 85, slayer: 80, quest: 'story20' }, size: [40, 90], tokens: 20, pool: ['shadow_knight', 'rime_colossus', 'elder_wyrm', 'lich', 'ancient_dragon', 'hollow_king', 'rot_hulk', 'void_stalker', 'gargoyle', 'abyssal_horror', 'hollow_tyrant', 'soul_devourer'] }];
+  { id: 'vex', name: 'Grandmaster Vex', where: 'the Hollow Deep', req: { cl: 85, slayer: 80 }, size: [40, 90], tokens: 20, pool: ['shadow_knight', 'rime_colossus', 'elder_wyrm', 'lich', 'ancient_dragon', 'hollow_king', 'rot_hulk', 'void_stalker', 'gargoyle', 'abyssal_horror', 'hollow_tyrant', 'soul_devourer'] }];
 const SLAYER_STREAK = { every10: 5, every50: 15 };     // token multipliers on every 10th / 50th task in a row
 // Superiors: a rare, tougher task creature. Mastery: on-task kills of one creature earn ranks. Hard contracts: tougher task
 // creatures for more pay. Preferred creatures are assigned more often. Boss contracts send you after a Delving boss.
@@ -1979,32 +1887,6 @@ act('crafting', { id: 'mastery_cape', group: 'Skill capes', name: 'Cape of maste
 /* ======================= BALANCE PASS ======================= */
 // Woodcutting and Mining earned about 25-30% less xp than other skills at the same level; bring them in line.
 for (const k of ['woodcutting', 'mining']) SKILLS[k].actions.forEach(a => { if (!a.in) a.xp = Math.round(a.xp * 1.3 * 2) / 2; });
-
-/* ======================= PRESTIGE ======================= */
-// Prestige resets the whole game and pays renown, spent in the Renown shop on bonuses that last through every reset.
-// Kept through a prestige: renown, the Renown shop, achievements, the collection log, pets and your options.
-// Renown only counts total level past 1000, and grows faster the higher you go. A prestige pays the renown for your
-// total level minus what your best earlier prestige already paid, so each run must beat your best to earn more.
-const PRESTIGE = { total: 1000, perShard: .05, renownAt: tl => Math.floor(Math.pow(Math.max(0, tl - 1000) / 15, 1.5)) };
-const KEEPER_RANKS = ['', 'Initiate', 'Keeper', 'Rune-warden', 'Elder Keeper', 'High Keeper', 'Starkeeper'];   // by number of Rekindlings
-const RENOWN_SHOP = [
-  { id: 'wisdom', name: "Runekeepers' wisdom", max: 10, base: 4, perk: l => ({ xpAll: .05 * l }), desc: l => `+${5 * l}% xp in every skill` },
-  { id: 'haste', name: 'Quickened hands', max: 10, base: 4, perk: l => ({ speedAll: .03 * l }), desc: l => `+${3 * l}% speed in every skill` },
-  { id: 'thrift', name: 'Thrift', max: 5, base: 6, perk: l => ({ save: .02 * l }), desc: l => `${2 * l}% chance to keep the materials of anything you make` },
-  { id: 'bounty', name: 'Bountiful hands', max: 5, base: 6, perk: l => ({ extra: .02 * l }), desc: l => `${2 * l}% chance to make or gather twice` },
-  { id: 'luck', name: 'Star-touched', max: 5, base: 5, perk: l => ({ rare: .1 * l }), desc: l => `+${10 * l}% rare drops, pets and finds` },
-  { id: 'might', name: "Keeper's might", max: 5, base: 6, perk: l => ({ dmg: .03 * l, def: .03 * l }), desc: l => `+${3 * l}% combat damage and defence` },
-  { id: 'rest', name: 'Long rest', max: 4, base: 5, perk: l => ({ offline: 3 * l }), desc: l => `+${3 * l}h offline progress` },
-  { id: 'vault', name: 'Deep vault', max: 5, base: 3, perk: l => ({ slots: 20 * l }), desc: l => `+${20 * l} free bank slots` },
-  { id: 'green', name: 'Green thumb', max: 3, base: 5, perk: l => ({ grow: .05 * l }), desc: l => `Crops grow ${5 * l}% faster` },
-  { id: 'purse', name: 'Heavy purse', max: 5, base: 3, start: l => ({ coins: 5000 * l * l }), desc: l => `Start each run with ${(5000 * l * l).toLocaleString()} gold` },
-];
-const RSHOP = Object.fromEntries(RENOWN_SHOP.map(x => [x.id, x]));
-// every rank bought in the shop, of any bonus, makes the next rank cost more
-const renownCost = (x, have, bought) => 5 + bought;   // one price for every bonus, rising by 1 with each rank bought
-ach('prest1', 'Rekindling', 'A new age', 'Rekindle the Runestone for the first time.', 5, () => S.prestN >= 1);
-ach('prest5', 'Rekindling', 'Old soul', 'Rekindle the Runestone 5 times.', 10, () => S.prestN >= 5);
-ach('prest10', 'Rekindling', 'Starkeeper', 'Rekindle the Runestone 10 times.', 20, () => S.prestN >= 10);
 
 /* ======================= FARM ANIMALS =======================
    Chickens, cows and sheep are level 1 fights for new players, and their drops feed early recipes. */
@@ -2068,7 +1950,6 @@ const FAM_FX_TEXT = f => [
   f.hit ? `fights beside you (max hit ${f.hit})` : '',
   f.haul ? `carries an extra load: ${Math.round(f.haul * 100)}% chance of a second resource whenever you gather` : '',
   f.trav ? `a fast mount: you travel ${Math.round(f.trav * 100)}% faster` : '',
-  f.wk ? `a pack beast for your workers: they work ${Math.round(f.wk * 100)}% faster` : '',
   f.reflect ? `thorned shell: whatever hits you takes ${Math.round(f.reflect * 100)}% of that damage back (at least 1)` : '',
   f.forage ? `forages ${f.forage.pool.map(([id]) => ITEMS[id].name.toLowerCase()).join(', ')} about every ${Math.round(f.forage.every * .6)}s` : '',
   f.heal ? `heals you ${f.heal} hp every 6s in combat` : '',
@@ -2097,7 +1978,7 @@ const NEW_FAMILIARS = [
   ['geyser', 'Geyser colossus', '#5ab0e0', 89, 'storm_charm', { azurite_bar: 4, starlight_9: 30 }, { hit: 20 }],
   ['stallion', 'Moon stallion', '#f0eaff', 88, 'spirit_charm', { amethyst: 2, starlight_9: 30 }, { heal: 2, pray: 20 }],
   ['reaver', 'Crimson reaver', '#a01a2a', 90, 'elder_charm', { wyrm_bones: 3 }, { hit: 18, heal: 1 }],
-  ['yak', 'Spirit yak', '#6a5a4a', 96, 'storm_charm', { wyvern_scale: 2, starlight_10: 30 }, { wk: .15 }],
+  ['yak', 'Spirit yak', '#6a5a4a', 96, 'storm_charm', { wyvern_scale: 2, starlight_10: 30 }, { haul: .2 }],
   ['ripper', 'Rift ripper', '#3a1a4a', 96, 'elder_charm', { elder_bones: 3, starlight_10: 40 }, { hit: 30 }],
   ['steelcol', 'Steel colossus', '#c4c8cf', 99, 'elder_charm', { celestium_bar: 4, elder_bones: 2 }, { hit: 25, dr: .05 }],
 ];
@@ -2149,26 +2030,26 @@ for (const a of SKILLS.divination.actions) {
 for (let i = 0; i < 12; i++) ITEMS['starlight_' + i].ex = `${ITEMS['starlight_' + i].ex} ${STARLIGHT_USES}`;
 
 /* ======================= WORLD MAP =======================
-   The world is split into regions. Each has its own monsters (by level), dungeons, quests to start, and a regional
+   The world is split into regions. Each has its own monsters (by level), dungeons, and a regional
    loot table that every kill there rolls on. Travelling takes time: the higher your Athletics level and stamina, the
-   faster you travel. Starting a fight, dungeon or quest somewhere else walks you there first. Skilling works anywhere. */
+   faster you travel. Starting a fight or dungeon somewhere else walks you there first. Skilling works anywhere. */
 const MAP_REGIONS = [
-  { id: 'farms', name: 'Millbrook Farms', x: 14, y: 68, tiers: [0], color: '#7ac83a', quests: ['spark', 'cellar'],
+  { id: 'farms', name: 'Millbrook Farms', x: 14, y: 68, tiers: [0], color: '#7ac83a',
     desc: 'Quiet fields and barns. Chickens, cows and sheep, with the odd rat in the grain store.',
     loot: [['flax_seed', .04, 1], ['turnip_seed', .04, 1], ['bait_worms', .06, 3]] },
-  { id: 'greywood', name: 'Greywood', x: 30, y: 58, tiers: [1], color: '#3a8a3a', quests: ['woodsman', 'goblins'],
+  { id: 'greywood', name: 'Greywood', x: 30, y: 58, tiers: [1], color: '#3a8a3a',
     desc: 'An old forest of goblin camps and hunting hounds.', loot: [['birch_tree_seed', .015, 1], ['alder_tree_seed', .008, 1], ['rough_garnet', .01, 1]] },
-  { id: 'saltmarsh', name: 'Saltmarsh Coast', x: 18, y: 32, tiers: [2], color: '#3ab0c8', quests: ['folly', 'gambit'],
+  { id: 'saltmarsh', name: 'Saltmarsh Coast', x: 18, y: 32, tiers: [2], color: '#3ab0c8',
     desc: 'Smugglers, bandits and the restless dead of the marsh.', loot: [['raw_reedperch', .1, 2], ['bait_worms', .1, 5], ['rough_garnet', .015, 1]] },
-  { id: 'ironpeak', name: 'Ironpeak', x: 46, y: 36, tiers: [3, 4], color: '#8a8f98', quests: ['stars'],
+  { id: 'ironpeak', name: 'Ironpeak', x: 46, y: 36, tiers: [3, 4], color: '#8a8f98',
     desc: 'Mountain passes full of skeletons, boars and brutes guarding old mines.', loot: [['iron_ore', .12, 3], ['cobalt_ore', .06, 2], ['rough_peridot', .012, 1]] },
-  { id: 'trollmarch', name: 'Trollmarch Hills', x: 60, y: 60, tiers: [5, 6], color: '#9a7a4a', quests: [],
+  { id: 'trollmarch', name: 'Trollmarch Hills', x: 60, y: 60, tiers: [5, 6], color: '#9a7a4a',
     desc: 'Rolling hills of ogre camps and troll bridges, with grave knights guarding old barrows.', loot: [['gold_ore', .06, 2], ['rough_peridot', .015, 1], ['beast_bones', .1, 1]] },
-  { id: 'ashen', name: 'Ashen Wastes', x: 72, y: 36, tiers: [7, 8], color: '#c8603a', quests: [],
+  { id: 'ashen', name: 'Ashen Wastes', x: 72, y: 36, tiers: [7, 8], color: '#c8603a',
     desc: 'Scorched badlands of fire giants and ash drakes, where wraiths drift over the barrows.', loot: [['ashes', .2, 3], ['azurite_ore', .05, 2], ['rough_amethyst', .012, 1]] },
-  { id: 'frostmere', name: 'Frostmere', x: 84, y: 64, tiers: [9, 10], color: '#a0d8f0', quests: [],
+  { id: 'frostmere', name: 'Frostmere', x: 84, y: 64, tiers: [9, 10], color: '#a0d8f0',
     desc: 'Frozen lakes under a pale sky: rime colossi, shadow knights, liches and elder wyrms.', loot: [['lunarite_ore', .04, 2], ['rough_amethyst', .015, 1], ['starlight_9', .05, 5]] },
-  { id: 'starfall', name: 'Starfall Crater', x: 92, y: 14, tiers: [11], color: '#ffd23f', quests: [],
+  { id: 'starfall', name: 'Starfall Crater', x: 92, y: 14, tiers: [11], color: '#ffd23f',
     desc: 'Where the star came down. Ancient dragons and the Hollow King.', loot: [['celestium_ore', .04, 2], ['rough_starstone', .01, 1], ['star_shard_10', .004, 1]] },
 ];
 const MAPR = Object.fromEntries(MAP_REGIONS.map(r => [r.id, r]));
@@ -2178,372 +2059,16 @@ for (const m of MONSTERS) m.region = regionOfTier(m.tier);
 const RUIN_REGION = ['farms', 'saltmarsh', 'saltmarsh', 'ironpeak', 'greywood', 'greywood', 'trollmarch', 'frostmere', 'frostmere', 'ashen', 'starfall', 'starfall'];
 SKILLS.dungeoneering.actions.forEach((a, i) => { a.region = RUIN_REGION[i]; });
 BOSSES.forEach((b, i) => { b.region = RUIN_REGION[i]; });
-const QUEST_REGION = Object.fromEntries(MAP_REGIONS.flatMap(r => r.quests.map(q => [q, r.id])));
 // travel: ticks per map unit; Athletics and max stamina both speed you up
 const TRAVEL = { perUnit: 1.2, speed: (ath, stam) => (1 + ath / 33) * Math.sqrt(stam / 41) };
 for (const r of MAP_REGIONS) for (const [id] of r.loot) if (!ITEMS[id]) throw new Error('region loot missing ' + id);
 ach('explorer', 'Exploration', 'Wanderer', 'Visit every region of the map.', 5, () => MAP_REGIONS.every(r => S.seen && S.seen[r.id]));
-ach('first_worker', 'Homestead', 'Help wanted', 'Hire your first worker.', 2, () => Object.keys(S.wk).length >= 1);
-ach('five_workers', 'Homestead', 'Foreman', 'Have 5 workers working at once.', 5, () => Object.values(S.wk).filter(w => w.on).length >= 5);
-ach('full_bunkhouse', 'Homestead', 'Full house', 'Build the bunkhouse and fit every furnishing.', 10, () => SKILLS.construction.actions.filter(a => a.bunk).every(a => S.built[a.id]));
 ach('dual_wield', 'Combat', 'Two of a kind', 'Wield a weapon in each hand.', 2, () => !!(S.equip.weapon && S.equip.shield && ITEMS[S.equip.shield.id].slot === 'weapon'));
 ach('starloam', 'Homestead', 'Black gold', 'Fill a bucket with starloam.', 5, () => (S.bank.star_compost || 0) > 0);
 ach('bank_tabs', 'Homestead', 'A place for everything', 'Sort your bank into at least 3 tabs.', 2, () => S.btabs.length >= 3);
 
-/* ======================= MORE QUESTS (every region) ======================= */
-// Step types: lv, total, kill (counted from when the step starts), delve (a clear after the step starts),
-// stat, items (handed in), visit (be in a region).
 const plural = s => /sheep$|s$/i.test(s) ? s : /(ch|sh|x)$/.test(s) ? s + 'es' : s + 's';
-const qK = (mon, n) => ({ t: 'kill', mon, n, text: `Defeat ${n} ${low(n > 1 ? plural(MON_ROWS_NAME(mon)) : MON_ROWS_NAME(mon))}.` });
 function MON_ROWS_NAME(id) { const m = MONSTERS.find(x => x.id === id); return m ? m.name : id; }
-const qLV = (skill, lv) => ({ t: 'lv', skill, lv, text: `Train ${SKILLS[skill].name} to level ${lv}.` });
-const qDV = i => ({ t: 'delve', i, text: `Clear the ${low(SKILLS.dungeoneering.actions[i].name)} (${SKILLS.dungeoneering.name}).` });
-const qIT = (items, text) => ({ t: 'items', items, text: text || `Hand over ${Object.entries(items).map(([id, n]) => `${fmt0(n)} ${low(ITEMS[id].name)}`).join(' and ')}.` });
-const fmt0 = n => n >= 1000 ? n.toLocaleString() : String(n);
-const qVIS = r => ({ t: 'visit', r, text: `Travel to ${MAP_REGIONS.find(x => x.id === r).name}.` });
-const NEW_QUESTS = [
-  // Millbrook Farms
-  { id: 'farm_hand', region: 'farms', name: 'A Hand on the Farm', giver: 'Farmer Wynn', story: "Wynn's back is out and the animals won't tend themselves.",
-    steps: [qK('chicken', 15), qK('cow', 10), qK('sheep', 10), qIT({ roast_chicken: 10, ball_of_wool: 10 }, 'Hand over 10 roast chicken and 10 balls of wool.')],
-    reward: { xp: { cooking: 800, crafting: 800 }, gold: 2000, items: { portent: 5 }, qp: 1 } },
-  { id: 'crows', region: 'farms', name: 'Crows in the Corn', giver: 'Farmer Wynn', after: ['farm_hand'], story: 'Rats in the grain store, crows in the field, and the harvest is late.',
-    steps: [qLV('farming', 10), qK('rat', 20), qIT({ flax: 30 }, 'Bring Wynn 30 flax for new sacks.')],
-    reward: { xp: { farming: 2500 }, gold: 3000, items: { turnip_seed: 20, flax_seed: 20 }, qp: 1 } },
-  // Greywood
-  { id: 'hound_master', region: 'greywood', name: 'The Hound Master', giver: 'Huntress Kara', after: ['goblins'], story: "The goblins have been training Greywood's hounds to hunt travellers.",
-    steps: [qLV('hunter', 15), qK('hound', 30), qIT({ rabbit_fur: 10 }, 'Bring Kara 10 rabbit furs for bait.')],
-    reward: { xp: { hunter: 4000, attack: 2000 }, gold: 5000, qp: 1 } },
-  { id: 'chapel_bells', region: 'greywood', name: 'Bells of the Sunken Chapel', giver: 'Brother Aldo', story: 'The bells of a chapel that sank into the forest floor still ring at midnight.',
-    steps: [qLV('prayer', 25), qIT({ bones: 30 }, 'Bring 30 bones to bless the ground.'), qDV(4)],
-    reward: { xp: { prayer: 8000 }, items: { holy_symbol_1: 1 }, qp: 2 } },
-  { id: 'warchief', region: 'greywood', name: 'The Goblin Warchief', giver: 'Captain Hale', after: ['hound_master'], story: 'The raids have a leader, deep in the goblin warrens.',
-    steps: [qK('goblin', 50), qDV(5)],
-    reward: { xp: { attack: 8000, strength: 8000, defence: 8000 }, gold: 20000, qp: 2 } },
-  // Saltmarsh Coast
-  { id: 'smugglers', region: 'saltmarsh', name: "Smugglers' Run", giver: 'Harbourmaster Quill', story: 'Contraband moves through a tunnel under the docks, guarded by brigands.',
-    steps: [qK('bandit', 25), qDV(1), qIT({ coins: 5000 }, 'Pay Quill 5,000 gold for the bribe that made it all possible.')],
-    reward: { xp: { thieving: 5000 }, gold: 15000, qp: 1 } },
-  { id: 'low_tide', region: 'saltmarsh', name: 'Low Tide', giver: 'Nell of the docks', after: ['folly'], story: "Nell's cousin was last seen sailing for the outer islands.",
-    steps: [qLV('sailing', 20), { t: 'stat', key: 'voyages', n: 5, text: 'Complete 5 voyages.' }, qLV('fishing', 30)],
-    reward: { xp: { sailing: 6000, fishing: 3000 }, items: { lifeward: 2 }, qp: 2 } },
-  { id: 'marsh_lights', region: 'saltmarsh', name: 'Marsh Lights', giver: 'Seer Ilva', after: ['stars'], story: 'Lights drift over the marsh at night, and the dead follow them.',
-    steps: [qK('shambler', 30), qLV('divination', 25), qDV(2)],
-    reward: { xp: { divination: 8000, prayer: 3000 }, gold: 8000, qp: 2 } },
-  // Ironpeak
-  { id: 'deep_vein', region: 'ironpeak', name: 'The Deep Vein', giver: 'Foreman Dunrik', story: 'The dwarves sealed their best mine. Dunrik wants it open again.',
-    steps: [qLV('mining', 30), qIT({ iron_ore: 100 }), qDV(3)],
-    reward: { xp: { mining: 12000, smithing: 6000 }, gold: 15000, qp: 2 } },
-  { id: 'bone_pass', region: 'ironpeak', name: 'Bones of the Pass', giver: 'Warden Sigrun', story: 'Skeletons and brutes have closed the only road through the mountains.',
-    steps: [qK('skeleton', 40), qK('brute', 20), qK('lurker', 15)],
-    reward: { xp: { attack: 10000, strength: 10000, defence: 10000, vitality: 5000 }, gold: 20000, qp: 2 } },
-  { id: 'forgemaster', region: 'ironpeak', name: "The Forgemaster's Trial", giver: 'Old Tamsin, the smith', after: ['deep_vein', 'spark'], story: 'Tamsin will only teach her secrets to someone who can keep a forge alive.',
-    steps: [qLV('smithing', 40), qIT({ cobalt_bar: 25 }), qIT({ steel_bar: 50 })],
-    reward: { xp: { smithing: 25000 }, qp: 3, perk: { speed: { smithing: .05 } }, perkText: '+5% Smithing speed' } },
-  // Trollmarch Hills
-  { id: 'troll_bridge', region: 'trollmarch', name: 'Toll of the Troll Bridge', giver: 'Ferryman Bodo', story: 'The trolls charge a toll nobody can pay, and eat whoever tries.',
-    steps: [qVIS('trollmarch'), qK('troll', 30), qIT({ coins: 10000 }, 'Pay Bodo 10,000 gold to rebuild the bridge.')],
-    reward: { xp: { strength: 25000, vitality: 10000 }, gold: 30000, qp: 2 } },
-  { id: 'ogre_feast', region: 'trollmarch', name: "An Ogre's Feast", giver: 'Grub the ogre', story: 'An unusually polite ogre will stop raiding farms if someone cooks him a proper meal.',
-    steps: [qLV('cooking', 45), qIT({ [FISH[4][0]]: 30 }, `Cook 30 ${low(ITEMS[FISH[4][0]].name)} for Grub.`), qK('ogre', 25)],
-    reward: { xp: { cooking: 20000 }, gold: 25000, qp: 2 } },
-  { id: 'barrow_watch', region: 'trollmarch', name: 'The Barrow Watch', giver: 'Brother Aldo', after: ['chapel_bells'], story: 'Grave knights rise from the Trollmarch barrows every night.',
-    steps: [qLV('prayer', 45), qK('grave_knight', 40), qDV(6)],
-    reward: { xp: { prayer: 30000 }, qp: 3, perk: { pdr: 0 }, items: { holy_symbol_3: 1 } } },
-  { id: 'stalker', region: 'trollmarch', name: 'Hunting the Stalker', giver: 'Huntress Kara', after: ['hound_master', 'troll_bridge'], story: 'Something hunts the hunters in the hills.',
-    steps: [qLV('hunter', 50), qK('stalker', 30)],
-    reward: { xp: { hunter: 30000, ranged: 15000 }, gold: 40000, qp: 2 } },
-  // Ashen Wastes
-  { id: 'ember_heart', region: 'ashen', name: 'Heart of Embers', giver: 'Pyromancer Vell', story: 'The molten halls burn hotter every year. Vell wants to know why.',
-    steps: [qLV('firemaking', 60), qK('ember_giant', 30), qDV(9)],
-    reward: { xp: { firemaking: 50000 }, gold: 60000, qp: 3 } },
-  { id: 'drake_scales', region: 'ashen', name: 'Scales of the Drake', giver: 'Tanner Mott', story: 'Ash drake scale makes the finest armour, if you can get it.',
-    steps: [qLV('crafting', 60), qK('ash_drake', 40)],
-    reward: { xp: { crafting: 50000, defence: 20000 }, gold: 50000, qp: 2 } },
-  { id: 'wraith_hunt', region: 'ashen', name: 'Whispers in the Ash', giver: 'The Hooded Stranger', after: [], story: 'The wraiths over the barrows answer to someone.',
-    steps: [qLV('prayer', 40), qK('wraith', 40), qK('barrow_lord', 20)],
-    reward: { xp: { prayer: 40000 }, items: { greater_portent: 10 }, qp: 3 } },
-  // Frostmere
-  { id: 'frozen_keep', region: 'frostmere', name: 'The Frozen Keep', giver: 'Jarl Eirik', story: 'A keep sank beneath the frozen lake with the jarl\'s ancestors inside.',
-    steps: [qVIS('frostmere'), qK('rime_colossus', 20), qDV(7)],
-    reward: { xp: { attack: 50000, defence: 50000 }, gold: 100000, qp: 3 } },
-  { id: 'crystal_song', region: 'frostmere', name: 'Crystal Song', giver: 'Seer Ilva', after: ['marsh_lights'], story: 'The crystals under Frostmere sing in the voice of the fallen star.',
-    steps: [qLV('mining', 75), qLV('divination', 70), qDV(8)],
-    reward: { xp: { mining: 60000, divination: 60000 }, qp: 3, perk: { rare: .03 }, perkText: '+3% rare finds' } },
-  { id: 'lich_bargain', region: 'frostmere', name: "The Lich's Bargain", giver: 'The Hooded Stranger', after: ['wraith_hunt', 'frozen_keep'], story: 'A lich offers knowledge for a price. The Stranger says don\'t pay it.',
-    steps: [qLV('magic', 75), qK('lich', 30), qK('shadow_knight', 20)],
-    reward: { xp: { magic: 120000 }, gold: 150000, qp: 3 } },
-  { id: 'wyrmbane', region: 'frostmere', name: 'Wyrmbane', giver: 'Slayer master Mira', story: 'An elder wyrm has made its nest on the ice.',
-    steps: [qLV('slayer', 80), qK('elder_wyrm', 25)],
-    reward: { xp: { slayer: 80000 }, gold: 150000, qp: 3 } },
-  // Starfall Crater
-  { id: 'dragonfall', region: 'starfall', name: 'Dragonfall', giver: 'Slayer master Mira', after: ['wyrmbane'], story: 'The ancient dragons of the crater are waking.',
-    steps: [qK('ancient_dragon', 25)],
-    reward: { xp: { attack: 100000, strength: 100000, defence: 100000 }, gold: 300000, qp: 4 } }];
-/* ---------- MAIN STORY: The Shattered Runestone (24 chapters, start to end game) ----------
-   One long questline, from your first copper ore to the Hollow King. Each chapter follows the one before it and asks for a
-   higher total level, so it paces itself against the rest of the game. `chapter` is its number (the Journal lists
-   them first, in order). Side quests below teach the newer systems. */
-const qTOT = n => ({ t: 'total', n, text: `Reach a total level of ${fmt0(n)}.` });
-const qST = (key, n, text) => ({ t: 'stat', key, n, text });
-// A talk step: go to someone and speak with them (the Journal shows their line; Talk finishes the step).
-const qTK = (who, r, text, say) => ({ t: 'talk', who, r, text: text || `Talk to ${who}.`, say });
-const sayAt = (st, who, say) => Object.assign(st, { who, say });
-// Each chapter: region, title, giver, story, requirements { sk: skill levels, qp, cb (recommended combat level, advice only) },
-// steps, reward (shard: the shard recovered; rekindle: teaches the Rite of Rekindling), and echo (what the giver says after a Rekindling).
-const STORY = [
-  // ---------- Act I: The Humming Stone ----------
-  ['farms', 'A Stone That Hums', 'Elder Maren', 'The grey stone in the village square has begun to hum at night. Elder Maren wants to know what it is made of, and why it has woken.',
-    {}, [
-      sayAt(qIT({ copper_ore: 5, tin_ore: 5 }, 'Bring Maren 5 copper ore and 5 tin ore to test against the stone.'), 'Elder Maren', 'My grandmother told me never to move that stone. She never told me it would sing.'),
-      qTK('Elder Maren', 'farms', 'Watch Maren strike the ore against the stone.', 'Neither copper nor tin. It is older than any ore in the Vale. The old word for it is runestone.')],
-    { xp: { mining: 300, smithing: 200 }, gold: 500, qp: 1 }, 'The stone hums louder when you pass. Maren looks at you strangely: "It knows your hand. How can it know your hand?"'],
-  ['farms', 'Smoke on the Hill', 'Elder Maren', 'A shard has worked loose from the stone and been dragged into the collapsed cellar on the hill. Something big has been gnawing at it.',
-    { sk: { woodcutting: 5, firemaking: 5 } }, [
-      sayAt(qIT({ pine_logs: 20 }, 'Bring 20 pine logs to smoke out the cellar.'), 'Elder Maren', 'Whatever is down there, it will not like smoke. Nothing that lives in a cellar does.'),
-      sayAt(qDV(0), 'Elder Maren', 'The Cellar Mother. Rats the size of dogs, and she is bigger. Bring the shard back.'),
-      qTK('Elder Maren', 'farms', 'Bring the shard back to Maren.', 'Warm. It is warm, like bread from the oven. This is the Shard of Life. There will be others.')],
-    { xp: { woodcutting: 900, firemaking: 700, dungeoneering: 500 }, gold: 1500, qp: 1, shard: 'Life' }],
-  ['greywood', 'Into Greywood', 'Ranger Holt', 'The stone hums toward the east. Goblins from Greywood were seen near Millbrook the night the shard woke, and Ranger Holt wants to know what they took.',
-    { sk: { hunter: 8, attack: 10 }, cb: 15 }, [
-      qVIS('greywood'),
-      qTK('Ranger Holt', 'greywood', 'Report to Ranger Holt at the forest edge.', 'Goblins don\'t steal stones. Somebody paid them to. Show me you can hold a blade and I\'ll take you in.'),
-      sayAt(qK('goblin', 15), 'Ranger Holt', 'Their camp is past the bog. Clear it and look for anything that hums.'),
-      qTK('Ranger Holt', 'greywood', 'Tell Holt what you found in the camp.', 'No shard, but tracks. Hounds. They took it to the warrens, and the hounds guard the way.')],
-    { xp: { hunter: 1500, attack: 1500, strength: 1000 }, gold: 2500, items: { rations: 10 }, qp: 2 }],
-  ['greywood', 'The Hound Pack', 'Ranger Holt', 'The goblins\' hound pack guards the warrens where the shard was taken. Holt needs bait, a hunter\'s eye and a steady bow.',
-    { sk: { hunter: 14, cooking: 10, ranged: 12 }, cb: 20 }, [
-      sayAt(qIT({ reedperch: 20 }, 'Cook 20 reedperch to bait the hounds away from the warrens.'), 'Ranger Holt', 'Hounds think with their stomachs. Cook something that smells good and they\'ll follow it anywhere.'),
-      sayAt(qK('hound', 20), 'Ranger Holt', 'Now. While they\'re eating. Shoot the pack leaders first.'),
-      qTK('Ranger Holt', 'greywood', 'Bring Holt the shard the pack leader was wearing.', 'Tied to its collar like a bell. The Shard of Wind. Somebody wanted it hidden where only hounds could find it.')],
-    { xp: { hunter: 2500, cooking: 1500, ranged: 2000 }, gold: 4000, qp: 2, shard: 'Wind' }],
-  // ---------- Act II: Salt and Iron ----------
-  ['saltmarsh', 'Salt and Shadow', 'Captain Ysolde', 'The goblins were paid in Saltmarsh silver. Captain Ysolde of the coast guard knows the smugglers who buy stolen stones, because she used to be one.',
-    { sk: { thieving: 18, fishing: 16 }, cb: 25 }, [
-      qVIS('saltmarsh'),
-      qTK('Captain Ysolde', 'saltmarsh', 'Find Captain Ysolde on the docks.', 'Stones that hum? Vey\'s crew. They work out of a tunnel under the old customs house. First, make the brigands on the coast road talk.'),
-      sayAt(qK('bandit', 20), 'Captain Ysolde', 'Brigands sell to Vey. Rough them up and one of them will tell you where the tunnel opens.'),
-      qTK('Sela Goldhand', 'saltmarsh', 'Ask Sela Goldhand of the Rogues\' Den where the tunnel opens.', 'Vey owes me money, so I\'ll sell him to you for nothing. The tunnel opens under the fish market. Bring fire: he keeps his ledger in a locked chest.')],
-    { xp: { thieving: 3000, fishing: 2500 }, gold: 6000, qp: 2 }],
-  ['saltmarsh', 'The Smugglers\' Tunnel', 'Captain Ysolde', 'Captain Vey keeps his best goods underground, and a ledger of every buyer. Ysolde wants the shard back and the ledger burned before anyone else reads it.',
-    { sk: { thieving: 22, dungeoneering: 9 }, cb: 28 }, [
-      sayAt(qIT({ flame_rune: 100 }, 'Bring 100 flame runes to burn the ledger.'), 'Captain Ysolde', 'Paper burns slow when it\'s wet. Runes don\'t care.'),
-      sayAt(qDV(1), 'Captain Ysolde', 'Vey will be at the bottom with his crew. He fights dirty. So do I.'),
-      qTK('Captain Ysolde', 'saltmarsh', 'Report to Ysolde.', 'The Shard of Tide. And the ledger names the buyer before Vey: "a man in grey". Take the shard to Ironpeak. Forgemaster Dunn can read stone.')],
-    { xp: { magic: 3000, thieving: 4000, dungeoneering: 3000 }, gold: 8000, qp: 2, shard: 'Tide' }],
-  ['ironpeak', 'Ironpeak Ascent', 'Forgemaster Dunn', 'The pass to Ironpeak is held by bone sentries that should have stayed in their graves. At the top, Forgemaster Dunn keeps the only forge hot enough to read runestone.',
-    { sk: { agility: 25, mining: 25 }, cb: 32 }, [
-      qVIS('ironpeak'),
-      sayAt(qK('skeleton', 20), 'Warden Sigrun', 'The dead walk the pass at night now. They started when your stone woke. Clear the way.'),
-      sayAt(qIT({ iron_bar: 30 }, 'Bring Dunn 30 iron bars to stoke the old forge.'), 'Forgemaster Dunn', 'Runestone? Hah. Everyone says that. Feed my forge and we\'ll see.'),
-      qTK('Forgemaster Dunn', 'ironpeak', 'Watch Dunn heat the shards.', 'Twelve colours in the flame. I\'ve read about this and never believed it. Three shards. There are nine more, and one of them is under this mountain.')],
-    { xp: { smithing: 6000, mining: 5000, agility: 4000 }, gold: 12000, qp: 2 }],
-  ['ironpeak', 'Under the Mountain', 'Forgemaster Dunn', 'The forge-light showed a shard deep in the old dwarf mine, where Forgemaw nests in the slag. The way down has to be dug, carefully.',
-    { sk: { mining: 30, archaeology: 28, dungeoneering: 27 }, cb: 38 }, [
-      sayAt(qST('digs', 1, 'Complete an excavation to find the dwarves\' old way down (Excavation).'), 'Forgemaster Dunn', 'The dwarves sealed that mine for a reason. Their old stair is buried somewhere under the dig sites.'),
-      sayAt(qDV(3), 'Forgemaster Dunn', 'Forgemaw eats ore and anything else. If it swallowed the shard, you\'ll have to get it back out.'),
-      qTK('Forgemaster Dunn', 'ironpeak', 'Bring the shard to Dunn.', 'The Shard of Stone. Heavy as the mountain. The diggers found carvings on the way down: a city on the edge of a crater, and a king with a crown of twelve stones.')],
-    { xp: { archaeology: 9000, dungeoneering: 7000, mining: 6000 }, gold: 15000, qp: 3, shard: 'Stone', perk: { offline: 1 }, perkText: '+1 offline hour' }],
-  ['ironpeak', 'The Brute\'s Toll', 'Forgemaster Dunn', 'With the mine open, warband brutes and marsh lurkers have moved into the upper tunnels. The pass wardens need armour before they can hold them.',
-    { sk: { smithing: 35, defence: 32 }, cb: 42 }, [
-      sayAt(qIT({ steel_bar: 50 }, 'Bring 50 steel bars for the wardens\' armour.'), 'Warden Sigrun', 'My people are fighting in leather. Give them steel and they\'ll give you the pass.'),
-      qK('brute', 20), qK('lurker', 15),
-      qTK('Warden Sigrun', 'ironpeak', 'Tell Sigrun the tunnels are clear.', 'The road to Trollmarch is open. The trolls burned the bridges a month ago. Warden Rook will be glad of you.')],
-    { xp: { smithing: 10000, defence: 10000 }, gold: 20000, qp: 2 }],
-  // ---------- Act III: The March of Barrows ----------
-  ['trollmarch', 'Bridges Burned', 'Warden Rook', 'The trolls burned every bridge into the hills. Warden Rook needs them rebuilt before anyone can follow the shard trail into the barrows.',
-    { sk: { construction: 42, woodcutting: 45 }, cb: 48 }, [
-      qVIS('trollmarch'),
-      qTK('Warden Rook', 'trollmarch', 'Find Warden Rook at the river.', 'Three bridges in a month. The hill brutes guard the crossings while the trolls burn them. I need wood, nails and someone who can swing a hammer and a sword.'),
-      qIT({ plank_3: 60, nails: 100 }, 'Bring 60 elm planks and 100 nails for the bridge.'),
-      sayAt(qK('ogre', 20), 'Ferryman Bodo', 'The brutes come at dusk. Hold them off while the bridge goes up.'),
-      qTK('Warden Rook', 'trollmarch', 'Walk the new bridge with Rook.', 'Good work. The barrows are across the river. One of them has a knight in it who never left his post.')],
-    { xp: { construction: 16000, woodcutting: 12000 }, gold: 30000, qp: 3 }],
-  ['trollmarch', 'The Grave Knight\'s Oath', 'Warden Rook', 'A knight sworn to guard the next shard still walks the barrows three hundred years after he died. He will not rest until his oath is kept or ended.',
-    { sk: { prayer: 43, dungeoneering: 36, slayer: 35 }, cb: 52 }, [
-      sayAt(qIT({ bones: 50 }, 'Bring 50 bones for the burial rites.'), 'Brother Aldo', 'Solenne does not like the dead to wander. We will give him the rites he never had.'),
-      sayAt(qDV(4), 'Brother Aldo', 'His order kept a chapel by the river. It flooded. Sister Brine keeps it now, and she is not a sister of anything good.'),
-      sayAt(qK('grave_knight', 10), 'Warden Rook', 'His oath-brothers still march with him. Lay them down first.'),
-      qTK('Warden Rook', 'trollmarch', 'Speak with the Grave Knight\'s spirit.', 'I swore to keep the light shard from the Hollow King. The trolls took it from my grave. Take it back, and I can sleep.')],
-    { xp: { prayer: 18000, slayer: 10000, dungeoneering: 8000 }, gold: 36000, qp: 3 }],
-  ['trollmarch', 'Troll Country', 'Warden Rook', 'The stonehides have the Shard of Light buried under their hall, out of the sun they hate. They will not trade it, and the march is hungry.',
-    { sk: { cooking: 50, agility: 48, strength: 50 }, cb: 58 }, [
-      sayAt(qIT({ bluefin: 60 }, 'Bring 60 cooked bluefin to feed the march.'), 'Grub the ogre', 'Grub cooks for wardens now. Wardens eat lots. Bring fish, Grub makes them strong.'),
-      sayAt(qK('troll', 25), 'Warden Rook', 'Up the hill at dawn. Stonehides are slow in the light.'),
-      qTK('Warden Rook', 'trollmarch', 'Bring the shard back across the bridge.', 'The Shard of Light. The knight can rest now. And there\'s a man in grey on the east road asking for you by name.')],
-    { xp: { cooking: 22000, strength: 20000, agility: 15000 }, gold: 45000, qp: 3, shard: 'Light' }],
-  // ---------- Act IV: The Burning Waste ----------
-  ['ashen', 'Ash on the Wind', 'The Hooded Stranger', 'A stranger in grey has followed the shard trail since Saltmarsh. In the Ashen Wastes, where the First City\'s fire came down, he finally speaks to you.',
-    { sk: { firemaking: 60, divination: 55 }, cb: 62 }, [
-      qVIS('ashen'),
-      qTK('The Hooded Stranger', 'ashen', 'Meet the stranger at the edge of the ash.', 'I bought the shard from Vey\'s crew to keep it from worse buyers. I could not hold it long. The shards do not like me. You have six. That is more than anyone in three hundred years.'),
-      sayAt(qK('wraith', 25), 'The Hooded Stranger', 'The shades here are what is left of the First City. They are drawn to the shards. Lay them down.'),
-      qTK('The Hooded Stranger', 'ashen', 'Hear what the stranger has to teach.', 'There is a rite the Runekeepers kept. When the Hollow pushes through, a keeper pours everything they know into the stone and lets it flare. It drives the Hollow back for an age, and the world begins again. It costs the keeper everything. I will teach it to you, in case it comes to that.')],
-    { xp: { firemaking: 30000, divination: 30000 }, gold: 60000, qp: 3, rekindle: 1, perkText: 'You can now rekindle the stone (the Rekindling)' },
-    'The stranger looks at you for a long time. "You have done this before. I can see it in the way the ash moves around you. Welcome back, keeper."'],
-  ['ashen', 'The Barrow Lords', 'The Hooded Stranger', 'The barrow lords were King Oren\'s generals. They still serve him, and they keep the Shard of Shadow in the catacombs under the waste, warded by the Ash Warden.',
-    { sk: { prayer: 62, magic: 60, dungeoneering: 54 }, cb: 68 }, [
-      sayAt(qK('barrow_lord', 20), 'The Hooded Stranger', 'They swore to Oren before he was hollow. Mordaine has been waiting a long time for them.'),
-      sayAt(qDV(6), 'The Hooded Stranger', 'The Ash Warden was a Runekeeper once. I knew him. Do not listen to anything he says.'),
-      qTK('The Hooded Stranger', 'ashen', 'Bring the shard out of the catacombs.', 'The Shard of Shadow. Cold, even here. The cinder giants have the next one. They set it in a crown.')],
-    { xp: { prayer: 40000, magic: 40000, dungeoneering: 20000 }, gold: 80000, qp: 3, shard: 'Shadow' }],
-  ['ashen', 'Ember and Drake', 'The Hooded Stranger', 'The cinder giants have set the Shard of Flame in a forge-crown, and the ash drakes nest around their forge. Pyromancer Vell says the crown can be broken with the right metal.',
-    { sk: { smithing: 68, crafting: 65, ranged: 65 }, cb: 72 }, [
-      sayAt(qIT({ duskiron_bar: 40 }, 'Bring 40 duskiron bars to forge a crown-breaker.'), 'Pyromancer Vell', 'Duskiron does not melt in giant-fire. Hit the crown with it and the shard will fall out.'),
-      sayAt(qK('ash_drake', 15), 'Tanner Mott', 'Drakes first. Shoot them out of the sky before they can dive.'),
-      qK('ember_giant', 20),
-      qTK('The Hooded Stranger', 'ashen', 'Meet the stranger outside the giants\' forge.', 'The Shard of Flame. Eight. The rest are in the north, where my sister lives. Take a ship from Saltmarsh. Do not take the coast road.')],
-    { xp: { smithing: 50000, crafting: 45000, ranged: 40000 }, gold: 100000, qp: 3, shard: 'Flame', perk: { xpAll: .01 }, perkText: '+1% xp in every skill' }],
-  // ---------- Act V: The Frozen Ledger ----------
-  ['frostmere', 'Into the Cold', 'Seer Ilwen', 'The only safe way to Frostmere is by sea, past the drowned keep where the Lady of the Tide pulls ships under. Seer Ilwen is waiting on the other side.',
-    { sk: { sailing: 70, fishing: 70, dungeoneering: 63 }, cb: 78 }, [
-      sayAt(qIT({ rations: 30 }, 'Pack 30 rations for the crossing.'), 'Harbourmaster Quill', 'North? Nobody sails north. Fine. You\'ll need food for a week and a crew that doesn\'t ask questions.'),
-      sayAt(qDV(7), 'Harbourmaster Quill', 'The Lady of the Tide sits in the drowned keep halfway across. Go in and stop her or you\'ll never reach the ice.'),
-      qVIS('frostmere'),
-      qTK('Jarl Eirik', 'frostmere', 'Present yourself to Jarl Eirik.', 'A southerner who beat the Lady. Ilwen said you would come. She says a lot of things.'),
-      qTK('Seer Ilwen', 'frostmere', 'Find Seer Ilwen at the frozen lake.', 'My brother sent you. Cael. He will not have told you his name. The ice shows me three shards: one in the grotto, one in a lich\'s keeping, and one in a wyrm\'s song.')],
-    { xp: { sailing: 60000, fishing: 60000, dungeoneering: 30000 }, gold: 130000, qp: 3 }],
-  ['frostmere', 'The Rime Colossus', 'Seer Ilwen', 'A colossus of ice guards the crystal grotto, and the Prism Golem inside has grown into the Shard of Frost. Ilwen says the shard sings.',
-    { sk: { runecrafting: 75, magic: 75, dungeoneering: 72 }, cb: 82 }, [
-      sayAt(qIT({ frost_rune: 500, flame_rune: 500 }, 'Bring 500 frost and 500 flame runes to unbind the grotto\'s ward.'), 'Seer Ilwen', 'The grotto is warded with frost. Fight it with frost and fire together, the way the Runekeepers did.'),
-      qK('rime_colossus', 15),
-      sayAt(qDV(8), 'Seer Ilwen', 'The Golem is made of the shard\'s light. Break it and the shard is what is left.'),
-      qTK('Seer Ilwen', 'frostmere', 'Bring the shard to Ilwen.', 'The Shard of Frost. Listen to it. Nine voices now. The lich has been listening too.')],
-    { xp: { runecrafting: 80000, magic: 60000 }, gold: 160000, qp: 3, shard: 'Frost' }],
-  ['frostmere', 'The Lich\'s Ledger', 'Seer Ilwen', 'The pale lich of Frostmere has kept a ledger of every shard since the Sundering, and holds the Shard of Void to write it with. Dusk knights guard his keep.',
-    { sk: { thieving: 78, herblore: 76 }, cb: 85 }, [
-      sayAt(qIT({ potion_8: 20 }, 'Brew 20 strong potions for the siege.'), 'Brother Aldo', 'The lich\'s cold gets into the blood. Drink one of these every hour.'),
-      qK('shadow_knight', 20),
-      sayAt(qK('lich', 10), 'Seer Ilwen', 'He will rise again if his ledger stays whole. Steal it while he is down.'),
-      qTK('Seer Ilwen', 'frostmere', 'Bring Ilwen the ledger.', 'The Shard of Void, and the ledger. Every shard, every keeper, every age. And at the end, in fresh ink: your name.')],
-    { xp: { thieving: 90000, herblore: 70000 }, gold: 200000, qp: 4, shard: 'Void' }],
-  ['frostmere', 'Wyrm Song', 'Seer Ilwen', 'The thunder wyrms keep the Shard of Storm in their song. They do not give it to anyone who has not earned their trust, and they do not trust anything that walks.',
-    { sk: { summoning: 80, hunter: 80, defence: 80 }, cb: 88 }, [
-      sayAt(qST('slayTasks', 1, 'Finish a Slayer task to prove you hunt the Hollow\'s spawn.'), 'Slayer Master Mira', 'The wyrms hate the void stalkers more than they hate you. Kill what crawls out of the north and they will hear about it.'),
-      sayAt(qK('elder_wyrm', 20), 'Seer Ilwen', 'The young wyrms will test you. Beat them without breaking.'),
-      qTK('Seer Ilwen', 'frostmere', 'Sing with the eldest wyrm.', 'It gave you the Shard of Storm. Eleven. The last two are in the crater. Cael is waiting there.')],
-    { xp: { summoning: 100000, hunter: 90000, defence: 80000 }, gold: 250000, qp: 4, shard: 'Storm' }],
-  // ---------- Act VI: Starfall ----------
-  ['starfall', 'The Crater\'s Edge', 'The Hooded Stranger', 'Every shard now points to Starfall Crater, where the star first fell and the First City fell after it. The crater wall is a hard climb, and primeval drakes hunt its ledges.',
-    { sk: { agility: 85, divination: 85 }, cb: 92 }, [
-      qVIS('starfall'),
-      sayAt(qK('ancient_dragon', 15), 'The Hooded Stranger', 'The drakes were here before the star. They do not care about shards. They care about you being on their wall.'),
-      qTK('The Hooded Stranger', 'starfall', 'Meet the stranger on the crater rim.', 'The Hall of Stars. My order\'s home. The vault below it answers to starlight, and the star itself still guards it.')],
-    { xp: { agility: 150000, divination: 120000 }, gold: 300000, qp: 4 }],
-  ['starfall', 'The Vault of Stars', 'The Hooded Stranger', 'The Starfall Vault opens only to starlight. Its keeper is the Fallen Star: the star\'s own spirit, gone mad guarding the Shard of Star for a thousand years.',
-    { sk: { divination: 90, invention: 85, dungeoneering: 90 }, cb: 94 }, [
-      sayAt(qST('stars', 3, 'Mine 3 fallen stars to the end to gather their light (Mining).'), 'The Hooded Stranger', 'The vault lock is a Runekeeper device. It needs starlight, and someone who understands machines.'),
-      sayAt(qDV(10), 'The Hooded Stranger', 'Do not hate it. It has been alone longer than anything.'),
-      qTK('The Hooded Stranger', 'starfall', 'Bring the shard out of the vault.', 'The Shard of Star. Only one left: the Primal, the heart of the heart. The Hollow Below has it. Before we go down there, there is something you should see.')],
-    { xp: { divination: 200000, invention: 150000, dungeoneering: 100000 }, gold: 400000, qp: 4, shard: 'Star' }],
-  ['starfall', 'Every Shard', 'Elder Maren', 'Under Starfall Basin lie the ruins of the First City. Elder Maren has walked all the way from Millbrook to see what her family hid, and to learn the truth about King Oren.',
-    { sk: { archaeology: 90, crafting: 88, smithing: 88 }, cb: 94 }, [
-      sayAt(qST('donated', 5, 'Give 5 restored artefacts to the collectors (Excavation).'), 'Elder Maren', 'The diggers say there are libraries down there. My grandmother\'s grandmother wrote in them.'),
-      sayAt(qIT({ embersteel_bar: 25, starstone: 10 }, 'Bring 25 embersteel bars and 10 starstones to forge a frame for the shards.'), 'Forgemaster Dunn', 'I walked up from Ironpeak for this. Twelve shards need a frame that won\'t melt. Bring me the metal.'),
-      qTK('Elder Maren', 'starfall', 'Read the last page of the Runekeepers\' library with Maren.', 'King Oren tried to hold the stone alone. It broke because nobody can. The keeper who hid it in Millbrook wrote one line at the end: "Whoever comes for it, let them carry it together."')],
-    { xp: { archaeology: 250000, crafting: 200000, smithing: 150000 }, gold: 500000, qp: 5 }],
-  ['starfall', 'The Hollow Deep', 'The Hooded Stranger', 'The last shard lies in the Hollow Deep, held by the hunger the star fell out of. The stranger is going with you, and he finally tells you his name.',
-    { sk: { dungeoneering: 99, slayer: 92, prayer: 90 }, qp: 100, cb: 96 }, [
-      qTK('The Hooded Stranger', 'starfall', 'Talk to the stranger before you go down.', 'My name is Cael. I was a Runekeeper when Oren broke the stone. The Hollow touched me then, and it has kept me alive ever since. When the stone is whole, it will let me go. I would like that.'),
-      sayAt(qDV(11), 'Cael', 'It will show you what you want most. Do not take it.'),
-      qTK('Cael', 'starfall', 'Climb out of the Deep with Cael.', 'The Shard of Primal. All twelve. Take them home. The Hollow King will follow the light. Let him.')],
-    { xp: { dungeoneering: 300000, slayer: 250000, prayer: 200000 }, gold: 750000, qp: 5, shard: 'Primal', perk: { xpAll: .02, offline: 2 }, perkText: '+2% xp in every skill, +2 offline hours' }],
-  ['farms', 'The Runestone Whole', 'Elder Maren', 'With every shard home, the Runestone can be made whole again in Millbrook\'s square. The Hollow King has followed the light all the way from the crater.',
-    { sk: { runecrafting: 95, smithing: 95, construction: 95 }, cb: 98 }, [
-      qVIS('farms'),
-      sayAt(qIT({ lunarite_bar: 50, star_rune: 500, primal_rune: 100 }, 'Bring 50 lunarite bars, 500 star runes and 100 primal runes to bind the shards.'), 'Elder Maren', 'Set them in Dunn\'s frame, one rune at a time. Wind, Tide, Stone, Flame. All twelve.'),
-      sayAt(qK('hollow_king', 1), 'Cael', 'He is at the crater rim, coming this way. Meet him there, keeper. End it.'),
-      qTK('Elder Maren', 'farms', 'Stand with Maren as the stone wakes.', 'Listen. It is not humming any more. It is singing. Cael? He is gone. He was smiling.')],
-    { xp: { runecrafting: 400000, smithing: 400000, construction: 400000, attack: 200000, strength: 200000, defence: 200000 }, gold: 2000000, qp: 8, perk: { xpAll: .06, rare: .03, offline: 4 }, perkText: '+6% xp in every skill, +3% rare finds, +4 offline hours' },
-    'Maren smiles. "Again, keeper? The stone will be glad of you. It always is."'],
-];
-STORY.forEach(([region, name, giver, text, req, steps, reward, echo], i) => NEW_QUESTS.push({ id: 'story' + (i + 1), chapter: i + 1, region, name: `${i + 1}. ${name}`, giver, after: i ? ['story' + i] : [], req: { sk: req.sk || {}, qp: req.qp || 0, cb: req.cb || 0 }, story: text, echo, steps, reward }));
-// side quests that show the newer systems
-NEW_QUESTS.push(
-  { id: 'side_star', region: 'ironpeak', name: 'Chasing Stars', giver: 'Forgemaster Dunn', after: ['story7'], story: 'A star has come down somewhere. Dunn wants stardust for his anvil.', steps: [qLV('mining', 30), qST('stars', 1, 'Mine a fallen star to the end (watch for it in Mining or on the Timers list).')], reward: { xp: { mining: 8000 }, items: { stardust: 200 }, qp: 1 } },
-  { id: 'side_dig', region: 'saltmarsh', name: 'Treasure of the Tides', giver: 'Captain Ysolde', after: ['story6'], story: 'Ysolde’s grandmother buried something on the coast. Dig it up.', steps: [qLV('archaeology', 20), qST('digs', 3, 'Complete 3 excavations.'), qST('donated', 1, 'Give a restored artefact to the collectors.')], reward: { xp: { archaeology: 9000 }, gold: 15000, qp: 2 } },
-  { id: 'side_trail', region: 'greywood', name: 'The Long Trail', giver: 'Ranger Holt', after: ['story4'], story: 'Holt wants to see you track something all the way home.', steps: [qLV('hunter', 20), qST('trails', 1, 'Follow a trail to its end (Trapping).')], reward: { xp: { hunter: 5000 }, gold: 6000, qp: 1 } },
-  { id: 'side_errand', region: 'farms', name: 'Running Errands', giver: 'Elder Maren', after: ['story2'], story: 'The village needs a runner while the roads are safe.', steps: [qLV('agility', 10), qST('errands', 3, 'Finish 3 errands (Athletics).')], reward: { xp: { agility: 3000 }, gold: 4000, qp: 1 } },
-  { id: 'side_exped', region: 'greywood', name: 'Beyond the Map', giver: 'Ranger Holt', after: ['story5'], story: 'Holt’s maps are blank past the river. Send a runner to fill them in.', steps: [qLV('agility', 25), qST('expeds', 2, 'Send 2 expeditions out and bring them home (Athletics).')], reward: { xp: { agility: 8000 }, gold: 10000, qp: 1 } },
-  { id: 'side_plate', region: 'saltmarsh', name: 'A Perfect Plate', giver: 'Captain Ysolde', after: ['story5'], story: 'The captain’s table has standards.', steps: [qLV('cooking', 30), qST('perfect', 5, 'Cook 5 perfect dishes.')], reward: { xp: { cooking: 10000 }, gold: 12000, qp: 1 } },
-  { id: 'side_gem', region: 'ironpeak', name: 'Without a Flaw', giver: 'Forgemaster Dunn', after: ['story8'], story: 'Dunn’s daughter is getting married and he wants the best stones.', steps: [qLV('crafting', 40), qST('flawless', 3, 'Cut 3 flawless gems.')], reward: { xp: { crafting: 15000 }, gold: 25000, qp: 1 } },
-  { id: 'side_strike', region: 'ironpeak', name: 'Masterwork', giver: 'Forgemaster Dunn', after: ['story9'], story: 'Strike true and the metal remembers it.', steps: [qLV('smithing', 45), qST('master', 5, 'Land 5 masterwork strikes (Smithing).')], reward: { xp: { smithing: 20000 }, gold: 30000, qp: 2 } },
-  { id: 'side_vats', region: 'trollmarch', name: 'Slow Brew', giver: 'Warden Rook', after: ['story11'], story: 'Rook’s men need tonics that take time to steep.', steps: [qLV('herblore', 45), qST('vats', 5, 'Finish 5 vats (Apothecary).')], reward: { xp: { herblore: 25000 }, gold: 35000, qp: 1 } },
-  { id: 'side_prize', region: 'trollmarch', name: 'The Prize Marrow', giver: 'Warden Rook', after: ['story12'], story: 'The hill folk hold a harvest show, and Rook has a bet on.', steps: [qLV('farming', 50), qST('prize', 1, 'Grow a prize harvest.')], reward: { xp: { farming: 30000 }, gold: 40000, qp: 1 } },
-  { id: 'side_heist', region: 'ashen', name: 'The Ash Vault Job', giver: 'The Hooded Stranger', after: ['story13'], story: 'The stranger needs something from a vault, quietly.', steps: [qLV('thieving', 55), qST('heists', 2, 'Pull off 2 heists (Thievery).')], reward: { xp: { thieving: 50000 }, gold: 80000, qp: 2 } },
-  { id: 'side_finish', region: 'ashen', name: 'All or Nothing', giver: 'The Hooded Stranger', after: ['story14'], story: 'Hold back, build up, then spend it all in one blow.', steps: [qST('fullfin', 3, 'Use a finisher 3 times with a full Fury, Marks or Charge bar.')], reward: { xp: { attack: 30000, ranged: 30000, magic: 30000 }, gold: 60000, qp: 2 } },
-  { id: 'side_slayer', region: 'trollmarch', name: "Slayer's Oath", giver: 'Warden Rook', after: ['story10'], story: 'The march needs a slayer it can count on.', steps: [qLV('slayer', 40), qST('slayTasks', 5, 'Finish 5 slayer tasks.')], reward: { xp: { slayer: 30000 }, gold: 40000, qp: 2 } },
-  { id: 'side_sea', region: 'saltmarsh', name: 'Sea Legs', giver: 'Captain Ysolde', after: ['story6'], story: 'Every captain started as a deckhand.', steps: [qLV('sailing', 25), qST('voyages', 5, 'Complete 5 voyages (Seafaring).')], reward: { xp: { sailing: 12000 }, gold: 20000, qp: 2 } },
-  { id: 'side_market', region: 'farms', name: 'Buy Low', giver: 'Elder Maren', after: ['story3'], story: 'Maren wants to see if you can make the market work for you.', steps: [qST('mkTrades', 10, 'Make 10 trades on the Market.')], reward: { gold: 15000, qp: 1 } },
-  { id: 'side_tele', region: 'frostmere', name: 'Shortcuts', giver: 'Seer Ilwen', after: ['story16'], story: 'Ilwen walks nowhere. She can teach you the same.', steps: [qLV('magic', 60), qST('teles', 5, 'Teleport 5 times.')], reward: { xp: { magic: 60000 }, gold: 60000, qp: 1 } });
-for (const q of NEW_QUESTS) { if (!q.reward.perkText && q.reward.perk) delete q.reward.perk; QUESTS.push(q); QUEST[q.id] = q; QUEST_REGION[q.id] = q.region; const R = MAPR[q.region]; if (!R.quests.includes(q.id)) R.quests.push(q.id); }
-// RuneScape-style rules for every side quest: 'train to level X' steps become requirements to start, a ruin clear needs its
-// Delving level, each region's quests need the main-story chapter that opens the region, and every quest ends by reporting back.
-const REGION_GATE = { greywood: 'story3', saltmarsh: 'story5', ironpeak: 'story7', trollmarch: 'story10', ashen: 'story13', frostmere: 'story16', starfall: 'story20' };
-for (const q of QUESTS) {
-  if (q.chapter) continue;
-  const R = q.req || (q.req = {}); R.sk = R.sk || {};
-  for (const st of q.steps) {
-    if (st.t === 'lv') R.sk[st.skill] = Math.max(R.sk[st.skill] || 0, st.lv);
-    if (st.t === 'total') R.total = Math.max(R.total || 0, st.n);
-    if (st.t === 'delve') R.sk.dungeoneering = Math.max(R.sk.dungeoneering || 0, SKILLS.dungeoneering.actions[st.i].lv);
-  }
-  q.steps = q.steps.filter(st => st.t !== 'lv' && st.t !== 'total');
-  const where = QUEST_REGION[q.id] || q.region;
-  q.steps.push(qTK(q.giver, where, q.steps.length ? `Report back to ${q.giver}.` : `Talk to ${q.giver}.`));
-  const gate = REGION_GATE[where], later = (q.after || []).some(id => /^story\d+$/.test(id) && +id.slice(5) >= +(gate || 'story0').slice(5));
-  if (gate && !later) q.after = [...new Set([...(q.after || []), gate])];
-  const foes = q.steps.filter(st => st.t === 'kill').map(st => (MONSTERS.find(m => m.id === st.mon) || {}).lv || 0); if (foes.length) R.cb = Math.min(99, Math.max(...foes) + 4);
-}
-for (const q of QUESTS) for (const s of q.steps) { if (s.t === 'kill' && !MONSTERS.some(m => m.id === s.mon)) throw new Error('quest monster ' + s.mon); if (s.t === 'items') for (const i in s.items) if (!ITEMS[i]) throw new Error('quest item ' + i); }
-
-/* ======================= REGIONAL CHALLENGES =======================
-   Each region has Easy, Medium and Hard challenge tiers, each a checklist of tasks. Finish every task in a tier
-   and its reward pays out by itself: gold, items and a permanent perk themed on the region. */
-const cK = (mon, n) => ({ text: `Defeat ${n} ${low(n > 1 ? plural(MON_ROWS_NAME(mon)) : MON_ROWS_NAME(mon))}`, test: () => (S.kills[mon] || 0) >= n, prog: () => [Math.min(n, S.kills[mon] || 0), n] });
-const cL = (sk, lv) => ({ text: `Reach ${SKILLS[sk].name} level ${lv}`, test: () => lvl(S.skills[sk]) >= lv, prog: () => [Math.min(lv, lvl(S.skills[sk])), lv] });
-const cD = (i, n = 1) => ({ text: `Clear the ${low(SKILLS.dungeoneering.actions[i].name)}${n > 1 ? ` ${n} times` : ''}`, test: () => (S.delve[i] || 0) >= n, prog: () => [Math.min(n, S.delve[i] || 0), n] });
-const cQ = id => ({ q: id, text: `Complete ${QUEST[id].name}`, test: () => !!S.qdone[id], prog: () => [S.qdone[id] ? 1 : 0, 1] });
-const cS = (key, n, text) => ({ text, test: () => (S.st[key] || 0) >= n, prog: () => [Math.min(n, S.st[key] || 0), n] });
-const cT = n => ({ text: `Reach a total level of ${n.toLocaleString()}`, test: () => total() >= n, prog: () => [Math.min(n, total()), n] });
-const cV = r => ({ text: `Visit ${MAPR[r].name}`, test: () => !!S.seen[r], prog: () => [S.seen[r] ? 1 : 0, 1] });
-const CHALLENGES = {
-  farms: [
-    { tasks: [cV('farms'), cK('chicken', 25), cK('cow', 25), cK('sheep', 25)], reward: { gold: 2000, perk: { xp: { cooking: .03 } }, text: '+3% Cooking xp' } },
-    { tasks: [cQ('farm_hand'), cQ('spark'), cL('farming', 25), cL('cooking', 25)], reward: { gold: 10000, items: { portent: 10 }, perk: { grow: .03 }, text: 'Crops grow 3% faster' } },
-    { tasks: [cQ('crows'), cQ('cellar'), cD(0, 10), cL('farming', 60)], reward: { gold: 50000, perk: { grow: .05, xp: { farming: .05 } }, text: 'Crops grow 5% faster, +5% Cultivation xp' } }],
-  greywood: [
-    { tasks: [cV('greywood'), cK('goblin', 25), cK('hound', 15), cL('woodcutting', 15)], reward: { gold: 3000, perk: { xp: { woodcutting: .03 } }, text: '+3% Woodcutting xp' } },
-    { tasks: [cQ('woodsman'), cQ('goblins'), cL('hunter', 30), cD(4)], reward: { gold: 15000, perk: { speed: { woodcutting: .03, hunter: .03 } }, text: '+3% Woodcutting and Trapping speed' } },
-    { tasks: [cQ('warchief'), cQ('chapel_bells'), cD(5, 10), cL('woodcutting', 70)], reward: { gold: 75000, perk: { speed: { woodcutting: .05 }, rare: .01 }, text: '+5% Woodcutting speed, +1% rare finds' } }],
-  saltmarsh: [
-    { tasks: [cV('saltmarsh'), cK('bandit', 25), cK('shambler', 15), cL('fishing', 20)], reward: { gold: 4000, perk: { xp: { fishing: .03 } }, text: '+3% Fishing xp' } },
-    { tasks: [cQ('folly'), cQ('smugglers'), cD(1), cS('voyages', 10, 'Complete 10 voyages')], reward: { gold: 20000, items: { lifeward: 3 }, perk: { speed: { fishing: .03, sailing: .03 } }, text: '+3% Fishing and Seafaring speed' } },
-    { tasks: [cQ('low_tide'), cQ('marsh_lights'), cQ('gambit'), cD(2, 10)], reward: { gold: 100000, perk: { speed: { thieving: .05 }, slots: 10 }, text: '+5% Thievery speed, +10 bank slots' } }],
-  ironpeak: [
-    { tasks: [cV('ironpeak'), cK('skeleton', 25), cK('boar', 25), cL('mining', 30)], reward: { gold: 6000, perk: { xp: { mining: .03 } }, text: '+3% Mining xp' } },
-    { tasks: [cQ('stars'), cQ('deep_vein'), cK('brute', 30), cD(3)], reward: { gold: 30000, perk: { speed: { mining: .03, smithing: .03 } }, text: '+3% Mining and Smithing speed' } },
-    { tasks: [cQ('bone_pass'), cQ('forgemaster'), cD(3, 10), cL('smithing', 75)], reward: { gold: 150000, perk: { speed: { mining: .05 }, save: .02 }, text: '+5% Mining speed, 2% chance to keep materials' } }],
-  trollmarch: [
-    { tasks: [cV('trollmarch'), cK('ogre', 25), cK('troll', 25), cL('slayer', 40)], reward: { gold: 10000, perk: { xp: { slayer: .03 } }, text: '+3% Slayer xp' } },
-    { tasks: [cQ('troll_bridge'), cQ('ogre_feast'), cK('grave_knight', 50), cD(6)], reward: { gold: 50000, items: { greater_portent: 5 }, perk: { dmg: .02 }, text: '+2% combat damage' } },
-    { tasks: [cQ('barrow_watch'), cQ('stalker'), cD(6, 10), cL('hunter', 70)], reward: { gold: 200000, perk: { def: .03, speed: { hunter: .05 } }, text: '+3% defence, +5% Trapping speed' } }],
-  ashen: [
-    { tasks: [cV('ashen'), cK('wraith', 25), cK('ember_giant', 25), cL('firemaking', 60)], reward: { gold: 15000, perk: { xp: { firemaking: .03 } }, text: '+3% Pyrecraft xp' } },
-    { tasks: [cQ('drake_scales'), cK('ash_drake', 50), cD(9)], reward: { gold: 80000, perk: { speed: { crafting: .03, firemaking: .03 } }, text: '+3% Crafting and Pyrecraft speed' } },
-    { tasks: [cQ('ember_heart'), cQ('wraith_hunt'), cD(9, 10), cL('crafting', 85)], reward: { gold: 300000, perk: { extra: .02, xp: { prayer: .05 } }, text: '2% chance to make or gather twice, +5% Prayer xp' } }],
-  frostmere: [
-    { tasks: [cV('frostmere'), cK('rime_colossus', 25), cK('shadow_knight', 25), cL('magic', 70)], reward: { gold: 25000, perk: { xp: { magic: .03 } }, text: '+3% Magic xp' } },
-    { tasks: [cQ('frozen_keep'), cQ('wyrmbane'), cK('lich', 50), cD(7)], reward: { gold: 120000, perk: { speed: { divination: .03, magic: .03 } }, text: '+3% Starlore and Magic speed' } },
-    { tasks: [cQ('crystal_song'), cQ('lich_bargain'), cD(8, 10), cL('divination', 90)], reward: { gold: 500000, perk: { rare: .02, offline: 1 }, text: '+2% rare finds, +1 offline hour' } }],
-  starfall: [
-    { tasks: [cV('starfall'), cK('ancient_dragon', 10), cT(1500), cL('dungeoneering', 80)], reward: { gold: 50000, perk: { xp: { dungeoneering: .03 } }, text: '+3% Delving xp' } },
-    { tasks: [cQ('story21'), cQ('story23'), cK('hollow_king', 10), cD(10)], reward: { gold: 250000, items: { star_shard_10: 5 }, perk: { xpAll: .02 }, text: '+2% xp in every skill' } },
-    { tasks: [cQ('dragonfall'), cQ('story24'), cD(11, 10), cT(2500)], reward: { gold: 1000000, perk: { xpAll: .03, speedAll: .03 }, text: '+3% xp and speed in every skill' } }],
-};
-const CHAL_TIERS = ['Easy', 'Medium', 'Hard'];
-ach('chal_easy', 'Exploration', 'Pathfinder', 'Finish every Easy regional challenge.', 10, () => MAP_REGIONS.every(r => S.chal && S.chal[r.id + ':0']));
-ach('chal_all', 'Exploration', 'Master of the realm', 'Finish every regional challenge.', 30, () => MAP_REGIONS.every(r => [0, 1, 2].every(t => S.chal && S.chal[r.id + ':' + t])));
-
 /* ======================= REGIONAL SKILLING BONUSES =======================
    Skilling works anywhere, but each region suits some skills: while you're there they train faster and give more xp. */
 const REGION_SKILLS = {
@@ -2570,17 +2095,13 @@ const GUIDE = [
   { title: 'Your first fight', text: 'Open Attack and fight chickens. They don\'t fight back. Defeat 5.', view: 'combat', sel: '[data-mon="chicken"]', test: () => (S.kills.chicken || 0) >= 5, reward: { roast_chicken: 10 } },
   { title: 'Abilities and options', text: 'In the Attack screen, open the Options tab under the fight. Abilities fire by themselves while auto-fire is on; turn it off to fire them yourself. Food, potions, prayers and the ability bar are set up there too.', view: 'combat', sel: '[data-do="cbtab"][data-k="opt"]', test: () => S.guide && S.guide.sawCbOpt, reward: { coins: 150 } },
   { title: 'Cook a meal', text: `Cook 5 roast chickens in ${SKILLS.cooking.name}. Food heals you in fights.`, view: 'cooking', sel: '[data-act="roast_chicken"]', test: () => lvl(S.skills.cooking) >= 3, reward: { coins: 200 } },
-  { title: 'Begin the story', text: 'Open the Journal and start Chapter 1 of the main story. The story takes you from here to the end of the game; side quests sit in the region tabs.', view: 'journal', sel: '[data-qstart]', test: () => Object.keys(S.quests).length + Object.keys(S.qdone).length > 0, reward: { coins: 300 } },
-  { title: 'See the world', text: 'Open the Map and travel to Greywood. Each region has its own monsters, quests and skilling bonuses.', view: 'map', sel: '[data-region="greywood"]', test: () => !!S.seen.greywood, reward: { coins: 300 } },
+  { title: 'See the world', text: 'Open the Map and travel to Greywood. Each region has its own monsters and skilling bonuses.', view: 'map', sel: '[data-region="greywood"]', test: () => !!S.seen.greywood, reward: { coins: 300 } },
   { title: 'Queue it up', text: 'Under the skill list, tap Add tasks, then tap a few actions. They run one after another, even offline.', view: null, sel: '[data-do="qmode"]', test: () => S.queue.length > 0 || (S.st.queued || 0) > 0, reward: { coins: 300 } },
   { title: 'Make a sale', text: 'Open the Market and sell something you don\'t need. Prices drift over time.', view: 'market', sel: '[data-mk]', test: () => (S.st.mkTrades || 0) >= 1, reward: { coins: 300 } },
   { title: 'Set an xp target', text: 'Every skill has a Set a target button under its xp bar. Pick a level or an xp total; the bar beside the skill list tracks it.', view: 'woodcutting', sel: '[data-do="tgt"]', test: () => (S.st.tgts || 0) > 0, reward: { coins: 300 } },
   { title: 'Save a gear set', text: 'Open the Gear tab and save what you are wearing as a melee, ranged or magic set. You can swap sets with one tap, even mid-fight.', view: null, tab: 'gear', sel: '[data-do="setsave"]', test: () => Object.keys(S.sets || {}).length > 0, reward: { coins: 300 } },
   { title: 'Grow something', text: `Open ${SKILLS.farming.name}: pull some weeds, then plant a crop in a plot. Pick it within a couple of hours of it ripening or it rots.`, view: 'farming', sel: '[data-gk]', test: () => Object.keys(S.farm.p).length > 0 || lvl(S.skills.farming) >= 5, reward: { coins: 200, turnip_seed: 10 } },
-  { title: 'Build a bunkhouse', text: `Workers need somewhere to live. In ${SKILLS.construction.name}, saw pine planks and build the bunkhouse.`, view: 'construction', sel: '[data-grp="Bunkhouse"]', test: () => !!S.built.bunkhouse, reward: { coins: 300, plank_0: 10 } },
-  { title: 'Hire a worker', text: 'Open a skill, pick its Worker tab, hire the worker, give them a tool and switch a job on. They keep working while you do something else.', view: 'woodcutting', sel: '[data-grp="Worker"]', test: () => Object.values(S.wk).some(w => w.made > 0), reward: { coins: 500 } },
   { title: 'Start a collection', text: 'Open Journal › Collection log. Every rare drop, trophy fish, artefact and pet you find is logged there, and filling it earns ranks.', view: 'journal', sel: '[data-jtab="log"]', test: () => S.guide && S.guide.sawLog, reward: { coins: 500 } },
-  { title: 'Set your goals', text: 'Open Journal › Challenges. Each region has Easy, Medium and Hard tasks with permanent rewards. Later on, skilling turns up threads for expert tools and outfits (see the Gear tab). You\'re ready!', view: 'journal', sel: '[data-jtab="chal"]', test: () => S.guide && S.guide.sawChal, reward: { coins: 2000, portent: 5, lifeward: 1 } },
 ];
 
 // Feature tips: once the guide is done, newer systems introduce themselves the first time they open up.
@@ -2588,23 +2109,21 @@ const TIPS = [
   { id: 'parts', title: 'Machine parts', text: 'Tinkering can now machine cogs, springs, lenses and power cores from components. They build devices and auto machines, and the finer grades go into top furnishings and big ships.', view: 'invention', grp: 'Machine parts', test: () => lvl(S.skills.invention) >= 9 },
   { id: 'devices', title: 'Devices', text: 'Build a device in Tinkering and keep it in your bank: it boosts another skill, using one charge per action. Switch devices on or off on the Devices tab.', view: 'invention', grp: 'Build devices', test: () => lvl(S.skills.invention) >= 20 },
   { id: 'machines', title: 'Auto machines', text: 'Build an auto machine in Tinkering (Machine shop). Give it a job and power cells and it gathers on its own, even while you are away.', view: 'invention', grp: 'Machine shop', test: () => lvl(S.skills.invention) >= 30 },
-  { id: 'grace', title: 'The Grace market', text: 'Marks of grace from rooftop runs buy short buffs at the Grace market in Athletics. The stock changes every half hour.', view: 'agility', grp: 'Grace market', test: () => have('grace_mark') >= 3 },
   { id: 'shortcuts', title: 'Athletics shortcuts', text: 'Build shortcuts in Athletics with marks of grace. Each one is a small, permanent boost to another skill.', view: 'agility', grp: 'Shortcuts', test: () => lvl(S.skills.agility) >= 15 && have('grace_mark') >= 10 },
   { id: 'banktools', title: 'Bank tools', text: 'Some things work just by sitting in your bank: the harvest sack and pestle and mortar (Crafting) and the barbed hunting spear (Fletching).', view: 'crafting', grp: 'Pottery & stone', test: () => lvl(S.skills.crafting) >= 16 },
   { id: 'bless', title: 'Blessing symbols', text: 'Crafted holy symbols must be blessed at the altar (Prayer, Blessing tab) before you can wear them. Blessing gives Prayer xp.', view: 'prayer', grp: 'Blessing', test: () => Object.keys(S.bank).some(k => /^holy_symbol_\d+_u$/.test(k)) },
-  { id: 'museum', title: 'The Museum', text: 'Building 38 opens the Museum: furnish it with restored antiques from Excavation for faster Excavation.', view: 'construction', grp: 'Museum', test: () => lvl(S.skills.construction) >= 38 },
-  { id: 'rekindle', title: 'Rekindling', text: 'You have learned the Rite of Rekindling. Rekindle the stone to start a new age with Runemarks to spend in the Keepers\' Vault.', view: 'prestige', test: () => rekindleKnown() }];
-
-/* Game modes, chosen once at the start of a new game (see modeModal in engine.js). */
-const MODES = {
-  lone: { name: 'Lone Keeper', badge: '◈', short: 'No buying from the Market: you gather and make everything yourself.',
-    long: 'You make your own way. You can sell at the Market, but never buy from it, so every bar, potion and plank is one you gathered or made. You can leave this mode at any time from Options (and become a standard game), but never come back to it.' },
-  ember: { name: 'Last Ember', badge: '✦', short: 'A Lone Keeper with one life: if you are knocked out, you become a regular Lone Keeper.',
-    long: 'Everything a Lone Keeper has, with one ember of life. Get knocked out once, in any fight, delve or forage, and the ember goes out: you carry on as a regular Lone Keeper. Bragging rights only, and a couple of achievements.' } };
+  { id: 'museum', title: 'The Museum', text: 'Building 38 opens the Museum: furnish it with restored antiques from Excavation for faster Excavation.', view: 'construction', grp: 'Museum', test: () => lvl(S.skills.construction) >= 38 }];
 
 /* ======================= VERSION AND CHANGELOG ======================= */
-const GAME_VERSION = '0.37.1-beta';
+const GAME_VERSION = '0.38.0-beta';
 const CHANGELOG = [
+  ['0.38.0-beta', [
+    'A leaner game, focused on idle skilling. Removed: workers (and the Bunkhouse), brewing vats, the kiln, the blast furnace batches, expert kits and threads, quests and the main story, regional challenges, treasure trails, Rekindling and the Keepers\' Vault, the Keeper\'s Ledger, game modes and the Grace market. Old saves load as before; anything from those systems is dropped. A better Rekindling will come back later.',
+    'Kept: auto machines, devices, your house rooms, storage boxes, shortcuts, the collection log, pets and achievements.',
+    'The skills list is grouped by type, like RuneScape: Gathering, Artisan, Support and Combat.',
+    'Gathering follows RuneScape 3\'s xp curve: a slow start and much faster high levels (a level 90 node gives about 20 times the xp an hour of a level 1 node). Woodcutting, Mining, Fishing and Trapping now take about 80 hours to 99, and your newest node is always your best xp.',
+    'New gathering methods. Woodcutting: creeping vines (36, 63, 90): xp only, no logs, more nests. Mining: glimmerstones (81, 95): xp only. Fishing: shoal swarms (68, 86) for mixed catches and the feeding frenzy (90) for xp only. Trapping: net sprites (17, 50, 83) and open their jars for coins and the odd herb, seed, rune, nest or gem.',
+    'Cultivation gives about 25% more xp.']],
   ['0.37.1-beta', [
     'You now choose where your own haul goes, just like your workers: the skill\'s storage box (or the furnace for Smithing) or straight to your bank. Set it in each skill\'s Upgrades and storage panel.']],
   ['0.37.0-beta', [
@@ -2885,11 +2404,6 @@ SKILLS.cooking.actions.filter(a => a.group === 'Cooking' || a.group === 'Stews')
   a.perfect = pid;
 });
 
-// Apothecary: brewing vats. Fill a vat with the makings of up to VATS.cap potions; it brews in real time (also while you are
-// away) and gives a quarter more potions than brewing them by hand, for half the xp. "Keep brewing" refills it with the same potion.
-const VATS = { slots: [1, 40, 75], cap: 20, mins: i => 2 + i / 4, yield: 1.25, xp: .5 };
-SKILLS.herblore.extraUnlocks = (SKILLS.herblore.extraUnlocks || []).concat(VATS.slots.map(lv => ({ lv, name: lv === 1 ? 'a brewing vat' : 'another brewing vat' })));
-
 // Fletching: quivers (the best one you own saves arrows) and arrow coatings (Ranged: each shot uses one for a chance of an effect).
 const QUIVER_CAP = [500, 2000, 8000, 30000];
 const QUIVERS = [['quiver_0', 'Hide quiver', 10, .1, { rabbit_fur: 4, plank_0: 2 }, '#b08a5a'], ['quiver_1', 'Studded quiver', 35, .2, { boar_hide: 3, plank_3: 2, iron_bar: 1 }, '#8a6a4a'],
@@ -2933,7 +2447,7 @@ SKILLS.farming.extraUnlocks.push(...CROPS.filter(c => c.type === 'flower'), { lv
 
 /* ======================= WOODCUTTING: random drops =======================
    Every log you cut can also drop something: sticks often, kindling and leaves now and then, resin less often, the odd
-   honeycomb. Fallen nests are a rare find (in each tree's rare list). Workers find them at half the rate. */
+   honeycomb. Fallen nests are a rare find (in each tree's rare list). */
 const WOOD_BY = [['sticks', .12, [1, 3]], ['kindling', .08, [1, 2]], ['leaves', .08, [2, 4]], ['resin', .03, i => 1 + Math.floor(i / 3), 'You tap a little resin from the trunk.'], ['honeycomb', .015, 1, 'A honeycomb drops from a hollow in the tree!']];
 add('kindling', 'Kindling', 'shaft', '#c8a070', 1, 'Twigs and split offcuts. Burn it down to charcoal in Pyrecraft.', { stack: true });
 add('leaves', 'Leaves', 'herb', '#6a9a3a', 1, 'A pile of fallen leaves. They rot down nicely in the compost bin.', { stack: true });
@@ -2993,9 +2507,8 @@ CLOG.push({ id: 'trophies', name: 'Trophy fish', items: FISH.map(f => 'trophy_' 
 const AQUA = { tanks: 3, cost: 25,
   fx: i => { const m = 1 + Math.floor(i / 4); return [[{ speed: { fishing: .02 * m } }, `+${2 * m}% Fishing speed`], [{ xp: { cooking: .02 * m } }, `+${2 * m}% Cooking xp`], [{ rare: .01 * m }, `+${m}% rare finds`], [{ speed: { sailing: .02 * m } }, `+${2 * m}% Seafaring speed`]][i % 4]; } };
 
-/* PYRECRAFT  A kiln fires batches in real time (charcoal, glass, bricks, pots), like the Apothecary vats. Stoking a bonfire with
+/* PYRECRAFT  Stoking a bonfire with
               charcoal makes it burn hot: logs added while it is hot last half as long again. */
-const KILN = { slots: [10, 45, 80], cap: 40, mins: i => 1 + i / 4, yield: 1.25, xp: .5, groups: ['Charcoal', 'Glass', 'Firing'] };
 const STOKE = { ticks: 3000, max: 6000, mult: 1.5 };   // 30 minutes a stoke, up to an hour
 add('brick', 'Brick', 'bar', '#b0553a', 6, 'A fired clay brick. Building uses them.', { stack: true });
 add('unfired_pot', 'Unfired pot', 'vial', '#b08a6a', 6, 'Shaped clay. Fire it in Pyrecraft.', { stack: true });
@@ -3088,8 +2601,6 @@ SKILLS.summoning.actions.forEach(a => { if (Object.keys(a.out || {}).some(id => 
  ['heist50', 'Skills', 'Master thief', 'Escape from 50 heists.', 5, () => (S.st.heists || 0) >= 50],
  ['laps100', 'Skills', 'Lap of honour', 'Finish 100 laps of Athletics courses.', 3, () => (S.st.laps || 0) >= 100],
  ['perfect100', 'Skills', 'Chef', 'Cook 100 perfect dishes.', 3, () => (S.st.perfect || 0) >= 100],
- ['vat1', 'Skills', 'Slow brew', 'Collect a brewing vat.', 2, () => (S.st.vats || 0) >= 1],
- ['vat100', 'Skills', 'Master brewer', 'Collect 100 brewing vats.', 5, () => (S.st.vats || 0) >= 100],
  ['star1', 'Skills', 'Wish upon a star', 'Mine a shooting star until it crumbles.', 3, () => (S.st.stars || 0) >= 1],
  ['trophy1', 'Skills', 'One for the wall', 'Catch a trophy fish.', 3, () => Object.values(S.trophy || {}).some(n => n > 0)],
  ['collector1', 'Skills', 'Curator', 'Give a restored artefact to the collectors.', 2, () => (S.st.donated || 0) >= 1],
@@ -3108,13 +2619,9 @@ SKILLS.summoning.actions.forEach(a => { if (Object.keys(a.out || {}).some(id => 
  ['clogpage', 'Collection', 'Page turner', 'Complete a page of the collection log.', 5, () => CLOG_TABS.some(t => t.pages.some(p => p.items.every(([id]) => S.clog[id])))],
  ['kittool', 'Skills', 'Tools of the trade', 'Make an expert tool.', 4, () => Object.keys(S.bank).concat(Object.values(S.equip).map(e => e.id)).some(id => /^kit_.*_tool$/.test(id))],
  ['kitpair', 'Skills', 'Both hands full', 'Hold an expert tool and its off-hand together.', 3, () => { const w = S.equip.weapon && S.equip.weapon.id, o = S.equip.shield && S.equip.shield.id; return !!w && !!o && /^kit_.*_tool$/.test(w) && o === w.replace(/_tool$/, '_off'); }],
- ['kitset', 'Skills', 'Dressed for the job', 'Wear a full five-piece skilling outfit.', 6, () => { const ids = ['head', 'hands', 'feet', 'legs', 'body'].map(k => S.equip[k] && S.equip[k].id); return ids.every(x => x && /^kit_/.test(x)) && new Set(ids.map(x => x.split('_')[1])).size === 1; }],
- ['thread100', 'Skills', 'Spool', 'Find 100 threads for expert kits.', 3, () => Object.values((S.xk || {}).fd || {}).reduce((n, v) => n + v, 0) >= 100],
  ['arch10', 'Skills', 'Dig deep', 'Complete 10 excavations.', 3, () => (S.st.digs || 0) >= 10],
  ['finisher', 'Combat', 'All in', 'Use a finisher with full Fury, five Marks or five Charge.', 3, () => (S.st.fullfin || 0) >= 1],
  ['sets3', 'Combat', 'Quick change', 'Save a melee, a ranged and a magic gear set.', 2, () => ['melee', 'ranged', 'magic'].every(k => S.sets && S.sets[k])],
- ['story12', 'Quests', 'Halfway home', 'Finish chapter 12 of the main story.', 5, () => !!S.qdone.story12],
- ['story24', 'Quests', 'The Runestone whole', 'Finish the main story.', 15, () => !!S.qdone.story24],
  ['bossuniq1', 'Delving', 'One of a kind', 'Find a boss unique in Delving.', 4, () => Object.values(BOSS_UNIQUE).some(id => S.clog[id])],
  ['bossuniqall', 'Delving', 'The full hoard', 'Find all twelve boss uniques.', 15, () => Object.values(BOSS_UNIQUE).every(id => S.clog[id])],
  ['legend1', 'Exploration', 'Here be monsters', 'Beat a legend of the sea.', 5, () => Object.keys(S.sea.legends || {}).length >= 1],
@@ -3133,10 +2640,9 @@ for (const id in ITEMS) { const it = ITEMS[id]; if (it.slot !== 'weapon' || it.w
 const BANK_CATS = ['Weapons', 'Armour', 'Tools', 'Food', 'Ores & bars', 'Gems', 'Wood', 'Farming', 'Magic', 'Potions', 'Creature drops', 'Materials'];
 
 /* ======================= 0.16: Smithing, Trapping, Thievery, Invocation, Prayer =======================
-   SMITHING   One Upgrades list (each item shows its next upgrade). A blast furnace smelts batches in real time. A masterwork
+   SMITHING   One Upgrades list (each item shows its next upgrade). A masterwork
               strike can make gear come out one tier better. Smithing xp is trimmed by about a fifth. */
 const SMITH2 = { xp: .78, mw: { base: .03, perLv: .004, max: .2 } };
-const FURNACE = { slots: [15, 50, 85], cap: 40, mins: i => 1 + i / 4, yield: 1.1, xp: .5, groups: ['Smelting'] };
 // recipes added after the forge was set up (building supplies, fishing gear, gauntlets, studded armour) had no strike count: give them one like the rest
 SKILLS.smithing.actions.forEach(a => { if (!a.once && !a.strikes) { a.ticks = Math.round(a.ticks * 1.4); a.strikes = a.ticks; } });
 SKILLS.smithing.actions.forEach(a => { a.xp = Math.max(.5, Math.round(a.xp * SMITH2.xp * 2) / 2); const m = /^Upgrades \+(\d)$/.exec(a.group || ''); if (m) { a.upg = +m[1]; a.group = 'Upgrades'; } });
@@ -3144,6 +2650,47 @@ SKILLS.smithing.actions.forEach(a => { a.xp = Math.max(.5, Math.round(a.xp * SMI
               a trail; at the end of it you run the quarry down for a big haul. */
 const HUNT = { prime: { base: .05, perLv: .005, max: .25, pristine: .02 }, trail: 60, big: 8, bigXp: 8, bait2: 50 };
 SKILLS.hunter.actions.forEach(a => { if (a.guild || a.in) return; const w = a.name.split(' ')[0]; a.group = ({ Snare: 'Snares', Net: 'Nets', Track: 'Tracking', Lure: 'Lures', Smoke: 'Smoking' })[w] || (w.endsWith('trap') ? 'Traps' : w + 's'); });
+/* ======================= RS3-STYLE GATHERING (0.38) =======================
+   XP pace: gathering follows RuneScape 3's shape (slow start, much faster at high levels: a level-90 node gives about
+   20x the xp an hour of a level-1 node), scaled for idle play so 99 takes about 75-85 hours. RS3_XP holds each skill's
+   multiplier by node tier (measured against the old rates, Dec 2026). Applied to every gathering action, guild ones too.
+   New RS3 methods, under Runestone names: creeping vines (ivy: xp only, no logs, more nests), glimmerstones (Seren
+   stones: xp only), a feeding frenzy (Fishing frenzy: xp only) and swarms (mixed deep-sea catches), and sprites
+   (implings: net them for a jar of loot). */
+const RS3_XP = {"woodcutting": [0.84, 1.39, 1.66, 2.11, 2.42, 2.77, 2.58, 2.15, 2.08, 2.01, 1.57, 1.52], "mining": [0.76, 1.25, 1.49, 1.84, 2.03, 2.34, 2.4, 2.15, 1.99, 1.67, 1.26, 1.32], "fishing": [0.78, 1.29, 1.53, 1.96, 2.29, 2.48, 2.36, 2.12, 2.05, 1.99, 1.57, 1.53], "hunter": [0.96, 1.59, 1.56, 1.93, 2.11, 2.23, 2.08, 1.82, 1.76, 1.66, 1.32, 1.26]};
+const nodeTier = lv => Math.max(0, TIERS.findIndex(t => t >= lv) === -1 ? 11 : TIERS.findIndex(t => t >= lv));
+// creeping vines (Woodcutting)
+[[36, 'Creeping vines'], [63, 'Thornvine wall'], [90, 'Elder vines']].forEach(([lv, n], j) => { const i = nodeTier(lv);
+  act('woodcutting', { id: 'vine_' + j, group: 'Vines', name: n, lv, ticks: gt(i), xp: xpOf(i, gt(i), 1.25), out: {}, icon: 'bird_nest', rare: [['bird_nest', 1 / 50, 1, 'A fallen nest tumbles out of the vines!']],
+    desc: 'Xp only, no logs: a little faster xp than the tree of the same level, and nests fall more often.', msg: 'You hack through the vines.' }); });
+// glimmerstones (Mining)
+[[81, 'Glimmerstone'], [95, 'Singing glimmerstone']].forEach(([lv, n], j) => { const i = nodeTier(lv);
+  act('mining', { id: 'glimmer_' + j, group: 'Glimmerstones', name: n, lv, ticks: gt(i), xp: xpOf(i, gt(i), 1.2), out: {}, icon: 'stardust', rare: [['stardust', 1 / 20, [1, 3]]],
+    desc: 'Xp only, no ore: a little faster xp than the ore of the same level. Now and then a little stardust breaks off.', msg: 'The glimmerstone hums as you mine it.' }); });
+// feeding frenzy and swarms (Fishing)
+{ const i = nodeTier(90);
+  act('fishing', { id: 'frenzy', group: 'Open sea (deep-line)', spot: 'Open sea', needItem: 'deep_reel', name: 'Feeding frenzy', lv: 90, ticks: gt(i), xp: xpOf(i, gt(i), 1.25), out: {}, icon: 'raw_' + FISH[11][0],
+    desc: 'Xp only, no fish: the fastest Fishing xp there is.', msg: 'You hook and release a frenzied fish.' }); }
+[[68, 'Shoal swarm', [5, 8]], [86, 'Deep swarm', [7, 10]]].forEach(([lv, n, [a, b]], j) => { const i = nodeTier(lv);
+  act('fishing', { id: 'swarm_' + j, group: 'Open sea (deep-line)', spot: 'Open sea', needItem: 'deep_reel', name: n, lv, ticks: gt(i) + 1, xp: xpOf(i, gt(i) + 1, .9), out: {},
+    loot: FISH.slice(a, b + 1).map(([k], m) => ['raw_' + k, 2 ** (b - a - m), [1, 2]]), icon: 'raw_' + FISH[b][0], desc: `A swarm of mixed fish from ${FISH[a][1].toLowerCase()} to ${FISH[b][1].toLowerCase()}: one or two a catch, a little less xp than a single spot.`, msg: 'You haul in a catch from the swarm.' }); });
+// sprites (Trapping): net one for a jar of loot
+const SPRITES = [['meadow', 'Meadow sprite', 17, '#9ad06a'], ['dusk', 'Dusk sprite', 50, '#8a6ad0'], ['star', 'Star sprite', 83, '#f2e6a0']];
+SPRITES.forEach(([k, n, lv, c], j) => { const i = nodeTier(lv), lo = [0, 3, 7][j], hi = [4, 8, 11][j];
+  add('jar_' + k, `${n} in a jar`, 'vial', c, 0, 'Open it to let the sprite go: it leaves a gift behind.', { stack: true, loot: [
+    // about 19 jars in 20 hold a few coins; the rest hold a herb, seed, runes, a nest, a gem or (rarely) a trap kit. Tuned so netting sprites earns about what trapping does (Dec 2026).
+    ['coins', 570, [[2, 5], [10, 21], [70, 150]][j]], ...HERBS.slice(lo, hi + 1).map(([h]) => ['grimy_' + h, 2, 1]), ...HERBS.slice(lo, hi + 1).map(([h]) => [h + '_seed', 1.5, 1]),
+    ...RUNES.slice(lo, hi + 1).map(([r]) => [r + '_rune', 2, 10]), ['bird_nest', 2, 1], ['rough_' + GEMS[Math.min(3, j + 1)][0], .5, 1], [WOODS[Math.min(11, hi)][0] + '_trap', .1, 1]] });
+  act('hunter', { id: 'sprite_' + k, group: 'Sprites', name: `Net a ${low(n)}`, lv, ticks: gt(i) + 1, xp: xpOf(i, gt(i) + 1, .85), out: { ['jar_' + k]: 1 }, icon: 'jar_' + k,
+    fail: .3, failDrop: .015, failMin: .05, failMsg: `The ${low(n)} slips out of your net.`, desc: 'A little less xp than trapping. Open the jars: most hold a few coins, some a herb, seed, runes, a nest or a gem.', msg: `You net a ${low(n)} and jar it.` }); });
+// Cultivation: about 25% more xp from planting, checking and harvesting (99 in about 80 hours instead of 100)
+for (const cr of CROPS) for (const f of ['plantXp', 'harvestXp', 'checkXp']) if (cr[f]) cr[f] = Math.round(cr[f] * 1.25 * 2) / 2;
+// per-node correction so the newest node is the best xp at high levels too (measured at level 99, Dec 2026)
+const RS3_NODE = {"cedar_logs": 0.811, "blackthorn_logs": 0.763, "ironbark_logs": 0.719, "silverleaf_logs": 0.903, "duskwood_logs": 0.971, "emberwood_logs": 0.882, "starwood_logs": 1.145, "worldroot_logs": 1.196, "vine_0": 0.943, "vine_1": 1.054, "vine_2": 1.337, "cobalt_ore": 0.965, "gold_ore": 0.902, "verdite_ore": 0.775, "duskiron_ore": 0.903, "azurite_ore": 1.016, "emberstone_ore": 1.062, "lunarite_ore": 1.428, "celestium_ore": 1.377, "marble": 0.888, "gemrock0": 1.45, "gemrock1": 0.908, "gemrock2": 0.845, "gemrock3": 1.15, "glimmer_0": 1.288, "glimmer_1": 1.45, "glideray": 1.307, "rosegill": 0.925, "starfin": 1.355, "bluefin": 0.919, "bladefin": 1.019, "deepjaw": 1.011, "rockclaw": 0.882, "coral_dive": 1.073, "flatgill": 1.099, "frenzy": 1.337, "swarm_0": 0.963, "swarm_1": 1.172, "wyvern": 1.201, "lynx": 0.788, "bear": 0.918, "basilisk": 0.941, "deer": 0.771, "wolf": 0.773, "griffin": 0.988, "phoenix": 1.271, "sprite_meadow": 1.0, "sprite_dusk": 0.806, "sprite_star": 1.295, "elm_logs": 0.85, "boar": 0.7, "gillback": 0.85, "silver_ore": 0.9};
+// apply the RS3 xp shape to every gathering action (guild actions take their base node's tier)
+for (const k in RS3_XP) for (const a of SKILLS[k].actions) { if (!a.xp || a.star || a.once || a.in) continue;
+  const base = a.guild ? SKILLS[k].actions.find(x => 'g_' + x.id === a.id) : a, f = RS3_XP[k][nodeTier((base || a).lv)];
+  a.xp = Math.round(a.xp * f * (RS3_NODE[(base || a).id] || 1) * 2) / 2; }
 /* THIEVERY   More xp, 15% more loot from every theft (not heists), and a fence who pays over the odds for
               stolen goods, up to a daily limit. (Regional heat was removed in 0.30.1.) */
 const THIEF = { xp: 1.3, loot: 1.15, fence: 1.3, daily: L => 500 + 150 * L };
@@ -3203,50 +2750,6 @@ ITEMS.feather.value = 1;   // pheasants give six at a time
       cap[id] = Math.max(cap[id] || 0, (cost * GOLD_BAL.buy + GOLD_BAL.wage * val(tierOf(a.lv)) * Math.max(1, a.ticks) * .6 / 3600) / n); } }
     for (const id in cap) { const c = Math.max(1, Math.floor(cap[id])); if (ITEMS[id].value > c) { ITEMS[id].value = c; changed = true; } }
     if (!changed) break; } }
-
-/* ======================= EXPERT KITS =======================
-   Very late-game goals for every non-combat skill. Training a skill slowly finds that skill's own thread (about XKIT.perHour an hour:
-   a roll every few minutes whose chance rises with every miss, so a dry streak cannot last),
-   and only that skill's: Cooking finds chef's thread and nothing else. Each skill has a fixed number to find (what its kit needs
-   in total); after that no more turn up. Threads are kept in the thread pouch on the Gear tab, not in the bank.
-   Threads, gold and fitting materials make real items that live in your bank:
-     an outfit of five pieces (head, hands, feet, legs, body): +1% xp each, with set bonuses at 3, 4 and 5 pieces;
-     an expert tool (gathering and production skills): a handle or frame, a working part, and thread to bind them;
-     for some skills an off-hand, which adds a set effect when you own both.
-   A piece only works while worn (outfit) or held (tool in the weapon slot, off-hand in the shield slot). Bonuses use the normal perk keys (speed, xp, extra = chance of double output,
-   save = chance to keep materials, safe = fewer failures, grow). */
-const XKIT = { perHour: 2, rolls: 20, base: .05, step: .01,   // a roll every 1/20 of an hour's xp; chance = base + step for every miss since your last thread
- 
-  pieces: [['head', 'hat', 'hood', 70, 40, 100000, 60], ['hands', 'gloves', 'gloves', 75, 40, 100000, 60], ['feet', 'boots', 'boots', 80, 40, 100000, 60], ['legs', 'trousers', 'chaps', 85, 80, 200000, 120], ['body', 'jacket', 'body', 90, 100, 300000, 160]],   // slot, noun, shape, level, threads, gold, linen
-  pieceXp: .01, set3: { speed: .03 }, set5: { xp: .05 },
-  set4: { gather: { extra: .05 }, make: { save: .05 }, thieving: { safe: .05 }, farming: { grow: .05 }, other: { xp: .03 } },
-  tool: { lv: 80, th: 60, gold: 500000 }, off: { lv: 90, th: 40, gold: 300000 } };
-// tool / off: [name, shape, bonus, materials, what the materials are for]
-const KITS = {
-  woodcutting: { who: 'Lumberjack', c: '#5a8a3a', cat: 'gather', tool: ['Heartwood greataxe', 'hatchet', { speed: .08, extra: .08 }, { stave_8: 40, embersteel_bar: 120 }, 'Staves for the haft, bars for the blade, thread to bind them.'], off: ['Splitting wedge', 'arrowheads', { extra: .04 }, { embersteel_bar: 60, charcoal: 400 }, 'Bars for the wedge, charcoal to temper it, thread for the lanyard.'], pair: ['Clean split', { xp: .06 }] },
-  mining: { who: 'Prospector', c: '#a07a4a', cat: 'gather', tool: ['Deepvein pick', 'pickaxe', { speed: .08, extra: .08 }, { stave_8: 40, embersteel_bar: 120, amethyst: 10 }, 'Staves for the haft, bars for the head, amethyst for the tip.'], off: ["Miner's lantern", 'torch', { xp: .04 }, { azurite_bar: 40, glass: 80, charcoal: 500 }, 'Bars for the frame, glass for the panes, charcoal to burn.'], pair: ['Seam sight', { extra: .06 }] },
-  fishing: { who: 'Angler', c: '#3a7ab0', cat: 'gather', tool: ['Tidecaller rod', 'rod', { speed: .08, extra: .08 }, { stave_8: 60, linen: 200, embersteel_bar: 20 }, 'Staves for the rod, linen for the line, bars for the reel and hooks.'], off: ['Woven creel', 'chest', { xp: .04 }, { flax: 400, plank_7: 20 }, 'Flax to weave the basket, planks for the lid.'], pair: ['Full creel', { extra: .06 }] },
-  hunter: { who: 'Trapper', c: '#8a6a3a', cat: 'gather', tool: ["Master's snare kit", 'trap', { speed: .1, extra: .08 }, { plank_7: 60, azurite_bar: 80, linen: 200 }, 'Planks for the frames, bars for the springs, linen for the cord.'] },
-  farming: { who: 'Farmer', c: '#7aa83a', cat: 'farming', tool: ['Verdant trowel', 'trowel', { grow: .1, xp: .08 }, { stave_7: 20, embersteel_bar: 80 }, 'A stave for the grip, bars for the blade.'] },
-  divination: { who: 'Stargazer', c: '#7a6ad0', cat: 'gather', tool: ['Brass astrolabe', 'lens', { speed: .08, xp: .08 }, { azurite_bar: 100, glass: 150, starstone: 10 }, 'Bars for the rings, glass for the lens, starstones for the sights.'] },
-  archaeology: { who: 'Excavator', c: '#b09060', cat: 'gather', tool: ["Curator's brush", 'stave', { speed: .1, xp: .06 }, { stave_7: 30, wolf_pelt: 20, azurite_bar: 20 }, 'Staves for the handle, wolf pelt for the bristles, bars for the ferrule.'] },
-  firemaking: { who: 'Pyromancer', c: '#e0602a', cat: 'make', tool: ['Ever-ember tinderbox', 'chest', { speed: .1, xp: .08 }, { embersteel_bar: 60, plank_7: 20, charcoal: 1000 }, 'Bars for the box and striker, planks for the lining, charcoal for the ember.'] },
-  cooking: { who: 'Chef', c: '#e8e0d0', cat: 'make', tool: ["Chef's cleaver", 'dagger', { speed: .08, safe: .25 }, { stave_7: 20, embersteel_bar: 100 }, 'A stave for the handle, bars for the blade.'], off: ['Seasoning pouch', 'pouch', { extra: .04 }, { linen: 100, spices: 100 }, 'Linen for the pouch, spices to fill it.'], pair: ['Mise en place', { save: .08 }] },
-  smithing: { who: 'Blacksmith', c: '#6a6a72', cat: 'make', tool: ["Mastersmith's hammer", 'warhammer', { speed: .08, save: .06 }, { stave_8: 40, embersteel_bar: 150 }, 'Staves for the haft, bars for the head.'], off: ['Tempering tongs', 'key', { xp: .04 }, { embersteel_bar: 80, linen: 20 }, 'Bars for the jaws, linen to wrap the grips.'], pair: ['Perfect heat', { extra: .06 }] },
-  fletching: { who: 'Fletcher', c: '#6a9a5a', cat: 'make', tool: ["Fletcher's knife", 'dagger', { speed: .1, extra: .06 }, { stave_7: 20, embersteel_bar: 60, amethyst: 5 }, 'A stave for the handle, bars for the blade, amethyst for the pommel.'] },
-  crafting: { who: 'Artisan', c: '#c05a8a', cat: 'make', tool: ["Artisan's needle", 'spear', { speed: .08, save: .06 }, { silver_bar: 40, azurite_bar: 40 }, 'Silver for the needle, bars for its case.'], off: ['Silver thimble', 'ring', { xp: .04 }, { silver_bar: 60 }, 'Silver, and thread for the lining.'], pair: ['Fine stitch', { extra: .06 }] },
-  herblore: { who: 'Apothecary', c: '#3aa86a', cat: 'make', tool: ["Alchemist's pestle", 'mace', { speed: .08, save: .08 }, { stave_7: 20, marble: 60 }, 'A stave for the grip, marble for the head.'], off: ['Crystal mortar', 'vial', { extra: .04 }, { glass: 200, starstone: 5 }, 'Glass for the bowl, starstones to harden it.'], pair: ['Fine grind', { xp: .06 }] },
-  runecrafting: { who: 'Runebinder', c: '#b47cff', cat: 'make', tool: ["Runebinder's chisel", 'dagger', { speed: .08, extra: .08 }, { stave_7: 20, embersteel_bar: 60, starstone: 5 }, 'A stave for the handle, bars for the blade, starstones for the edge.'], off: ['Focus stone', 'orb', { xp: .04 }, { starstone: 15, amethyst: 20 }, 'Starstones and amethyst, bound in thread.'], pair: ['Deep focus', { save: .08 }] },
-  construction: { who: 'Builder', c: '#c8a05a', cat: 'make', tool: ["Master's mallet", 'maul', { speed: .1, save: .08 }, { stave_8: 40, plank_8: 80, embersteel_bar: 40 }, 'Staves for the haft, planks for the head, bars to band it.'] },
-  invention: { who: 'Tinkerer', c: '#d0a030', cat: 'make', tool: ["Tinkerer's spanner", 'key', { speed: .1, save: .06 }, { embersteel_bar: 120, charcoal: 500 }, 'Bars for the spanner, charcoal to forge it, thread for the grip.'] },
-  summoning: { who: 'Invoker', c: '#4ab0c8', cat: 'make' }, thieving: { who: 'Rogue', c: '#4a4a5a', cat: 'thieving' }, agility: { who: 'Runner', c: '#e08a3a', cat: 'other' }, sailing: { who: 'Mariner', c: '#2a5a9a', cat: 'other' } };
-const kitId = (k, p) => `kit_${k}_${p}`;
-const kitCap = k => XKIT.pieces.reduce((n, p) => n + p[4], 0) + (KITS[k].tool ? XKIT.tool.th : 0) + (KITS[k].off ? XKIT.off.th : 0);   // threads this skill can ever find
-{ const fr = '<rect x="1.2" y="1.2" width="29.6" height="29.6" rx="4.5" fill="none" stroke="#000" stroke-width="3.2"/><rect x="1.2" y="1.2" width="29.6" height="29.6" rx="4.5" fill="none" stroke="#5fd6c8" stroke-width="1.8"/>';
-  for (const k in KITS) { const K2 = KITS[k]; if (!SKILLS[k]) { delete KITS[k]; continue; }
-    for (const P of XKIT.pieces) { const id = kitId(k, P[0]); add(id, `${K2.who}'s ${P[1]}`, P[2], K2.c, 0, `Part of the ${low(K2.who)}'s outfit: +1% ${SKILLS[k].name} xp, and it counts toward the set. It only works while you wear it.`, { slot: P[0], stats: {}, kit: [k, P[0]] }); ITEMS[id].art = SHAPE[P[2]](K2.c) + fr; }
-    for (const part of ['tool', 'off']) { const T = K2[part]; if (!T) continue; for (const id in T[3]) if (!ITEMS[id]) throw new Error('KITS ' + k + ': no item ' + id);
-      const id = kitId(k, part); add(id, T[0], T[1], K2.c, 0, `${part === 'tool' ? 'An expert tool' : 'An expert off-hand'} for ${SKILLS[k].name}. ${part === 'tool' ? 'Hold it in your weapon hand' : 'Hold it in your off-hand (the shield slot)'} to use it; it works alongside the tool on your belt.`, { kit: [k, part], slot: part === 'tool' ? 'weapon' : 'shield', stats: {} }); ITEMS[id].art = SHAPE[T[1]](part === 'tool' ? shade(K2.c, .25) : K2.c) + fr; } } }
 
 /* ======================= COLLECTION LOG (RS3 style) =======================
    Categories, each with one page per source: every boss, slayer creature, monster region, skill and excavation region.

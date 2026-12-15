@@ -27,9 +27,7 @@ with sync_playwright() as p:
     pg=page(seed(bank={'coins':1000,'steel_sword':1,'steel_sword_p1':1,'iron_sword':1,'steel_bar':50,'iron_ore':500,'coal':500}))
     tab(pg,'Upgrades'); pg.fill('input[type=search]',''); cards=[e.inner_text().split('\n')[0] for e in pg.query_selector_all('[data-act]')]
     print('upgrade cards', len(cards), [c for c in cards if 'sword' in c.lower() and ('Steel' in c or 'Iron' in c)][:6])
-    tab(pg,'Blast furnace'); pg.click('[data-batch=furnace][data-i="0"]'); pg.wait_for_timeout(150); print('furnace menu', pg.eval_on_selector_all('.menu button','e=>e.map(x=>x.textContent)')[:4]); pg.click('.menu [data-mi="0"]'); pg.wait_for_timeout(150); print('furn', J(pg,"RSD.S.furn.map(v=>v&&[v.a,v.n])")); pg.screenshot(path='/tmp/dv/furn.png'); pg.close()
     pg=page(seed(hours=1,bank={'coins':1000,'steel_bar':5000},act={'s':'smithing','a':'steel_sword','p':0})); print('1h steel swords [base,+1,master,xp]', J(pg,"[RSD.S.bank.steel_sword||0,RSD.S.bank.steel_sword_p1||0,RSD.S.st.master||0,Math.round(RSD.S.skills.smithing-%d)]"%XPT[59]), J(pg,"Object.keys(RSD.S.box.smithing||{}).length")); pg.close()
-    pg=page(seed(hours=3,furn=[{'a':'iron_bar','n':40,'at':now-3*3600000,'r':now-3*3600000+50*60000}],bank={'coins':1000,'iron_ore':1000})); print('furnace offline 3h [bars,ore,runs]', J(pg,"[RSD.S.bank.iron_bar,RSD.S.bank.iron_ore,RSD.S.st.furnaces]")); pg.close()
     # trapping
     pg=page(seed(hours=2,view='hunter',act={'s':'hunter','a':'fox','p':0})); print('fox 2h', J(pg,"[RSD.S.bank,RSD.S.hunt,RSD.S.st.trails,Math.round(RSD.S.skills.hunter-%d)]"%XPT[59])[:300])
     print('groups', pg.eval_on_selector_all('[data-grp]','e=>e.map(x=>x.textContent.trim())')); pg.close()
@@ -46,6 +44,6 @@ with sync_playwright() as p:
     ok=pg.query_selector('[data-grp="Pyre"]'); print('pyre tab', ok is not None)
     if ok: tab(pg,'Pyre')
     pg.click('[data-act=cremate_bones]'); pg.wait_for_timeout(16000); print('cremate', J(pg,"[RSD.S.bank.bones,RSD.S.bank.ashes,RSD.S.pray.adm]"), [l[:110] for l in pg.inner_text('#log').split('\n') if 'blessing' in l]); pg.close()
-    for v,t in (('smithing','Blast furnace'),('thieving','Fence')):
+    for v,t in (('thieving','Fence'),):
         pg=page(seed(view=v,bank={'coins':5,'fox_fur':3}),{'width':390,'height':844},True); tab(pg,t); print(v,'mobile overflow', pg.evaluate("[...document.querySelectorAll('#acts *')].filter(e=>e.getBoundingClientRect().right>innerWidth+1).length")); pg.close()
 print('errors',errs)

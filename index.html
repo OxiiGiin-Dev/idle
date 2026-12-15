@@ -79,7 +79,6 @@ body.nohelp .helptip{display:none}
 .log .say{color:#1f4a2a;font-style:italic}
 .qsay{margin:4px 0;padding:4px 8px;border-left:3px solid #c9a24a;color:#e8dcc0;font-style:italic;background:rgba(0,0,0,.15)}
 .qreq{display:flex;flex-wrap:wrap;gap:2px 12px;margin:4px 0 6px;font-size:14px}.qreq small{font-size:12px;opacity:.8}.qreq .good{color:#9fe39f}.qreq .fail{color:#ff8a6a}
-table.ledger{width:100%;border-collapse:collapse;font-size:15px}table.ledger th{text-align:left;color:var(--yel);font-weight:400;border-bottom:1px solid #6b5a3a;padding:4px 6px}table.ledger td{padding:4px 6px;border-bottom:1px solid rgba(107,90,58,.35)}table.ledger td svg{width:16px;height:16px;vertical-align:-3px}
 #padhints{display:none;position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:50;gap:16px;padding:7px 16px;background:rgba(20,16,10,.92);border:1px solid #6b5a3a;border-radius:20px;font-size:14px;color:#e8dcc0;pointer-events:none}
 body.pad #padhints{display:flex}
 #padhints span{display:flex;align-items:center;gap:5px;white-space:nowrap}
@@ -115,7 +114,7 @@ body.pad #padhints{display:flex}
   var el = document.getElementById('splash'), force = /[?&]splash=1/.test(location.search);
   if (!window.desktop && !force) { el.remove(); return; }       // the Steam and desktop build only (add ?splash=1 to preview it in a browser)
   el.style.display = 'grid';
-  var tips = ['Progress carries on while you are away, for up to 12 hours.', 'Tap the glowing spot while gathering for a triple-strength swing.', 'Limit orders at the Market fill by themselves while you sleep.', 'A lit bonfire lights your way in Delving.', 'Workers need a Bunkhouse, and their own tools.', 'The main story in your Journal leads all the way to the end game.', 'Shooting stars land in places you have visited.', 'Every furnishing you fit adds a share of its room’s bonus.'];
+  var tips = ['Progress carries on while you are away, for up to 12 hours.', 'Tap the glowing spot while gathering for a triple-strength swing.', 'Limit orders at the Market fill by themselves while you sleep.', 'A lit bonfire lights your way in Delving.', 'Shooting stars land in places you have visited.', 'Every furnishing you fit adds a share of its room’s bonus.'];
   document.getElementById('sptip').textContent = tips[Math.floor(Math.random() * tips.length)];
   var bar = document.getElementById('spbar'), st = document.getElementById('spst'), t0 = Date.now(), n = 0;
   var steps = [['Sharpening the axes…', 30], ['Stocking the bank…', 60], ['Waking the world…', 88]];
@@ -459,6 +458,7 @@ button.chip{font:inherit;color:inherit;cursor:pointer}button.chip:hover{border-c
 .ph h3{font-size:22px;color:var(--gold)}
 .ph .btn{min-height:36px;padding:4px 10px;font-size:14px}
 .skg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.skg .skt{grid-column:1/-1;margin:3px 0 0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--yel);opacity:.85;font-weight:400;line-height:1.1}.skg .skt:first-child{margin-top:0}
 .sk span small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sk{display:flex;align-items:center;gap:6px;min-height:52px;padding:4px 6px;background:#2e271e;border:2px solid;border-color:#1b1711 #5a4e3c #5a4e3c #1b1711;border-radius:3px;text-align:left}
 .sk svg{width:30px;height:30px;flex:none}
@@ -586,8 +586,8 @@ button.gs .q{position:absolute;left:3px;top:1px;font-size:13px;text-shadow:1px 1
 </style>
 <div id="fx"></div>
 
-<script src="art.js?v=7ae41a84" onload="window.__splashStep&&__splashStep()"></script>
-<script src="content.js?v=7ae41a84" onload="window.__splashStep&&__splashStep()"></script>
-<script src="engine.js?v=7ae41a84" onload="window.__splashStep&&__splashStep()"></script>
+<script src="art.js?v=53f9cca6" onload="window.__splashStep&&__splashStep()"></script>
+<script src="content.js?v=53f9cca6" onload="window.__splashStep&&__splashStep()"></script>
+<script src="engine.js?v=53f9cca6" onload="window.__splashStep&&__splashStep()"></script>
 </body>
 </html>

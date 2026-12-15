@@ -61,7 +61,6 @@ The game also keeps its normal browser save, and loads whichever of the two is n
 8. **Controller.** Under Application › Steam Input, pick "Gamepad" as the default configuration (the game reads a standard gamepad). On Steam Deck the touchscreen also works as a mouse.
 9. **Beta branch.** Under SteamPipe › Builds, create a branch called `beta`. Give it a password if the beta is closed, or hand out keys (Request Steam Product Keys) to testers.
 10. **Upload.** Install steamcmd, build with `npm run dist` (or download the GitHub builds into `desktop/dist/`), then run `STEAM_USER=yourlogin ./steam/upload.sh`. The build goes live on the `beta` branch.
-11. **Keeper's Ledger DLC.** Under your app's DLC section, create a DLC called "Keeper's Ledger" and set its price. Put its App ID in `desktop/dlc.json` (`"tracker": 1234560`) and rebuild. The game asks Steam whether the player owns it and unlocks the Ledger page if so. The DLC needs no depot of its own, because the feature already ships in the base game and only unlocks. While `dlc.json` still says 0, dev builds (`npm start`) unlock the Ledger so you can test it; packaged builds keep it locked.
 
 ## Store page assets
 

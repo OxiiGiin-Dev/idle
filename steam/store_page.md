@@ -6,7 +6,7 @@ Keep other games' names out of the store page, tags and capsule art: Steam's rev
 
 ## Short description (300 characters max)
 
-Train 29 skills, fight bosses, delve ruins and sail the seas, even while you're away. Runestone Idle is a classic MMO-style skilling RPG made to be left running: queue up tasks, hire workers, and come back to a full bank.
+Train 29 skills, fight bosses, delve ruins and sail the seas, even while you're away. Runestone Idle is a classic MMO-style skilling RPG made to be left running: queue up tasks, set your machines running, and come back to a full bank.
 
 ## About this game
 
@@ -14,20 +14,17 @@ Train 29 skills, fight bosses, delve ruins and sail the seas, even while you're 
 
 Runestone Idle is an idle RPG built around the slow, satisfying grind of an old-school skilling game. Chop, mine, fish and hunt; smelt, cook, craft and brew; then take what you make into battle. Every skill feeds another, and everything keeps working while you're offline (up to 12 hours, more with upgrades).
 
-**29 skills, one big web.** Woodcutting feeds Pyrecraft, Building and Fletching. Mining feeds Smithing. Cultivation feeds Apothecary. Runebinding fuels Magic. Late in the game, every skill turns up threads for its own expert tool and outfit.
+**29 skills, one big web.** Woodcutting feeds Pyrecraft, Building and Fletching. Mining feeds Smithing. Cultivation feeds Apothecary. Runebinding fuels Magic.
 
 **Fight your way across eight regions.** Melee, ranged and magic, each with its own abilities that fire by themselves or that you can fire by hand. Take Slayer tasks, clear twelve Delving ruins and their bosses, and face superior creatures and sea legends.
 
-**A story from first ore to final boss.** The 24-chapter main story, The Shattered Runestone, takes you from your first copper ore to the endgame, with 49 more quests across the world.
-
 **Play your way.**
 - Queue up to six tasks to run one after another
-- Hire workers and give them tools so they gather while you do something else
+- Build auto machines in Tinkering that gather while you do something else
 - Trade on a living market with prices that drift, buy and sell orders, and a sales tax
 - Build a house with rooms and furniture that boost your skills
-- Prestige for permanent bonuses
 
-**Things to collect:** 168 achievements, 33 pets, a collection log with ranks and titles, trophy fish, artefacts, and xp milestones all the way to 200 million.
+**Things to collect:** 156 achievements, 33 pets, a collection log with ranks and titles, trophy fish, artefacts, and xp milestones all the way to 200 million.
 
 **Made for Steam:** Steam Cloud saves, Steam achievements, fullscreen, controller and Steam Deck support, and hourly save backups.
 

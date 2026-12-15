@@ -43,10 +43,7 @@ with sync_playwright() as p:
     pg.reload(); pg.wait_for_timeout(1000); print('reload', pg.evaluate("JSON.stringify([RSD.S.tackle,RSD.S.mounted,RSD.S.aqua])")); pg.close()
     # --- kiln
     pg=page(seed(view='firemaking',bank={'coins':1000,'clay':200,'sand':50,'ashes':50,'pine_logs':100,'charcoal':50},bonfire={'t':0,'left':5000,'full':5000}))
-    tab(pg,'Kiln'); pg.click('[data-batch=kiln][data-i="0"]'); pg.wait_for_timeout(150); print('kiln menu', pg.eval_on_selector_all('.menu button','e=>e.map(x=>x.textContent)')); pg.click('.menu button >> text=Fire bricks'); pg.wait_for_timeout(150)
-    print('kiln', pg.evaluate("JSON.stringify([RSD.S.kiln.map(v=>v&&[v.a,v.n,Math.round((v.r-v.at)/60000)]),RSD.S.bank.clay])")); pg.screenshot(path='/tmp/dv/kiln.png')
     tab(pg,'Bonfires'); pg.click('[data-act=stoke]'); pg.wait_for_timeout(3500); print('stoke', pg.evaluate("JSON.stringify([RSD.S.stoke,RSD.S.bank.charcoal])"), log(pg,1)); pg.close()
-    pg=page(seed(hours=3,view='firemaking',kiln=[{'a':'brick','n':40,'at':now-3*3600000,'r':now-3*3600000+40*60000}],bank={'coins':1000,'clay':500})); print('kiln offline 3h [brick,clay]', q(pg,['brick','clay'],",S.st.kilns,S.kiln[0]&&S.kiln[0].n")); pg.close()
     # --- crafting
     pg=page(seed(hours=1,view='crafting',bank={'coins':1000,'rough_garnet':3000},act={'s':'crafting','a':'garnet','p':0})); print('cut garnet 1h [gem,flawless,flawed,rough]', q(pg,['garnet','flawless_garnet','flawed_garnet','rough_garnet']))
     pg.evaluate("RSD.give('silver_bar',2);RSD.give('flawless_garnet',2)"); pg.fill('input[type=search]','flawless'); pg.wait_for_timeout(300); print('fl cards', [e.inner_text().replace('\n',' | ')[:70] for e in pg.query_selector_all('[data-act]')]); print('fl stats', pg.evaluate("JSON.stringify([RSD.ITEMS.garnet_ring.stats,RSD.ITEMS.fl_garnet_ring.stats])")); pg.close()
@@ -70,7 +67,7 @@ with sync_playwright() as p:
     pg=page(seed(hours=2,view='divination',chart={'i':0,'at':now-7200000,'r':now-3600000})); pg.wait_for_timeout(1300); print('charted', pg.evaluate("JSON.stringify([RSD.S.cons,RSD.S.chart,RSD.S.ach.cons1?1:0])")); pg.close()
     # --- gold + mobile
     pg=page(seed(tab='bank')); print('bank head:', pg.evaluate("document.querySelector('.bgold')===null"), pg.inner_text('#gold')); pg.close()
-    for v,t in (('mining','Shooting star'),('fishing','Aquarium'),('firemaking','Kiln'),('archaeology','Collectors'),('divination','Constellations')):
+    for v,t in (('mining','Shooting star'),('fishing','Aquarium'),('archaeology','Collectors'),('divination','Constellations')):
         pg=page(seed(view=v,built={'aquarium':1,'trophy_wall':1},star={'loc':'farms','i':5,'left':300,'until':now+1800000,'next':0}),{'width':390,'height':844},True); tab(pg,t)
         print(v,'mobile overflow', pg.evaluate("[...document.querySelectorAll('#acts *, #mineui *')].filter(e=>e.getBoundingClientRect().right>innerWidth+1).length"), 'gold visible', pg.evaluate("(()=>{window.scrollTo(0,600);const r=document.getElementById('gold').getBoundingClientRect();return r.bottom>0&&r.top<innerHeight})()")); pg.screenshot(path='/tmp/dv/m_%s.png'%v); pg.close()
 print('errors',errs)

@@ -12,7 +12,7 @@ with sync_playwright() as p:
         pg.goto('file:///home/claude/runestone/index.html'); pg.wait_for_timeout(500); return pg
     # old save mining tin action + queue/hire referencing tin
     pg=go({'skills':{'mining':300000},'act':{'s':'mining','a':'tin_ore','p':0},'queue':[{'s':'mining','a':'tin_ore','n':10}],'hire':[{'n':'A','tier':'apprentice','s':'mining','a':'tin_ore','on':1}],'bank':{'coins':1000},'view':'mining','tab':'skills','t':now-600000})
-    print('oldsave', run(pg,"return JSON.stringify([S.act, S.queue, JSON.stringify(S.wk.mining)])"))
+    print('oldsave', run(pg,"return JSON.stringify([S.act, S.queue, ''])"))
     pg.close()
     # star streak
     pg=go({'skills':{'mining':300000},'view':'mining','tab':'skills','t':now})
