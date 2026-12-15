@@ -172,10 +172,10 @@ SCENES.arena = m => sky('#6a3a2a', '#c8905a') + hills('#5a3a24') + ground('#4a2e
 function patchArt(type, f, c, dead) {
   const plant = (x, s) => {
     if (dead) return `<path d="M${x} 34v-${8 * s}M${x} ${34 - 6 * s}l-4 3M${x} ${34 - 4 * s}l4 2" stroke="#6a5030" stroke-width="2" fill="none"/>`;
-    if (type === 'tree') return `<rect x="${x - 1.5}" y="${34 - 22 * s}" width="3" height="${22 * s}" fill="#5a3a1a"/><circle cx="${x}" cy="${34 - 24 * s}" r="${3 + 9 * s}" fill="${s > .95 ? c : '#3f8a2f'}" ${K}/>`;
+    if (type === 'tree' || type === 'fruit') return `<rect x="${x - 1.5}" y="${34 - 22 * s}" width="3" height="${22 * s}" fill="#5a3a1a"/><circle cx="${x}" cy="${34 - 24 * s}" r="${3 + 9 * s}" fill="${s > .95 ? c : '#3f8a2f'}" ${K}/>`;
     return `<path d="M${x} 34v-${4 + 10 * s}" stroke="#2d6a1a" stroke-width="2"/><path d="M${x} ${32 - 8 * s}c-${3 + 4 * s} 0-${5 + 3 * s}-3-${5 + 3 * s}-${3 + 3 * s} ${3 + 3 * s} 0 ${5 + 4 * s} 2 ${5 + 3 * s} ${3 + 3 * s}zM${x} ${30 - 8 * s}c${3 + 4 * s} 0 ${5 + 3 * s}-3 ${5 + 3 * s}-${3 + 3 * s}-${3 + 3 * s} 0-${5 + 4 * s} 2-${5 + 3 * s} ${3 + 3 * s}z" fill="#5fbf3a"/>` + (s > .95 ? `<circle cx="${x}" cy="${33 - 14 * s}" r="3.5" fill="${c}" ${K}/>` : '');
   };
-  const xs = type === 'tree' ? [32] : [14, 32, 50];
+  const xs = type === 'tree' || type === 'fruit' ? [32] : [14, 32, 50];
   return `<rect x="2" y="30" width="60" height="9" rx="2" fill="#5a3818" stroke="#2a1a08" stroke-width="1.5"/>` + (f == null && !dead ? '' : xs.map(x => plant(x, Math.max(.15, f || 0))).join(''));
 }
 

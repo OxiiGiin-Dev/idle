@@ -137,7 +137,7 @@ const QMAX = 6;
 // a skill can need levels in other skills before it can be trained
 const Rq = k => lvl(S.skills[k]);
 const skillLock = k => { const sk = SKILLS[k]; const miss = Object.entries(sk.needs || {}).filter(([s, l]) => Rq(s) < l); return miss.length ? `reach level ${miss.map(([s, l]) => `${l} ${SKILLS[s].name}`).join(', ')}` : ''; };
-const fresh = () => ({ pdep: {}, tips: { seen: {}, cur: null }, mach: {}, v: 15, ep: SAVE_EPOCH, autoOff: {}, rp: {}, qv: null, mig22: 1, tgt: {}, arch: { p: {}, last: [] }, sets: {}, bar: ['cleave', 'heavy_blow', 'brace'], cd: {}, inc: {}, heat: { v: 100, re: 0, at: 35 }, mine: { stam: 41, rest: 0 }, belt: { woodcutting: 'bronze_axe', mining: 'bronze_pick', farming: 'bronze_trowel', fishing: 'pine_rod', hunter: 'pine_trap', divination: 'glass_lens', archaeology: 'bronze_mattock' }, pray: { on: [], bar: [], quick: [], fl: {}, pp: 10, god: null, adm: {}, d: {} }, bonfire: null, coll: {}, att: {}, sea: { crews: [], offers: [], offAt: 0, isl: [], found: [], dest: 'voyage0', auto: 1, order: 'haul', fit: {}, runs: {}, legends: {}, dmg: {}, crumbs: 0 }, kit: 2, built: {}, fams: [], trap: { style: 'cage', bait: 'none', bait2: 'none', t: {} }, buffs: {}, delve: {}, starter: true, bty: null, farm: { p: {}, bin: { n: 0, r: 0, k: 'compost' }, auto: true, useC: true }, cb: { hp: 10, style: 'accurate', spell: 'wind', regen: 0, stun: 0, tb: [] }, kills: {}, skills: Object.fromEntries(ORDER.map(k => [k, startXp(k)])), bankX: 0, comp: {}, slay: { tokens: 0, streak: 0, tasks: 0, perks: {}, blocks: [], drops: {}, prefs: [], mk: {}, hard: 0, auto: 1, sup: 0 }, potcfg: {}, bp: { done: {}, have: [], res: null }, exped: null, wind: { n: 0, laps: 0, t: 0 }, cour: { job: null, rep: 0, done: {} }, regi: { cur: 'speed', laps: { speed: 0, endurance: 0, balance: 0 } }, agm: {}, agElite: {}, race: { day: 0, place: 0, time: 0, medals: [0, 0, 0] }, hunt: { trail: 0 }, fence: { day: 0, used: 0 }, bond: {}, mk: { pos: {}, lim: {}, orders: [], watch: [], pl: 0, tax: 0, last: 0 }, star: { loc: '', i: 0, left: 0, until: 0, next: Date.now() + 600000 }, starshop: {}, tackle: { lure: '' }, mounted: {}, trophy: {}, aqua: [null, null, null], stoke: 0, div: { mode: 'both' }, cons: {}, chart: null, wc: { tech: {}, grove: { id: '', n: 0 }, anc: null, sel: '' }, foodcfg: {}, foodOpt: { at: 0, order: 'big' }, dv: { pace: 'steady', deep: {} }, dbox: { items: {}, streak: 0, auto: 'loot' }, guide: { i: 0, on: 1 }, tkit: {}, btabs: [], btab: 0, loc: 'farms', trav: null, seen: { farms: 1 }, streak: 1, up: {}, box: {}, boxSell: {}, pets: {}, clog: {}, ach: {}, st: {}, queue: [], qHold: 0, bank: { coins: 25 }, equip: {}, act: null, view: 'woodcutting', tab: 'skills', opt: { autoBank: false, autoPotC: true, autoPotS: false, autoFam: true, autoInc: true, }, t: Date.now() });
+const fresh = () => ({ pdep: {}, tips: { seen: {}, cur: null }, mach: {}, v: 15, ep: SAVE_EPOCH, autoOff: {}, rp: {}, qv: null, mig22: 1, tgt: {}, arch: { p: {}, last: [] }, sets: {}, bar: ['cleave', 'heavy_blow', 'brace'], cd: {}, inc: {}, heat: { v: 100, re: 0, at: 35 }, mine: { stam: 41, rest: 0 }, belt: { woodcutting: 'bronze_axe', mining: 'bronze_pick', farming: 'bronze_trowel', fishing: 'pine_rod', hunter: 'pine_trap', divination: 'glass_lens', archaeology: 'bronze_mattock' }, pray: { on: [], bar: [], quick: [], fl: {}, pp: 10, god: null, adm: {}, d: {} }, bonfire: null, coll: {}, att: {}, sea: { crews: [], offers: [], offAt: 0, isl: [], found: [], dest: 'voyage0', auto: 1, order: 'haul', fit: {}, runs: {}, legends: {}, dmg: {}, crumbs: 0 }, kit: 2, built: {}, fams: [], trap: { style: 'cage', bait: 'none', bait2: 'none', t: {} }, buffs: {}, delve: {}, starter: true, bty: null, farm: { p: {}, last: {}, bin: { n: 0, r: 0, k: 'compost' }, auto: true, useC: true }, cb: { hp: 10, style: 'accurate', spell: 'wind', regen: 0, stun: 0, tb: [] }, kills: {}, skills: Object.fromEntries(ORDER.map(k => [k, startXp(k)])), bankX: 0, comp: {}, slay: { tokens: 0, streak: 0, tasks: 0, perks: {}, blocks: [], drops: {}, prefs: [], mk: {}, hard: 0, auto: 1, sup: 0 }, potcfg: {}, bp: { done: {}, have: [], res: null }, exped: null, wind: { n: 0, laps: 0, t: 0 }, cour: { job: null, rep: 0, done: {} }, regi: { cur: 'speed', laps: { speed: 0, endurance: 0, balance: 0 } }, agm: {}, agElite: {}, race: { day: 0, place: 0, time: 0, medals: [0, 0, 0] }, hunt: { trail: 0 }, fence: { day: 0, used: 0 }, bond: {}, mk: { pos: {}, lim: {}, orders: [], watch: [], pl: 0, tax: 0, last: 0 }, star: { loc: '', i: 0, left: 0, until: 0, next: Date.now() + 600000 }, starshop: {}, tackle: { lure: '' }, mounted: {}, trophy: {}, aqua: [null, null, null], stoke: 0, div: { mode: 'both' }, cons: {}, chart: null, wc: { tech: {}, grove: { id: '', n: 0 }, anc: null, sel: '' }, foodcfg: {}, foodOpt: { at: 0, order: 'big' }, dv: { pace: 'steady', deep: {} }, dbox: { items: {}, streak: 0, auto: 'loot' }, guide: { i: 0, on: 1 }, tkit: {}, btabs: [], btab: 0, loc: 'farms', trav: null, seen: { farms: 1 }, streak: 1, up: {}, box: {}, boxSell: {}, pets: {}, clog: {}, ach: {}, st: {}, queue: [], qHold: 0, bank: { coins: 25 }, equip: {}, act: null, view: 'woodcutting', tab: 'skills', opt: { autoBank: false, autoPotC: true, autoPotS: false, autoFam: true, autoInc: true, }, t: Date.now() });
 function merge(o) {
   const s = fresh();
   if (!o || typeof o !== 'object') return s;
@@ -243,9 +243,10 @@ function merge(o) {
   }
   if (o.farm && typeof o.farm === 'object') {
     for (const pid in o.farm.p || {}) { const x = o.farm.p[pid]; if (x && CROP_MIGRATE[x.c]) x.c = CROP_MIGRATE[x.c]; if (PATCH[pid] && x && CROP[x.c] && CROP[x.c].type === PATCH[pid].type) s.farm.p[pid] = { c: x.c, t: +x.t || Date.now(), r: +x.r || Date.now(), cp: x.cp === true ? 'compost' : COMPOST[x.cp] ? x.cp : false, st: ['grow', 'ready', 'dead'].includes(x.st) ? x.st : 'grow', ...(x.d ? { d: +x.d } : {}), ...(x.why === 'rot' || x.why === 'dis' ? { why: x.why } : {}) };
-      const q = s.farm.p[pid]; if (q && q.st === 'ready' && !q.d) q.d = Math.max(Date.now(), q.r) + FARM.ripe(CROP[q.c].grow) * 60000 * (q.cp ? COMPOST[q.cp].keep : 1); }
+    }
     if (o.farm.bin) s.farm.bin = { n: Math.max(0, Math.min(FARM.binCap, o.farm.bin.n | 0)), r: +o.farm.bin.r || 0, k: COMPOST[o.farm.bin.k] ? o.farm.bin.k : 'compost' };
     if ('useC' in o.farm) s.farm.useC = !!o.farm.useC;
+    for (const pid in o.farm.last || {}) if (PATCH[pid] && CROP[o.farm.last[pid]] && CROP[o.farm.last[pid]].type === PATCH[pid].type) s.farm.last[pid] = o.farm.last[pid];
   }
   if ((SKILLS[o.view] && ORDER.includes(o.view)) || ['combat', 'market', 'journal', 'map'].includes(o.view)) s.view = o.view;
   if (MAPR[o.loc]) s.loc = o.loc;
@@ -1192,6 +1193,7 @@ function plant(pid, cid, at = Date.now(), auto = false) {
   if (have(cr.seed) < cr.seeds) { msg(auto ? `You're out of ${ITEMS[cr.seed].name.toLowerCase()}s, so ${patchName(P).toLowerCase()} is left empty.` : `You need ${cr.seeds} × ${ITEMS[cr.seed].name} to plant that.`, auto ? 'sys' : 'warn'); return false; }
   take(cr.seed, cr.seeds);
   const cp = (S.farm.useC && bestCompost()) || false; if (cp) { take(cp, 1); give('bucket', 1); }
+  S.farm.last[pid] = cid;
   S.farm.p[pid] = { c: cid, t: at, r: at + cr.grow * 60000 * Math.max(.2, 1 - perk('grow') - famFx('grow') - (cp ? cpOf(cp).grow : 0)), cp, st: 'grow' };
   gainXp('farming', cr.plantXp); dirty = true;
   if (!auto) { sfx('swing', 'farming'); }
@@ -1251,8 +1253,15 @@ function clearDead(pid, at) {
   msg(put ? `You clear the ${what} ${cr.name.toLowerCase()} into the compost bin.` : `You clear the ${what} ${cr.name.toLowerCase()}. The compost bin is busy, so it's thrown away.`, 'sys');
   return s.c;
 }
-// Grown crops wait in the plot for FARM.ripe(grow) minutes, then rot. Rotten and diseased crops have to be cleared (into the compost bin).
-const ripeMs = cr => FARM.ripe(cr.grow) * 60000;
+// Grown crops wait in the plot until you harvest them (they never rot). Diseased crops have to be cleared (into the compost bin).
+// One tap for the whole farm: harvest what is grown, clear what died, and replant each plot with what it grew last.
+function farmAll() {
+  const L = lvl(S.skills.farming); let did = 0, planted = 0;
+  for (const P of PATCHES) { if (L < P.lv) continue; const s = S.farm.p[P.id];
+    if (s && s.st === 'ready') { harvest(P.id); did++; } else if (s && s.st === 'dead') { clearDead(P.id, Date.now()); did++; }
+    const cid = S.farm.last[P.id]; if (!S.farm.p[P.id] && cid && CROP[cid] && have(CROP[cid].seed) >= CROP[cid].seeds && bestTool('farming') && plant(P.id, cid, Date.now(), true)) planted++; }
+  msg(did || planted ? `Farm tended: ${did} plot${did === 1 ? '' : 's'} harvested or cleared, ${planted} replanted.` : 'Nothing is ready, and there is nothing to replant (plant each plot once and it is remembered).', did || planted ? 'gain' : 'sys');
+}
 function processFarm(now) {
   for (const P of PATCHES) for (let g = 0; g < 500; g++) {
     const s = S.farm.p[P.id]; if (!s) break;
@@ -1260,16 +1269,10 @@ function processFarm(now) {
     if (s.st === 'grow') {
       if (s.r > now) break;
       if (Math.random() < diseaseChance(cr, s.cp)) { s.st = 'dead'; s.why = 'dis'; msg(`Your ${cr.name.toLowerCase()} in ${patchName(P).toLowerCase()} became diseased and died.`, 'fail'); }
-      else { s.st = 'ready'; s.d = s.r + ripeMs(cr) * (s.cp ? cpOf(s.cp).keep : 1); }
+      else s.st = 'ready';
       dirty = true; continue;
     }
-    if (s.st === 'ready') {
-      if (s.d > now) break;
-      s.st = 'dead'; s.why = 'rot'; dirty = true;
-      msg(`Your ${cr.name.toLowerCase()} in ${patchName(P).toLowerCase()} wasn't picked in time and rotted. Clear it into the compost bin.`, 'fail');
-      continue;
-    }
-    break;   // dead (diseased or rotten): waits for you to clear it
+    break;   // ready (it never rots) or dead: waits for you
   }
 }
 function binFillVeg() {
@@ -3231,7 +3234,7 @@ function renderCombat() {
 function renderFarm() {
   const L = lvl(S.skills.farming), now = Date.now();
   if (shownView !== 'farming') {
-    stageEl.innerHTML = `<div class="hero">${heroArt(SCENES.farm())}<div class="skh" id="skh"></div></div><div id="fctl" class="fight"></div><div id="acts"></div><p class="note">Crops grow in real time while you train other skills, even offline. You need a trowel to plant; better trowels raise the harvest. Grown crops wait 2 to 12 hours (four times their growing time; longer with better compost) for you to pick them, then rot. Rotten and diseased crops have to be cleared, into the compost bin.  Compost raises the harvest and cuts disease; rich compost and starloam do more (hover a bucket to see).</p>`;
+    stageEl.innerHTML = `<div class="hero">${heroArt(SCENES.farm())}<div class="skh" id="skh"></div></div><div id="fctl" class="fight"></div><div id="acts"></div><p class="note">Crops grow in real time while you train other skills, even offline. You need a trowel to plant; better trowels raise the harvest. Crops take an hour or more (trees take hours, fruit trees half a day) and never rot once grown, so plant, go and do something else, and come back. Most xp comes from checking grown trees. Diseased crops have to be cleared, into the compost bin. Compost raises the harvest and cuts disease; rich compost and starloam do more (hover a bucket to see).</p>`;
     shownView = 'farming';
   }
   stageEl.classList.toggle('on', Object.values(S.farm.p).some(s => s.st === 'grow') || !!(S.act && S.act.s === 'farming'));
@@ -3240,11 +3243,12 @@ function renderFarm() {
   const fa = S.act && S.act.s === 'farming' && S.act.ph === 'fight' ? S.act : null;
   document.getElementById('fctl').innerHTML = (fa ? fightPanel(fa) + `<button class="btn" data-do="flee">Run (${Math.round(Math.min(1, PACK.runBase + Lv('agility') * PACK.runPerAgility) * 100)}%)</button>` : '') + `
     ${S.act && S.act.s === 'farming' && (findA('farming', S.act.a) || {}).stam ? `<div class="hp st"><span>Stamina</span><span class="bar st"><i style="width:${S.mine.stam / maxStam() * 100}%"></i></span><b>${Math.floor(S.mine.stam)}/${maxStam()}</b></div>${S.mine.rest ? `<p class="info">Catching your breath… ${dur(S.mine.rest * TICK)}</p>` : ''}` : ''}
+    <div class="row"><span>Harvest everything that is grown, clear dead crops, and replant each plot with what it grew last</span><button class="btn" data-do="farmall">Tend all plots</button></div>
     <div class="row"><span>Use compost when planting <small class="dim">(${COMPOST_IDS.filter(id => have(id)).map(id => `${fmt(have(id))} ${cpOf(id).name.toLowerCase()}`).join(', ') || 'none owned'}; best is used first)</small></span><button class="tog" role="switch" data-do="fcomp" aria-checked="${S.farm.useC}" aria-label="Use compost"></button></div>
     ${(() => { const k = b.k || 'compost', K = cpOf(k), ready = binReady(now), nx = Object.keys(COMPOST).find(x => COMPOST[x].from === k), add = nx && Object.entries(COMPOST[nx].add)[0];
       return `<div class="bin"><span class="pi" data-item="${k}">${itemSvg(k)}</span><div><b>Compost bin: ${K.name.toLowerCase()}</b> <span class="dim">${ready ? `<span class="good">ready: ${b.n} bucket${b.n === 1 ? '' : 's'} worth</span> · you have ${fmt(have('bucket'))} empty bucket${have('bucket') === 1 ? '' : 's'}` : b.r ? `rotting · ready in ${dur(b.r - now)}` : `${b.n}/${FARM.binCap} · weeds, dead crops and vegetables go here`}</span>
       <span class="bar"><i style="width:${ready ? 100 : b.r ? 100 - Math.max(0, b.r - now) / (FARM.binRot * 600) : b.n / FARM.binCap * 100}%"></i></span>
-      <small class="dim">${K.name}: +${Math.round((K.yield - 1) * 100)}% harvest · ${Math.round((1 - K.disease) * 100)}% less disease${K.grow ? ` · grows ${Math.round(K.grow * 100)}% faster` : ''}${K.keep > 1 ? ` · crops keep ${K.keep}× as long` : ''}</small></div>
+      <small class="dim">${K.name}: +${Math.round((K.yield - 1) * 100)}% harvest · ${Math.round((1 - K.disease) * 100)}% less disease${K.grow ? ` · grows ${Math.round(K.grow * 100)}% faster` : ''}</small></div>
       <span class="btns" style="margin:0">${ready ? `<button class="btn" data-do="binempty">Empty into buckets</button>` : b.r ? '' : `<button class="btn mini" data-do="binweeds">Add weeds <small>${fmt(have('weeds'))}</small></button>${have('leaves') ? `<button class="btn mini" data-do="binleaves">Add leaves <small>${fmt(have('leaves'))}</small></button>` : ''}<button class="btn mini" data-do="binveg">Add vegetables</button>${add ? `<button class="btn mini" data-do="binrich" title="Makes ${esc(COMPOST[nx].name.toLowerCase())}">+ ${add[1]} ${add[0] === 'starlight' ? 'starlight' : esc(ITEMS[add[0]].name.toLowerCase())} → ${esc(COMPOST[nx].name.toLowerCase())}</button>` : ''}`}</span></div>`; })()}`;
   document.getElementById('acts').innerHTML = tabbed('farming:sec', `<h4 class="grp">Weeding <small class="dim">Pull weeds for a little xp. It uses stamina; the weeds make compost.</small></h4><div class="acts">${SKILLS.farming.actions.filter(ac => !ac.forage).map(ac => card('farming', ac)).join('')}</div>` + `<h4 class="grp">Foraging <small class="dim">Search the wilds for produce, seeds and flowers. Higher Cultivation finds better things. You may have to fight: bring food and a weapon.</small></h4><div class="acts">${SKILLS.farming.actions.filter(ac => ac.forage).map(ac => card('farming', ac)).join('')}</div>` + Object.keys(PATCH_TYPES).map(type => {
     const list = PATCHES.filter(P => P.type === type);
@@ -3258,7 +3262,7 @@ function renderFarm() {
         const f = Math.min(1, (now - s.t) / (s.r - s.t));
         art = patchArt(type, f, ITEMS[cr.prod].color);
         line = `<span>${esc(cr.name)} · ready in ${dur(s.r - now)}</span><span class="fail">${Math.round(diseaseChance(cr, s.cp) * 100)}% disease risk</span>${s.cp ? '<span class="good">Composted</span>' : ''}${cr.protect ? `<span class="good">Protecting: −${Math.round(cr.protect * 100)}% disease, +${Math.round(cr.boost * 100)}% harvest</span>` : ''}`;
-      } else if (s.st === 'ready') { art = patchArt(type, 1, ITEMS[cr.prod].color); line = `<span class="good">${esc(cr.name)} ready. Tap to harvest.</span><span class="${s.d - now < 600e3 ? 'fail' : 'dim'}">Rots in ${dur(s.d - now)}</span>${cr.protect ? `<span class="good">In bloom: still protecting your plots</span>` : ''}`; }
+      } else if (s.st === 'ready') { art = patchArt(type, 1, ITEMS[cr.prod].color); line = `<span class="good">${esc(cr.name)} ready. Tap to harvest.</span>${cr.protect ? `<span class="good">In bloom: still protecting your plots</span>` : ''}`; }
       else { art = patchArt(type, 1, '#6a5030', true); line = `<span class="fail">${s.why === 'rot' ? 'Rotten' : 'Diseased'} ${esc(cr.name.toLowerCase())}. Tap to clear it into the compost bin.</span>`; }
       const f = s && s.st === 'grow' ? Math.min(1, (now - s.t) / (s.r - s.t)) : 0;
       return `<button class="act patch" data-patch="${P.id}" ${locked ? 'disabled' : ''}><span class="pi pa">${svg(art, '0 0 64 40')}</span><h3 class="sh">${title}</h3><span class="meta">${line}</span>${s && s.st === 'grow' ? `<span class="prog"><i style="width:${(f * 100).toFixed(1)}%"></i></span>` : ''}</button>`;
@@ -4462,6 +4466,7 @@ document.addEventListener('click', e => {
     case 'dquit': deskSave(); DESK.quit(); break;
     case 'guideshow': guideShow(); break;
     case 'tipshow': tipShow(); break;
+    case 'farmall': farmAll(); save(); render(); break;
     case 'rebind': rebinding = d.dataset.k; renderSide(true); break;
     case 'keyreset': S.opt.keys = {}; msg('Keys reset to the defaults.', 'sys'); save(); renderSide(true); break;
     case 'tipok': tipDone(); break;
@@ -4856,5 +4861,5 @@ if (DESK) { presence(); setInterval(presence, 10000); }
 addEventListener('focus', () => { if (AC) audioApply(); }); addEventListener('blur', () => { if (AC) audioApply(); });
 document.addEventListener('visibilitychange', () => { if (AC) audioApply(); });
 
-window.RSD = { get S() { return S; }, start, have, processMach, machHtml, perk, render, step, save, speedOf, buff, drink, lightIncense, summon, fight: startFight, mBuy, bumpVer: () => { jver++; mver++; }, gainXp, clogTitles, bossAt, offence, foeDef, buff, give, stackCap, bankSlots, usedSlots, strikeVal, ITEMS, card };
+window.RSD = { get S() { return S; }, load: snap => { S = merge(JSON.parse(snap)); perkCache = {}; refreshSpeed(); }, start, have, processMach, machHtml, perk, render, step, save, speedOf, buff, drink, lightIncense, summon, fight: startFight, mBuy, bumpVer: () => { jver++; mver++; }, gainXp, clogTitles, bossAt, offence, foeDef, buff, give, stackCap, bankSlots, usedSlots, strikeVal, ITEMS, card };
 }

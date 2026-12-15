@@ -789,7 +789,7 @@ STARS.forEach((n, i) => {
   add('starlight_' + i, `${n} starlight`, 'dust', STAR_COL[i], val(i, .5), 'Siphoned from a drifting star mote.', { stack: true });
   act('divination', { id: 'mote' + i, group: 'Motes', name: `${n} motes`, lv: TIERS[i], ticks: gt(i), xp: xpOf(i, gt(i)), out: { ['starlight_' + i]: [1, 3] },
     rare: i < 11 ? [['starlight_' + (i + 1), .04, 2, 'A brighter mote drifts close!']] : [], ...GATHER_FAIL, msg: `You siphon some ${low(n)} starlight.` });
-  act('divination', { id: 'commune' + i, group: 'Communing', name: `Commune with ${low(n)} starlight`, lv: TIERS[i], ticks: 4, xp: xpOf(i, 4, 1.6), in: { ['starlight_' + i]: 10 }, out: {}, icon: 'starlight_' + i, msg: 'The starlight whispers old memories.' });
+  act('divination', { id: 'commune' + i, group: 'Communing', name: `Commune with ${low(n)} starlight`, lv: TIERS[i], ticks: 4, xp: xpOf(i, 4, 1.6), in: { ['starlight_' + i]: 3 }, out: {}, icon: 'starlight_' + i, msg: 'The starlight whispers old memories.' });
 });
 add('lifeward', 'Lifeward sign', 'sign', '#ff7a9a', 60, 'Kept in your bank. If you are knocked out, it breaks and fully heals you instead.', { stack: true });
 act('divination', { id: 'lifeward', group: 'Signs', name: 'Weave lifeward sign', lv: 27, ticks: 6, xp: xpOf(3, 6, 1.5), in: { starlight_3: 25, garnet: 1 }, out: { lifeward: 1 }, msg: 'You weave a lifeward sign.' });
@@ -2115,8 +2115,14 @@ const TIPS = [
   { id: 'museum', title: 'The Museum', text: 'Building 38 opens the Museum: furnish it with restored antiques from Excavation for faster Excavation.', view: 'construction', grp: 'Museum', test: () => lvl(S.skills.construction) >= 38 }];
 
 /* ======================= VERSION AND CHANGELOG ======================= */
-const GAME_VERSION = '0.38.0-beta';
+const GAME_VERSION = '0.39.0-beta';
 const CHANGELOG = [
+  ['0.39.0-beta', [
+    'Cultivation, RuneScape style. Crops now take an hour or more (trees 2 to 8 hours, fruit trees 12) and never rot once grown, so you plant, go away and come back. Harvests are much bigger, and most xp comes from checking grown trees. Disease is a little less common.',
+    'New: orchard plots (Cultivation 27 and 63) and nine fruit trees, from crabapple (27) to sunfruit (90). Fruit heals a little; seeds come from fallen nests and foraging.',
+    'New: a Tend all plots button harvests everything that is grown, clears dead crops and replants each plot with what it grew last.',
+    'Starlore on the RS3 xp curve (about 90 hours to 99). Communing now takes 3 starlight instead of 10, so converting what you siphon is a real share of your xp. New Transmutation tab: turn two of a lower log, ore or raw fish plus starlight into one of the next tier.',
+    'Excavation on the RS3 xp curve (about 90 hours to 99). Restoring an artefact now gives a large share of the xp, as it should, and restored artefacts sell for far more. New Material caches tab: dig a region\'s restoring material directly.']],
   ['0.38.0-beta', [
     'A leaner game, focused on idle skilling. Removed: workers (and the Bunkhouse), brewing vats, the kiln, the blast furnace batches, expert kits and threads, quests and the main story, regional challenges, treasure trails, Rekindling and the Keepers\' Vault, the Keeper\'s Ledger, game modes and the Grace market. Old saves load as before; anything from those systems is dropped. A better Rekindling will come back later.',
     'Kept: auto machines, devices, your house rooms, storage boxes, shortcuts, the collection log, pets and achievements.',
@@ -2573,13 +2579,14 @@ const ARCH = { digs: r => Math.round(260 * (1 + .3 * r)),   // the same average 
    matCh: .35, matNeed: r => 5 + r, recent: 5,
   mats: ['Hearth pottery sherds', 'Old road flint', 'Barrow bronze', 'Bazaar glass beads', 'Dwarven steel scraps', 'Thornwild amber', 'Temple marble chips', 'Coast coral stone', 'Crystal splinters', 'Ember slag glass', 'Starfall iron', 'First City gilding'] };
 ARCH.mats.forEach((n, r) => add('arch_mat_' + r, n, 'ugem', '#b0a090', val(r, .8), `Dug up in ${REGIONS[r][0]}. Used to restore that region's artefacts.`, { stack: true }));
-const RESTORE = { find: 1.5, shards: r => 8 + 4 * r, mat: r => r % 2 ? { ['plank_' + r]: 2 } : { [TOOLMETALS[Math.min(TOOLMETALS.length - 1, r)][0] + '_bar']: 1 } };
+// xpShare: restoring an artefact is worth this share of the xp of all the digging it took to find (as in RS3, restoring is a big part of the xp)
+const RESTORE = { xpShare: .67, value: [330, 770, 1300, 2500, 4000, 6900, 12000, 20000, 34000, 62000, 83000, 138000], find: 1.5, shards: r => 8 + 4 * r, mat: r => r % 2 ? { ['plank_' + r]: 2 } : { [TOOLMETALS[Math.min(TOOLMETALS.length - 1, r)][0] + '_bar']: 1 } };
 AREAS.forEach(ar => { const r = ar.region, a0 = SKILLS.archaeology.actions.find(x => x.id === ar.id), sib = AREAS.filter(x => x.region === r);
   ar.finds = [ar.id, sib[(sib.indexOf(ar) + 1) % sib.length].id];
   add('dmg_' + ar.id, 'Damaged ' + low(ar.art), 'relic', '#8a7a68', val(r, 1.5), 'Dug up in pieces. Restore it in Excavation.', { stack: true });
-  add('art_' + ar.id, ar.art, 'relic', '#e0c070', val(r, 12), 'A restored artefact. Give the first to the collectors; sell or destroy extras.');
+  add('art_' + ar.id, ar.art, 'relic', '#e0c070', RESTORE.value[r], 'A restored artefact. Give the first to the collectors; sell or destroy extras.');
   ITEMS['art_' + ar.id].salv = COMPONENTS[r % COMPONENTS.length][0];
-  act('archaeology', { id: 'restore_' + ar.id, group: REGIONS[r][0], name: 'Restore ' + low(ar.art), lv: a0.lv, ticks: 8, xp: xpOf(r, 8, 4), in: Object.assign({ ['dmg_' + ar.id]: 1, relic_shard: RESTORE.shards(r), ['arch_mat_' + r]: ARCH.matNeed(r) }, RESTORE.mat(r)), out: { ['art_' + ar.id]: 1 }, icon: 'art_' + ar.id, restore: ar.id, msg: `You restore the ${low(ar.art)}.` }); });
+  act('archaeology', { id: 'restore_' + ar.id, group: REGIONS[r][0], name: 'Restore ' + low(ar.art), lv: a0.lv, ticks: 8, xp: Math.round(a0.xp * ARCH.digs(r) * RESTORE.xpShare), in: Object.assign({ ['dmg_' + ar.id]: 1, relic_shard: RESTORE.shards(r), ['arch_mat_' + r]: ARCH.matNeed(r) }, RESTORE.mat(r)), out: { ['art_' + ar.id]: 1 }, icon: 'art_' + ar.id, restore: ar.id, msg: `You restore the ${low(ar.art)}.` }); });
 /* STARLORE  Choose how you siphon motes: balanced, for memories (more xp, less starlight) or for light (more starlight, less xp).
              Chart constellations over real time for small permanent bonuses, one at a time. */
 const DIVMODE = { both: { name: 'Balanced', small: 'the usual', speed: 1, xp: 1, light: 1 }, memory: { name: 'Memories', small: '+30% xp, half light', speed: 1, xp: 1.3, light: .5 }, light: { name: 'Light', small: '+50% light, less xp', speed: 1, xp: .7, light: 1.5 } };
@@ -2657,7 +2664,7 @@ SKILLS.hunter.actions.forEach(a => { if (a.guild || a.in) return; const w = a.na
    New RS3 methods, under Runestone names: creeping vines (ivy: xp only, no logs, more nests), glimmerstones (Seren
    stones: xp only), a feeding frenzy (Fishing frenzy: xp only) and swarms (mixed deep-sea catches), and sprites
    (implings: net them for a jar of loot). */
-const RS3_XP = {"woodcutting": [0.84, 1.39, 1.66, 2.11, 2.42, 2.77, 2.58, 2.15, 2.08, 2.01, 1.57, 1.52], "mining": [0.76, 1.25, 1.49, 1.84, 2.03, 2.34, 2.4, 2.15, 1.99, 1.67, 1.26, 1.32], "fishing": [0.78, 1.29, 1.53, 1.96, 2.29, 2.48, 2.36, 2.12, 2.05, 1.99, 1.57, 1.53], "hunter": [0.96, 1.59, 1.56, 1.93, 2.11, 2.23, 2.08, 1.82, 1.76, 1.66, 1.32, 1.26]};
+const RS3_XP = {"woodcutting": [0.84, 1.39, 1.66, 2.11, 2.42, 2.77, 2.58, 2.15, 2.08, 2.01, 1.57, 1.52], "mining": [0.76, 1.25, 1.49, 1.84, 2.03, 2.34, 2.4, 2.15, 1.99, 1.67, 1.26, 1.32], "fishing": [0.78, 1.29, 1.53, 1.96, 2.29, 2.48, 2.36, 2.12, 2.05, 1.99, 1.57, 1.53], "hunter": [0.96, 1.59, 1.56, 1.93, 2.11, 2.23, 2.08, 1.82, 1.76, 1.66, 1.32, 1.26], "divination": [0.66, 1.83, 3.05, 2.02, 2.38, 2.73, 1.95, 2.03, 1.8, 1.73, 1.61, 1.61], "archaeology": [0.39, 0.91, 1.25, 1.51, 1.33, 1.58, 1.17, 1.15, 1.1, 0.94, 0.93, 0.89]};
 const nodeTier = lv => Math.max(0, TIERS.findIndex(t => t >= lv) === -1 ? 11 : TIERS.findIndex(t => t >= lv));
 // creeping vines (Woodcutting)
 [[36, 'Creeping vines'], [63, 'Thornvine wall'], [90, 'Elder vines']].forEach(([lv, n], j) => { const i = nodeTier(lv);
@@ -2683,14 +2690,42 @@ SPRITES.forEach(([k, n, lv, c], j) => { const i = nodeTier(lv), lo = [0, 3, 7][j
     ...RUNES.slice(lo, hi + 1).map(([r]) => [r + '_rune', 2, 10]), ['bird_nest', 2, 1], ['rough_' + GEMS[Math.min(3, j + 1)][0], .5, 1], [WOODS[Math.min(11, hi)][0] + '_trap', .1, 1]] });
   act('hunter', { id: 'sprite_' + k, group: 'Sprites', name: `Net a ${low(n)}`, lv, ticks: gt(i) + 1, xp: xpOf(i, gt(i) + 1, .85), out: { ['jar_' + k]: 1 }, icon: 'jar_' + k,
     fail: .3, failDrop: .015, failMin: .05, failMsg: `The ${low(n)} slips out of your net.`, desc: 'A little less xp than trapping. Open the jars: most hold a few coins, some a herb, seed, runes, a nest or a gem.', msg: `You net a ${low(n)} and jar it.` }); });
-// Cultivation: about 25% more xp from planting, checking and harvesting (99 in about 80 hours instead of 100)
-for (const cr of CROPS) for (const f of ['plantXp', 'harvestXp', 'checkXp']) if (cr[f]) cr[f] = Math.round(cr[f] * 1.25 * 2) / 2;
+// The RS3 xp shape: how many times the level-1 xp rate a level earns (level 99 is 24 times level 1).
+const RS_SHAPE = [[1, 1], [10, 2.5], [20, 4], [30, 5.5], [40, 7], [50, 9], [60, 11], [70, 13], [80, 16], [90, 20], [99, 24]];
+const rsShape = L => { for (let i = 1; i < RS_SHAPE.length; i++) { const [a, x] = RS_SHAPE[i - 1], [b, y] = RS_SHAPE[i]; if (L <= b) return x + (y - x) * Math.max(0, L - a) / (b - a); } return 24; };
+/* CULTIVATION, RuneScape style (0.39). Crops take hours, not minutes, and never rot once grown: plant, come back later, harvest.
+   Most of the xp comes from checking grown trees and fruit trees. FARM_RS.day is the xp a level-1 crop set earns in a day of
+   three visits; each crop earns that times rsShape(its level), split by FARM_RS.share (the share of the day one cycle of one plot
+   is worth). About 30 days of three visits a day to 99 from plots alone; foraging adds active xp on top. */
+const FARM_RS = { day: 23000, share: { allotment: .0133, herb: .0167, fibre: .0133, flower: .0067, tree: .0667, fruit: .0625 },
+  grow: { allotment: () => 60, herb: () => 80, fibre: () => 40, flower: () => 60, tree: i => 160 + 30 * i, fruit: () => 720 },
+  yield: { allotment: [30, 60], herb: [15, 30], fibre: [60, 120], tree: [40, 80], fruit: [8, 16] }, plant: { tree: .05, fruit: .05 }, check: { tree: .85, fruit: .8 } };
+// fruit trees: [id, name, level, colour]. Seeds come from fallen nests and foraging.
+const FRUITS = [['crabapple', 'Crabapple', 27, '#c8d040'], ['plum', 'Plum', 33, '#7a3a8a'], ['pear', 'Pear', 39, '#b8c850'], ['fig', 'Fig', 45, '#6a3a5a'], ['quince', 'Quince', 54, '#e0c040'],
+  ['pomegranate', 'Pomegranate', 63, '#c02a3a'], ['apricot', 'Apricot', 72, '#f0a040'], ['persimmon', 'Persimmon', 81, '#f07020'], ['sunfruit', 'Sunfruit', 90, '#ffd84a']];
+PATCH_TYPES.fruit = { name: 'Orchard plot', blurb: 'Fruit trees. They take half a day to grow; checking their health gives big xp and fruit.' };
+PATCHES.push({ id: 'fruit1', type: 'fruit', lv: 27 }, { id: 'fruit2', type: 'fruit', lv: 63 });
+FRUITS.forEach(([k, n, lv, col], j) => { const t = nodeTier(lv);
+  add(k + '_seed', n + ' seed', 'acorn', shade(col, -.25), val(t, 4), 'Plant it in an orchard plot.', { stack: true });
+  add(k, n, 'veg', col, val(t, 1.2), `Picked from your orchard. Heals ${VEG_HEAL[t] + 2}.`, { heal: VEG_HEAL[t] + 2, stack: true });
+  CROPS.push({ id: 'fruit_' + k, type: 'fruit', name: n + ' tree', lv, tier: t, seed: k + '_seed', seeds: 1, prod: k });
+  ITEMS.bird_nest.loot.push([k + '_seed', 6 * .8 ** j, 1]);
+  for (const a of SKILLS.farming.actions) if (a.forage && a.lv + 20 >= lv && a.lv <= lv + 25) a.forage.extras.push([k + '_seed', 2, 1]); });
+for (const cr of CROPS) { const T = cr.type, total = FARM_RS.day * rsShape(cr.lv) * FARM_RS.share[T], y = FARM_RS.yield[T] || cr.yield, avg = (y[0] + y[1]) / 2, pl = FARM_RS.plant[T] || .15, ck = FARM_RS.check[T] || 0;
+  Object.assign(cr, { grow: FARM_RS.grow[T](cr.tier), yield: y, plantXp: Math.round(total * pl), checkXp: ck ? Math.round(total * ck) : undefined, harvestXp: Math.max(.5, Math.round(total * (1 - pl - ck) / avg * 2) / 2) }); }
+FARM.disease = .15;
+SKILLS.farming.extraUnlocks = [...CROPS, ...PATCHES.filter(p => p.lv > 1).map(p => ({ lv: p.lv, name: `a new ${low(PATCH_TYPES[p.type].name)}` }))];
 // per-node correction so the newest node is the best xp at high levels too (measured at level 99, Dec 2026)
 const RS3_NODE = {"cedar_logs": 0.811, "blackthorn_logs": 0.763, "ironbark_logs": 0.719, "silverleaf_logs": 0.903, "duskwood_logs": 0.971, "emberwood_logs": 0.882, "starwood_logs": 1.145, "worldroot_logs": 1.196, "vine_0": 0.943, "vine_1": 1.054, "vine_2": 1.337, "cobalt_ore": 0.965, "gold_ore": 0.902, "verdite_ore": 0.775, "duskiron_ore": 0.903, "azurite_ore": 1.016, "emberstone_ore": 1.062, "lunarite_ore": 1.428, "celestium_ore": 1.377, "marble": 0.888, "gemrock0": 1.45, "gemrock1": 0.908, "gemrock2": 0.845, "gemrock3": 1.15, "glimmer_0": 1.288, "glimmer_1": 1.45, "glideray": 1.307, "rosegill": 0.925, "starfin": 1.355, "bluefin": 0.919, "bladefin": 1.019, "deepjaw": 1.011, "rockclaw": 0.882, "coral_dive": 1.073, "flatgill": 1.099, "frenzy": 1.337, "swarm_0": 0.963, "swarm_1": 1.172, "wyvern": 1.201, "lynx": 0.788, "bear": 0.918, "basilisk": 0.941, "deer": 0.771, "wolf": 0.773, "griffin": 0.988, "phoenix": 1.271, "sprite_meadow": 1.0, "sprite_dusk": 0.806, "sprite_star": 1.295, "elm_logs": 0.85, "boar": 0.7, "gillback": 0.85, "silver_ore": 0.9};
-// apply the RS3 xp shape to every gathering action (guild actions take their base node's tier)
-for (const k in RS3_XP) for (const a of SKILLS[k].actions) { if (!a.xp || a.star || a.once || a.in) continue;
-  const base = a.guild ? SKILLS[k].actions.find(x => 'g_' + x.id === a.id) : a, f = RS3_XP[k][nodeTier((base || a).lv)];
-  a.xp = Math.round(a.xp * f * (RS3_NODE[(base || a).id] || 1) * 2) / 2; }
+/* STARLORE (0.39): communing takes 3 starlight (was 10), so converting what you siphon is a real share of the xp, as in RS3.
+   Transmutation turns two of a lower log, ore or raw fish plus some starlight into one of the next tier up. */
+{ const oreAt = i => { const o = ORES.filter(x => x[2] === i && x[0] !== 'coal' && x[0] !== 'tin').pop(); return o && oreId(o[0]); };
+  [['logs', i => logId(i)], ['ore', oreAt], ['fish', i => 'raw_' + FISH[i][0]]].forEach(([kind, idOf]) => { for (let i = 1; i < 12; i++) { const lo = idOf(i - 1), hi = idOf(i); if (!lo || !hi || !ITEMS[lo] || !ITEMS[hi]) continue;
+    act('divination', { id: `transmute_${kind}_${i}`, group: 'Transmutation', name: `Transmute ${low(ITEMS[hi].name)}`, lv: Math.min(99, TIERS[i] + 3), ticks: 3, xp: xpOf(i, 3, .6), in: { [lo]: 2, ['starlight_' + i]: 2 + i }, out: { [hi]: 1 }, icon: hi,
+      desc: `Two ${low(ITEMS[lo].name)} and ${2 + i} starlight become one ${low(ITEMS[hi].name)}.`, msg: `The starlight folds two into one: ${low(ITEMS[hi].name)}.` }); } }); }
+/* EXCAVATION (0.39): material caches. Dig one for a region's restoring material without filling a hotspot's excavation bar. */
+REGIONS.forEach(([rn], r) => act('archaeology', { id: 'cache_' + r, group: 'Material caches', name: `${rn} cache`, lv: Math.min(99, TIERS[r] + 4), ticks: gt(r) + 1, xp: xpOf(r, gt(r) + 1, .7), out: { ['arch_mat_' + r]: 1 }, ...GATHER_FAIL, icon: 'arch_mat_' + r,
+  desc: `Only ${low(ARCH.mats[r])}, for restoring ${rn} artefacts. Less xp than a dig site, and no artefacts.`, msg: `You dig some ${low(ARCH.mats[r])} out of the cache.` }));
 /* THIEVERY   More xp, 15% more loot from every theft (not heists), and a fence who pays over the odds for
               stolen goods, up to a daily limit. (Regional heat was removed in 0.30.1.) */
 const THIEF = { xp: 1.3, loot: 1.15, fence: 1.3, daily: L => 500 + 150 * L };
@@ -2944,3 +2979,10 @@ for (const id in ITEMS) {
   if (ITEMS.rabbit_vambraces) set('rabbit_vambraces', X.vambrace(ITEMS.rabbit_vambraces.color));
   if (ITEMS.cape_t6) set('cape_t6', base('cape_t6') + `<path d="M16 9v14M12 14l4 4 4-4" fill="none" stroke="#000" stroke-opacity=".5" stroke-width="1.5"/>`);
   if (ITEMS.star_shard_10) set('star_shard_10', base('star_shard_10') + spark(16, 17, '#fff')); if (ITEMS.star_shard_11) set('star_shard_11', base('star_shard_11') + spark(16, 17, '#ffe066')); }
+
+/* Apply the RS3 xp shape (see RS3_XP): every action's xp is multiplied by its skill's factor for its tier (guild actions take their
+   base action's tier). For the gathering skills only the gathering itself is scaled; for the skills in RS3_ALL, every action is. */
+const RS3_ALL = new Set(['divination', 'archaeology']);
+for (const k in RS3_XP) for (const a of SKILLS[k].actions) { if (!a.xp || a.star || (!RS3_ALL.has(k) && (a.once || a.in))) continue;
+  const base = a.guild ? SKILLS[k].actions.find(x => 'g_' + x.id === a.id) : a, f = RS3_XP[k][nodeTier((base || a).lv)];
+  a.xp = Math.round(a.xp * f * (RS3_NODE[(base || a).id] || 1) * 2) / 2; }
